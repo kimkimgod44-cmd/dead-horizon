@@ -102,12 +102,34 @@ const mailer = nodemailer.createTransport({
   }
 });
 
-if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
-  mailer.verify()
-    .then(() => console.log('Gmail SMTP listo para enviar verificaciones.'))
-    .catch(err => console.warn('Gmail SMTP no disponible:', err.message));
+// Envío de correo: usa Resend por HTTPS (Render bloquea SMTP de Gmail en el plan gratis)
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const MAIL_FROM = process.env.MAIL_FROM || 'Dead Horizon <onboarding@resend.dev>';
+
+async function sendMail({ to, subject, html }) {
+  if (RESEND_API_KEY) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, html })
+    });
+    if (!r.ok) {
+      const txt = await r.text();
+      throw new Error(`Resend ${r.status}: ${txt.slice(0, 200)}`);
+    }
+    return;
+  }
+  await mailer.sendMail({ from: `"Dead Horizon" <${process.env.GMAIL_USER}>`, to, subject, html });
+}
+
+const MAIL_CONFIGURED = !!(RESEND_API_KEY || (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD));
+
+if (!MAIL_CONFIGURED) {
+  console.warn('AVISO: no hay servicio de correo configurado (RESEND_API_KEY o GMAIL_*).');
+} else if (!RESEND_API_KEY) {
+  console.warn('AVISO: usando Gmail SMTP, que Render puede bloquear. Recomendado: RESEND_API_KEY.');
 } else {
-  console.warn('AVISO: GMAIL_USER / GMAIL_APP_PASSWORD no configurados. No se enviarán correos.');
+  console.log('Correo configurado con Resend.');
 }
 
 // ========================================================
@@ -143,8 +165,7 @@ async function sendVerificationEmail(user) {
   );
 
   const link = `${APP_URL}/api/auth/verify?token=${token}`;
-  await mailer.sendMail({
-    from: `"Dead Horizon" <${process.env.GMAIL_USER}>`,
+  await sendMail({
     to: user.email,
     subject: 'Verifica tu cuenta - Dead Horizon',
     html: `
@@ -184,7 +205,7 @@ app.post('/api/auth/register', async (req, res) => {
     return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
   }
   if (!requireDB(res)) return;
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+  if (!MAIL_CONFIGURED) {
     return res.status(503).json({ error: 'El servidor no puede enviar correos de verificación todavía.' });
   }
 
@@ -264,7 +285,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!user.verified) {
       const sentAt = user.verification_sent_at ? new Date(user.verification_sent_at).getTime() : 0;
       let resent = false;
-      if (Date.now() - sentAt > RESEND_COOLDOWN_MS && process.env.GMAIL_USER) {
+      if (Date.now() - sentAt > RESEND_COOLDOWN_MS && MAIL_CONFIGURED) {
         try {
           await sendVerificationEmail(user);
           resent = true;
