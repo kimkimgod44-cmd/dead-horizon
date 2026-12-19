@@ -1,0 +1,496 @@
+const express = require('express');
+const cors = require('cors');
+const http = require('http');
+const crypto = require('crypto');
+const { WebSocketServer, WebSocket } = require('ws');
+const { Pool } = require('pg');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
+require('dotenv').config();
+
+const app = express();
+const server = http.createServer(app);
+const port = process.env.PORT || 10000;
+
+if (!process.env.JWT_SECRET) {
+  console.warn('AVISO: JWT_SECRET no configurado. Define una clave propia en Render.');
+}
+const JWT_SECRET = process.env.JWT_SECRET || 'dead_horizon_jwt_default_secret_key_2026';
+
+// URL pública de este servidor (Render) y URL del juego (para volver tras verificar)
+const APP_URL = (process.env.APP_URL || `http://localhost:${port}`).replace(/\/$/, '');
+const GAME_URL = (process.env.GAME_URL || APP_URL).replace(/\/$/, '');
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;   // el enlace caduca en 24 h
+const RESEND_COOLDOWN_MS = 60 * 1000;        // no reenviar más de 1 vez por minuto
+
+app.use(cors());
+app.use(express.json());
+
+// ========================================================
+// 1. BASE DE DATOS GLOBAL: NEON POSTGRESQL (Tablas y Rankings)
+// ========================================================
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
+});
+
+async function initDB() {
+  if (!process.env.DATABASE_URL) {
+    console.warn('AVISO: DATABASE_URL no configurado. Las cuentas no se pueden crear ni verificar.');
+    return;
+  }
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password_hash VARCHAR(255),
+        username VARCHAR(100) NOT NULL,
+        github_id VARCHAR(100),
+        level INTEGER DEFAULT 1,
+        kills INTEGER DEFAULT 0,
+        verified BOOLEAN DEFAULT false,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_token_hash VARCHAR(64);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_expires_at TIMESTAMPTZ;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_sent_at TIMESTAMPTZ;
+
+      CREATE TABLE IF NOT EXISTS global_leaderboard (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        username VARCHAR(100) NOT NULL,
+        kills INTEGER DEFAULT 0,
+        wave_reached INTEGER DEFAULT 1,
+        survived_time INTEGER DEFAULT 0,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS global_clans (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(100) UNIQUE NOT NULL,
+        tag VARCHAR(10) UNIQUE NOT NULL,
+        leader_id INTEGER REFERENCES users(id),
+        members_count INTEGER DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS cloud_saves (
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        save_slot VARCHAR(50) NOT NULL,
+        save_data JSONB NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(user_id, save_slot)
+      );
+    `);
+    console.log('Tablas sincronizadas en Neon PostgreSQL (incluye verificación de cuentas).');
+  } catch (err) {
+    console.error('Error inicializando tablas en Neon:', err.message);
+  }
+}
+initDB();
+
+// ========================================================
+// 2. SERVICIO DE CORREO: GMAIL SMTP (Verificación y alertas)
+// ========================================================
+const mailer = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,
+    pass: process.env.GMAIL_APP_PASSWORD
+  }
+});
+
+if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+  mailer.verify()
+    .then(() => console.log('Gmail SMTP listo para enviar verificaciones.'))
+    .catch(err => console.warn('Gmail SMTP no disponible:', err.message));
+} else {
+  console.warn('AVISO: GMAIL_USER / GMAIL_APP_PASSWORD no configurados. No se enviarán correos.');
+}
+
+// ========================================================
+// 3. HELPERS DE VERIFICACIÓN
+// ========================================================
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function requireDB(res) {
+  if (!process.env.DATABASE_URL) {
+    res.status(503).json({ error: 'El servidor no tiene base de datos configurada. Intenta más tarde.' });
+    return false;
+  }
+  return true;
+}
+
+// Genera un token nuevo, guarda solo su hash en Neon y envía el enlace por Gmail
+async function sendVerificationEmail(user) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expires = new Date(Date.now() + VERIFY_TTL_MS);
+
+  await pool.query(
+    `UPDATE users SET verification_token_hash = $1, verification_expires_at = $2,
+       verification_sent_at = CURRENT_TIMESTAMP WHERE id = $3`,
+    [hashToken(token), expires, user.id]
+  );
+
+  const link = `${APP_URL}/api/auth/verify?token=${token}`;
+  await mailer.sendMail({
+    from: `"Dead Horizon" <${process.env.GMAIL_USER}>`,
+    to: user.email,
+    subject: 'Verifica tu cuenta - Dead Horizon',
+    html: `
+      <div style="background:#111512; color:#e5ede3; padding:20px; font-family:sans-serif;">
+        <h2 style="color:#ffd453;">Verifica tu cuenta, ${escapeHtml(user.username)}</h2>
+        <p>Haz clic en el botón para activar tu cuenta de <b>Dead Horizon</b>:</p>
+        <p><a href="${link}" style="background:#ffd453; color:#111512; padding:12px 18px; text-decoration:none; font-weight:bold; display:inline-block;">VERIFICAR CUENTA</a></p>
+        <p style="font-size:12px; color:#8a9a88;">El enlace caduca en 24 horas. Si no creaste esta cuenta, ignora este correo.</p>
+      </div>
+    `
+  });
+}
+
+function verifyPage(res, status, title, message) {
+  res.status(status).send(`<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title></head>
+<body style="background:#111512;color:#e5ede3;font-family:sans-serif;text-align:center;padding:40px 20px;">
+<h2 style="color:#ffd453;">${escapeHtml(title)}</h2>
+<p>${escapeHtml(message)}</p>
+<p><a href="${escapeHtml(GAME_URL)}" style="color:#ffd453;">Volver a Dead Horizon</a></p>
+</body></html>`);
+}
+
+// ========================================================
+// 4. RUTAS REST: AUTENTICACIÓN, GITHUB, RANKINGS, CLANES
+// ========================================================
+
+// Registro con Gmail: crea la cuenta NO verificada y envía el correo
+app.post('/api/auth/register', async (req, res) => {
+  const { email, password, username } = req.body || {};
+  if (!email || !password || !username) {
+    return res.status(400).json({ error: 'Faltan campos obligatorios' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
+  }
+  if (!requireDB(res)) return;
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    return res.status(503).json({ error: 'El servidor no puede enviar correos de verificación todavía.' });
+  }
+
+  const cleanEmail = String(email).trim().toLowerCase();
+  let user;
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const q = await pool.query(
+      'INSERT INTO users (email, password_hash, username, verified) VALUES ($1, $2, $3, false) RETURNING id, email, username',
+      [cleanEmail, hash, String(username).trim()]
+    );
+    user = q.rows[0];
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Ese correo ya tiene una cuenta. Inicia sesión.' });
+    }
+    return res.status(500).json({ error: 'Error al crear la cuenta.' });
+  }
+
+  try {
+    await sendVerificationEmail(user);
+  } catch (err) {
+    // Si no se pudo enviar el correo, borramos la cuenta pendiente para que pueda reintentar
+    await pool.query('DELETE FROM users WHERE id = $1 AND verified = false', [user.id]).catch(() => {});
+    console.warn('No se pudo enviar verificación:', err.message);
+    return res.status(502).json({ error: 'No pudimos enviar el correo de verificación. Intenta de nuevo más tarde.' });
+  }
+
+  res.status(201).json({
+    success: true,
+    requiresVerification: true,
+    message: 'Te enviamos un correo para verificar tu cuenta. Revisa tu bandeja de entrada y la carpeta de spam.'
+  });
+});
+
+// Enlace del correo: activa la cuenta
+app.get('/api/auth/verify', async (req, res) => {
+  const token = String(req.query.token || '');
+  if (!/^[a-f0-9]{64}$/.test(token)) {
+    return verifyPage(res, 400, 'Enlace no válido', 'El enlace de verificación está incompleto o dañado.');
+  }
+  if (!process.env.DATABASE_URL) {
+    return verifyPage(res, 503, 'Servicio no disponible', 'La base de datos no está configurada.');
+  }
+  try {
+    const r = await pool.query(
+      `UPDATE users SET verified = true, verification_token_hash = NULL, verification_expires_at = NULL
+       WHERE verification_token_hash = $1 AND verification_expires_at > CURRENT_TIMESTAMP
+       RETURNING username`,
+      [hashToken(token)]
+    );
+    if (r.rows.length === 0) {
+      return verifyPage(res, 400, 'Enlace caducado o usado', 'Vuelve a iniciar sesión en el juego para recibir un nuevo correo.');
+    }
+    verifyPage(res, 200, '¡Cuenta verificada!', `Bienvenido, ${r.rows[0].username}. Ya puedes iniciar sesión en el juego.`);
+  } catch (err) {
+    verifyPage(res, 500, 'Error', 'No se pudo verificar la cuenta. Intenta de nuevo.');
+  }
+});
+
+// Login: exige cuenta verificada; si no lo está, reenvía el correo (con cooldown)
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) return res.status(400).json({ error: 'Credenciales incompletas' });
+  if (!requireDB(res)) return;
+
+  try {
+    const q = await pool.query('SELECT * FROM users WHERE email = $1', [String(email).trim().toLowerCase()]);
+    const user = q.rows[0];
+    if (!user || !user.password_hash) {
+      return res.status(401).json({ error: 'Correo o contraseña incorrectos' });
+    }
+
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) return res.status(401).json({ error: 'Correo o contraseña incorrectos' });
+
+    if (!user.verified) {
+      const sentAt = user.verification_sent_at ? new Date(user.verification_sent_at).getTime() : 0;
+      let resent = false;
+      if (Date.now() - sentAt > RESEND_COOLDOWN_MS && process.env.GMAIL_USER) {
+        try {
+          await sendVerificationEmail(user);
+          resent = true;
+        } catch (err) {
+          console.warn('Reenvío de verificación falló:', err.message);
+        }
+      }
+      return res.status(403).json({
+        code: 'EMAIL_NOT_VERIFIED',
+        error: resent
+          ? 'Tu cuenta aún no está verificada. Te reenviamos el correo de verificación.'
+          : 'Tu cuenta aún no está verificada. Revisa tu correo y usa el enlace de verificación.'
+      });
+    }
+
+    const token = jwt.sign({ id: user.id, email: user.email, username: user.username }, JWT_SECRET, { expiresIn: '30d' });
+    res.json({ success: true, token, user: { id: user.id, email: user.email, username: user.username } });
+  } catch (err) {
+    res.status(500).json({ error: 'Error en el servidor al iniciar sesión.' });
+  }
+});
+
+// Configuración pública de GitHub para que el cliente inicie el flujo OAuth
+app.get('/api/auth/github/config', (req, res) => {
+  res.json({ clientId: process.env.GITHUB_CLIENT_ID || null });
+});
+
+// Autenticación con GitHub OAuth: solo acepta correos verificados en GitHub
+app.post('/api/auth/github', async (req, res) => {
+  const { code } = req.body || {};
+  if (!code) return res.status(400).json({ error: 'Código OAuth requerido' });
+  if (!requireDB(res)) return;
+
+  try {
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        client_id: process.env.GITHUB_CLIENT_ID,
+        client_secret: process.env.GITHUB_CLIENT_SECRET,
+        code
+      })
+    });
+    const tokenData = await tokenRes.json();
+    if (tokenData.error || !tokenData.access_token) {
+      throw new Error(tokenData.error_description || 'no se obtuvo token de GitHub');
+    }
+
+    const gh = { Authorization: `Bearer ${tokenData.access_token}`, 'User-Agent': 'dead-horizon-server', Accept: 'application/vnd.github+json' };
+
+    const userRes = await fetch('https://api.github.com/user', { headers: gh });
+    const ghUser = await userRes.json();
+
+    // Pedimos los correos de la cuenta y tomamos solo uno verificado por GitHub
+    const emailsRes = await fetch('https://api.github.com/user/emails', { headers: gh });
+    const emails = await emailsRes.json();
+    const verifiedEmail = Array.isArray(emails)
+      ? (emails.find(e => e.primary && e.verified) || emails.find(e => e.verified))
+      : null;
+    if (!verifiedEmail) {
+      throw new Error('tu cuenta de GitHub no tiene un correo verificado. Verifícalo en github.com/settings/emails.');
+    }
+
+    const email = verifiedEmail.email.toLowerCase();
+    const username = ghUser.name || ghUser.login;
+    const githubId = String(ghUser.id);
+
+    const q = await pool.query(
+      `INSERT INTO users (email, username, github_id, verified)
+       VALUES ($1, $2, $3, true)
+       ON CONFLICT (email) DO UPDATE SET github_id = $3, verified = true
+       RETURNING id`,
+      [email, username, githubId]
+    );
+    const userId = q.rows[0].id;
+
+    const token = jwt.sign({ id: userId, email, username }, JWT_SECRET, { expiresIn: '30d' });
+    res.json({ success: true, token, user: { id: userId, email, username } });
+  } catch (err) {
+    res.status(500).json({ error: 'Error autenticando con GitHub: ' + err.message });
+  }
+});
+
+// Ranking global (Leaderboard)
+app.get('/api/leaderboard', async (req, res) => {
+  try {
+    if (process.env.DATABASE_URL) {
+      const q = await pool.query('SELECT username, kills, wave_reached, survived_time FROM global_leaderboard ORDER BY kills DESC LIMIT 25');
+      return res.json({ leaderboard: q.rows });
+    }
+    res.json({ leaderboard: [
+      { username: "Cazador_21", kills: 142, wave_reached: 12, survived_time: 1840 },
+      { username: "Ren_Fighter", kills: 118, wave_reached: 9, survived_time: 1420 },
+      { username: "Aoi_Survivor", kills: 96, wave_reached: 8, survived_time: 1210 }
+    ]});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Guardar puntaje en el ranking
+app.post('/api/leaderboard/submit', async (req, res) => {
+  const { username, kills, wave_reached, survived_time } = req.body || {};
+  if (!username) return res.status(400).json({ error: 'Datos incompletos' });
+
+  try {
+    if (process.env.DATABASE_URL) {
+      await pool.query(`
+        INSERT INTO global_leaderboard (user_id, username, kills, wave_reached, survived_time)
+        VALUES ((SELECT id FROM users WHERE username = $1 AND verified = true LIMIT 1), $1, $2, $3, $4)
+        ON CONFLICT (user_id) DO UPDATE SET
+          kills = GREATEST(global_leaderboard.kills, EXCLUDED.kills),
+          wave_reached = GREATEST(global_leaderboard.wave_reached, EXCLUDED.wave_reached),
+          survived_time = GREATEST(global_leaderboard.survived_time, EXCLUDED.survived_time),
+          updated_at = CURRENT_TIMESTAMP
+      `, [username, kills || 0, wave_reached || 1, survived_time || 0]);
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Guardado y carga en la nube (solo cuentas verificadas)
+app.post('/api/saves/cloud-save', async (req, res) => {
+  const { email, slot, saveData } = req.body || {};
+  if (!email || !saveData) return res.status(400).json({ error: 'Faltan datos de guardado' });
+
+  try {
+    if (process.env.DATABASE_URL) {
+      const r = await pool.query(`
+        INSERT INTO cloud_saves (user_id, save_slot, save_data)
+        SELECT id, $2, $3 FROM users WHERE email = $1 AND verified = true
+        ON CONFLICT (user_id, save_slot) DO UPDATE SET
+          save_data = EXCLUDED.save_data,
+          updated_at = CURRENT_TIMESTAMP
+        RETURNING user_id
+      `, [String(email).trim().toLowerCase(), slot || 'slot_1', JSON.stringify(saveData)]);
+      if (r.rowCount === 0) {
+        return res.status(403).json({ error: 'La cuenta no existe o no está verificada.' });
+      }
+    }
+    res.json({ success: true, message: 'Partida sincronizada en Neon Cloud.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'online', game: 'Dead Horizon Multiplayer Server', time: new Date() });
+});
+
+// ========================================================
+// 5. MULTIJUGADOR COOPERATIVO EN TIEMPO REAL (WEBSOCKETS)
+// ========================================================
+const wss = new WebSocketServer({ server });
+const players = new Map(); // socket -> playerData
+
+wss.on('connection', (ws) => {
+  const playerId = 'p_' + Math.random().toString(36).substring(2, 9);
+
+  ws.on('message', (message) => {
+    try {
+      const msg = JSON.parse(message);
+
+      if (msg.type === 'join') {
+        players.set(ws, {
+          id: playerId,
+          username: msg.username || 'Superviviente',
+          character: msg.character || 'fighter_male',
+          x: msg.x || 0,
+          y: msg.y || 0,
+          z: msg.z || 16,
+          yaw: msg.yaw || 0,
+          action: 'idle',
+          health: 100
+        });
+
+        const playerList = Array.from(players.values());
+        ws.send(JSON.stringify({ type: 'init', selfId: playerId, players: playerList }));
+        broadcast({ type: 'player_joined', player: players.get(ws) }, ws);
+        return;
+      }
+
+      if (msg.type === 'move') {
+        const p = players.get(ws);
+        if (!p) return;
+        p.x = msg.x;
+        p.y = msg.y;
+        p.z = msg.z;
+        p.yaw = msg.yaw;
+        p.action = msg.action;
+        p.health = msg.health;
+        broadcast({ type: 'player_moved', id: playerId, x: p.x, y: p.y, z: p.z, yaw: p.yaw, action: p.action, health: p.health }, ws);
+        return;
+      }
+
+      if (msg.type === 'shoot') {
+        broadcast({ type: 'player_shoot', id: playerId, origin: msg.origin, direction: msg.direction, weapon: msg.weapon }, ws);
+        return;
+      }
+
+      if (msg.type === 'chat') {
+        broadcast({ type: 'chat_msg', id: playerId, username: msg.username, text: msg.text });
+        return;
+      }
+    } catch (e) {
+      console.warn('Mensaje WebSocket inválido:', e.message);
+    }
+  });
+
+  ws.on('close', () => {
+    players.delete(ws);
+    broadcast({ type: 'player_left', id: playerId });
+  });
+});
+
+function broadcast(data, excludeWs = null) {
+  const payload = JSON.stringify(data);
+  for (const client of wss.clients) {
+    if (client !== excludeWs && client.readyState === WebSocket.OPEN) {
+      client.send(payload);
+    }
+  }
+}
+
+server.listen(port, () => {
+  console.log(`Servidor Multijugador y API Dead Horizon activo en puerto ${port}`);
+});
