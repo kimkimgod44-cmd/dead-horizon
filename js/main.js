@@ -38,6 +38,7 @@ import { Depth5Systems } from './depth5.js';
 import { UrbanSystems } from './urban.js';
 import { MusicPlayer } from './music-player.js';
 import { AuthClient } from './auth-client.js';
+import { HudEditor } from './hud-editor.js';
 import { MultiplayerClient } from './multiplayer-client.js';
 
 const GRAPHICS_PRESETS = {
@@ -397,6 +398,9 @@ class DeadHorizon {
       const c = document.getElementById('match-chat-count');
       if (c) c.textContent = '';
     });
+    this.hudEditor = new HudEditor(() => this.onHudEditorClosed());
+    this.hudEditor.applySaved();
+    document.getElementById('btn-hud-editor')?.addEventListener('click', () => this.openHudEditor());
     document.getElementById('btn-match-chat-send')?.addEventListener('click', () => this.sendMatchChat());
     document.getElementById('match-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.sendMatchChat(); });
     document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
@@ -935,6 +939,21 @@ class DeadHorizon {
     const canvas = this.renderer.domElement;
     const shadows = this.renderer.shadowMap.enabled ? `${this.graphics.shadowSize}px` : 'desactivadas';
     info.innerHTML = `<strong>${canvas.width} × ${canvas.height}</strong> · escala ${Math.round(this.graphicsRatio * 100)} % · sombras ${shadows}`;
+  }
+
+  // ---------- editor de HUD ----------
+  openHudEditor() {
+    if (this.state !== 'playing' && this.state !== 'paused') {
+      this.lobby?.toast('Entra a una partida para editar el HUD.');
+      return;
+    }
+    Object.values(this.screens).forEach((s) => s.classList.remove('active'));
+    this.hud.classList.add('active');
+    this.hudEditor.start();
+  }
+
+  onHudEditorClosed() {
+    if (this.state === 'paused') this.showScreen('pause');
   }
 
   // ---------- chat de la sala dentro de la partida ----------
