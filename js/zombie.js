@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG, ZOMBIE_TYPES, pickZombieType } from './config.js';
-import { createZombie } from './characters.js';
+import { createZombieModel } from './glb-zombies.js';
 
 export class ZombieManager {
   constructor(scene, player, spawnPoints, colliders) {
@@ -68,7 +68,7 @@ export class ZombieManager {
   spawn(position, forcedType = null) {
     const type = forcedType || pickZombieType();
     const config = ZOMBIE_TYPES[type];
-    const model = createZombie(type);
+    const model = createZombieModel(type, config);
     model.position.copy(position);
     model.rotation.y = Math.random() * Math.PI * 2;
     this.scene.add(model);

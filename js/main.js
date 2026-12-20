@@ -40,6 +40,7 @@ import { MusicPlayer } from './music-player.js';
 import { AuthClient } from './auth-client.js';
 import { HudEditor } from './hud-editor.js';
 import { preloadGlbProps } from './glb-props.js';
+import { preloadZombieModels } from './glb-zombies.js';
 import { MultiplayerClient } from './multiplayer-client.js';
 
 const GRAPHICS_PRESETS = {
@@ -400,6 +401,7 @@ class DeadHorizon {
       if (c) c.textContent = '';
     });
     preloadGlbProps(); // carga los modelos GLB de la calle en segundo plano
+    preloadZombieModels(); // modelos de zombis (si no cargan, se usan los de siempre)
     this.hudEditor = new HudEditor(() => this.onHudEditorClosed());
     this.hudEditor.applySaved();
     document.getElementById('btn-hud-editor')?.addEventListener('click', () => this.openHudEditor());
