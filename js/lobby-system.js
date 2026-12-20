@@ -60,7 +60,7 @@ export class LobbySystem {
   constructor(game) {
     this.game = game;
     this.mode = localStorage.getItem(K_MODE) || 'solo';
-    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-server.onrender.com';
+    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
     this.identity = this._loadIdentity();
     this.stats = this._loadStats();
     this.weaponsSeen = readJSON(K_WEAPONS, {});
@@ -189,6 +189,13 @@ export class LobbySystem {
     document.getElementById('btn-fr-copy')?.addEventListener('click', () => this.copyId('fr-msg'));
     document.getElementById('btn-fr-add')?.addEventListener('click', () => this.addFriend());
     document.getElementById('fr-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.addFriend(); });
+    document.getElementById('fr-recent')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-recent-add]');
+      if (!btn) return;
+      const input = document.getElementById('fr-input');
+      if (input) input.value = btn.dataset.recentAdd;
+      this.addFriend();
+    });
     document.getElementById('fr-list')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-remove]');
       if (btn) this.removeFriend(btn.dataset.remove);
@@ -472,6 +479,40 @@ export class LobbySystem {
     if (changed) { writeJSON(K_FRIENDS, this.friends); this.renderFriends(); }
   }
 
+  // Lista las cuentas creadas más recientemente (solo nombres) para añadirlas como amigos
+  async loadRecentAccounts() {
+    const box = document.getElementById('fr-recent');
+    if (!box) return;
+    let token = null;
+    try { token = localStorage.getItem('deadHorizon.authToken'); } catch (e) { /* sin almacenamiento */ }
+    if (!token) {
+      box.innerHTML = '<p class="fr-empty">Inicia sesión para ver las cuentas recientes.</p>';
+      return;
+    }
+    box.innerHTML = '<p class="fr-empty">Cargando cuentas...</p>';
+    try {
+      const res = await fetch(`${this.apiBase}/api/users/recent`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'No se pudieron cargar las cuentas.');
+      const me = (this.identity && this.identity.nick ? this.identity.nick : '').toLowerCase();
+      let myName = '';
+      try { myName = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || ''; } catch (e) { /* sin datos */ }
+      const others = (data.users || []).filter((u) => u.nick && u.nick.toLowerCase() !== myName.toLowerCase() && u.nick.toLowerCase() !== me);
+      if (!others.length) {
+        box.innerHTML = '<p class="fr-empty">No hay otras cuentas creadas todavía.</p>';
+        return;
+      }
+      box.innerHTML = '<p class="fr-recent-title">Cuentas recientes</p>' + others.map((u) => `
+        <div class="fr-row">
+          <span class="fr-avatar">👤</span>
+          <div class="fr-info"><b>${esc(u.nick)}</b><small>Creada ${esc(new Date(u.createdAt).toLocaleDateString('es-MX'))}</small></div>
+          <button class="btn" data-recent-add="${esc(u.nick)}" type="button">AÑADIR</button>
+        </div>`).join('');
+    } catch (err) {
+      box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
+    }
+  }
+
   renderFriends() {
     const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
     set('fr-my-id', this.identity.id);
@@ -482,6 +523,7 @@ export class LobbySystem {
       return;
     }
     const labels = { pendiente: 'Pendiente de envío', enviada: 'Solicitud enviada', aceptada: 'Amigos', rechazada: 'Rechazada' };
+    this.loadRecentAccounts();
     list.innerHTML = this.friends.map((f) => `
       <div class="fr-row">
         <span class="fr-avatar">👤</span>
