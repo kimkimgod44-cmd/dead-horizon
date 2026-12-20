@@ -50,6 +50,11 @@ export class AuthClient {
       this.handleSubmit();
     });
 
+    document.getElementById('btn-auth-forgot')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.handleForgot();
+    });
+
     this.btnGithub?.addEventListener('click', (e) => {
       e.preventDefault();
       this.handleGithubAuth();
@@ -137,6 +142,28 @@ export class AuthClient {
     } finally {
       this.btnSubmit.disabled = false;
       this.btnSubmit.textContent = this.isRegisterMode ? 'REGISTRAR CON GMAIL' : 'INGRESAR AL SISTEMA';
+    }
+  }
+
+  // Pide el enlace para cambiar la contraseña (usa el correo escrito arriba)
+  async handleForgot() {
+    const email = document.getElementById('auth-email').value.trim();
+    if (!email) {
+      this.showMessage('Escribe tu correo arriba y vuelve a tocar "¿Olvidaste tu contraseña?".');
+      return;
+    }
+    this.showMessage('Enviando...', false);
+    try {
+      const res = await fetch(this.apiBase + '/api/auth/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'No se pudo enviar el enlace.');
+      this.showMessage(data.message || 'Revisa tu correo.', false);
+    } catch (err) {
+      this.showMessage(err.message);
     }
   }
 
