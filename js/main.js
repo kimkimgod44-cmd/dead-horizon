@@ -1,0 +1,3631 @@
+import { FireSystem } from './fx-fire.js';
+import { LobbySystem } from './lobby-system.js';
+import { GraphicsGate } from './graphics-gate.js';
+import { WorldSettings } from './world-settings.js';
+import { DynamicWeatherFx } from './weather-fx.js';
+import * as THREE from 'three';
+import { CONFIG, CHARACTERS } from './config.js';
+import { buildWorld } from './world.js';
+import { Player } from './player.js';
+import { ZombieManager } from './zombie.js';
+import { InputManager } from './input.js';
+import { AudioSystem } from './audio.js';
+import { WeaponSystem } from './weapons.js';
+import { SpatialAudio } from './spatial-audio.js';
+import { EffectsSystem } from './effects.js';
+import { Inventory } from './inventory.js';
+import { CraftingSystem } from './crafting.js';
+import { InventoryUI } from './inventory-ui.js';
+import { LootManager } from './loot.js';
+import { FloatingSystem } from './floating.js';
+import { EquipmentSystem } from './equipment.js';
+import { VehicleManager } from './vehicles.js';
+import { EnvironmentSystem } from './environment.js';
+import { GameDatabase } from './database.js';
+import { SaveSystem } from './save-system.js';
+import { SaveUI } from './save-ui.js';
+import { ITEMS } from './items.js';
+import { MissionManager, MISSIONS } from './missions.js';
+import { BaseManager, BUILD_TYPES } from './bases.js';
+import { MeleeSystem } from './melee.js';
+import { CombatMusic } from './music.js';
+import { DepthSystems } from './depth.js';
+import { Depth2Systems } from './depth2.js';
+import { Depth3Systems } from './depth3.js';
+import { Depth4Systems } from './depth4.js';
+import { ReflectionSystem } from './reflections.js';
+import { Depth5Systems } from './depth5.js';
+import { UrbanSystems } from './urban.js';
+import { MusicPlayer } from './music-player.js';
+import { AuthClient } from './auth-client.js';
+import { MultiplayerClient } from './multiplayer-client.js';
+
+const GRAPHICS_PRESETS = {
+  low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 90, exposure: 1.0, ambient: 0.9 },
+  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: true, shadowSize: 768, drawDistance: 290, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.6, color: 110, exposure: 1.03, ambient: 1.0 },
+  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 350, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 125, exposure: 1.06, ambient: 1.1 },
+  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 140, exposure: 1.1, ambient: 1.2 },
+  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 155, exposure: 1.14, ambient: 1.3 },
+  ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 170, exposure: 1.18, ambient: 1.4, hdr: true },
+  custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 130, exposure: 1.06, ambient: 1.1 }
+};
+
+class DeadHorizon {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.graphics = GRAPHICS_PRESETS.standard;
+    this.graphicsRatio = 1;
+    this.quality = 'standard';
+    this.displayBrightness = 1;
+    this.displayGamma = 1;
+    this.colorIntensity = 100;
+    this.lightIntensity = 1.06;
+    this.ambientIntensity = 1.1;
+    this.shaderIntensity = 1;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 420);
+    this.clock = new THREE.Clock();
+    this.state = 'boot';
+    this.selectedCharacter = CHARACTERS[0];
+    this.sensitivity = 1.2;
+    this.shakeIntensity = 1.2;
+    this.panelOpacity = 0.55;
+    this.fpsThreshold = 20;
+    this.yaw = 0;
+    this.pitch = 0.18;
+    this.shootCooldown = 0;
+    this.reloadTimer = 0;
+    this.menuTime = 0;
+    this.zombiesKilledAtStart = 0;
+    this.mapTimer = 0;
+    this.shakeTime = 0;
+    this.noiseTimer = 0;
+    this.vehicleNoiseTimer = 0;
+    this.isCinematic = false;
+    this.firstPerson = false;
+    this.flashlightOn = false;
+    this.flashlight = null;
+    this.isExtracting = false;
+    this.extractionTimer = 0;
+    this.rescuePlane = null;
+    this.cinematicTime = 0;
+    this.minimap = document.getElementById('minimap');
+    this.mapCtx = this.minimap ? this.minimap.getContext('2d') : null;
+
+    this.audio = new AudioSystem();
+    this.music = new CombatMusic(this.audio);
+    this.radio = new MusicPlayer(this.audio);
+    this.multiplayer = null;
+    this.depth = new DepthSystems(this);
+    this.depth2 = new Depth2Systems(this);
+    this.depth3 = new Depth3Systems(this);
+    this.depth4 = new Depth4Systems(this);
+    this.reflections = new ReflectionSystem(this);
+    this.depth5 = new Depth5Systems(this);
+    this.auth = new AuthClient((user) => {
+      if (!this.multiplayer) {
+        this.multiplayer = new MultiplayerClient(this.scene, this.player, () => this.auth.user);
+      }
+      console.log('Superviviente autenticado:', user.username);
+      const userTag = document.querySelector('.menu-status');
+      if (userTag) userTag.innerHTML = `<span class="dot"></span> ID: <b>${user.username}</b> · NEON CLOUD`;
+    });
+    this.heartbeatTimer = 0;
+    this.lastMissionCompleted = 0;
+    this.screens = {};
+    ['boot', 'menu', 'character', 'settings', 'inventory', 'map', 'saves', 'missions', 'loading', 'gameover', 'pause', 'victory', 'lobby', 'profile', 'leaderboard', 'friends', 'stats', 'rank', 'weapons', 'gfxgate'].forEach((name) => {
+      this.screens[name] = document.getElementById(`screen-${name}`);
+    });
+    this.hud = document.getElementById('hud');
+    this.fade = document.getElementById('fade');
+
+    this.world = buildWorld(this.scene);
+    this.environment = new EnvironmentSystem(this.scene, this.world, this.audio, this.camera, this);
+    this.player = new Player(this.scene, this.world.colliders, {
+      gender: this.selectedCharacter.gender,
+      hairColor: this.selectedCharacter.hairColor,
+      shirt: this.selectedCharacter.shirt,
+      pants: this.selectedCharacter.pants,
+      skin: this.selectedCharacter.skin,
+      accent: this.selectedCharacter.accent
+    });
+    if (!this.world.platforms) this.world.platforms = [];
+    this.player.platforms = this.world.platforms;
+    this.zombies = new ZombieManager(this.scene, this.player, this.world.zombieSpawns, this.world.colliders);
+    this.urban = new UrbanSystems(this);
+    this.lobby = new LobbySystem(this);
+    this.worldSettings = new WorldSettings(this);
+    this.gfxGate = new GraphicsGate(this);
+    this.weatherFx = new DynamicWeatherFx(this);
+    this.turrets = (this.world.landmarks?.turrets || []).map((t) => ({ ...t, shots: 0 }));
+    this.jets = (this.world.landmarks?.jets || []).map((j) => ({ ...j }));
+    this.pilotingJet = null;
+    this._jetSpeed = 0;
+    this._jetYaw = 0;
+    this._jetPitch = 0;
+    this.tracers = [];
+    this.zombies.onHurt = (zombie, info) => {
+      const rates = { runner: 1.3, brute: 0.72, screamer: 1.5, spitter: 1.12 };
+      const rate = (rates[zombie.type] || 1) * (info.dismembered ? 0.85 : 1);
+      this.spatial.playZombiePain(zombie, rate);
+      const radius = info.dismembered ? 22 : zombie.type === 'screamer' ? 26 : 14;
+      this.zombies.emitNoise(zombie.model.position, radius, 1, 'zombie-pain', zombie);
+    };
+    this.zombies.onDetect = (zombie, distance) => {
+      if (this.state !== 'playing') return;
+      const dx = zombie.model.position.x - this.player.position.x;
+      const dz = zombie.model.position.z - this.player.position.z;
+      const pan = distance > 0.1 ? (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / distance : 0;
+      this.audio.detectAlert(distance, pan, zombie.type, this.computeOcclusion(zombie.model.position.clone().setY(zombie.model.position.y + 1.4)));
+      this.music.setIntensity(Math.min(1, this.music.target + 0.1));
+    };
+    this.weapons = new WeaponSystem(this.player, this.audio);
+    this.melee = new MeleeSystem(this.player, this.audio);
+    this.player.loadGLB('assets/models/survivor.glb').then(() => this.weapons.attachCurrent());
+    this.spatial = new SpatialAudio(this.scene, this.camera);
+    this.spatial.occlusionFn = (pos) => this.computeOcclusion(pos);
+    this.effects = new EffectsSystem(this.scene, this.camera, document.getElementById('damage-layer'));
+    this.melee.onHit = (results, heavy) => {
+      this.audio.meleeHit(heavy);
+      this.showHitMarker(false);
+      for (const hit of results) this.effects.bloodBurst(hit.point, heavy);
+      if (heavy) this.shakeTime = 0.18;
+    };
+    this.fx = new FireSystem(this);
+    this.vehicles = new VehicleManager(this.scene, this.world.colliders, this.player, this.spatial, this);
+    this.drivingVehicle = null;
+    this.distanceTravelled = 0;
+    this.playTime = 0;
+    this.autoSaveTimer = 90;
+    this.autoSaving = false;
+    this.lastTravelPos = this.player.position.clone();
+    this.inventory = new Inventory();
+    this.crafting = new CraftingSystem(this.inventory);
+    this.equipment = new EquipmentSystem(this.inventory, this.player);
+    this.inventoryUI = new InventoryUI(this.inventory, this.crafting, this.equipment, this.weapons, {
+      onUse: (id) => this.useItem(id),
+      onEquip: (id) => {
+        if (this.equipment.equip(id)) {
+          this.inventoryUI.showToast(`Equipaste ${ITEMS[id].name}.`);
+          return true;
+        }
+        this.inventoryUI.showToast('No se pudo equipar el objeto.');
+        return false;
+      },
+      onUnequip: (slot) => {
+        const id = this.equipment.equipped[slot];
+        if (this.equipment.unequip(slot)) this.inventoryUI.showToast(`Guardaste ${ITEMS[id].name} en la mochila.`);
+        else this.inventoryUI.showToast('No hay espacio suficiente en la mochila.');
+      },
+      onInstallMod: (index, slot, modId, weaponId) => {
+        if (this.inventory.count(modId) <= 0) return;
+        const result = this.weapons.equipMod(index, slot, modId);
+        if (!result.ok) {
+          this.inventoryUI.showToast('Esta modificación no es compatible con el arma.');
+          return;
+        }
+        this.inventory.removeItem(modId, 1);
+        if (result.previous) this.inventory.addItem(result.previous, 1);
+        this.inventoryUI.showToast(`Instalaste ${ITEMS[modId].name}.`);
+      },
+      onRemoveMod: (index, slot) => {
+        const weapon = this.weapons.weapons[index];
+        const modId = weapon.mods[slot];
+        if (!modId) return;
+        if (!this.inventory.canAdd(modId, 1)) {
+          this.inventoryUI.showToast('No hay espacio para guardar la modificación.');
+          return;
+        }
+        const result = this.weapons.unequipMod(index, slot);
+        if (result.ok) {
+          this.inventory.addItem(modId, 1);
+          this.inventoryUI.showToast(`Retiraste ${ITEMS[modId].name}.`);
+        }
+      },
+      onDrop: (index, id) => {
+        this.inventory.removeSlot(index, 1);
+        this.inventoryUI.showToast(`Descartaste 1 × ${ITEMS[id].name}`);
+      },
+      onCraftStart: (recipe) => {
+        const ok = this.crafting.start(recipe);
+        if (!ok) this.inventoryUI.showToast('Faltan materiales o espacio en la mochila.');
+        return ok;
+      },
+      onCraftComplete: (recipe) => {
+        this.crafting.finish(recipe);
+        this.inventoryUI.showToast(`Fabricaste ${ITEMS[recipe.output.id].name} ×${recipe.output.qty}`);
+      }
+    });
+    this.loot = new LootManager(this.scene, this.inventory, this.player, this.world.chunkSize, null, (message) => this.inventoryUI.showToast(message));
+    this.floating = new FloatingSystem(this.scene, this.world, this.loot, this.audio);
+    this.missions = new MissionManager(
+      this.inventory,
+      () => { this.updateMissionHUD(); this.renderMissions(); },
+      (message, duration) => this.inventoryUI.showToast(message, duration)
+    );
+    this.bases = new BaseManager(
+      this.scene, this.world.colliders, this.inventory, this.player,
+      (structure, def) => {
+        this.audio.buildComplete();
+        this.zombies.emitNoise(new THREE.Vector3(structure.x, 0, structure.z), 22, 2, 'construction');
+        this.missions.notifyBuild(1);
+        this.renderBuildPieces();
+      },
+      (message) => this.inventoryUI.showToast(message, 2400)
+    );
+    this.bases.onEnterShelter = (shelter) => {
+      this.missions.notifyShelter(shelter.id);
+      this.inventoryUI.showToast(`Entraste en ${shelter.name}. Zona segura y de construcción.`, 2600);
+    };
+    this.bases.onTurretHit = (zombie, damage) => {
+      this.zombies.damage(zombie, damage, { zone: 'torso' });
+    };
+    this.lastZombieKills = 0;
+    this.missionReturnState = 'menu';
+    this.missionCheckTimer = 0;
+    this.buildCooldown = 0;
+    this.inventoryReturnState = 'menu';
+    this.saveReturnState = 'menu';
+    this.database = new GameDatabase();
+    this.saveSystem = new SaveSystem(this, this.database);
+    this.saveUI = new SaveUI(this.saveSystem, {
+      onSave: async (slot) => {
+        await this.saveSystem.save(slot, `Ranura ${slot.slice(-1)}`);
+        this.inventoryUI.showToast('Partida guardada en la base de datos.');
+      },
+      onLoad: async (slot) => {
+        if (this.saveReturnState === 'playing' && !window.confirm('Cargar esta partida reemplazará el progreso actual. ¿Continuar?')) return;
+        const loaded = await this.saveSystem.load(slot);
+        if (loaded) {
+          this.closeSaves();
+          this.inventoryUI.showToast('Partida cargada correctamente.');
+        }
+      },
+      onDelete: async (slot) => {
+        if (!window.confirm('¿Eliminar esta partida de la base de datos?')) return;
+        await this.saveSystem.delete(slot);
+      }
+    });
+    this.saveUI.bind();
+    this.zombies.onHordeStart = (size, wave) => {
+      this.audio.hordeHorn();
+      this.music.combatSting();
+      this.inventoryUI.showToast(`HORDA ${wave} DETECTADA · ${size} infectados aproximándose`, 3600);
+    };
+    this.zombies.onScream = () => {
+      this.inventoryUI.showToast('Un chillador atrajo más infectados.', 2400);
+    };
+    this.zombies.onHordeEnd = () => {
+      this.audio.uiConfirm();
+      this.missions.notifyHordeEnd();
+      this.inventoryUI.showToast('Horda superada. El refugio resiste.', 2800);
+    };
+    this.input = new InputManager(this.canvas);
+    this.raycaster = new THREE.Raycaster();
+
+    this.bindUI();
+    this.setupFpsPanel();
+    try {
+      const storedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
+      this.applyGraphicsQuality(storedQuality || 'standard');
+    } catch (error) {
+      this.applyGraphicsQuality('standard');
+    }
+    try {
+      const savedTuning = JSON.parse(localStorage.getItem('deadHorizon.visualTuning') || 'null');
+      if (savedTuning && this.quality === 'custom') this.applyVisualTuning(savedTuning);
+    } catch (error) { /* sin almacenamiento */ }
+    try {
+      const brightness = parseFloat(localStorage.getItem('deadHorizon.brightness'));
+      const gamma = parseFloat(localStorage.getItem('deadHorizon.gamma'));
+      this.applyDisplaySettings(Number.isFinite(brightness) ? brightness : 1, Number.isFinite(gamma) ? gamma : 1);
+    } catch (error) {
+      this.applyDisplaySettings(1, 1);
+    }
+    try {
+      const storedMusic = localStorage.getItem('deadHorizon.musicVolume');
+      if (storedMusic !== null) {
+        this.music.setVolume(parseFloat(storedMusic));
+        const slider = document.getElementById('opt-music');
+        if (slider) slider.value = storedMusic;
+      }
+    } catch (error) { /* sin almacenamiento */ }
+    this.renderCharacterCards();
+    this.setupResponsive();
+    this.updateHUD();
+    this.updateMinimap();
+    this.updateMissionHUD();
+    this.renderMissions();
+
+    this.camera.position.set(52, 32, 58);
+    this.camera.lookAt(0, 6, 0);
+    this.bootSequence();
+    this.animate();
+  }
+
+  bootSequence() {
+    const fill = document.getElementById('boot-fill');
+    const label = document.getElementById('boot-label');
+    let progress = 0;
+    const steps = [
+      [22, 'Compilando shaders PBR…'],
+      [48, 'Generando geometría del sector…'],
+      [71, 'Cargando iluminación ambiental…'],
+      [89, 'Inicializando inteligencia infectada…'],
+      [100, 'Listo.']
+    ];
+    let index = 0;
+    const tick = () => {
+      const [value, text] = steps[index++];
+      fill.style.width = value + '%';
+      label.textContent = text;
+      if (index < steps.length) setTimeout(tick, 260);
+      else setTimeout(() => this.showScreen(this.gfxGate ? 'gfxgate' : 'menu'), 360);
+    };
+    setTimeout(tick, 280);
+  }
+
+  showScreen(name) {
+    Object.values(this.screens).forEach((s) => s.classList.remove('active'));
+    if (this.screens[name]) this.screens[name].classList.add('active');
+    this.hud.classList.remove('active');
+    this.input.enabled = false;
+    if (name === 'menu') this.state = 'menu';
+  }
+
+  bindUI() {
+    document.getElementById('btn-play').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
+    document.getElementById('btn-settings').addEventListener('click', () => this.showScreen('settings'));
+    document.getElementById('btn-inventory').addEventListener('click', () => this.openInventory(false));
+    document.getElementById('btn-missions').addEventListener('click', () => this.openMissions(false));
+    document.getElementById('btn-missions-hud').addEventListener('click', () => this.openMissions(true));
+    document.getElementById('missions-close').addEventListener('click', () => this.closeMissions());
+    document.getElementById('btn-saves').addEventListener('click', () => this.openSaves(false));
+    document.getElementById('btn-saves-pause').addEventListener('click', () => this.openSaves(true));
+    document.getElementById('saves-close').addEventListener('click', () => this.closeSaves());
+    document.getElementById('btn-inventory-hud').addEventListener('click', () => this.openInventory(true));
+    document.getElementById('btn-map-hud').addEventListener('click', () => this.openMap());
+    document.getElementById('map-close').addEventListener('click', () => this.closeMap());
+    document.getElementById('inventory-close').addEventListener('click', () => this.closeInventory());
+    document.getElementById('build-exit').addEventListener('click', () => this.exitBuildMode());
+    document.getElementById('build-rotate').addEventListener('click', () => this.bases.rotate());
+    document.getElementById('build-place').addEventListener('click', () => this.bases.placeStructure());
+    document.getElementById('build-pieces').addEventListener('click', (event) => {
+      const card = event.target.closest('[data-build]');
+      if (!card) return;
+      this.bases.selectType(card.dataset.build);
+      this.hud.classList.add('building');
+      this.renderBuildPieces();
+    });
+    this.renderBuildPieces();
+    document.getElementById('btn-character-confirm').addEventListener('click', () => {
+      this.player.setColors({
+        shirt: this.selectedCharacter.shirt,
+        pants: this.selectedCharacter.pants,
+        skin: this.selectedCharacter.skin,
+        accent: this.selectedCharacter.accent
+      });
+      this.showScreen('menu');
+    });
+    document.querySelectorAll('[data-back="menu"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (this.state === 'playing' || this.state === 'paused') this.endGame();
+        this.showScreen('menu');
+      });
+    });
+    
+    // Radio / Walkman Player
+    const radioModal = document.getElementById('modal-radio');
+    const radioList = document.getElementById('radio-playlist-list');
+    if (radioList && this.radio) {
+      radioList.innerHTML = this.radio.tracks.map((t, idx) => `
+        <div class="radio-playlist-item ${idx === 0 ? 'active' : ''}" data-index="${idx}">
+          <span><strong>${idx + 1}.</strong> ${t.title}</span>
+          <small>${t.artist}</small>
+        </div>
+      `).join('');
+      radioList.addEventListener('click', (e) => {
+        const item = e.target.closest('.radio-playlist-item');
+        if (!item) return;
+        const idx = parseInt(item.dataset.index, 10);
+        this.radio.play(idx);
+      });
+    }
+
+    document.getElementById('btn-radio-menu')?.addEventListener('click', () => {
+      radioModal?.classList.add('show');
+      this.radio.updateUI();
+    });
+    document.getElementById('btn-radio-hud')?.addEventListener('click', () => {
+      radioModal?.classList.add('show');
+      this.radio.updateUI();
+    });
+    document.getElementById('btn-radio-close')?.addEventListener('click', () => {
+      radioModal?.classList.remove('show');
+    });
+    document.getElementById('btn-radio-play')?.addEventListener('click', () => {
+      this.radio.toggle();
+    });
+    document.getElementById('btn-radio-prev')?.addEventListener('click', () => {
+      this.radio.prev();
+    });
+    document.getElementById('btn-radio-next')?.addEventListener('click', () => {
+      this.radio.next();
+    });
+    document.getElementById('radio-volume')?.addEventListener('input', (e) => {
+      this.radio.setVolume(parseFloat(e.target.value));
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => this.togglePause());
+    document.getElementById('btn-resume').addEventListener('click', () => this.togglePause(false));
+    document.querySelectorAll('.weather-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = this.environment.setManualWeather(btn.dataset.weather);
+        this.environment.updateHUD();
+        this.refreshWeatherButtons();
+        this.inventoryUI.showToast(mode === 'auto' ? 'Clima automático' : `Clima fijado: ${this.environment.weatherName}`);
+      });
+    });
+    document.getElementById('btn-retry').addEventListener('click', () => this.startGame());
+    {
+      const viewBtn = document.createElement('button');
+      viewBtn.id = 'btn-view-toggle';
+      viewBtn.className = 'btn';
+      viewBtn.textContent = '👁 3ª PERSONA';
+      viewBtn.style.cssText = 'position:absolute;top:96px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
+      viewBtn.addEventListener('click', () => this.toggleView());
+      this.hud.appendChild(viewBtn);
+      const lightBtn = document.createElement('button');
+      lightBtn.id = 'btn-flashlight';
+      lightBtn.className = 'btn';
+      lightBtn.textContent = '🔦 LINTERNA OFF';
+      lightBtn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
+      lightBtn.addEventListener('click', () => this.toggleFlashlight());
+      this.hud.appendChild(lightBtn);
+      const crouchBtn = document.createElement('button');
+      crouchBtn.id = 'btn-crouch';
+      crouchBtn.className = 'btn';
+      crouchBtn.textContent = '⬇ AGACHARSE [X]';
+      crouchBtn.style.cssText = 'position:absolute;top:168px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
+      crouchBtn.addEventListener('click', () => this.toggleCrouch());
+      this.hud.appendChild(crouchBtn);
+    }
+    document.getElementById('btn-victory-restart')?.addEventListener('click', () => this.startGame());
+    document.getElementById('btn-skip-cinematic')?.addEventListener('click', () => this.stopCinematic());
+    window.addEventListener('keydown', (e) => {
+      if (this.isCinematic && (e.code === 'Space' || e.code === 'Escape')) {
+        this.stopCinematic();
+      }
+    });
+
+    document.getElementById('opt-quality').addEventListener('change', (e) => {
+      this.applyGraphicsQuality(e.target.value);
+    });
+
+    // Controles de Shaders y Reflejos desde el Menú de Opciones Principal
+    const optReflMode = document.getElementById('opt-reflect-mode');
+    if (optReflMode && this.reflections) {
+      optReflMode.value = this.reflections.mode || 'wet';
+      optReflMode.addEventListener('change', (e) => {
+        this.reflections.setMode(e.target.value);
+        const intSlider = document.getElementById('opt-reflect-intensity');
+        if (intSlider) intSlider.value = String(Math.round(this.reflections.intensity * 100));
+      });
+    }
+
+    const bindTuning = (id, apply) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        this.quality = 'custom';
+        const sel = document.getElementById('opt-quality');
+        if (sel) sel.value = 'custom';
+        apply(parseFloat(el.value));
+        if (this.depth3 && this.depth3.showToast) this.depth3.showToast('Gráficos: configuración personalizada', 1800);
+      });
+    };
+    bindTuning('opt-color', (v) => this.applyVisualTuning({ color: v }));
+    bindTuning('opt-light', (v) => this.applyVisualTuning({ exposure: v / 100 }));
+    bindTuning('opt-ambient', (v) => this.applyVisualTuning({ ambient: v / 100 }));
+    bindTuning('opt-shader', (v) => this.applyVisualTuning({ shader: v / 100 }));
+    bindTuning('opt-reflect-intensity', (v) => this.applyVisualTuning({ reflect: v / 100 }));
+
+    const optReflInt = document.getElementById('opt-reflect-intensity');
+    if (optReflInt && this.reflections) {
+      optReflInt.value = String(Math.round(this.reflections.intensity * 100));
+      optReflInt.addEventListener('input', (e) => {
+        this.reflections.setIntensity(parseInt(e.target.value, 10) / 100);
+      });
+    }
+
+    document.getElementById('opt-btn-perf')?.addEventListener('click', () => {
+      this.applyGraphicsQuality('low');
+      this.optimizePerformance();
+      const qSelect = document.getElementById('opt-quality');
+      if (qSelect) qSelect.value = 'low';
+      const shk = document.getElementById('opt-shadows');
+      if (shk) shk.checked = false;
+      if (optReflMode) optReflMode.value = 'wet';
+      if (optReflInt) optReflInt.value = '50';
+    });
+    document.getElementById('opt-sensitivity').addEventListener('input', (e) => {
+      this.sensitivity = parseFloat(e.target.value);
+    });
+    const bind = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', (e) => fn(parseFloat(e.target.value)));
+    };
+    bind('pause-sensitivity', (v) => { this.sensitivity = v; const e = document.getElementById('opt-sensitivity'); if (e) e.value = String(v); });
+    bind('pause-shake', (v) => {
+      this.shakeIntensity = v;
+      const e = document.getElementById('opt-shake'); if (e) e.value = String(v);
+      try { localStorage.setItem('deadHorizon.shake', String(v)); } catch (error) { /* sin almacenamiento */ }
+    });
+    try {
+      const savedOpacity = localStorage.getItem('deadHorizon.panelOpacity');
+      if (savedOpacity !== null) this.panelOpacity = parseFloat(savedOpacity);
+    } catch (error) { /* sin almacenamiento */ }
+    try {
+      const savedThreshold = localStorage.getItem('deadHorizon.fpsThreshold');
+      if (savedThreshold !== null) this.fpsThreshold = parseInt(savedThreshold, 10);
+    } catch (error) { /* sin almacenamiento */ }
+    const thSlider = document.getElementById('pause-fps-threshold');
+    if (thSlider) thSlider.value = String(this.fpsThreshold ?? 20);
+    bind('pause-fps-threshold', (v) => {
+      this.fpsThreshold = Math.round(v);
+      try { localStorage.setItem('deadHorizon.fpsThreshold', String(this.fpsThreshold)); } catch (error) { /* sin almacenamiento */ }
+      this.savePanelConfig();
+    });
+    this.applyPanelOpacity(this.panelOpacity ?? 0.55);
+    bind('pause-panel-opacity', (v) => this.applyPanelOpacity(v / 100));
+    bind('pause-volume', (v) => {
+      this.audio.setVolume(v);
+      const e = document.getElementById('opt-volume'); if (e) e.value = String(v);
+    });
+    document.getElementById('pause-quality')?.addEventListener('change', (e) => {
+      this.applyGraphicsQuality(e.target.value);
+      const q = document.getElementById('opt-quality');
+      if (q) q.value = e.target.value;
+      const ps = document.getElementById('pause-shadows');
+      if (ps) { ps.checked = this.renderer.shadowMap.enabled; ps.disabled = !(this.graphics && this.graphics.shadows); }
+    });
+    document.getElementById('pause-shadows')?.addEventListener('change', (e) => {
+      this.shadowsEnabled = e.target.checked;
+      this.renderer.shadowMap.enabled = e.target.checked;
+      const s = document.getElementById('opt-shadows');
+      if (s) s.checked = e.target.checked;
+      this.scene.traverse((o) => { if (o.isMesh && o.material) o.material.needsUpdate = true; });
+    });
+    const shakeInput = document.getElementById('opt-shake');
+    if (shakeInput) {
+      try {
+        const savedShake = localStorage.getItem('deadHorizon.shake');
+        if (savedShake !== null) {
+          this.shakeIntensity = parseFloat(savedShake);
+          shakeInput.value = String(this.shakeIntensity);
+        }
+      } catch (error) { /* sin almacenamiento */ }
+      shakeInput.addEventListener('input', (e) => {
+        this.shakeIntensity = parseFloat(e.target.value);
+        try { localStorage.setItem('deadHorizon.shake', e.target.value); } catch (error) { /* sin almacenamiento */ }
+      });
+    }
+    document.getElementById('opt-music')?.addEventListener('input', (e) => {
+      this.music.setVolume(parseFloat(e.target.value));
+      try { localStorage.setItem('deadHorizon.musicVolume', e.target.value); } catch (error) { /* sin almacenamiento */ }
+    });
+    document.getElementById('opt-brightness').addEventListener('input', (e) => {
+      this.applyDisplaySettings(parseFloat(e.target.value), this.displayGamma);
+    });
+    document.getElementById('opt-gamma').addEventListener('input', (e) => {
+      this.applyDisplaySettings(this.displayBrightness, parseFloat(e.target.value));
+    });
+    document.getElementById('btn-reset-display').addEventListener('click', () => {
+      this.applyDisplaySettings(1, 1);
+    });
+    document.getElementById('opt-volume').addEventListener('input', (e) => {
+      this.audio.setVolume(parseFloat(e.target.value));
+    });
+    document.getElementById('opt-shadows').addEventListener('change', (e) => {
+      const enabled = e.target.checked && this.graphics.shadows;
+      this.renderer.shadowMap.enabled = enabled;
+      this.world.moon.castShadow = enabled;
+      this.scene.traverse((obj) => {
+        if (obj.material) obj.material.needsUpdate = true;
+      });
+      this.updateQualityInfo();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        if (this.bases.buildMode) this.exitBuildMode();
+        else if (this.state === 'inventory') this.closeInventory();
+        else if (this.state === 'map') this.closeMap();
+        else if (this.state === 'saves') this.closeSaves();
+        else if (this.state === 'missions') this.closeMissions();
+        else if (this.state === 'playing' || this.state === 'paused') this.togglePause();
+      }
+      if (e.code === 'KeyV' && this.state === 'playing') this.toggleView();
+      if (e.code === 'KeyX' && this.state === 'playing') this.toggleCrouch();
+      if (e.code === 'KeyK' && this.state === 'playing') {
+        const mode = this.environment.cycleManualWeather();
+        this.environment.updateHUD();
+        this.inventoryUI.showToast(mode === 'auto' ? 'Clima automático' : `Clima fijado: ${this.environment.weatherName}`);
+      }
+      if (e.code === 'KeyL' && this.state === 'playing') this.toggleFlashlight();
+      if (e.code === 'KeyI') {
+        if (this.state === 'playing') this.openInventory(true);
+        else if (this.state === 'inventory') this.closeInventory();
+      }
+      if (e.code === 'KeyM') {
+        if (this.state === 'playing') this.openMap();
+        else if (this.state === 'map') this.closeMap();
+      }
+      if (e.code === 'KeyJ') {
+        if (this.state === 'playing') this.openMissions(true);
+        else if (this.state === 'missions') this.closeMissions();
+      }
+      if (e.code === 'KeyB' && this.state === 'playing') {
+        this.toggleBuildMode();
+      }
+      if (this.state === 'playing' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+        this.switchWeapon(Number(e.code.slice(-1)) - 1);
+      }
+      if (this.state === 'playing' && e.code === 'Digit4') this.equipMelee();
+      if (this.state === 'playing' && e.code === 'KeyC') this.cycleMelee();
+      if (this.state === 'playing' && e.code === 'KeyG' && !this.bases.buildMode) this.meleeAttack(true);
+    });
+    document.querySelectorAll('[data-weapon]').forEach((btn) => {
+      btn.addEventListener('click', () => this.switchWeapon(Number(btn.dataset.weapon)));
+    });
+    document.querySelectorAll('[data-melee]').forEach((btn) => {
+      btn.addEventListener('click', () => this.equipMelee());
+    });
+    document.getElementById('btn-melee-heavy')?.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      this.meleeAttack(true);
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('.screen button')) this.audio.uiClick();
+    }, { passive: true });
+    window.addEventListener('resize', () => this.onResize());
+    const unlockAudio = () => {
+      this.audio.init();
+      this.music.start();
+      this.music.setIntensity(0.1);
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+  }
+
+  renderCharacterCards() {
+    const grid = document.getElementById('character-grid');
+    grid.innerHTML = '';
+    CHARACTERS.forEach((character, index) => {
+      const card = document.createElement('button');
+      card.className = 'char-card' + (index === 0 ? ' selected' : '');
+      card.style.setProperty('--accent', character.accent);
+      card.style.setProperty('--shirt', character.shirt);
+      card.style.setProperty('--pants', character.pants);
+      card.style.setProperty('--skin', character.skin);
+      card.innerHTML = `
+        <span class="char-tag">${character.role.toUpperCase()}</span>
+        <div class="char-silhouette">
+          <i class="pack"></i><i class="head"></i><i class="torso"></i><i class="legs"></i>
+        </div>
+        <div class="char-info">
+          <h3>${character.name}</h3>
+          <p>${character.desc}</p>
+        </div>`;
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.char-card').forEach((c) => c.classList.remove('selected'));
+        card.classList.add('selected');
+        this.selectedCharacter = character;
+        document.getElementById('character-desc').textContent = character.desc;
+      });
+      grid.appendChild(card);
+    });
+    document.getElementById('character-desc').textContent = CHARACTERS[0].desc;
+  }
+
+  setupResponsive() {
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('mobile');
+    this.onResize();
+  }
+
+  onResize() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    if (this.graphics) this.applyRenderResolution();
+  }
+
+
+  optimizePerformance() {
+    // 1. Forzar perfil de sombras y calidad a modo estable sin tirones
+    this.applyGraphicsQuality('low');
+
+    // 2. Apagar sombras dinámicas
+    this.renderer.shadowMap.enabled = false;
+    if (this.world?.moon) this.world.moon.castShadow = false;
+
+    // 3. Ajustar reflejos a modo ligero
+    if (this.reflections) {
+      this.reflections.setMode('wet');
+      this.reflections.setIntensity(0.5);
+    }
+
+    // 4. Purgar caché de texturas y materiales para desahogar memoria
+    this.renderer.renderLists?.dispose();
+
+    // 5. Notificar al jugador
+    if (this.depth3?.showToast) {
+      this.depth3.showToast('🚀 MODO FLUIDO: Sombras OFF, resolución adaptada y shaders optimizados', 4000);
+    }
+  }
+
+  applyGraphicsQuality(value) {
+    let key = GRAPHICS_PRESETS[value] ? value : 'standard';
+    if (key === 'ultra4k' && !this.supports4K()) {
+      key = 'max';
+      if (this.depth3 && this.depth3.showToast) this.depth3.showToast('4K no disponible en esta GPU. Se aplicó Máximo.', 4200);
+    }
+    this.quality = key;
+    this.graphics = GRAPHICS_PRESETS[key];
+    this.applyRenderResolution();
+
+    this.camera.far = this.graphics.drawDistance;
+    this.camera.updateProjectionMatrix();
+    this.renderer.shadowMap.enabled = this.graphics.shadows;
+    this.world.moon.castShadow = this.graphics.shadows;
+    if (this.world.moon.shadow) {
+      this.world.moon.shadow.mapSize.set(this.graphics.shadowSize, this.graphics.shadowSize);
+      if (this.world.moon.shadow.map) {
+        this.world.moon.shadow.map.dispose();
+        this.world.moon.shadow.map = null;
+      }
+    }
+    const shadowToggle = document.getElementById('opt-shadows');
+    if (shadowToggle) {
+      shadowToggle.checked = this.graphics.shadows;
+      shadowToggle.disabled = !this.graphics.shadows;
+    }
+    const select = document.getElementById('opt-quality');
+    if (select) select.value = key;
+    if (this.reflections) {
+      const mode = this.graphics.reflectMode || (this.graphics.shadows ? 'all' : 'off');
+      if (this.reflections.mode !== mode) this.reflections.setMode(mode);
+      else this.reflections.setIntensity(this.graphics.reflect ?? 1);
+    }
+    this.applyVisualTuning({
+      color: this.graphics.color, exposure: this.graphics.exposure,
+      ambient: this.graphics.ambient, reflect: this.graphics.reflect,
+      shader: (this.graphics.reflect ?? 1) * 1.0
+    });
+    try { localStorage.setItem('deadHorizon.graphicsQuality', key); } catch (error) { /* sin almacenamiento */ }
+    this.scene.traverse((obj) => { if (obj.material) obj.material.needsUpdate = true; });
+    const sync = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+    sync('opt-color', Math.round((this.graphics.color ?? 100)));
+    sync('opt-light', Math.round((this.graphics.exposure ?? 1.06) * 100));
+    sync('opt-ambient', Math.round((this.graphics.ambient ?? 1.1) * 100));
+    sync('opt-shader', Math.round((this.graphics.reflect ?? 1) * 100));
+    sync('opt-reflect-intensity', Math.round((this.graphics.reflect ?? 1) * 100));
+    this.updateQualityInfo();
+    this.updateGpuInfo();
+  }
+
+  supports4K() {
+    if (this._supports4K !== undefined) return this._supports4K;
+    let ok = true;
+    try {
+      const gl = this.renderer.getContext();
+      const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      const weak = /adreno (5|6[0-1])|mali-[gt]?[0-9]|powervr|intel hd|uhd 6/i.test(gpu);
+      const cores = navigator.hardwareConcurrency || 4;
+      const mem = navigator.deviceMemory || 4;
+      ok = maxTex >= 8192 && !weak && cores >= 4 && mem >= 4 && !/Android/i.test(navigator.userAgent);
+      this._gpuName = gpu || 'GPU integrada';
+    } catch (e) { ok = false; this._gpuName = 'GPU desconocida'; }
+    this._supports4K = ok;
+    return ok;
+  }
+
+  updateGpuInfo() {
+    const el = document.getElementById('gpu-info');
+    if (!el) return;
+    const yes = this.supports4K();
+    el.innerHTML = `GPU: <strong>${(this._gpuName || 'detectando').slice(0, 46)}</strong> · Ultra 4K ${yes ? 'disponible' : 'bloqueado por hardware'}`;
+    const opt = document.querySelector('#opt-quality option[value="ultra4k"]');
+    if (opt) opt.disabled = !yes;
+  }
+
+  applyRenderResolution() {
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    const targetH = this.graphics.targetH || 720;
+    const deviceCap = Math.min(window.devicePixelRatio || 1, this.graphics.dprCap || 1.5);
+    let ratio = Math.min(deviceCap, targetH / height);
+    const pixels = width * height * ratio * ratio;
+    if (pixels > this.graphics.maxPixels) {
+      ratio = Math.sqrt(this.graphics.maxPixels / (width * height));
+    }
+    ratio = Math.max(0.45, Math.min(ratio, 2.5));
+    this.graphicsRatio = ratio;
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height);
+    this.updateQualityInfo();
+  }
+
+  applyVisualTuning(values = {}) {
+    if (Number.isFinite(values.color)) this.colorIntensity = values.color;
+    if (Number.isFinite(values.exposure)) this.lightIntensity = values.exposure;
+    if (Number.isFinite(values.ambient)) this.ambientIntensity = values.ambient;
+    if (Number.isFinite(values.shader)) this.shaderIntensity = values.shader;
+    if (Number.isFinite(values.reflect) && this.reflections) {
+      this.reflections.setIntensity(values.reflect);
+    }
+    this.renderer.toneMappingExposure = this.lightIntensity;
+    this.scene.traverse((obj) => {
+      if (obj.isHemisphereLight) obj.intensity = 1.15 * this.ambientIntensity;
+      if (obj.isAmbientLight) obj.intensity = 0.6 * this.ambientIntensity;
+    });
+    if (this.world && this.world.moon) this.world.moon.intensity = 2.0 * this.ambientIntensity;
+    const vol = this.reflections && this.reflections.volumetric;
+    if (vol && vol.sunMesh && vol.sunMesh.material) {
+      vol.sunMesh.material.opacity = Math.min(1, 0.45 * (this.shaderIntensity || 1));
+    }
+    this.applyDisplaySettings(this.displayBrightness, this.displayGamma);
+    try {
+      localStorage.setItem('deadHorizon.visualTuning', JSON.stringify({
+        color: this.colorIntensity, exposure: this.lightIntensity,
+        ambient: this.ambientIntensity, shader: this.shaderIntensity
+      }));
+    } catch (error) { /* sin almacenamiento */ }
+  }
+
+  applyDisplaySettings(brightness, gamma) {
+    this.displayBrightness = Math.max(0.6, Math.min(1.6, brightness));
+    this.displayGamma = Math.max(0.7, Math.min(1.5, gamma));
+    const exponent = 1 / this.displayGamma;
+    for (const id of ['gamma-r', 'gamma-g', 'gamma-b']) {
+      const func = document.getElementById(id);
+      if (func) func.setAttribute('exponent', exponent.toFixed(3));
+    }
+    this.canvas.style.filter = `url(#gamma-adjust) brightness(${this.displayBrightness.toFixed(2)}) saturate(${((this.colorIntensity ?? 100) / 100).toFixed(2)})`;
+    const brightnessSlider = document.getElementById('opt-brightness');
+    const gammaSlider = document.getElementById('opt-gamma');
+    if (brightnessSlider) brightnessSlider.value = this.displayBrightness.toFixed(2);
+    if (gammaSlider) gammaSlider.value = this.displayGamma.toFixed(2);
+    try {
+      localStorage.setItem('deadHorizon.brightness', this.displayBrightness.toFixed(2));
+      localStorage.setItem('deadHorizon.gamma', this.displayGamma.toFixed(2));
+    } catch (error) { /* sin almacenamiento */ }
+  }
+
+  updateQualityInfo() {
+    const info = document.getElementById('quality-info');
+    if (!info || !this.renderer) return;
+    const canvas = this.renderer.domElement;
+    const shadows = this.renderer.shadowMap.enabled ? `${this.graphics.shadowSize}px` : 'desactivadas';
+    info.innerHTML = `<strong>${canvas.width} × ${canvas.height}</strong> · escala ${Math.round(this.graphicsRatio * 100)} % · sombras ${shadows}`;
+  }
+
+  startGame() {
+    this.audio.init();
+    this.fade.classList.add('on');
+    this.showScreen('loading');
+    document.getElementById('screen-loading').classList.add('active');
+    const fill = document.getElementById('load-fill');
+    const label = document.getElementById('load-label');
+    const percent = document.getElementById('load-percent');
+    const tipEl = document.getElementById('load-tip');
+    const tips = [
+      'Consejo: la lluvia amortigua el ruido de tus pasos.',
+      'Consejo: dispara y muévete; los infectados siguen el sonido.',
+      'Consejo: cierra las puertas para frenar una horda.',
+      'Consejo: bebe agua antes de que la sed merme tu resistencia.',
+      'Consejo: las barandillas del segundo piso detienen caídas.',
+      'Consejo: la bocina de la locomotora atrae a todo el sector.',
+      'Consejo: en el centro comercial hay comida y mochilas.',
+      'Consejo: apaga las luces y espera a que pase la horda.'
+    ];
+    let tipIndex = Math.floor(Math.random() * tips.length);
+    if (tipEl) tipEl.textContent = tips[tipIndex];
+    const tipTimer = setInterval(() => {
+      tipIndex = (tipIndex + 1) % tips.length;
+      if (tipEl) {
+        tipEl.style.opacity = '0';
+        setTimeout(() => { tipEl.textContent = tips[tipIndex]; tipEl.style.opacity = '1'; }, 180);
+      }
+    }, 2200);
+    fill.style.width = '0%';
+    if (percent) percent.textContent = '0%';
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress = Math.min(100, progress + 1.6 + Math.random() * 2.0);
+      fill.style.width = progress + '%';
+      if (percent) percent.textContent = Math.floor(progress) + '%';
+      label.textContent = progress < 30 ? 'Compilando shaders y materiales…'
+        : progress < 55 ? 'Generando sector industrial…'
+        : progress < 78 ? 'Desplegando infectados…'
+        : progress < 94 ? 'Cargando audio y clima…'
+        : 'Sincronizando controles…';
+      if (progress >= 100) {
+        clearInterval(interval);
+        clearInterval(tipTimer);
+        setTimeout(() => {
+          try {
+          this.player.reset();
+          if (this.drivingVehicle) this.exitVehicle();
+          this.zombies.reset();
+          this.player.inWater = false;
+          this.player.riding = null;
+          this.player.crouching = false;
+          this.player.crouchAmt = 0;
+          document.getElementById('btn-crouch')?.classList.remove('active');
+          this.underwater = 0;
+          if (this.environment) this.environment.day = 1;
+          this.isExtracting = false;
+          if (this.rescuePlane) {
+            this.scene.remove(this.rescuePlane);
+            this.rescuePlane = null;
+          }
+          this.weapons.reset();
+          this.distanceTravelled = 0;
+          this.playTime = 0;
+          this.autoSaveTimer = 90;
+          this.missions.reset();
+          this.bases.reset();
+          this.crafting.importData({ level: 1, xp: 0 });
+          this.inventoryUI.clearCraftQueue();
+          this.melee.importData({ active: false, currentIndex: 1, durability: [] });
+          this.melee.weapons.forEach((weapon) => { weapon.durability = weapon.maxDurability; });
+          this.hud.classList.remove('melee');
+          this.exitBuildMode();
+          this.lastZombieKills = 0;
+          this.lastTravelPos.copy(this.player.position);
+          this.spatial.init();
+          this.zombies.setSpatialAudio(this.spatial);
+          this.vehicles.attachAudio();
+          this.zombiesKilledAtStart = 0;
+          this.yaw = 0;
+          this.pitch = 0.18;
+          Object.values(this.screens).forEach((s) => s.classList.remove('active'));
+          this.state = 'playing';
+          this.startCinematic();
+          this.audio.init();
+          this.music.start();
+          this.music.setIntensity(0.18);
+          this.input.enabled = true;
+          this.input.actions.fire = false;
+          this.input.actions.reload = false;
+          this.fade.classList.remove('on');
+          this.audio.growl();
+          this.updateHUD();
+          } catch (error) {
+            this.reportRuntimeError(error);
+            Object.values(this.screens).forEach((s) => s.classList.remove('active'));
+            this.state = 'playing';
+            this.isCinematic = false;
+            this.hud.classList.add('active');
+            this.input.enabled = true;
+          } finally {
+            this.fade.classList.remove('on');
+          }
+        }, 330);
+      }
+    }, 130);
+  }
+
+  endGame() {
+    this.state = 'menu';
+    this.input.enabled = false;
+    this.hud.classList.remove('active');
+  }
+
+  refreshWeatherButtons() {
+    const mode = this.environment.weatherMode;
+    document.querySelectorAll('.weather-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.weather === mode);
+    });
+  }
+
+  togglePause(force) {
+    if (this.state !== 'playing' && this.state !== 'paused') return;
+    const shouldPause = force !== undefined ? force : this.state === 'playing';
+    if (shouldPause) {
+      this.state = 'paused';
+      this.screens.pause.classList.add('active');
+      this.refreshWeatherButtons();
+      this.input.enabled = false;
+      const day = document.getElementById('pause-day');
+      const kills = document.getElementById('pause-kills');
+      const health = document.getElementById('pause-health');
+      if (day) day.textContent = this.environment?.day ?? 1;
+      if (kills) kills.textContent = this.zombies?.kills ?? 0;
+      if (health) health.textContent = Math.round(this.player.health);
+      const ps = document.getElementById('pause-sensitivity');
+      const psh = document.getElementById('pause-shake');
+      const pv = document.getElementById('pause-volume');
+      if (ps) ps.value = String(this.sensitivity);
+      if (psh) psh.value = String(this.shakeIntensity ?? 1.2);
+      if (pv) pv.value = String(this.audio.volume ?? 0.7);
+      const pq = document.getElementById('pause-quality');
+      const psh2 = document.getElementById('pause-shadows');
+      if (pq) pq.value = this.quality || 'standard';
+      if (psh2) { psh2.checked = this.renderer.shadowMap.enabled; psh2.disabled = !(this.graphics && this.graphics.shadows); }
+    } else {
+      this.state = 'playing';
+      this.screens.pause.classList.remove('active');
+      this.input.enabled = true;
+    }
+  }
+
+  toggleBuildMode() {
+    if (this.bases.buildMode) this.exitBuildMode();
+    else {
+      this.bases.enterBuildMode();
+      this.hud.classList.add('building');
+      this.renderBuildPieces();
+      this.inventoryUI.showToast('Modo construcción: elige una pieza y colócala dentro de un refugio.', 3000);
+    }
+  }
+
+  exitBuildMode() {
+    this.bases.exitBuildMode();
+    this.hud.classList.remove('building');
+  }
+
+  renderBuildPieces() {
+    const container = document.getElementById('build-pieces');
+    if (!container) return;
+    container.innerHTML = '';
+    for (const [id, def] of Object.entries(BUILD_TYPES)) {
+      const cost = Object.entries(def.cost).map(([item, qty]) => `${qty}${ITEMS[item].icon}`).join(' ');
+      const can = this.bases.hasCost(id);
+      const btn = document.createElement('button');
+      btn.className = 'build-piece' + (this.bases.selectedType === id ? ' active' : '') + (can ? '' : ' missing');
+      btn.dataset.build = id;
+      btn.innerHTML = `<b>${def.icon}</b>${def.name}<br><span style="color:#7f8d83">${cost}</span>`;
+      container.appendChild(btn);
+    }
+  }
+
+  openMissions(fromGame = false) {
+    if (this.state === 'dying' || this.state === 'gameover') return;
+    this.missionReturnState = fromGame ? 'playing' : 'menu';
+    this.state = 'missions';
+    this.input.enabled = false;
+    const prompt = document.getElementById('interact-prompt');
+    if (prompt) prompt.classList.remove('show');
+    this.showScreen('missions');
+    this.renderMissions();
+  }
+
+  closeMissions() {
+    this.screens.missions.classList.remove('active');
+    if (this.missionReturnState === 'playing' && this.player.alive) {
+      this.state = 'playing';
+      this.audio.init();
+      this.music.start();
+      this.music.setIntensity(0.18);
+      this.hud.classList.add('active');
+      this.input.enabled = true;
+    } else {
+      this.showScreen('menu');
+    }
+  }
+
+  updateMissionHUD() {
+    const tracker = this.missions?.tracker;
+    const title = document.getElementById('mission-title');
+    const objective = document.getElementById('mission-objective');
+    const bar = document.getElementById('mission-bar');
+    const progress = document.getElementById('mission-progress');
+    if (!title) return;
+    if (!tracker) {
+      title.textContent = 'Sector asegurado';
+      objective.textContent = 'Todas las misiones completadas';
+      if (bar) bar.style.width = '100%';
+      if (progress) progress.textContent = `${this.missions.completed.length} / ${MISSIONS.length}`;
+      return;
+    }
+    title.textContent = tracker.title;
+    objective.textContent = tracker.objective;
+    const percent = Math.min(100, (tracker.progress / tracker.target) * 100);
+    if (bar) bar.style.width = percent + '%';
+    if (progress) progress.textContent = `${tracker.progress} / ${tracker.target}`;
+  }
+
+  renderMissions() {
+    const list = document.getElementById('mission-list');
+    if (!list) return;
+    list.innerHTML = '';
+    MISSIONS.forEach((mission, index) => {
+      const completed = this.missions.completed.includes(mission.id);
+      const active = this.missions.active?.id === mission.id;
+      const locked = index > this.missions.index;
+      const card = document.createElement('div');
+      card.className = 'mission-card' + (active ? ' active' : '') + (completed ? ' completed' : '') + (locked ? ' locked' : '');
+      const rewards = mission.rewards.map((r) => `${ITEMS[r.id].icon}${r.qty}`).join(' ');
+      let progressHtml = '';
+      if (active) {
+        const percent = Math.min(100, (this.missions.progress / mission.target) * 100);
+        progressHtml = `<div class="mission-progress-mini"><i style="width:${percent}%"></i></div>`;
+      }
+      card.innerHTML = `
+        <div class="mission-index">${String(index + 1).padStart(2, '0')}</div>
+        <div class="mission-text">
+          <strong>${mission.title}</strong>
+          <p>${mission.desc}</p>
+          ${progressHtml}
+        </div>
+        <div class="mission-reward">
+          <small>${completed ? 'COMPLETADA' : active ? 'EN CURSO' : locked ? 'BLOQUEADA' : 'PENDIENTE'}</small>
+          <span>${rewards}</span>
+        </div>`;
+      list.appendChild(card);
+    });
+    const count = document.getElementById('mission-count');
+    if (count) count.textContent = `${this.missions.completed.length} / ${MISSIONS.length}`;
+    const shelters = document.getElementById('mission-shelters');
+    if (shelters) shelters.textContent = `${this.bases.shelters.filter((s) => s.discovered).length} / ${this.bases.shelters.length}`;
+    const built = document.getElementById('mission-built');
+    if (built) built.textContent = this.bases.totalBuilt;
+    const wave = document.getElementById('mission-wave');
+    if (wave) wave.textContent = this.zombies.hordeWave;
+  }
+
+  updateShelterTag() {
+    const tag = document.getElementById('shelter-tag');
+    if (!tag) return;
+    const shelter = this.bases.currentShelter;
+    tag.classList.toggle('show', Boolean(shelter));
+    if (shelter) document.getElementById('shelter-status').textContent = shelter.name;
+  }
+
+  updateCombatAudio(dt) {
+    const weights = { idle: 0.08, alert: 0.4, investigate: 0.55, search: 0.45, chase: 1, attack: 1.5, return: 0.1 };
+    let sum = 0;
+    let closest = Infinity;
+    let chasing = 0;
+    for (const zombie of this.zombies.zombies) {
+      if (zombie.state === 'dead') continue;
+      const distance = zombie.model.position.distanceTo(this.player.position);
+      if (distance < closest) closest = distance;
+      if (distance > 48) continue;
+      const closeness = 1 - distance / 48;
+      sum += (weights[zombie.state] ?? 0.1) * (0.25 + closeness * closeness * 0.75);
+      if (zombie.state === 'chase' || zombie.state === 'attack') chasing++;
+    }
+    let threat = 1 - Math.exp(-sum * 0.7);
+    if (this.zombies.hordeActive) threat = Math.max(threat, 0.9);
+    if (this.player.health < 35) threat = Math.min(1, threat + 0.1);
+    if (this.drivingVehicle) threat *= 0.75;
+    this.music.setThreat(threat);
+    let intensity = 0.1 + threat * 0.78 + Math.min(0.12, chasing * 0.03);
+    if (closest < 9) intensity += 0.08;
+    if (this.zombies.hordeActive) intensity = 0.95;
+    if (this.player.health < 35) intensity += 0.1;
+    this.music.setIntensity(Math.max(0.08, Math.min(1, intensity)));
+    this.music.update(dt, true);
+
+    this.heartbeatTimer -= dt;
+    if (this.player.health < 35 && this.heartbeatTimer <= 0) {
+      this.heartbeatTimer = this.player.health < 20 ? 0.72 : 1.05;
+      this.audio.heartbeat(this.player.health < 20);
+    }
+  }
+
+  syncMissionProgress(dt) {
+    if (this.zombies.kills > this.lastZombieKills) {
+      const delta = this.zombies.kills - this.lastZombieKills;
+      this.lastZombieKills = this.zombies.kills;
+      this.audio.zombieDeath();
+      this.missions.notifyKill(delta);
+    }
+    this.missionCheckTimer -= dt;
+    if (this.missionCheckTimer <= 0) {
+      this.missionCheckTimer = 0.6;
+      this.missions.checkInventory();
+    }
+  }
+
+  openSaves(fromGame = false) {
+    if (this.state === 'dying' || this.state === 'gameover') return;
+    this.saveReturnState = fromGame ? 'playing' : 'menu';
+    this.state = 'saves';
+    this.input.enabled = false;
+    const prompt = document.getElementById('interact-prompt');
+    if (prompt) prompt.classList.remove('show');
+    this.showScreen('saves');
+    this.saveUI.open(fromGame || this.saveReturnState === 'playing');
+  }
+
+  closeSaves() {
+    this.screens.saves.classList.remove('active');
+    if (this.saveReturnState === 'playing' && this.player.alive) {
+      this.state = 'playing';
+      this.hud.classList.add('active');
+      this.input.enabled = true;
+    } else {
+      this.showScreen('menu');
+    }
+  }
+
+  async autoSave() {
+    if (this.autoSaving) return;
+    this.autoSaving = true;
+    try {
+      await this.saveSystem.save('auto', 'Autoguardado');
+      this.inventoryUI.showToast('Autoguardado completado.', 1600);
+    } catch (error) {
+      console.warn('No se pudo autoguardar.', error);
+    } finally {
+      this.autoSaving = false;
+    }
+  }
+
+  restoreSnapshot(data) {
+    if (this.vehicles.active) this.exitVehicle();
+    this.saveReturnState = 'playing';
+    this.state = 'playing';
+    Object.values(this.screens).forEach((screen) => screen.classList.remove('active'));
+    this.hud.classList.add('active');
+    this.input.enabled = true;
+    this.input.actions.fire = false;
+    this.input.actions.interact = false;
+
+    const character = CHARACTERS.find((c) => c.id === data.player?.character) || this.selectedCharacter;
+    this.selectedCharacter = character;
+    this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
+
+    const p = data.player || {};
+    this.player.position.set(Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 16);
+    this.player.group.position.copy(this.player.position);
+    this.player.group.rotation.y = Number(p.rotation) || 0;
+    this.player.model.rotation.set(0, 0, 0);
+    this.player.health = Math.max(1, Math.min(100, Number(p.health) || 100));
+    this.player.stamina = Math.max(0, Math.min(100, Number(p.stamina) || 100));
+    this.player.alive = true;
+    this.player.inVehicle = false;
+    this.player.group.visible = true;
+    this.yaw = Number(p.yaw) || 0;
+    this.pitch = Number(p.pitch) || 0.18;
+
+    this.inventory.importData(data.inventory);
+    this.equipment.importData(data.equipment);
+    this.weapons.importData(data.weapons);
+    this.melee.importData(data.melee);
+    this.hud.classList.toggle('melee', this.melee.active);
+    this.vehicles.importData(data.vehicles);
+    this.environment.importData(data.world);
+    this.loot.importOpened(data.loot?.opened || []);
+    this.zombies.reset();
+          if (this.environment) this.environment.day = 1;
+          this.isExtracting = false;
+          if (this.rescuePlane) {
+            this.scene.remove(this.rescuePlane);
+            this.rescuePlane = null;
+          }
+    this.zombies.kills = Number(data.stats?.kills) || 0;
+    this.zombies.hordeTimer = Number(data.horde?.timer) || 120;
+    this.zombies.hordeWave = Number(data.horde?.wave) || 0;
+    this.lastZombieKills = this.zombies.kills;
+    this.exitBuildMode();
+    this.bases.importData(data.bases);
+    this.missions.importData(data.missions);
+    this.crafting.importData(data.crafting);
+    this.inventoryUI.clearCraftQueue();
+    this.distanceTravelled = Number(data.stats?.distance) || 0;
+    this.playTime = Number(data.playTime) || 0;
+    this.autoSaveTimer = 90;
+    this.lastTravelPos.copy(this.player.position);
+    this.hud.classList.remove('driving');
+    this.updateHUD();
+    this.updateMinimap();
+    this.environment.updateHUD();
+  }
+
+  openMap() {
+    if (this.state !== 'playing') return;
+    this.state = 'map';
+    this.input.enabled = false;
+    const prompt = document.getElementById('interact-prompt');
+    if (prompt) prompt.classList.remove('show');
+    this.showScreen('map');
+    this.drawWorldMap();
+  }
+
+  closeMap() {
+    if (this.state !== 'map') return;
+    this.screens.map.classList.remove('active');
+    this.hud.classList.add('active');
+    this.state = 'playing';
+    this.input.enabled = true;
+  }
+
+  enterVehicle() {
+    if (this.bases.buildMode) this.exitBuildMode();
+    if (this.melee.active) {
+      this.melee.deactivate();
+      this.hud.classList.remove('melee');
+    }
+    if (!this.vehicles.enterNearest()) return;
+    this.drivingVehicle = this.vehicles.active;
+    this.hud.classList.add('driving');
+    document.getElementById('vehicle-name').textContent = this.drivingVehicle.data.name;
+    document.getElementById('vehicle-type').textContent = this.drivingVehicle.data.type;
+    this.input.actions.fire = false;
+  }
+
+  exitVehicle() {
+    const vehicle = this.vehicles.active;
+    if (!vehicle) return;
+    const heading = vehicle.heading;
+    this.vehicles.exitActive();
+    this.drivingVehicle = null;
+    this.yaw = heading + Math.PI;
+    this.hud.classList.remove('driving');
+  }
+
+  handleInteractions() {
+    const prompt = document.getElementById('interact-prompt');
+    const label = prompt?.querySelector('span');
+    const loot = this.loot.nearest;
+    const vehicle = this.vehicles.nearest;
+    let text = '';
+    let visible = false;
+    const jet = this.nearestJet();
+    if (this.pilotingJet) {
+      const j = this.pilotingJet.group.position;
+      text = j.y < 12 && this._jetSpeed < 30 ? 'Salir del caza' : 'Aterriza para salir';
+      visible = true;
+    } else if (this.drivingVehicle) {
+      text = 'Salir del vehículo';
+      visible = true;
+    } else if (jet) {
+      text = 'Pilotar caza de combate';
+      visible = true;
+    } else if (vehicle) {
+      text = `Conducir ${vehicle.data.name}`;
+      visible = true;
+    } else if (loot) {
+      text = 'Recoger suministros';
+      visible = true;
+    }
+    if (prompt) {
+      prompt.classList.toggle('show', visible);
+      if (label) label.textContent = text;
+    }
+    if (!this.input.actions.interact) return;
+    this.input.actions.interact = false;
+    if (this.pilotingJet) {
+      const j = this.pilotingJet.group.position;
+      if (j.y < 12 && this._jetSpeed < 30) this.exitJet();
+    } else if (this.drivingVehicle) this.exitVehicle();
+    else if (jet) this.enterJet();
+    else if (vehicle) this.enterVehicle();
+    else if (loot) this.loot.lootNearest();
+  }
+
+  updateVehicleCamera(dt) {
+    const vehicle = this.vehicles.active;
+    if (!vehicle) return;
+    if (this.firstPerson) {
+      const view = this.vehicles.cabinView(vehicle);
+      this.camera.position.copy(view.pos);
+      const sway = Math.sin(this.playTime * 9) * 0.004 * Math.min(1, Math.abs(vehicle.speed) / 10);
+      this.camera.lookAt(view.pos.clone().addScaledVector(view.dir, 10).add(new THREE.Vector3(0, sway, 0)));
+      return;
+    }
+    const L = vehicle.spec ? vehicle.spec.L : 4.6;
+    const forward = new THREE.Vector3(Math.sin(vehicle.heading), 0, Math.cos(vehicle.heading));
+    const desired = vehicle.group.position.clone().addScaledVector(forward, -(5.2 + L * 0.65)).add(new THREE.Vector3(0, 3.0 + L * 0.2, 0));
+    this.camera.position.lerp(desired, 1 - Math.pow(0.0008, dt));
+    const look = vehicle.group.position.clone().addScaledVector(forward, 3.5);
+    look.y += 1.2;
+    this.camera.lookAt(look);
+  }
+
+  drawWorldMap() {
+    const canvas = document.getElementById('world-map');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const worldSize = this.world.worldSize;
+    const scale = size / worldSize;
+    const toMap = (x, z) => ({ x: (x + worldSize / 2) * scale, y: (z + worldSize / 2) * scale });
+    ctx.fillStyle = '#08100c';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.fillStyle = 'rgba(52,72,55,.32)';
+    ctx.fillRect(size * 0.18, size * 0.18, size * 0.64, size * 0.64);
+    ctx.fillStyle = 'rgba(118,103,55,.18)';
+    ctx.fillRect(size * 0.03, size * 0.52, size * 0.32, size * 0.44);
+    ctx.fillStyle = 'rgba(38,78,49,.22)';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.strokeStyle = 'rgba(197,187,140,.38)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 12; i++) {
+      const p = toMap(-960 + i * 160, 0);
+      ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, size); ctx.stroke();
+      const q = toMap(0, -960 + i * 160);
+      ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(size, q.y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(199,255,61,.25)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(size * 0.18, size * 0.18, size * 0.64, size * 0.64);
+
+    ctx.fillStyle = 'rgba(220,230,215,.45)';
+    ctx.font = '600 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('CENTRO URBANO', size / 2, size / 2 - 9);
+    ctx.fillText('DISTRITO INDUSTRIAL', size * 0.18, size * 0.78);
+    ctx.fillText('BOSQUE PERIFÉRICO', size * 0.82, size * 0.16);
+
+    for (const shelter of this.bases.shelters) {
+      const sp = toMap(shelter.x, shelter.z);
+      ctx.fillStyle = shelter.discovered ? '#7dff8a' : 'rgba(125,255,138,.45)';
+      ctx.fillRect(sp.x - 6, sp.y - 6, 12, 12);
+      ctx.strokeStyle = 'rgba(125,255,138,.8)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(sp.x - 9, sp.y - 9, 18, 18);
+      ctx.fillStyle = '#d4f5d8';
+      ctx.font = '600 10px sans-serif';
+      ctx.fillText(shelter.name.toUpperCase(), sp.x, sp.y - 14);
+    }
+
+    for (const vehicle of this.vehicles.vehicles) {
+      const p = toMap(vehicle.group.position.x, vehicle.group.position.z);
+      ctx.fillStyle = vehicle.active ? '#c7ff3d' : '#e3a93c';
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - 5);
+      ctx.lineTo(p.x + 4, p.y + 4);
+      ctx.lineTo(p.x - 4, p.y + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    for (const entry of this.loot.crates.values()) {
+      for (const crate of entry.group.children) {
+        const p = toMap(crate.position.x, crate.position.z);
+        ctx.fillStyle = '#6fc1a3';
+        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      }
+    }
+
+    const p = toMap(this.player.position.x, this.player.position.z);
+    ctx.fillStyle = '#c7ff3d';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(199,255,61,.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    ctx.stroke();
+
+    document.getElementById('map-coords').textContent = `X ${Math.round(this.player.position.x)} · Z ${Math.round(this.player.position.z)}`;
+    document.getElementById('map-zone').textContent = this.world.getZone(this.player.position.x, this.player.position.z);
+    document.getElementById('map-distance').textContent = `${Math.round(this.distanceTravelled)} m`;
+    document.getElementById('map-vehicles').textContent = this.vehicles.vehicles.length;
+  }
+
+  openInventory(fromGame = false) {
+    if (this.state === 'dying' || this.state === 'gameover') return;
+    this.inventoryReturnState = fromGame ? 'playing' : 'menu';
+    this.state = 'inventory';
+    this.input.enabled = false;
+    this.input.actions.fire = false;
+    const prompt = document.getElementById('interact-prompt');
+    if (prompt) prompt.classList.remove('show');
+    this.showScreen('inventory');
+    this.inventoryUI.open('bag');
+  }
+
+  closeInventory() {
+    this.inventoryUI.close();
+    this.screens.inventory.classList.remove('active');
+    if (this.inventoryReturnState === 'playing' && this.player.alive) {
+      this.state = 'playing';
+      this.hud.classList.add('active');
+      this.input.enabled = true;
+    } else {
+      this.showScreen('menu');
+    }
+  }
+
+  useItem(id) {
+    const def = ITEMS[id];
+    if (!def) return;
+    if (id === 'bandage' || id === 'medkit') {
+      if (this.player.health >= 100) {
+        this.inventoryUI.showToast('Tu salud ya está al máximo.');
+        return;
+      }
+      const heal = id === 'bandage' ? 35 : 75;
+      this.player.heal(heal);
+      this.audio.heal();
+      this.inventory.removeItem(id, 1);
+      this.inventoryUI.showToast(`Usaste ${def.name}. +${heal} salud.`);
+    } else if (id === 'food') {
+      this.player.heal(15);
+      this.player.stamina = Math.min(100, this.player.stamina + 40);
+      this.audio.heal();
+      this.inventory.removeItem(id, 1);
+      this.inventoryUI.showToast('Comiste una ración. +15 salud, +40 resistencia.');
+    } else if (id === 'water') {
+      this.player.stamina = Math.min(100, this.player.stamina + 50);
+      this.inventory.removeItem(id, 1);
+      this.inventoryUI.showToast('Bebiste agua. +50 resistencia.');
+    } else if (id === 'fuel_can') {
+      const vehicle = this.vehicles.active || this.vehicles.nearest;
+      if (!vehicle) {
+        this.inventoryUI.showToast('No hay ningún vehículo cerca para reabastecer.');
+        return;
+      }
+      if (vehicle.fuel >= 100) {
+        this.inventoryUI.showToast('El depósito ya está lleno.');
+        return;
+      }
+      vehicle.fuel = Math.min(100, vehicle.fuel + 50);
+      this.inventory.removeItem(id, 1);
+      this.inventoryUI.showToast('Reabasteciste 50 puntos de combustible.');
+    } else if (id.startsWith('ammo_')) {
+      const qty = this.inventory.count(id);
+      if (qty <= 0) return;
+      this.weapons.addReserve(id, qty);
+      this.inventory.removeItem(id, qty);
+      this.inventoryUI.showToast(`Transferiste ${qty} × ${def.name} a la reserva.`);
+    } else {
+      this.inventoryUI.showToast('Este objeto no se puede usar directamente.');
+      return;
+    }
+    this.updateHUD();
+  }
+
+  switchWeapon(index) {
+    const wasMelee = this.melee.active;
+    if (wasMelee) {
+      this.melee.deactivate();
+      this.hud.classList.remove('melee');
+    }
+    const changed = this.weapons.switchTo(index);
+    if (wasMelee && !changed) this.weapons.attachCurrent();
+    if (changed || wasMelee) {
+      this.audio.weaponSwitch();
+      this.input.actions.fire = false;
+      this.updateHUD();
+    }
+  }
+
+  equipMelee() {
+    if (!this.player.alive || this.drivingVehicle) return;
+    this.melee.equip();
+    this.audio.weaponSwitch();
+    this.hud.classList.add('melee');
+    this.input.actions.fire = false;
+    this.inventoryUI.showToast(`${this.melee.current.name} equipado. F atacar · G fuerte · Q bloquear.`, 2800);
+    this.updateHUD();
+  }
+
+  cycleMelee() {
+    if (!this.player.alive || this.drivingVehicle) return;
+    this.melee.cycle();
+    this.hud.classList.add('melee');
+    this.inventoryUI.showToast(`Arma cuerpo a cuerpo: ${this.melee.current.name}.`, 2000);
+    this.updateHUD();
+  }
+
+  meleeAttack(heavy = false) {
+    if (!this.melee.active || !this.player.alive || this.drivingVehicle) return;
+    if (!this.melee.canAttack(heavy)) return;
+    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    this.player.group.rotation.y = this.yaw + Math.PI;
+    const result = this.melee.attack(heavy, this.zombies, forward);
+    if (this.weatherFx?.triggerAttackRainSplash) {
+      this.weatherFx.triggerAttackRainSplash(this.player.position, forward, heavy);
+    }
+    if (result) {
+      if (!result.results.length) {
+        const chest = this.player.position.clone();
+        chest.y += 1.1;
+        const reach = (this.melee.current.range || 1.6) + 0.7;
+        const wall = this.rayWorldHit(chest, forward.clone(), reach);
+        if (wall && wall.material !== 'ground') {
+          setTimeout(() => {
+            this.spatial.playSurfaceImpact(wall.point, wall.material, heavy ? 1 : 0.7);
+            this.effects.impactBurst(wall.point, wall.material);
+            this.melee.consumeDurability(heavy ? 2 : 1);
+            if (heavy) this.shakeTime = Math.max(this.shakeTime, 0.12);
+          }, 90);
+        }
+      }
+      this.zombies.emitNoise(this.player.position, heavy ? 16 : 10, 2, 'melee');
+      this.music.setIntensity(Math.min(1, this.music.target + 0.12));
+      if (heavy) this.shakeTime = Math.max(this.shakeTime, 0.1);
+      this.updateHUD();
+    }
+  }
+
+  shoot() {
+    if (!this.player.alive) return;
+    if (this.input.actions.reload) {
+      this.reload();
+      return;
+    }
+    if (this.weapons.isReloading) return;
+    if (this.weapons.current.ammo <= 0) {
+      this.audio.emptyClick();
+      this.reload();
+      return;
+    }
+    const weapon = this.weapons.fire();
+    if (!weapon) return;
+    this.player.triggerRecoil(0.24);
+    const stats = this.weapons.currentStats;
+
+    this.audio.shot();
+    const gunNoise = weapon.id === 'rifle' ? 95 : weapon.id === 'shotgun' ? 80 : 65;
+    this.zombies.emitNoise(this.player.position, gunNoise, 4, 'gunshot');
+    this.music.setIntensity(Math.min(1, this.music.target + 0.18));
+    const shotPos = this.player.position.clone();
+    shotPos.y += 1.4;
+    this.spatial.playGunshot(shotPos, weapon.id);
+    this.pitch = this.firstPerson ? Math.max(-1.1, this.pitch - stats.recoil) : Math.min(1.15, this.pitch + stats.recoil);
+    this.yaw += (Math.random() - 0.5) * stats.recoil * 0.7;
+
+    const zoneMultipliers = { head: stats.headshot, torso: 1, limb_arm: 0.62, limb_leg: 0.55 };
+    let totalDamage = 0;
+    let anyHit = false;
+    let critical = false;
+    let lastPoint = null;
+    let lastZone = 'torso';
+    let dismembered = false;
+    const wallImpacts = [];
+
+    for (let i = 0; i < stats.pellets; i++) {
+      const spread = stats.spread;
+      const ndc = new THREE.Vector2(
+        (Math.random() - 0.5) * spread * 2,
+        (Math.random() - 0.5) * spread * 2
+      );
+      this.raycaster.setFromCamera(ndc, this.camera);
+      this.raycaster.far = 120;
+      let hits = this.raycaster.intersectObjects(this.zombies.hitMeshes, false);
+      const wallHit = this.rayWorldHit(this.raycaster.ray.origin.clone(), this.raycaster.ray.direction.clone(), 120);
+      if (wallHit && hits.length > 0 && hits[0].distance > wallHit.distance) hits = [];
+      let tracerEnd;
+      if (hits.length === 0 && wallHit) {
+        wallImpacts.push(wallHit);
+        tracerEnd = wallHit.point;
+      } else if (hits.length > 0) {
+        const hit = hits[0];
+        const entity = hit.object.userData.entity;
+        const zone = hit.object.userData.zone || 'torso';
+        const isHead = zone === 'head';
+        const headMultiplier = isHead && entity.config?.headshot
+          ? Math.min(stats.headshot, entity.config.headshot)
+          : zoneMultipliers[zone];
+        let damage = stats.damage * (headMultiplier || 1);
+        if (weapon.id === 'shotgun' && hit.distance < 14) damage *= stats.closeBonus;
+        const result = this.zombies.damage(entity, damage, {
+          zone,
+          object: hit.object,
+          point: hit.point,
+          direction: this.raycaster.ray.direction.clone(),
+          stagger: stats.stagger,
+          bleed: stats.bleed
+        });
+        totalDamage += result.damage;
+        lastPoint = hit.point.clone();
+        lastZone = zone;
+        anyHit = true;
+        if (isHead) critical = true;
+        if (result.dismembered) dismembered = true;
+        tracerEnd = hit.point;
+      } else {
+        tracerEnd = this.raycaster.ray.origin.clone().addScaledVector(this.raycaster.ray.direction, 75);
+      }
+      this.spawnTracer(tracerEnd);
+    }
+
+    if (wallImpacts.length) this.playSurfaceHits(wallImpacts);
+
+    if (anyHit) {
+      this.audio.zombieImpact(critical, dismembered);
+      this.showHitMarker(critical);
+      this.effects.bloodBurst(lastPoint, critical || dismembered);
+      this.effects.damageNumber(lastPoint, totalDamage, critical, lastZone);
+      this.spatial.playImpact(lastPoint);
+    }
+    this.updateHUD();
+  }
+
+  classifyCollider(box) {
+    const w = box.max.x - box.min.x;
+    const d = box.max.z - box.min.z;
+    const h = box.max.y - box.min.y;
+    const wide = Math.max(w, d);
+    if (wide >= 6) return 'concrete';
+    if (wide < 0.6) return 'metal';
+    if (h < 5) return 'metal';
+    return 'wood';
+  }
+
+  rayWorldHit(origin, direction, maxDist) {
+    const ray = new THREE.Ray(origin, direction);
+    const point = new THREE.Vector3();
+    let best = null;
+    for (const box of this.world.colliders) {
+      if (box.containsPoint(origin)) continue;
+      if (ray.intersectBox(box, point)) {
+        const dist = origin.distanceTo(point);
+        if (dist <= maxDist && (!best || dist < best.distance)) {
+          best = { distance: dist, point: point.clone(), material: this.classifyCollider(box) };
+        }
+      }
+    }
+    if (direction.y < -0.001) {
+      const t = -origin.y / direction.y;
+      if (t > 0 && t <= Math.min(maxDist, 70) && (!best || t < best.distance)) {
+        best = { distance: t, point: origin.clone().addScaledVector(direction, t), material: 'ground' };
+      }
+    }
+    return best;
+  }
+
+  playSurfaceHits(impacts) {
+    impacts.sort((a, b) => a.distance - b.distance);
+    impacts.slice(0, 3).forEach((hit, idx) => {
+      this.spatial.playSurfaceImpact(hit.point, hit.material, idx === 0 ? 1 : 0.6);
+    });
+    impacts.slice(0, 6).forEach((hit) => this.effects.impactBurst(hit.point, hit.material));
+  }
+
+  spawnTracer(end) {
+    const start = this.player.position.clone();
+    start.y += 1.42;
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    start.addScaledVector(right, 0.25);
+    const geometry = new THREE.BufferGeometry().setFromPoints([start, end]);
+    const material = new THREE.LineBasicMaterial({ color: '#ffd18a', transparent: true, opacity: 0.82 });
+    const line = new THREE.Line(geometry, material);
+    this.scene.add(line);
+    const light = new THREE.PointLight('#ffcf82', 1.6, 7, 2);
+    light.position.copy(start);
+    this.scene.add(light);
+    setTimeout(() => {
+      this.scene.remove(line);
+      geometry.dispose();
+      material.dispose();
+      this.scene.remove(light);
+    }, 55);
+  }
+
+  reload() {
+    if (this.weapons.reload()) {
+      this._reloadStage = 0;
+      this.updateHUD();
+    }
+  }
+
+  showHitMarker(headshot = false) {
+    const crosshair = document.querySelector('.crosshair');
+    crosshair.style.filter = headshot ? 'drop-shadow(0 0 7px #ff4d3d)' : 'drop-shadow(0 0 4px #c7ff3d)';
+    crosshair.style.transform = 'translate(-50%,-50%) scale(1.35)';
+    setTimeout(() => {
+      crosshair.style.filter = '';
+      crosshair.style.transform = 'translate(-50%,-50%) scale(1)';
+    }, 100);
+  }
+
+  showDirectionalDamage() {
+    const source = this.player.lastDamageSource;
+    const el = document.getElementById('damage-direction');
+    if (!source || !el) return;
+    const dx = source.x - this.player.position.x;
+    const dz = source.z - this.player.position.z;
+    const screenX = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
+    const screenY = -dx * Math.sin(this.yaw) - dz * Math.cos(this.yaw);
+    const angle = Math.atan2(screenX, screenY);
+    el.style.transform = `translate(-50%,-50%) rotate(${angle}rad)`;
+    el.classList.add('show');
+    this.shakeTime = 0.2;
+    clearTimeout(this.directionTimer);
+    this.directionTimer = setTimeout(() => el.classList.remove('show'), 700);
+  }
+
+  showDamageScreen(amount, source = null) {
+    const screen = document.getElementById('damage-screen');
+    if (!screen) return;
+    const ratio = Math.min(1, amount / 45);
+    screen.classList.add('on');
+    screen.classList.toggle('critical', this.player.health < 30);
+    const splats = screen.querySelectorAll('.dmg-splat');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    splats.forEach((el, i) => {
+      el.style.top = rnd(-18, 70) + '%';
+      el.style.left = rnd(-10, 75) + '%';
+      el.style.transform = `rotate(${rnd(-40, 40)}deg) scale(${0.7 + ratio * rnd(0.6, 1.3) * (i === 2 ? 0.6 : 1)})`;
+      el.style.opacity = String(0.45 + ratio * 0.55);
+    });
+    this.shake = Math.min(1.0, (this.shake || 0) + (0.26 + ratio * 0.5) * (this.shakeIntensity ?? 1.2));
+    if (source) {
+      const dir = document.getElementById('dmg-dir');
+      if (dir) {
+        const ang = Math.atan2(source.x - this.player.position.x, source.z - this.player.position.z);
+        dir.style.transform = `rotate(${ang}rad)`;
+        dir.style.opacity = '1';
+        setTimeout(() => { dir.style.opacity = '0'; }, 150);
+      }
+    }
+    clearTimeout(this._dmgTimer);
+    this._dmgTimer = setTimeout(() => {
+      screen.classList.remove('on', 'critical');
+    }, 520);
+  }
+
+  damageFlash() {
+    const flash = document.getElementById('damage-flash');
+    flash.style.opacity = '0.8';
+    setTimeout(() => { flash.style.opacity = '0'; }, 140);
+  }
+
+  updateHUD() {
+    const health = Math.round(this.player.health);
+    const stamina = Math.round(this.player.stamina);
+    const dayBadge = document.getElementById('day-badge');
+    if (dayBadge && this.environment) {
+      dayBadge.textContent = `DÍA ${this.environment.day}`;
+    }
+    document.getElementById('health-text').textContent = health;
+    document.getElementById('health-bar').style.width = health + '%';
+    document.getElementById('health-bar').style.background = health < 30 ? '#ff4d3d' : '#c7ff3d';
+    document.getElementById('stamina-text').textContent = stamina;
+    document.getElementById('stamina-bar').style.width = stamina + '%';
+
+    // ASH HUD: hambre, sed y brújula (sincronizados con los sistemas de fisiología)
+    const body = this.depth && this.depth.body;
+    if (body) {
+      const hunger = Math.round(body.hunger);
+      const thirst = Math.round(body.thirst);
+      const hungerBar = document.getElementById('hunger-bar');
+      const thirstBar = document.getElementById('thirst-bar');
+      if (hungerBar) {
+        hungerBar.style.width = Math.min(100, hunger) + '%';
+        document.getElementById('hunger-text').textContent = hunger;
+      }
+      if (thirstBar) {
+        thirstBar.style.width = Math.min(100, thirst) + '%';
+        document.getElementById('thirst-text').textContent = thirst;
+      }
+      const compass = document.getElementById('hud-compass');
+      if (compass && this.camera) {
+        const dir = new THREE.Vector3();
+        this.camera.getWorldDirection(dir);
+        let bearing = Math.atan2(dir.x, dir.z) * 180 / Math.PI;
+        bearing = (bearing + 360) % 360;
+        const track = compass.querySelector('.compass-track');
+        if (track) track.style.transform = 'translateX(' + (-bearing / 45 * 30 + 105) + 'px)';
+        const heading = compass.querySelector('#compass-heading');
+        if (heading) {
+          const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+          heading.textContent = dirs[Math.round(bearing / 45) % 8];
+        }
+      }
+    }
+    const weapon = this.weapons.current;
+    const ammoLabel = document.getElementById('ammo-label');
+    if (this.melee.active) {
+      const melee = this.melee.current;
+      if (ammoLabel) ammoLabel.textContent = 'DURABILIDAD';
+      document.getElementById('ammo-text').textContent = Math.ceil(melee.durability);
+      document.getElementById('ammo-reserve').textContent = '/ ' + melee.maxDurability;
+      document.getElementById('weapon-name').textContent = melee.name;
+      document.getElementById('weapon-class').textContent = melee.class;
+      const durability = this.melee.durabilityPercent * 100;
+      const durBar = document.getElementById('melee-durability-bar');
+      if (durBar) {
+        durBar.style.width = durability + '%';
+        durBar.style.background = durability < 25 ? '#ff5d4a' : '#ffd453';
+      }
+      const durText = document.getElementById('melee-durability-text');
+      if (durText) durText.textContent = `${Math.ceil(melee.durability)} / ${melee.maxDurability}`;
+      const combo = document.getElementById('melee-combo');
+      if (combo) combo.textContent = this.melee.comboTimer > 0 && this.melee.comboStep > 0 ? `COMBO ×${this.melee.comboStep + 1}` : '';
+      document.getElementById('melee-name').textContent = melee.name;
+      document.getElementById('melee-class').textContent = this.melee.blocking ? 'GUARDIA ACTIVA' : melee.class.toUpperCase();
+    } else {
+      if (ammoLabel) ammoLabel.textContent = 'MUNICIÓN';
+      document.getElementById('ammo-text').textContent = this.weapons.isReloading ? '···' : weapon.ammo;
+      document.getElementById('ammo-reserve').textContent = '/ ' + weapon.reserveAmmo;
+      document.getElementById('weapon-name').textContent = weapon.name + (Object.values(weapon.mods).some(Boolean) ? ' · MOD' : '');
+      document.getElementById('weapon-class').textContent = weapon.class;
+    }
+    document.querySelectorAll('[data-weapon]').forEach((btn, index) => {
+      btn.classList.toggle('active', !this.melee.active && index === this.weapons.currentIndex);
+    });
+    document.querySelectorAll('[data-melee]').forEach((btn) => {
+      btn.classList.toggle('active', this.melee.active);
+    });
+    document.getElementById('kill-text').textContent = this.zombies.kills;
+    const alive = this.zombies.aliveCount;
+    document.getElementById('objective-text').textContent = this.zombies.hordeActive
+      ? `HORDA ACTIVA · ${alive} infectados en el sector`
+      : (alive > 0 ? `Sobrevive · ${alive} infectados en el sector` : 'Sector despejado · busca suministros');
+    const hordeEl = document.getElementById('horde-hud');
+    const hordeTimerEl = document.getElementById('horde-timer');
+    if (hordeEl && hordeTimerEl) {
+      if (this.zombies.hordeActive) {
+        hordeEl.classList.add('active');
+        hordeEl.querySelector('small').textContent = 'HORDA ACTIVA';
+        hordeTimerEl.textContent = `${this.zombies.hordeQueue} POR LLEGAR`;
+      } else {
+        hordeEl.classList.remove('active');
+        hordeEl.querySelector('small').textContent = 'PRÓXIMA HORDA';
+        const total = Math.max(0, Math.floor(this.zombies.hordeTimer));
+        hordeTimerEl.textContent = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+      }
+    }
+    const zone = this.world.getZone(this.player.position.x, this.player.position.z);
+    const zoneEl = document.getElementById('zone-text');
+    if (zoneEl && zoneEl.textContent !== zone) zoneEl.textContent = zone;
+    const low = document.getElementById('low-health');
+    if (low) low.classList.toggle('active', health > 0 && health < 32);
+    const vehicle = this.vehicles.active;
+    if (vehicle) {
+      document.getElementById('vehicle-speed').textContent = Math.round(this.vehicles.speedKmh);
+      document.getElementById('vehicle-fuel').style.width = vehicle.fuel + '%';
+      document.getElementById('vehicle-health').style.width = vehicle.health + '%';
+    }
+  }
+
+  updateMinimap() {
+    if (!this.mapCtx) return;
+    const ctx = this.mapCtx;
+    const size = this.minimap.width;
+    const worldSize = this.world.worldSize;
+    const scale = size / worldSize;
+    const toMap = (x, z) => ({ x: (x + worldSize / 2) * scale, y: (z + worldSize / 2) * scale });
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = 'rgba(5,11,10,.85)';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.strokeStyle = 'rgba(130,150,125,.14)';
+    ctx.lineWidth = 1;
+    const step = 160 * scale;
+    for (let x = 0; x <= size; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke();
+    }
+    for (let y = 0; y <= size; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(199,255,61,.09)';
+    for (const chunk of this.world.streaming.chunks.values()) {
+      const c = this.world.streaming.cellCenter(chunk.cx, chunk.cz);
+      const p = toMap(c.x - 80, c.z - 80);
+      ctx.fillRect(p.x, p.y, step, step);
+    }
+
+    ctx.strokeStyle = 'rgba(215,205,160,.42)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i <= 12; i++) {
+      const p = toMap(-960 + i * 160, 0);
+      ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, size); ctx.stroke();
+      const q = toMap(0, -960 + i * 160);
+      ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(size, q.y); ctx.stroke();
+    }
+
+    const playerPos = toMap(this.player.position.x, this.player.position.z);
+    ctx.fillStyle = '#c7ff3d';
+    ctx.beginPath();
+    ctx.arc(playerPos.x, playerPos.y, 3.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(199,255,61,.5)';
+    ctx.beginPath();
+    ctx.arc(playerPos.x, playerPos.y, 7, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const haze = Math.min(0.45, (1 - (this.environment.sightFactor ?? 1)) * 0.6);
+    if (haze > 0.02) {
+      ctx.fillStyle = `rgba(150,165,160,${haze.toFixed(3)})`;
+      ctx.fillRect(0, 0, size, size);
+    }
+
+    ctx.fillStyle = '#ff5a32';
+    for (const z of this.zombies.zombies) {
+      if (z.state === 'dead') continue;
+      const d = Math.hypot(z.model.position.x - this.player.position.x, z.model.position.z - this.player.position.z);
+      if (d > 190 * (0.3 + 0.7 * (this.environment.sightFactor ?? 1))) continue;
+      const p = toMap(z.model.position.x, z.model.position.z);
+      ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
+    }
+  }
+
+  updateMenuCamera(dt) {
+    this.menuTime += dt;
+    const angle = this.menuTime * 0.045 + 0.6;
+    const radius = 56;
+    this.camera.position.set(Math.cos(angle) * radius, 29 + Math.sin(this.menuTime * 0.2) * 2.5, Math.sin(angle) * radius);
+    this.camera.lookAt(0, 7, 0);
+  }
+
+  initFlashlight() {
+    if (this.flashlight) return;
+    const main = new THREE.SpotLight('#fff1cf', 260, 48, 0.42, 0.55, 2);
+    const fill = new THREE.SpotLight('#ffe9bd', 55, 7, 1.15, 1, 2);
+    for (const l of [main, fill]) {
+      l.castShadow = false;
+      l.visible = false;
+      this.scene.add(l, l.target);
+    }
+    const beam = this.buildBeamShaft();
+    this.scene.add(beam);
+    this.flashlight = { main, fill, beam };
+  }
+
+  buildBeamShaft() {
+    const length = 34;
+    const half = 0.3;
+    const canvas = document.createElement('canvas');
+    canvas.width = 4;
+    canvas.height = 128;
+    const g = canvas.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, '#d0d0d0');
+    grad.addColorStop(0.15, '#a0a0a0');
+    grad.addColorStop(1, '#000000');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 4, 128);
+    const alpha = new THREE.CanvasTexture(canvas);
+    const geo = new THREE.ConeGeometry(Math.tan(half) * length, length, 28, 1, true);
+    geo.translate(0, -length / 2, 0);
+    const mat = new THREE.MeshBasicMaterial({
+      color: '#fff1cf',
+      transparent: true,
+      opacity: 0,
+      alphaMap: alpha,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 5;
+    mesh.name = 'FlashlightBeam';
+    return mesh;
+  }
+
+  setZombieFogReveal(zombie, reveal) {
+    if (zombie._fogReveal === reveal) return;
+    zombie._fogReveal = reveal;
+    if (!zombie._fogMats) {
+      const set = new Set();
+      zombie.model.traverse((child) => {
+        if (child.isSprite) return;
+        if (child.material) (Array.isArray(child.material) ? child.material : [child.material]).forEach((mt) => set.add(mt));
+      });
+      zombie._fogMats = [...set];
+    }
+    for (const mt of zombie._fogMats) {
+      mt.fog = !reveal;
+      mt.needsUpdate = true;
+    }
+  }
+
+  clearZombieFogReveal() {
+    for (const z of this.zombies.zombies) if (z._fogReveal) this.setZombieFogReveal(z, false);
+  }
+
+  nearestJet() {
+    let best = null;
+    let bestDist = 9;
+    for (const jet of this.jets || []) {
+      if (jet.phase !== 'idle') continue;
+      const p = jet.group.position;
+      const d = Math.hypot(p.x - this.player.position.x, p.z - this.player.position.z);
+      if (d < bestDist) { best = jet; bestDist = d; }
+    }
+    return best;
+  }
+
+  enterJet() {
+    const jet = this.nearestJet();
+    if (!jet) return;
+    this.pilotingJet = jet;
+    jet.phase = 'pilot';
+    this._jetSpeed = 0;
+    this._jetYaw = jet.group.rotation.y;
+    this._jetPitch = 0;
+    this.drivingVehicle = null;
+    this.player.model.visible = false;
+    this.player.visualModel.visible = false;
+    this.hud.classList.add('driving');
+    document.getElementById('flight-hud')?.classList.add('on');
+    document.getElementById('vehicle-name').textContent = 'Caza de combate';
+    document.getElementById('vehicle-type').textContent = 'Aéreo';
+    this.audio.init();
+    this.audio.shot();
+  }
+
+  exitJet() {
+    const jet = this.pilotingJet;
+    if (!jet) return;
+    const pos = jet.group.position;
+    jet.phase = 'idle';
+    jet.group.position.y = 0;
+    this.player.position.set(pos.x, 0, pos.z - 6);
+    this.pilotingJet = null;
+    this.player.model.visible = true;
+    this.player.visualModel.visible = true;
+    this.hud.classList.remove('driving');
+    document.getElementById('flight-hud')?.classList.remove('on');
+    this._jetSpeed = 0;
+  }
+
+  updateJetFlight(dt) {
+    const jet = this.pilotingJet;
+    if (!jet) return;
+    const g = jet.group;
+    const keys = this.input.keys;
+    const throttle = keys.has('KeyW') ? 1 : keys.has('KeyS') ? -1 : 0;
+    this._jetSpeed = Math.max(0, Math.min(105, this._jetSpeed + throttle * 34 * dt - (throttle === 0 ? 4 * dt : 0)));
+    const turn = (keys.has('KeyA') ? 1 : 0) - (keys.has('KeyD') ? 1 : 0);
+    this._jetYaw += turn * dt * (0.55 + this._jetSpeed / 130);
+    const climb = (keys.has('Space') ? 1 : 0) - (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1 : 0);
+    const climbRate = this._jetSpeed < 12 ? 0 : 22;
+    g.position.y = Math.max(1.6, g.position.y + climb * climbRate * dt);
+    if (climb === 0 && g.position.y < 1.7) g.position.y = 1.6;
+    if (g.position.y <= 1.7) this._jetSpeed = Math.min(this._jetSpeed, 26);
+    this._jetPitch += (climb * -0.22 - this._jetPitch) * Math.min(1, dt * 4);
+    const forward = new THREE.Vector3(Math.sin(this._jetYaw), 0, Math.cos(this._jetYaw));
+    g.position.addScaledVector(forward, this._jetSpeed * dt);
+    g.rotation.set(this._jetPitch, this._jetYaw, -turn * 0.35);
+    this.player.position.set(g.position.x, 0, g.position.z);
+    this.player.model.position.copy(this.player.position);
+    if (this._jetSpeed > 30 && (this.jetNoiseTimer || 0) <= 0) {
+      this.jetNoiseTimer = 1.2;
+      this.zombies.emitNoise(g.position, 70, 3, 'vehicle');
+    }
+    this.jetNoiseTimer = (this.jetNoiseTimer || 0) - dt;
+
+    const camBack = 15 + this._jetSpeed * 0.08;
+    const desired = g.position.clone().addScaledVector(forward, -camBack).add(new THREE.Vector3(0, 5.5, 0));
+    const air = Math.min(1, Math.max(0, (g.position.y - 1.6) / 6));
+    desired.y = Math.max(3.2, g.position.y + 5.5 - air * 3);
+    this.camera.position.lerp(desired, 1 - Math.pow(0.0015, dt));
+    const look = g.position.clone().addScaledVector(forward, 28);
+    look.y = g.position.y + 1.5;
+    this.camera.lookAt(look);
+
+    if (this.input.actions.fire) {
+      if ((this.jetFireTimer || 0) <= 0) {
+        this.jetFireTimer = 0.14;
+        this.fireJetGuns(forward);
+      }
+    }
+    this.jetFireTimer = (this.jetFireTimer || 0) - dt;
+
+    this.drawFlightMap();
+    const spd = document.getElementById('flight-speed');
+    const alt = document.getElementById('flight-alt');
+    const hdg = document.getElementById('flight-heading');
+    const status = document.getElementById('flight-status');
+    if (spd) spd.textContent = Math.round(this._jetSpeed * 3.6);
+    if (alt) alt.textContent = Math.round(Math.max(0, g.position.y - 1.6));
+    if (hdg) {
+      const deg = ((THREE.MathUtils.radToDeg(this._jetYaw) % 360) + 360) % 360;
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+      hdg.textContent = dirs[Math.round(deg / 45) % 8] + ' ' + Math.round(deg) + '°';
+    }
+    if (status) {
+      const ground = g.position.y < 2.2;
+      const moving = this._jetSpeed > 1;
+      status.textContent = ground ? (moving ? 'RODANDO' : 'EN TIERRA') : this._jetSpeed < 25 ? 'PLANEANDO' : 'EN VUELO';
+      document.getElementById('flight-hud')?.classList.toggle('stall', !ground && this._jetSpeed < 25);
+    }
+  }
+
+  drawFlightMap() {
+    const canvas = document.getElementById('flight-map');
+    if (!canvas || !this.pilotingJet) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const range = 600;
+    const jet = this.pilotingJet.group.position;
+    const scale = size / (range * 2);
+    const px = (x) => size / 2 + (x - jet.x) * scale;
+    const py = (z) => size / 2 + (z - jet.z) * scale;
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#10171c';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.strokeStyle = 'rgba(120, 200, 255, 0.12)';
+    ctx.lineWidth = 1;
+    const step = 100 * scale;
+    for (let i = (size / 2) % step; i < size; i += step) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke();
+    }
+
+    const zones = [
+      { x: 480, z: -520, w: 340, d: 90, color: 'rgba(120, 200, 255, 0.35)' },
+      { x: -520, z: 520, w: 230, d: 210, color: 'rgba(190, 220, 120, 0.3)' }
+    ];
+    for (const zn of zones) {
+      ctx.fillStyle = zn.color;
+      ctx.fillRect(px(zn.x - zn.w / 2), py(zn.z - zn.d / 2), zn.w * scale, zn.d * scale);
+    }
+
+    let nearest = 0;
+    for (const z of this.zombies.zombies) {
+      if (z.state === 'dead') continue;
+      const d = Math.hypot(z.model.position.x - jet.x, z.model.position.z - jet.z);
+      if (d > 260) continue;
+      if (!nearest || d < nearest) nearest = d;
+      ctx.fillStyle = '#ff5a46';
+      ctx.beginPath();
+      ctx.arc(px(z.model.position.x), py(z.model.position.z), 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const t of this.turrets || []) {
+      const p = t.position;
+      if (Math.hypot(p.x - jet.x, p.z - jet.z) > 600) continue;
+      const tx = px(p.x);
+      const ty = py(p.z);
+      ctx.fillStyle = t.target ? '#ffd453' : '#7fe0c0';
+      ctx.fillRect(tx - 3, ty - 3, 6, 6);
+      ctx.strokeStyle = 'rgba(10, 16, 20, 0.9)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tx - 3, ty - 3, 6, 6);
+    }
+
+    const heading = this._jetYaw;
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.rotate(heading);
+    ctx.fillStyle = '#eaf6ff';
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(5, 6);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(-5, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#8fa3ad';
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.fillText('N', size / 2 - 4, 12);
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillStyle = '#7fa8b5';
+    ctx.fillText(nearest ? `Z ${Math.round(nearest)}m` : 'SIN ZOMBIS', 6, size - 7);
+    const active = (this.turrets || []).filter((t) => t.target).length;
+    ctx.fillStyle = active ? '#ffd453' : '#7fe0c0';
+    ctx.textAlign = 'right';
+    ctx.fillText(active ? `T ${active} ACTIVAS` : `T ${(this.turrets || []).length}`, size - 6, size - 7);
+    ctx.textAlign = 'left';
+  }
+
+  fireJetGuns(forward) {
+    const jet = this.pilotingJet;
+    const g = jet.group;
+    const from = g.position.clone().addScaledVector(forward, -6);
+    from.y -= 0.6;
+    let aim = null;
+    let bestScore = -1;
+    for (const z of this.zombies.zombies) {
+      if (z.state === 'dead') continue;
+      const dx = z.model.position.x - g.position.x;
+      const dz = z.model.position.z - g.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 160) continue;
+      const dot = (dx * forward.x + dz * forward.z) / (dist || 1);
+      if (dot < 0.55) continue;
+      const score = dot / (0.3 + dist / 160);
+      if (score > bestScore) { bestScore = score; aim = z; }
+    }
+    const to = aim
+      ? new THREE.Vector3(aim.model.position.x, aim.model.position.y + 0.8, aim.model.position.z)
+      : g.position.clone().addScaledVector(forward, 65).setY(Math.max(0.3, g.position.y - 25));
+    this.spawnTracerLine(from, to);
+    this.audio.init();
+    this.audio.shot();
+    for (const z of this.zombies.zombies) {
+      if (z.state === 'dead') continue;
+      const d = Math.hypot(z.model.position.x - to.x, z.model.position.z - to.z);
+      if (d < 11) {
+        this.zombies.damage(z, 42, { stagger: 0.5 });
+        if (z.state !== 'dead') z.lastKnown = z.model.position.clone();
+      }
+    }
+  }
+
+  updateJets(dt) {
+    if (!this.jets || !this.jets.length) return;
+    const zombies = this.zombies.zombies;
+    for (const jet of this.jets) {
+      if (jet.phase === 'pilot') continue;
+      const g = jet.group;
+      if (jet.phase === 'idle') {
+        g.position.copy(jet.home);
+        g.rotation.set(0, jet.rot, 0);
+        let near = null;
+        let nearDist = 85;
+        for (const z of zombies) {
+          if (z.state === 'dead') continue;
+          const d = Math.hypot(z.model.position.x - jet.home.x, z.model.position.z - jet.home.z);
+          if (d < nearDist) { near = z; nearDist = d; }
+        }
+        if (near) {
+          jet.phase = 'takeoff';
+          jet.timer = 0;
+          jet.lift = 0;
+          jet.target = near;
+          this.audio.init();
+          this.audio.shot();
+        }
+        continue;
+      }
+
+      if (jet.phase === 'takeoff') {
+        jet.timer += dt;
+        jet.lift = Math.min(55, jet.lift + dt * 22);
+        g.position.y = jet.lift;
+        g.position.z = jet.home.z + jet.timer * 16 * Math.cos(jet.rot);
+        g.position.x = jet.home.x + jet.timer * 16 * Math.sin(jet.rot);
+        g.rotation.x = -0.18;
+        if (jet.timer > 2.2) { jet.phase = 'attack'; jet.timer = 0; }
+        continue;
+      }
+
+      if (jet.phase === 'attack') {
+        jet.timer += dt;
+        const tp = jet.target && jet.target.state !== 'dead' ? jet.target.model.position : null;
+        const dz = tp || this.player.position;
+        const dx = dz.x - g.position.x;
+        const dy = 55 - g.position.y;
+        const dzz = dz.z - g.position.z;
+        const flat = Math.hypot(dx, dzz) || 1;
+        g.rotation.y = Math.atan2(dx, dzz);
+        g.rotation.z = Math.sin(jet.timer * 1.8) * 0.35;
+        g.position.x += (dx / flat) * 48 * dt;
+        g.position.z += (dzz / flat) * 48 * dt;
+        g.position.y = Math.min(58, g.position.y + dy * dt * 1.5);
+        jet.cooldown -= dt;
+        if (jet.cooldown <= 0 && flat < 90) {
+          jet.cooldown = 0.32;
+          const from = g.position.clone();
+          const to = new THREE.Vector3(g.position.x + (dx / flat) * 24, Math.max(0.8, g.position.y - 7), g.position.z + (dzz / flat) * 24);
+          this.spawnTracerLine(from, to);
+          this.audio.shot();
+          for (const z of zombies) {
+            if (z.state === 'dead') continue;
+            const d = Math.hypot(z.model.position.x - to.x, z.model.position.z - to.z);
+            if (d < 9) {
+              this.zombies.damage(z, 46, { stagger: 0.6 });
+              if (z.state !== 'dead') z.lastKnown = z.model.position.clone();
+            }
+          }
+        }
+        if (jet.timer > 5.5) { jet.phase = 'return'; jet.timer = 0; }
+        continue;
+      }
+
+      if (jet.phase === 'return') {
+        jet.timer += dt;
+        const k = Math.min(1, dt * 2.4);
+        g.position.x += (jet.home.x - g.position.x) * k;
+        g.position.z += (jet.home.z - g.position.z) * k;
+        g.position.y += (2 - g.position.y) * Math.min(1, dt * 1.4);
+        g.rotation.x += (0 - g.rotation.x) * k;
+        g.rotation.z += (0 - g.rotation.z) * k;
+        const homeAngle = jet.rot;
+        const da = Math.atan2(Math.sin(homeAngle - g.rotation.y), Math.cos(homeAngle - g.rotation.y));
+        g.rotation.y += da * k * 0.5;
+        if (Math.abs(g.position.x - jet.home.x) < 1.2 && Math.abs(g.position.z - jet.home.z) < 1.2 && g.position.y < 3) {
+          g.position.copy(jet.home);
+          g.position.y = 0;
+          g.rotation.set(0, jet.rot, 0);
+          jet.phase = 'idle';
+          jet.timer = 0;
+        }
+      }
+    }
+  }
+
+  updateTurrets(dt) {
+    if (!this.turrets || !this.turrets.length) return;
+    const zombies = this.zombies.zombies;
+    this.turretAlarmTimer = (this.turretAlarmTimer || 0) - dt;
+    for (const turret of this.turrets) {
+      const base = turret.position;
+      let best = null;
+      let bestDist = 46;
+      for (const z of zombies) {
+        if (z.state === 'dead') continue;
+        const d = Math.hypot(z.model.position.x - base.x, z.model.position.z - base.z);
+        if (d > bestDist) continue;
+        const target = new THREE.Vector3(z.model.position.x, z.model.position.y + 1.1, z.model.position.z);
+        if (this.computeOcclusion(target, base).mass >= 0.9) continue;
+        best = z;
+        bestDist = d;
+      }
+      turret.target = best;
+      if (!best) {
+        turret.head.rotation.y += dt * 0.25;
+        continue;
+      }
+      const dx = best.model.position.x - base.x;
+      const dz = best.model.position.z - base.z;
+      const want = Math.atan2(dx, dz) + Math.PI;
+      const diff = Math.atan2(Math.sin(want - turret.head.rotation.y), Math.cos(want - turret.head.rotation.y));
+      turret.head.rotation.y += diff * Math.min(1, dt * 6);
+      turret.sensor.material.color.set('#ff4d3d');
+      turret.cooldown -= dt;
+      if (turret.cooldown > 0 || Math.abs(diff) > 0.28) continue;
+      turret.cooldown = 0.22;
+      turret.shots++;
+      const from = base.clone();
+      const to = new THREE.Vector3(best.model.position.x, best.model.position.y + 1.05, best.model.position.z);
+      this.spawnTracerLine(from, to);
+      this.zombies.damage(best, 26 + Math.random() * 8, { stagger: 0.18 });
+      if (best.state !== 'dead') best.lastKnown = base.clone();
+      this.audio.init();
+      this.audio.shot();
+      const playerDist = Math.hypot(base.x - this.player.position.x, base.z - this.player.position.z);
+      if ((this.turretAlarmTimer || 0) <= 0 && playerDist < 220) {
+        this.turretAlarmTimer = 1.1;
+        const vol = Math.max(0.15, 1 - playerDist / 240);
+        this.audio.turretAlarm(vol, (turret.shots % 4) * 40);
+      }
+      if (best._fogReveal !== undefined) best.hitFlash = 0.14;
+    }
+    for (let i = this.tracers.length - 1; i >= 0; i--) {
+      const tr = this.tracers[i];
+      tr.life -= dt;
+      if (tr.life <= 0) {
+        this.scene.remove(tr.line);
+        tr.line.geometry.dispose();
+        this.tracers.splice(i, 1);
+      } else {
+        tr.line.material.opacity = tr.life / 0.08;
+      }
+    }
+  }
+
+  spawnTracerLine(from, to) {
+    const geo = new THREE.BufferGeometry().setFromPoints([from, to]);
+    const mat = new THREE.LineBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 1, fog: false });
+    const line = new THREE.Line(geo, mat);
+    line.renderOrder = 6;
+    this.scene.add(line);
+    this.tracers.push({ line, life: 0.08 });
+  }
+
+  updateNoiseBar(dt) {
+    const fill = document.getElementById('noise-fill');
+    const label = document.getElementById('noise-label');
+    const wrap = document.getElementById('noise-meter');
+    if (!fill || !label) return;
+    const n = this.zombies.lastNoise;
+    const names = { footstep: 'PASOS', gunshot: 'DISPARO', melee: 'GOLPE', vehicle: 'VEHÍCULO', construction: 'CONSTRUIR', 'zombie-pain': 'GRUÑIDO' };
+    let target = 0;
+    let text = 'SILENCIO';
+    if (n) {
+      const age = (performance.now() - n.time) / 1000;
+      if (age < 2.2) {
+        const level = Math.min(1, n.radius / 50);
+        target = level * (1 - Math.max(0, age - 0.25) / 1.95);
+        if (target > 0.03) text = `${names[n.type] || 'RUIDO'} · ${Math.round(n.radius)} m`;
+      }
+    }
+    this.noiseLevel = Math.max(target, (this.noiseLevel ?? 0) * 0.88);
+    const pct = Math.round(this.noiseLevel * 100);
+    fill.style.width = pct + '%';
+    fill.style.backgroundColor = pct > 65 ? '#ff4d3d' : pct > 35 ? '#ffd453' : '#5ee08a';
+    label.textContent = text;
+    if (wrap) wrap.classList.toggle('loud', pct > 65);
+  }
+
+  toggleCrouch() {
+    if (!this.player.alive || this.drivingVehicle || this.player.inWater) return;
+    this.player.crouching = !this.player.crouching;
+    const btn = document.getElementById('btn-crouch');
+    if (btn) btn.classList.toggle('active', this.player.crouching);
+    this.audio.init();
+    this.audio.stepSurface(this.currentSurface || 'dirt', { sprint: false, wet: 0, soft: true });
+  }
+
+  toggleFlashlight() {
+    this.initFlashlight();
+    this.flashlightOn = !this.flashlightOn;
+    const btn = document.getElementById('btn-flashlight');
+    if (btn) btn.textContent = this.flashlightOn ? '🔦 LINTERNA ON' : '🔦 LINTERNA OFF';
+    this.audio.init();
+    this.audio.flashlightClick(this.flashlightOn);
+    if (!this.flashlightOn) this.zombies.onFlashlightOff();
+  }
+
+  computeOcclusion(target, originOverride = null) {
+    const open = { cutoff: 22000, vol: 1, blocked: false, mass: 0, thickness: 0 };
+    const o = originOverride || this.camera.position;
+    const dx = target.x - o.x;
+    const dy = target.y - o.y;
+    const dz = target.z - o.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 2) return open;
+    const minX = Math.min(o.x, target.x) - 1, maxX = Math.max(o.x, target.x) + 1;
+    const minZ = Math.min(o.z, target.z) - 1, maxZ = Math.max(o.z, target.z) + 1;
+    let mass = 0;
+    let thickness = 0;
+    for (const box of this.world.colliders) {
+      if (box.max.x < minX || box.min.x > maxX || box.max.z < minZ || box.min.z > maxZ) continue;
+      let tmin = 0;
+      let tmax = 1;
+      let miss = false;
+      const axes = [['x', dx], ['y', dy], ['z', dz]];
+      for (const [axis, d] of axes) {
+        if (Math.abs(d) < 1e-6) {
+          if (o[axis] < box.min[axis] || o[axis] > box.max[axis]) { miss = true; break; }
+          continue;
+        }
+        let t1 = (box.min[axis] - o[axis]) / d;
+        let t2 = (box.max[axis] - o[axis]) / d;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) { miss = true; break; }
+      }
+      if (miss || tmax <= tmin) continue;
+      if (box.containsPoint(o)) continue;
+      const inside = (tmax - tmin) * len;
+      if (inside < 0.05) continue;
+      const w = box.max.x - box.min.x;
+      const dd = box.max.z - box.min.z;
+      const wide = Math.max(w, dd);
+      const h = box.max.y - box.min.y;
+      if (wide >= 6) { mass += 1; thickness += inside; }
+      else if (h < 5) { mass += 0.5; thickness += inside * 0.5; }
+      else { mass += 0.18; }
+    }
+    if (mass <= 0) return open;
+    return {
+      blocked: true,
+      mass,
+      thickness,
+      cutoff: Math.max(450, Math.min(12000, 12000 * Math.exp(-mass * 0.9 - thickness * 0.03))),
+      vol: Math.max(0.3, Math.min(1, 1 - mass * 0.28 - thickness * 0.008))
+    };
+  }
+
+  updateWater(dt) {
+    const p = this.player.position;
+    const wv = this.environment.windVector;
+    this.player.windVec = wv;
+    {
+      const now = performance.now();
+      const trail = this.player.trail || (this.player.trail = []);
+      const p = this.player.position;
+      const last = trail[trail.length - 1];
+      if (!last || Math.hypot(p.x - last.x, p.z - last.z) > 1.2) {
+        trail.push({ x: p.x, z: p.z, t: now });
+        if (trail.length > 12) trail.shift();
+      }
+      while (trail.length && now - trail[0].t > 4000) trail.shift();
+      let turn = 0;
+      if (trail.length > 2) {
+        const a = trail[trail.length - 3], b = trail[trail.length - 1];
+        const ang = Math.atan2(p.x - a.x, p.z - a.z) - Math.atan2(b.x - a.x, b.z - a.z);
+        turn = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang)));
+      }
+      this.player.turnedCorner = turn > 1.0;
+      this.player.turnTimer = this.player.turnedCorner ? 1.2 : Math.max(0, (this.player.turnTimer || 0) - dt);
+      if (this.player.turnTimer <= 0) this.player.turnedCorner = false;
+    }
+    this.zombies.sightFactor = this.environment.sightFactor;
+    {
+      const h = this.environment.time;
+      const darkness = h >= 20 || h < 5 ? 1 : h >= 18 ? (h - 18) / 2 : h < 7 ? (7 - h) / 2 : 0;
+      this.zombies.darkness = darkness;
+      this.updateNoiseBar(dt);
+      this.updateTurrets(dt);
+      this.updateJets(dt);
+      const crouched = this.player.crouching;
+      const hidden = (darkness > 0.5 && !this.flashlightOn) || crouched;
+      const label = crouched ? (darkness > 0.5 && !this.flashlightOn ? '🕶 SIGILO MÁXIMO' : '🕶 AGACHADO') : '🕶 SIGILO';
+      if (this._hidden !== hidden || this._hiddenLabel !== label) {
+        this._hidden = hidden;
+        this._hiddenLabel = label;
+        const tag = document.getElementById('stealth-text');
+        if (tag) {
+          tag.style.display = hidden ? 'inline' : 'none';
+          tag.textContent = label;
+        }
+      }
+    }
+    this.floating.wind = wv;
+    this.floating.windMag = this.environment.windMag;
+    this.world.streaming.windVec = wv;
+    this.world.streaming.windMag = this.environment.windMag;
+    const lake = this.world.getWater(p.x, p.z);
+    const wasIn = this.player.inWater;
+    this.player.inWater = Boolean(lake) && p.y < lake.level - 0.2;
+    this.player.waterLevel = lake ? lake.level : 0;
+    if (this.player.inWater && !wasIn) this.audio.splash(true);
+    else if (!this.player.inWater && wasIn && lake) this.audio.splash(false);
+    else if (wasIn && !lake) this.audio.splash(false);
+
+    if (lake) {
+      const cur = this.world.getCurrent(p.x, p.z);
+      if (cur && this.player.inWater) {
+        const strength = 1;
+        const nx = p.x + cur.x * dt * strength;
+        const nz = p.z + cur.z * dt * strength;
+        if (this.player.canMoveTo(nx, p.z)) p.x = nx;
+        if (this.player.canMoveTo(p.x, nz)) p.z = nz;
+        if (p.y + 1.62 >= lake.level - 0.1) {
+          const wnx = p.x + wv.x * 0.12 * dt;
+          const wnz = p.z + wv.z * 0.12 * dt;
+          if (this.player.canMoveTo(wnx, p.z)) p.x = wnx;
+          if (this.player.canMoveTo(p.x, wnz)) p.z = wnz;
+        }
+        this.currentFlow = Math.hypot(cur.x, cur.z);
+      }
+    } else {
+      this.currentFlow = 0;
+    }
+    this.waterCheckTimer = (this.waterCheckTimer || 0) - dt;
+    for (const z of this.zombies.zombies) {
+      if (z.state === 'dead') continue;
+      const zp = z.model.position;
+      if (Math.abs(zp.x - p.x) > 90 || Math.abs(zp.z - p.z) > 90) continue;
+      const zc = this.world.getCurrent(zp.x, zp.z);
+      if (!zc) continue;
+      const zx = zp.x + zc.x * dt * 0.7;
+      const zz = zp.z + zc.z * dt * 0.7;
+      if (this.zombies.canStand(zx, zp.z)) zp.x = zx;
+      if (this.zombies.canStand(zp.x, zz)) zp.z = zz;
+    }
+    {
+      let nearest = Infinity;
+      for (const l of this.world.streaming.lakes.values()) {
+        const d = Math.hypot(p.x - l.x, p.z - l.z) - l.r;
+        if (d < nearest) nearest = d;
+      }
+      const prox = nearest === Infinity ? 0 : Math.max(0, 1 - Math.max(0, nearest) / 45);
+      this.audio.setWaterProximity(prox, this.currentFlow || 0, this.underwater || 0);
+    }
+
+    const headUnder = Boolean(lake) && p.y + 1.62 < lake.level;
+    const cam = this.camera.position;
+    const camLake = this.world.getWater(cam.x, cam.z);
+    const camUnder = Boolean(camLake) && cam.y < camLake.level;
+    const target = headUnder || camUnder ? 1 : 0;
+    this.underwater = (this.underwater || 0) + (target - (this.underwater || 0)) * Math.min(1, dt * 7);
+    this.audio.setUnderwater(this.underwater);
+    this.spatial.setUnderwater(this.underwater);
+    const overlay = document.getElementById('underwater-overlay');
+    if (overlay) overlay.classList.toggle('on', camUnder);
+    if (headUnder) {
+      this.bubbleTimer = (this.bubbleTimer || 0) - dt;
+      if (this.bubbleTimer <= 0) {
+        this.bubbleTimer = 1.6 + Math.random() * 2.4;
+        this.audio.bubbles();
+      }
+    }
+  }
+
+  updateAcoustics(dt) {
+    this.acousticTimer = (this.acousticTimer || 0) - dt;
+    if (this.acousticTimer > 0) return;
+    this.acousticTimer = 0.25;
+    const p = this.player.position;
+    const origin = new THREE.Vector3(p.x, p.y + 1.5, p.z);
+    const near = [];
+    for (const box of this.world.colliders) {
+      if (box.distanceToPoint(origin) < 42) near.push(box);
+    }
+    const maxD = 40;
+    const rays = 12;
+    let sum = 0;
+    let blocked = 0;
+    const ray = new THREE.Ray(origin, new THREE.Vector3());
+    const hit = new THREE.Vector3();
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * Math.PI * 2;
+      ray.direction.set(Math.cos(a), 0, Math.sin(a));
+      let best = maxD;
+      for (const box of near) {
+        if (box.containsPoint(origin)) continue;
+        if (ray.intersectBox(box, hit)) {
+          const d = origin.distanceTo(hit);
+          if (d < best) best = d;
+        }
+      }
+      sum += best;
+      if (best < 26) blocked++;
+    }
+    const meanDist = sum / rays;
+    const enclosure = blocked / rays;
+    const shelter = Boolean(this.bases.currentShelter);
+    let wet;
+    let size;
+    if (shelter) {
+      wet = 0.75;
+      size = Math.min(0.6, meanDist / 40);
+    } else {
+      wet = 0.04 + Math.pow(enclosure, 1.6) * 0.34 * (1 - Math.min(1, meanDist / 45));
+      size = Math.min(1, 0.15 + meanDist / 40);
+    }
+    const rain = this.environment?.rainAmount || 0;
+    wet *= 1 - rain * 0.25;
+    this.acoustics = { wet, size, enclosure, meanDist, shelter };
+    this.audio.reverb?.setParams(wet, size);
+    this.spatial.reverb?.setParams(wet, size);
+  }
+
+  updateFlashlight() {
+    if (!this.flashlight) return;
+    const { main, fill } = this.flashlight;
+    const on = this.flashlightOn && this.player.alive && this.state === 'playing' && !this.isCinematic;
+    main.visible = on;
+    fill.visible = on;
+    if (!on) {
+      this.zombies.setFlashlight(null);
+      this.flashlight.beam.visible = false;
+      this.clearZombieFogReveal();
+      return;
+    }
+    const fogLevel = Math.min(1, (this.environment.fogAmount || 0) + (this.environment.rainAmount || 0) * 0.3);
+    main.intensity = 260 * (1 + 0.5 * fogLevel);
+    main.distance = 48 * (1 + 0.2 * fogLevel);
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const p = this.player.position;
+    const fx = -Math.sin(this.yaw);
+    const fz = -Math.cos(this.yaw);
+    if (this.firstPerson && !this.drivingVehicle) main.position.copy(this.camera.position);
+    else main.position.set(p.x + fx * 0.3, p.y + 1.5, p.z + fz * 0.3);
+    main.target.position.copy(main.position).addScaledVector(dir, 10);
+    fill.position.set(p.x + fx * 0.1, p.y + 1.75, p.z + fz * 0.1);
+    fill.target.position.set(p.x + fx * 0.9, p.y, p.z + fz * 0.9);
+    const hour = this.environment?.time ?? 22;
+    const strength = hour >= 20 || hour < 5 ? 1 : hour >= 18 || hour < 7 ? 0.65 : 0.25;
+    const beam = this.flashlight.beam;
+    const shaftOpacity = Math.max(0, fogLevel - 0.08) * 0.3 * (0.35 + strength * 0.65);
+    beam.visible = shaftOpacity > 0.004;
+    if (beam.visible) {
+      beam.material.opacity = shaftOpacity;
+      const origin = main.position.clone();
+      if (this.firstPerson && !this.drivingVehicle) {
+        const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+        origin.addScaledVector(right, 0.22).addScaledVector(dir, 0.35);
+        origin.y -= 0.22;
+      }
+      beam.position.copy(origin);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+    }
+
+    const reach = main.distance * 0.85;
+    for (const z of this.zombies.zombies) {
+      if (z.state === 'dead') {
+        if (z._fogReveal) this.setZombieFogReveal(z, false);
+        continue;
+      }
+      const zp = z.model.position;
+      const vx = zp.x - main.position.x;
+      const vy = zp.y + 1.0 - main.position.y;
+      const vz = zp.z - main.position.z;
+      const dist = Math.hypot(vx, vy, vz) || 1;
+      const cos = (vx * dir.x + vy * dir.y + vz * dir.z) / dist;
+      const inside = dist < reach && cos > Math.cos(z._fogReveal ? 0.48 : 0.4);
+      this.setZombieFogReveal(z, inside && fogLevel > 0.05);
+    }
+
+    this.zombies.setFlashlight({
+      on: true,
+      position: main.position,
+      direction: dir,
+      range: 30,
+      cosCone: Math.cos(0.42),
+      strength,
+      playerPos: this.player.position,
+      glowRadius: 18 * (0.35 + 0.65 * strength) * (1 + 0.35 * (this.environment.fogAmount || 0)) * (1 - 0.4 * this.player.crouchAmt),
+      isBlocked: (pos) => {
+        const from = this.player.position.clone();
+        from.y += 1.4;
+        const to = pos.clone();
+        to.y += 1.2;
+        return this.computeOcclusion(to, from).mass >= 0.9;
+      }
+    });
+  }
+
+  applyViewMode(fp) {
+    if (this._viewFp === fp) return;
+    this._viewFp = fp;
+    const parts = this.player.model?.userData?.parts;
+    if (this.player.usingGLB || !parts) {
+      this.player.visualModel.visible = !fp;
+    } else {
+      this.player.model.visible = true;
+      for (const key of ['head', 'hair']) if (parts[key]) parts[key].visible = !fp;
+      if (parts.torso) parts.torso.visible = true;
+      for (const leg of parts.legs) leg.visible = true;
+    }
+    document.body.classList.toggle('first-person', fp);
+    const btn = document.getElementById('btn-view-toggle');
+    if (btn) btn.textContent = fp ? '👁 1ª PERSONA' : '👁 3ª PERSONA';
+  }
+
+  toggleView() {
+    this.firstPerson = !this.firstPerson;
+    if (this.firstPerson) this.pitch = THREE.MathUtils.clamp(this.pitch, -1.1, 1.35);
+    else this.pitch = THREE.MathUtils.clamp(this.pitch, -0.08, 1.05);
+  }
+
+  updateCamera(dt) {
+    const shake = this.shake || 0;
+    if (shake > 0.0005) {
+      this.shake = Math.max(0, shake - dt * 1.25);
+      const s = shake * 1.35 * (this.shakeIntensity ?? 1.2);
+      this.camera.position.x += (Math.random() - 0.5) * s;
+      this.camera.position.y += (Math.random() - 0.5) * s * 0.8;
+      this.camera.position.z += (Math.random() - 0.5) * s;
+      this.camera.rotation.z += (Math.random() - 0.5) * shake * 0.06 * (this.shakeIntensity ?? 1.2);
+    }
+    if (this.isCinematic) {
+      this.updateCinematic(dt);
+      return;
+    }
+    const look = this.input.consumeLook();
+    this.yaw -= look.x * 0.0024 * this.sensitivity;
+    this.pitch += look.y * 0.002 * this.sensitivity;
+    const fp = this.firstPerson && !this.drivingVehicle && this.player.alive;
+    this.applyViewMode(fp);
+    if (fp) {
+      this.pitch = THREE.MathUtils.clamp(this.pitch, -1.1, 1.35);
+      this.player.group.rotation.y = this.yaw + Math.PI;
+      const bob = Math.sin(this.player.walkTime) * 0.018;
+      const downLook = THREE.MathUtils.clamp((this.pitch - 0.18) / 1.0, 0, 1);
+      const fwd = 0.1 + downLook * 0.14;
+      this.camera.rotation.order = 'YXZ';
+      this.camera.position.set(
+        this.player.position.x - Math.sin(this.yaw) * fwd,
+        this.player.position.y + 1.64 - 0.5 * this.player.crouchAmt + bob,
+        this.player.position.z - Math.cos(this.yaw) * fwd
+      );
+      this.camera.rotation.set(-(this.pitch - 0.18), this.yaw, 0);
+      if (this.shakeTime > 0) {
+        this.shakeTime -= dt;
+        this.camera.rotation.z += (Math.random() - 0.5) * 0.01;
+      }
+      return;
+    }
+    this.pitch = THREE.MathUtils.clamp(this.pitch, -0.08, 1.05);
+
+    const dist = 6.2;
+    const horizontal = Math.cos(this.pitch) * dist;
+    const target = this.player.position;
+    const desired = new THREE.Vector3(
+      target.x + Math.sin(this.yaw) * horizontal,
+      target.y + 2.0 - 0.45 * this.player.crouchAmt + Math.sin(this.pitch) * dist,
+      target.z + Math.cos(this.yaw) * horizontal
+    );
+    // Balanceo realista de cámara (caminar, correr y respiración agitada)
+    const move = this.input.getMove();
+    const isMoving = Math.hypot(move.x, move.y) > 0.08;
+    const isSprinting = this.input.sprinting && isMoving;
+    const pulseRate = this.depth?.body?.pulse ? (this.depth.body.pulse / 60) : 1.1;
+    const breathBob = Math.sin(this.menuTime * pulseRate * 2.2) * 0.022;
+    const stepBob = isMoving ? Math.sin(this.player.walkTime * (isSprinting ? 1.4 : 1.0)) * (isSprinting ? 0.065 : 0.035) : 0;
+    const stepSway = isMoving ? Math.cos(this.player.walkTime * 0.5) * (isSprinting ? 0.045 : 0.02) : 0;
+    desired.y += breathBob + stepBob;
+    desired.x += Math.cos(this.yaw) * stepSway;
+    desired.z -= Math.sin(this.yaw) * stepSway;
+
+    this.camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
+    const lookAt = new THREE.Vector3(target.x, target.y + 1.42 - 0.4 * this.player.crouchAmt + breathBob * 0.5, target.z);
+    this.camera.lookAt(lookAt);
+    if (this.shakeTime > 0) {
+      this.shakeTime -= dt;
+      this.camera.position.x += (Math.random() - 0.5) * 0.18;
+      this.camera.position.y += (Math.random() - 0.5) * 0.12;
+      this.camera.rotation.z += (Math.random() - 0.5) * 0.008;
+    }
+  }
+
+
+  startCinematic() {
+    this.isCinematic = true;
+    this.cinematicTime = 0;
+    this.cinematicDuration = 10.5;
+    this.hud.classList.remove('active');
+    const overlay = document.getElementById('cinematic-overlay');
+    if (overlay) overlay.classList.add('active');
+    this.music.combatSting();
+  }
+
+  stopCinematic() {
+    if (!this.isCinematic) return;
+    this.isCinematic = false;
+    this.isExtracting = false;
+    this.extractionTimer = 0;
+    this.rescuePlane = null;
+    const overlay = document.getElementById('cinematic-overlay');
+    if (overlay) overlay.classList.remove('active');
+    this.hud.classList.add('active');
+    this.input.enabled = true;
+  }
+
+  updateCinematic(dt) {
+    this.cinematicTime += dt;
+    const t = this.cinematicTime;
+    const target = this.player.position;
+    const subtitle = document.getElementById('cinematic-subtitle');
+    const act = document.getElementById('cinematic-act');
+
+    if (t < 3.5) {
+      // Acto 1: Vista aérea alta del horizonte en ruinas
+      if (act) act.textContent = 'PROTOCOLO DE CONTENCIÓN · DÍA 72';
+      if (subtitle) subtitle.textContent = 'La metrópoli cayó en 72 horas. La niebla de cuarentena cubre las avenidas principales.';
+      this.camera.position.set(target.x + Math.cos(t * 0.4) * 48, 28, target.z + Math.sin(t * 0.4) * 48);
+      this.camera.lookAt(target.x, 2, target.z);
+    } else if (t < 7.0) {
+      // Acto 2: Barrido rasante entre los rascacielos y vehículos
+      if (act) act.textContent = 'ESTADO MILITAR: FUERA DE LÍNEA';
+      if (subtitle) subtitle.textContent = 'Las señales de rescate se han silenciado. Los infectados detectan el sonido de cualquier motor.';
+      const prog = (t - 3.5) / 3.5;
+      this.camera.position.set(target.x - 18 + prog * 12, 5.5 + Math.sin(prog * Math.PI) * 2, target.z - 22 + prog * 16);
+      this.camera.lookAt(target.x, target.y + 1.2, target.z);
+    } else if (t < 10.5) {
+      // Acto 3: Descenso dramático hacia el superviviente
+      if (act) act.textContent = 'OBJETIVO: SUPERVIVENCIA';
+      if (subtitle) subtitle.textContent = 'Tu misión: busca suministros, repara un vehículo y llega a la zona de extracción antes del anochecer.';
+      const prog = (t - 7.0) / 3.5;
+      this.camera.position.set(
+        target.x + Math.sin(prog * 2.2) * (14 - prog * 7),
+        2.5 + (1 - prog) * 4,
+        target.z + Math.cos(prog * 2.2) * (14 - prog * 7)
+      );
+      this.camera.lookAt(target.x, target.y + 1.2, target.z);
+    } else {
+      this.stopCinematic();
+    }
+  }
+
+
+  buildRescuePlane() {
+    const plane = new THREE.Group();
+    const camo = new THREE.MeshStandardMaterial({ color: '#2c352d', roughness: 0.7, metalness: 0.4 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#161a17', roughness: 0.9 });
+    const glass = new THREE.MeshStandardMaterial({ color: '#1a2c38', roughness: 0.2, metalness: 0.8 });
+
+    // Fuselaje principal
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.4, 22, 14), camo);
+    body.rotation.x = Math.PI / 2;
+    body.castShadow = true;
+    plane.add(body);
+
+    // Cabina
+    const cockpit = new THREE.Mesh(new THREE.SphereGeometry(1.45, 12, 10), glass);
+    cockpit.position.set(0, 0.4, 8.5);
+    cockpit.scale.set(0.9, 0.7, 1.3);
+    plane.add(cockpit);
+
+    // Alas gigantes
+    const wings = new THREE.Mesh(new THREE.BoxGeometry(32, 0.35, 4.2), camo);
+    wings.position.set(0, 0.8, 1.2);
+    wings.castShadow = true;
+    plane.add(wings);
+
+    // Hélices / Motores
+    for (const wx of [-10, -5, 5, 10]) {
+      const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.65, 3.2, 10), dark);
+      engine.rotation.x = Math.PI / 2;
+      engine.position.set(wx, 0.3, 1.8);
+      plane.add(engine);
+
+      const prop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.25), dark);
+      prop.position.set(wx, 0.3, 3.5);
+      prop.name = 'propeller';
+      plane.add(prop);
+    }
+
+    // Cola y estabilizadores
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.2, 3.5), camo);
+    tail.position.set(0, 2.6, -9.5);
+    plane.add(tail);
+
+    const hTail = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.25, 2.2), camo);
+    hTail.position.set(0, 1.8, -9.5);
+    plane.add(hTail);
+
+    plane.position.set(this.player.position.x, 32, this.player.position.z - 120);
+    this.scene.add(plane);
+    return plane;
+  }
+
+  triggerExtraction() {
+    if (this.isExtracting) return;
+    this.isExtracting = true;
+    this.state = 'extracting';
+    this.extractionTimer = 0;
+    this.hud.classList.remove('active');
+    this.rescuePlane = this.buildRescuePlane();
+    this.audio.buildComplete();
+    this.music.combatSting();
+  }
+
+  updateExtraction(dt) {
+    this.extractionTimer += dt;
+    const t = this.extractionTimer;
+
+    // Rotar hélices
+    if (this.rescuePlane) {
+      this.rescuePlane.traverse((child) => {
+        if (child.name === 'propeller') child.rotation.z += dt * 32;
+      });
+
+      // Avión se aproxima, aterriza o vuela bajo, y rescata al superviviente
+      const targetX = this.player.position.x;
+      const targetZ = this.player.position.z;
+
+      if (t < 5.0) {
+        // Descenso hacia el jugador
+        const prog = t / 5.0;
+        this.rescuePlane.position.x = targetX;
+        this.rescuePlane.position.y = 32 - prog * 28;
+        this.rescuePlane.position.z = targetZ - 120 + prog * 110;
+        this.camera.position.set(targetX + 16, 8, targetZ + 12);
+        this.camera.lookAt(this.rescuePlane.position);
+      } else if (t < 8.5) {
+        // Rescate: la cámara enfoca al avión llevándose al jugador y ascendiendo
+        const prog = (t - 5.0) / 3.5;
+        this.player.group.position.y = prog * 22;
+        this.player.group.visible = prog < 0.6;
+        this.rescuePlane.position.y = 4 + prog * 36;
+        this.rescuePlane.position.z = targetZ - 10 + prog * 140;
+        this.camera.position.set(targetX + 18, 14, targetZ - 20);
+        this.camera.lookAt(this.rescuePlane.position);
+      } else {
+        // Pantalla de victoria con Sobreveviste
+        this.lobby?.recordMatchResult(this.zombies?.kills || 0, this.environment?.day || 1, Math.round(this.playTime || 0), { victory: true, distance: this.distanceTravelled });
+        this.showVictoryScreen();
+      }
+    }
+  }
+
+  showVictoryScreen() {
+    this.state = 'victory';
+    this.isExtracting = false;
+    Object.values(this.screens).forEach((s) => s.classList.remove('active'));
+    this.screens.victory?.classList.add('active');
+    const statsEl = document.getElementById('victory-stats');
+    if (statsEl) {
+      statsEl.textContent = `Infectados eliminados: ${this.zombies.kills} · Días sobrevividos: ${this.environment.day}`;
+    }
+  }
+
+  update(dt) {
+    if (this.state === 'paused') return;
+    this.player.reloadProgress = this.weapons.reloadProgress;
+    {
+      const rp = this.weapons.reloadProgress;
+      if (rp <= 0) this._reloadStage = 0;
+      else {
+        const marks = [[0.08, 'out'], [0.5, 'in'], [0.72, 'slap'], [0.84, 'rack'], [0.97, 'done']];
+        const idx = this._reloadStage || 0;
+        if (idx < marks.length && rp >= marks[idx][0]) {
+          this.audio.reloadStage(marks[idx][1], this.weapons.current.id);
+          this._reloadStage = idx + 1;
+        }
+      }
+    }
+    this.environment.update(dt, this.player.position);
+    this.depth.update(dt);
+    this.depth2.update(dt);
+    this.depth3.update(dt);
+    this.depth4.update(dt);
+    this.reflections.update(dt);
+    this.depth5.update(dt);
+    if (this.urban) this.urban.update(dt);
+    if (this.machineAudio) this.machineAudio.update(dt);
+    if (this.lobby) this.lobby.tick(dt);
+    if (this.fx) this.fx.update(dt);
+    if (this.weatherFx) this.weatherFx.update(dt);
+    {
+      const h = this.environment.time;
+      const night = h >= 20 || h < 5 ? 1 : h >= 18 ? (h - 18) / 2 : h < 7 ? (7 - h) / 2 : 0;
+      this.audio.updateAmbience(dt, {
+        wind: this.environment.wind,
+        gust: this.environment.gust,
+        night,
+        rain: this.environment.rainAmount,
+        active: this.state === 'playing'
+      });
+    }
+    if (this.state === 'playing' && this.environment.day >= 1000) {
+      this.triggerExtraction();
+    }
+    if (this.isExtracting) {
+      this.updateExtraction(dt);
+      return;
+    }
+    this.world.update(this.player.position, dt);
+    if (this.state === 'menu') {
+      const prompt = document.getElementById('interact-prompt');
+      if (prompt) prompt.classList.remove('show');
+      this.music.setIntensity(0.08);
+      this.music.update(dt, false);
+      this.updateMenuCamera(dt);
+      this.world.dust.rotation.y += dt * 0.002;
+      return;
+    }
+    if (this.state !== 'playing') {
+      this.music.setIntensity(0.06);
+      this.music.update(dt, false);
+      return;
+    }
+
+    this.playTime += dt;
+    this.autoSaveTimer -= dt;
+    if (this.autoSaveTimer <= 0) {
+      this.autoSaveTimer = 90;
+      this.autoSave();
+    }
+
+    const travel = this.player.position.distanceTo(this.lastTravelPos);
+    if (travel < 5) this.distanceTravelled += travel;
+    this.lastTravelPos.copy(this.player.position);
+
+    this.weapons.update(dt);
+    this.vehicles.updateNearby(this.player.position);
+    this.vehicles.update(dt);
+    this.bases.update(dt, this.player.position, this.zombies);
+    this.syncMissionProgress(dt);
+    this.updateShelterTag();
+
+    if (this.drivingVehicle) {
+      if (this.bases.buildMode) this.exitBuildMode();
+      this.vehicleNoiseTimer -= dt;
+      if (this.vehicleNoiseTimer <= 0) {
+        this.vehicleNoiseTimer = 0.8;
+        this.zombies.emitNoise(this.player.position, 45, 3, 'vehicle');
+      }
+      this.melee.update(dt, false);
+      this.vehicles.updateActive(dt, this.input);
+      if (this.multiplayer) this.multiplayer.update(dt);
+    this.zombies.update(dt, this.audio);
+      this.updateCombatAudio(dt);
+      this.effects.update(dt);
+      this.loot.update(this.player.position, dt);
+      this.updateVehicleCamera(dt);
+      this.handleInteractions();
+      this.world.dust.rotation.y += dt * 0.002;
+      this.updateHUD();
+      this.mapTimer -= dt;
+      if (this.mapTimer <= 0) {
+        this.mapTimer = 0.18;
+        this.updateMinimap();
+      }
+      return;
+    }
+
+    if (this.pilotingJet) {
+      this.updateJetFlight(dt);
+      this.zombies.update(dt, this.audio);
+      this.effects.update(dt);
+      this.handleInteractions();
+      this.updateHUD();
+      this.mapTimer -= dt;
+      if (this.mapTimer <= 0) {
+        this.mapTimer = 0.18;
+        this.updateMinimap();
+      }
+      return;
+    }
+
+    this.buildCooldown = Math.max(0, this.buildCooldown - dt);
+    this.melee.update(dt, this.input.actions.block && this.melee.active && !this.bases.buildMode);
+    if (this.bases.buildMode) {
+      this.bases.updateGhost(this.player.position, this.player.group.rotation.y);
+      if (this.input.actions.reload) {
+        this.input.actions.reload = false;
+        this.bases.rotate();
+      }
+      if (this.input.actions.fire && this.buildCooldown <= 0) {
+        this.buildCooldown = 0.35;
+        this.bases.placeStructure();
+        this.renderBuildPieces();
+      }
+    } else if (this.melee.active) {
+      if (this.input.actions.reload) {
+        this.input.actions.reload = false;
+        this.meleeAttack(true);
+      }
+      if (this.input.actions.fire && !this.melee.blocking) this.meleeAttack(false);
+    } else {
+      if (this.input.actions.fire) this.shoot();
+      if (this.input.actions.reload) {
+        this.input.actions.reload = false;
+        this.reload();
+      }
+    }
+
+    const healthBefore = this.player.health;
+    this.player.update(dt, this.input, this.yaw, () => {
+      const pos = this.player.position;
+      const shelter = this.bases.currentShelter;
+      let surface = shelter ? 'wood' : this.world.getSurface(pos.x, pos.z);
+      const indoorKind = this.urban ? this.urban.indoorAt(pos.x, pos.z) : null;
+      if (indoorKind) {
+        surface = indoorKind === 'factory' ? 'metal' : indoorKind === 'mall' ? 'concrete' : indoorKind === 'hospital' ? 'concrete' : 'concrete';
+      }
+      const rain = this.environment?.rainAmount || 0;
+      const wet = shelter ? 0 : rain;
+      this.currentSurface = surface;
+      if (this.player.riding && this.player.ridingSound) surface = this.player.ridingSound;
+      if (this.player.inWater) this.audio.waterStep(this.input.sprinting);
+      else this.audio.stepSurface(surface === 'water' ? 'dirt' : surface, { sprint: this.input.sprinting, wet, soft: this.player.crouching });
+
+      // Impacto acústico realista y fatiga al correr
+      const sprint = this.input.sprinting && !this.player.crouching;
+      const noiseRadius = sprint ? 24 : (this.player.crouching ? 4 : 12);
+      this.zombies?.emitNoise(pos, noiseRadius, sprint ? 1.5 : 0.8, 'step');
+    });
+    this.noiseTimer -= dt;
+    if (this.noiseTimer <= 0) {
+      const move = this.input.getMove();
+      if (Math.hypot(move.x, move.y) > 0.1) {
+        const sprinting = this.input.sprinting;
+        this.noiseTimer = sprinting ? 0.4 : 0.62;
+        this.zombies.emitNoise(this.player.position, sprinting ? 18 : (this.player.crouching ? 2 : 7), 1, 'footstep');
+      } else {
+        this.noiseTimer = 0.3;
+      }
+    }
+    if (this.multiplayer) this.multiplayer.update(dt);
+    this.zombies.update(dt, this.audio);
+    this.updateCombatAudio(dt);
+    this.effects.update(dt);
+    this.loot.update(this.player.position, dt);
+    this.handleInteractions();
+    if (this.player.health < healthBefore) {
+      this.audio.playerHurt();
+      this.damageFlash();
+      this.showDamageScreen(healthBefore - this.player.health, this.player.lastDamageSource || null);
+      this.showDirectionalDamage();
+    }
+    if (this.state === 'playing') this.floating.update(dt, this.player.position, this.player);
+    this.updateCamera(dt);
+    this.updateFlashlight();
+    if (this.state === 'playing') this.updateAcoustics(dt);
+    if (this.state === 'playing') this.updateWater(dt);
+    else if (this.underwater > 0.001) {
+      this.underwater = 0;
+      this.audio.setUnderwater(0);
+      this.spatial.setUnderwater(0);
+      document.getElementById('underwater-overlay')?.classList.remove('on');
+    }
+    this.world.dust.rotation.y += dt * 0.002;
+
+    this.updateHUD();
+    this.mapTimer -= dt;
+    if (this.mapTimer <= 0) {
+      this.mapTimer = 0.18;
+      this.updateMinimap();
+    }
+    if (!this.player.alive && this.state === 'playing') {
+      this.state = 'dying';
+      setTimeout(() => {
+        this.hud.classList.remove('active');
+        const prompt = document.getElementById('interact-prompt');
+        if (prompt) prompt.classList.remove('show');
+        this.screens.gameover.classList.add('active');
+        this.depth5.fillDeathSummary();
+        this.lobby?.recordMatchResult(this.zombies?.kills || 0, this.environment?.day || 1, Math.round(this.playTime || 0), { victory: false, distance: this.distanceTravelled });
+        this.state = 'gameover';
+        this.input.enabled = false;
+      }, 900);
+    }
+  }
+
+  animate() {
+    requestAnimationFrame(() => this.animate());
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    try {
+      this.update(dt);
+    } catch (error) {
+      this.reportRuntimeError(error);
+    }
+    try {
+      if (!(this.reflections && this.reflections.render())) this.renderer.render(this.scene, this.camera);
+    } catch (error) {
+      this.reportRuntimeError(error);
+      try { this.renderer.render(this.scene, this.camera); } catch (e2) { /* sin render */ }
+    }
+    this.updateFps(dt);
+  }
+
+  reportRuntimeError(error) {
+    const msg = (error && (error.stack || error.message)) ? String(error.stack || error.message) : String(error);
+    const key = msg.split('\n').slice(0, 2).join(' | ');
+    this._errorCounts = this._errorCounts || new Map();
+    const n = (this._errorCounts.get(key) || 0) + 1;
+    this._errorCounts.set(key, n);
+    if (n === 1) console.error('[CLONE XIT] Error en el bucle de juego:', error);
+    let box = document.getElementById('runtime-error');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'runtime-error';
+      box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;max-height:38vh;overflow:auto;background:rgba(40,8,8,0.92);color:#ffd6cf;border:1px solid #ff6b57;border-radius:8px;padding:10px 12px;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto';
+      box.addEventListener('click', () => { box.style.display = 'none'; });
+      document.body.appendChild(box);
+    }
+    box.style.display = 'block';
+    box.textContent = 'ERROR (toca para ocultar) x' + n + '\n' + msg.slice(0, 700);
+  }
+
+  applyPanelOpacity(value) {
+    this.panelOpacity = Math.max(0.1, Math.min(1, value));
+    const el = document.getElementById('fps-counter');
+    if (el) {
+      const a = this.panelOpacity;
+      el.style.background = `rgba(8, 12, 16, ${a})`;
+      el.style.borderColor = `rgba(255, 255, 255, ${0.1 + a * 0.12})`;
+    }
+    const slider = document.getElementById('pause-panel-opacity');
+    if (slider) slider.value = String(Math.round(this.panelOpacity * 100));
+    try { localStorage.setItem('deadHorizon.panelOpacity', String(this.panelOpacity)); } catch (error) { /* sin almacenamiento */ }
+    if (typeof this.savePanelConfig === 'function') this.savePanelConfig();
+  }
+
+  savePanelConfig() {
+    const el = document.getElementById('fps-counter');
+    const data = {
+      opacity: this.panelOpacity ?? 0.55,
+      threshold: this.fpsThreshold ?? 20,
+      min: el ? el.classList.contains('min') : false,
+      x: el && el.style.left ? parseInt(el.style.left, 10) : null,
+      y: el && el.style.top ? parseInt(el.style.top, 10) : null
+    };
+    try { localStorage.setItem('deadHorizon.fpsPanel', JSON.stringify(data)); } catch (error) { /* sin almacenamiento */ }
+  }
+
+  loadPanelConfig() {
+    const el = document.getElementById('fps-counter');
+    if (!el) return;
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem('deadHorizon.fpsPanel') || 'null'); } catch (error) { data = null; }
+    if (data) {
+      if (typeof data.opacity === 'number') this.panelOpacity = data.opacity;
+      if (typeof data.threshold === 'number') this.fpsThreshold = data.threshold;
+      if (data.min) el.classList.add('min');
+      if (typeof data.x === 'number' && typeof data.y === 'number') {
+        const x = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, data.x));
+        const y = Math.max(4, Math.min(window.innerHeight - el.offsetHeight - 4, data.y));
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+      }
+    }
+    this.applyPanelOpacity(this.panelOpacity ?? 0.55);
+    const thSlider = document.getElementById('pause-fps-threshold');
+    if (thSlider) thSlider.value = String(this.fpsThreshold ?? 20);
+  }
+
+  setupFpsPanel() {
+    const el = document.getElementById('fps-counter');
+    if (!el) return;
+    this.loadPanelConfig();
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let originX = 0;
+    let originY = 0;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = el.getBoundingClientRect();
+      originX = rect.left;
+      originY = rect.top;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('dragging');
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      if (!moved) return;
+      const x = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, originX + dx));
+      const y = Math.max(4, Math.min(window.innerHeight - el.offsetHeight - 4, originY + dy));
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+    });
+    const end = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove('dragging');
+      try { el.releasePointerCapture(e.pointerId); } catch (error) { /* ya liberado */ }
+      if (!moved) el.classList.toggle('min');
+      this.savePanelConfig();
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('dblclick', () => el.classList.remove('min'));
+    el.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const step = e.deltaY > 0 ? -0.08 : 0.08;
+      this.applyPanelOpacity(this.panelOpacity + step);
+    }, { passive: false });
+  }
+
+  updateFps(dt) {
+    const el = document.getElementById('fps-counter');
+    if (!el) return;
+    const playing = this.state === 'playing' || this.state === 'paused';
+    el.classList.toggle('on', playing);
+    if (!playing) return;
+    this._fpsTime = (this._fpsTime || 0) + dt;
+    this._fpsFrames = (this._fpsFrames || 0) + 1;
+    if (this._fpsTime >= 0.5) {
+      const fps = Math.round(this._fpsFrames / this._fpsTime);
+      const b = el.querySelector('b');
+      if (b) b.textContent = String(fps);
+      el.classList.toggle('warn', fps < 45 && fps >= 25);
+      el.classList.toggle('bad', fps < 25);
+      const th = this.fpsThreshold ?? 20;
+      el.classList.toggle('crit', fps < th);
+      this.updateFpsAlert(fps);
+      this._fpsHistory = this._fpsHistory || [];
+      this._fpsHistory.push(fps);
+      if (this._fpsHistory.length > 60) this._fpsHistory.shift();
+      const mem = performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null;
+      this._memHistory = this._memHistory || [];
+      if (mem !== null) {
+        this._memHistory.push(mem);
+        if (this._memHistory.length > 60) this._memHistory.shift();
+        const label = document.getElementById('fps-mem');
+        if (label) label.textContent = `MEM ${Math.round(mem)} MB`;
+      } else {
+        const label = document.getElementById('fps-mem');
+        if (label) label.textContent = 'MEM n/d';
+      }
+      this.drawFpsGraph(fps);
+      this._fpsTime = 0;
+      this._fpsFrames = 0;
+    }
+  }
+
+  updateFpsAlert(fps) {
+    const alert = document.getElementById('fps-alert');
+    if (!alert) return;
+    const th = this.fpsThreshold ?? 20;
+    const recover = th + 7;
+    if (fps < th) {
+      this._lowFps = (this._lowFps || 0) + 1;
+      this._goodFps = 0;
+    } else if (fps > recover) {
+      this._goodFps = (this._goodFps || 0) + 1;
+      this._lowFps = 0;
+    }
+    if ((this._lowFps || 0) >= 2) alert.classList.add('on');
+    const critical = fps < 10;
+    alert.classList.toggle('crit', critical);
+    const title = alert.querySelector('b');
+    if (title) title.textContent = critical ? '⚠ RENDIMIENTO CRÍTICO' : '⚠ RENDIMIENTO BAJO';
+    if ((this._goodFps || 0) >= 3) alert.classList.remove('on');
+    const txt = document.getElementById('fps-alert-text');
+    if (txt && fps < th) txt.textContent = fps < 10 ? `${fps} FPS · cierre apps o baja a calidad Baja` : `${fps} FPS · umbral ${th} · baja la calidad en Pausa`;
+  }
+
+  drawFpsGraph(current) {
+    const canvas = document.getElementById('fps-graph');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const hist = this._fpsHistory || [];
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(10, 16, 20, 0.55)';
+    ctx.fillRect(0, 0, w, h);
+    const max = 70;
+    const toY = (v) => h - Math.min(1, v / max) * (h - 4) - 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1;
+    for (const target of [30, 60]) {
+      const y = toY(target);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    const mem = this._memHistory || [];
+    if (mem.length >= 2) {
+      const memMax = Math.max(128, ...mem) * 1.1;
+      ctx.beginPath();
+      mem.forEach((v, i) => {
+        const x = (i + 59 - (mem.length - 1)) * (w / 59);
+        const y = h - Math.min(1, v / memMax) * (h - 4) - 2;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#5aa9e6';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+    if (hist.length < 2) return;
+    const stepX = w / 59;
+    const offset = 59 - (hist.length - 1);
+    const colorFor = (v) => v < 25 ? '#ff5a46' : v < 45 ? '#ffd453' : '#5ee08a';
+    ctx.lineWidth = 1.8;
+    for (let i = 1; i < hist.length; i++) {
+      const x0 = (i - 1 + offset) * stepX;
+      const x1 = (i + offset) * stepX;
+      const y0 = toY(hist[i - 1]);
+      const y1 = toY(hist[i]);
+      ctx.strokeStyle = colorFor((hist[i - 1] + hist[i]) / 2);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      if (hist[i] < 25) {
+        ctx.fillStyle = 'rgba(255, 90, 70, 0.22)';
+        ctx.fillRect(x0, 0, stepX, h);
+      }
+    }
+    const color = colorFor(current);
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo((0 + offset) * stepX, h);
+    hist.forEach((v, i) => ctx.lineTo((i + offset) * stepX, toY(v)));
+    ctx.lineTo((hist.length - 1 + offset) * stepX, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc((hist.length - 1 + offset) * stepX, toY(hist[hist.length - 1]), 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    window.__cloneXit = new DeadHorizon();
+  } catch (error) {
+    console.error(error);
+    const label = document.getElementById('boot-label');
+    if (label) label.textContent = 'Error al iniciar WebGL. Revisa la consola.';
+  }
+});

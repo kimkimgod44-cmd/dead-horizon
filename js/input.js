@@ -1,0 +1,147 @@
+export class InputManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.keys = new Set();
+    this.look = { x: 0, y: 0 };
+    this.joystick = { x: 0, y: 0 };
+    this.actions = { fire: false, sprint: false, jump: false, reload: false, interact: false, block: false };
+    this.dragging = false;
+    this.lastPointer = { x: 0, y: 0 };
+    this.lookPointer = null;
+    this.enabled = true;
+
+    window.addEventListener('keydown', (e) => {
+      this.keys.add(e.code);
+      if (e.code === 'KeyF') this.actions.fire = true;
+      if (e.code === 'KeyR') this.actions.reload = true;
+      if (e.code === 'KeyE') this.actions.interact = true;
+      if (e.code === 'KeyQ') this.actions.block = true;
+      if (e.code === 'Space') { this.actions.jump = true; e.preventDefault(); }
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (e.code === 'KeyF') this.actions.fire = false;
+      if (e.code === 'KeyR') this.actions.reload = false;
+      if (e.code === 'KeyE') this.actions.interact = false;
+      if (e.code === 'KeyQ') this.actions.block = false;
+      if (e.code === 'Space') this.actions.jump = false;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!this.enabled) return;
+      if (e.pointerType === 'touch' && e.clientX > window.innerWidth * 0.42) {
+        this.lookPointer = e.pointerId;
+        this.lastPointer = { x: e.clientX, y: e.clientY };
+      } else if (e.pointerType === 'mouse') {
+        this.dragging = true;
+        this.lastPointer = { x: e.clientX, y: e.clientY };
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') {
+        if (e.pointerId !== this.lookPointer) return;
+      } else if (!this.dragging) return;
+      if (!this.enabled) return;
+      const dx = e.clientX - this.lastPointer.x;
+      const dy = e.clientY - this.lastPointer.y;
+      this.lastPointer = { x: e.clientX, y: e.clientY };
+      this.look.x += dx;
+      this.look.y += dy;
+    });
+    const endPointer = (e) => {
+      if (e.pointerType === 'touch' && e.pointerId === this.lookPointer) this.lookPointer = null;
+      if (e.pointerType === 'mouse') this.dragging = false;
+    };
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+
+    this.bindJoystick();
+    this.bindActions();
+  }
+
+  bindJoystick() {
+    const base = document.getElementById('joystick');
+    const knob = document.getElementById('joystick-knob');
+    if (!base || !knob) return;
+    let active = null;
+    let center = { x: 0, y: 0 };
+    const setKnob = (x, y) => {
+      knob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+    };
+    const move = (e) => {
+      if (e.pointerId !== active) return;
+      const dx = e.clientX - center.x;
+      const dy = e.clientY - center.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const max = 34;
+      const clamped = Math.min(len, max);
+      const nx = (dx / len) * clamped;
+      const ny = (dy / len) * clamped;
+      setKnob(nx, ny);
+      this.joystick.x = nx / max;
+      this.joystick.y = -ny / max;
+    };
+    base.addEventListener('pointerdown', (e) => {
+      active = e.pointerId;
+      const rect = base.getBoundingClientRect();
+      center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      base.setPointerCapture(e.pointerId);
+      move(e);
+      e.preventDefault();
+    });
+    base.addEventListener('pointermove', move);
+    const release = (e) => {
+      if (e.pointerId !== active) return;
+      active = null;
+      this.joystick.x = 0;
+      this.joystick.y = 0;
+      setKnob(0, 0);
+    };
+    base.addEventListener('pointerup', release);
+    base.addEventListener('pointercancel', release);
+  }
+
+  bindActions() {
+    document.querySelectorAll('[data-action]').forEach((btn) => {
+      const action = btn.dataset.action;
+      const press = (e) => {
+        e.preventDefault();
+        if (action === 'reload' || action === 'interact') this.actions[action] = true;
+        else this.actions[action] = true;
+        btn.classList.add('pressed');
+      };
+      const release = (e) => {
+        e.preventDefault();
+        if (action !== 'reload' && action !== 'interact') this.actions[action] = false;
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+  }
+
+  getMove() {
+    let x = this.joystick.x;
+    let y = this.joystick.y;
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) y += 1;
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) y -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+    return { x, y };
+  }
+
+  get sprinting() {
+    return this.actions.sprint || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+  }
+
+  consumeLook() {
+    const result = { x: this.look.x, y: this.look.y };
+    this.look.x = 0;
+    this.look.y = 0;
+    return result;
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "CLONE XIT - Apocalypse Zero",
+  "short_name": "CLONE XIT",
+  "description": "Videojuego 3D de supervivencia zombi con mundo abierto, veh\u00edculos y clima din\u00e1mico.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#070b0c",
+  "theme_color": "#070b0c",
+  "lang": "es",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

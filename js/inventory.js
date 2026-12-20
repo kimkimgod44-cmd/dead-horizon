@@ -1,0 +1,232 @@
+import { ITEMS } from './items.js';
+
+const SAVE_KEY = 'deadHorizon.inventory.v2';
+
+export class Inventory {
+  constructor() {
+    this.maxSlots = 24;
+    this.maxWeight = 35;
+    this.slots = new Array(this.maxSlots).fill(null);
+    this.listeners = [];
+    const loaded = this.load();
+    if (!loaded) {
+      this.seed();
+      this.save();
+    }
+  }
+
+  seed() {
+    this.addItem('bandage', 2);
+    this.addItem('scrap', 6);
+    this.addItem('cloth', 4);
+    this.addItem('food', 1);
+    this.addItem('water', 1);
+    this.addItem('ammo_pistol', 12);
+    this.addItem('herbs', 2);
+    this.addItem('vest_tactical', 1);
+    this.addItem('red_dot', 1);
+    this.addItem('fuel_can', 1);
+  }
+
+  onChange(fn) { this.listeners.push(fn); }
+  emit() { for (const fn of this.listeners) fn(this); }
+
+  get weight() {
+    let total = 0;
+    for (const slot of this.slots) {
+      if (slot) total += (ITEMS[slot.id]?.weight || 0) * slot.qty;
+    }
+    return Math.round(total * 10) / 10;
+  }
+
+  count(id) {
+    return this.slots.reduce((sum, slot) => sum + (slot?.id === id ? slot.qty : 0), 0);
+  }
+
+  addItem(id, qty = 1) {
+    const def = ITEMS[id];
+    if (!def || qty <= 0) return 0;
+    const room = Math.max(0, this.maxWeight - this.weight);
+    const allowedByWeight = def.weight > 0 ? Math.floor(room / def.weight) : qty;
+    let remaining = Math.min(qty, allowedByWeight);
+    for (const slot of this.slots) {
+      if (remaining <= 0) break;
+      if (slot && slot.id === id && slot.qty < def.stack) {
+        const add = Math.min(def.stack - slot.qty, remaining);
+        slot.qty += add;
+        remaining -= add;
+      }
+    }
+    for (let i = 0; i < this.slots.length && remaining > 0; i++) {
+      if (!this.slots[i]) {
+        const add = Math.min(def.stack, remaining);
+        this.slots[i] = { id, qty: add };
+        remaining -= add;
+      }
+    }
+    const added = Math.min(qty, allowedByWeight) - remaining;
+    if (added > 0) {
+      this.save();
+      this.emit();
+    }
+    return added;
+  }
+
+  removeItem(id, qty = 1) {
+    let remaining = qty;
+    for (let i = this.slots.length - 1; i >= 0 && remaining > 0; i--) {
+      const slot = this.slots[i];
+      if (!slot || slot.id !== id) continue;
+      const take = Math.min(slot.qty, remaining);
+      slot.qty -= take;
+      remaining -= take;
+      if (slot.qty <= 0) this.slots[i] = null;
+    }
+    const removed = qty - remaining;
+    if (removed > 0) {
+      this.save();
+      this.emit();
+    }
+    return removed;
+  }
+
+  removeSlot(index, qty = 1) {
+    const slot = this.slots[index];
+    if (!slot) return 0;
+    const take = Math.min(slot.qty, qty);
+    slot.qty -= take;
+    if (slot.qty <= 0) this.slots[index] = null;
+    this.save();
+    this.emit();
+    return take;
+  }
+
+  canAdd(id, qty = 1) {
+    const def = ITEMS[id];
+    if (!def) return false;
+    if (this.weight + def.weight * qty > this.maxWeight) return false;
+    let capacity = 0;
+    for (const slot of this.slots) {
+      if (!slot) capacity += def.stack;
+      else if (slot.id === id) capacity += def.stack - slot.qty;
+    }
+    return capacity >= qty;
+  }
+
+  has(id, qty = 1) {
+    return this.count(id) >= qty;
+  }
+
+  moveItem(from, to, split = false) {
+    if (from === to || from < 0 || to < 0 || from >= this.maxSlots || to >= this.maxSlots) return false;
+    const source = this.slots[from];
+    if (!source) return false;
+    const target = this.slots[to];
+    const def = ITEMS[source.id];
+
+    if (split && source.qty > 1) {
+      const half = Math.ceil(source.qty / 2);
+      if (!target) {
+        this.slots[to] = { id: source.id, qty: half };
+        source.qty -= half;
+        if (source.qty <= 0) this.slots[from] = null;
+        this.save(); this.emit(); return true;
+      }
+      if (target.id === source.id && target.qty < def.stack) {
+        const take = Math.min(half, def.stack - target.qty);
+        target.qty += take;
+        source.qty -= take;
+        if (source.qty <= 0) this.slots[from] = null;
+        this.save(); this.emit(); return take > 0;
+      }
+      return false;
+    }
+
+    if (target && target.id === source.id) {
+      const space = def.stack - target.qty;
+      if (space <= 0) return false;
+      const move = Math.min(space, source.qty);
+      target.qty += move;
+      source.qty -= move;
+      if (source.qty <= 0) this.slots[from] = null;
+      this.save(); this.emit(); return true;
+    }
+
+    this.slots[to] = source;
+    this.slots[from] = target;
+    this.save();
+    this.emit();
+    return true;
+  }
+
+  sort() {
+    const totals = new Map();
+    for (const slot of this.slots) {
+      if (!slot) continue;
+      totals.set(slot.id, (totals.get(slot.id) || 0) + slot.qty);
+    }
+    const order = { material: 0, consumable: 1, ammo: 2, equipment: 3, weapon_mod: 4, tool: 5 };
+    const entries = [...totals.entries()].sort((a, b) => {
+      const da = ITEMS[a[0]];
+      const db = ITEMS[b[0]];
+      return (order[da.type] ?? 9) - (order[db.type] ?? 9) || da.name.localeCompare(db.name);
+    });
+    this.slots = new Array(this.maxSlots).fill(null);
+    let index = 0;
+    for (const [id, qty] of entries) {
+      let remaining = qty;
+      while (remaining > 0 && index < this.maxSlots) {
+        const stack = Math.min(ITEMS[id].stack, remaining);
+        this.slots[index++] = { id, qty: stack };
+        remaining -= stack;
+      }
+    }
+    this.save();
+    this.emit();
+    return true;
+  }
+
+  save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ slots: this.slots }));
+    } catch (error) { /* almacenamiento no disponible */ }
+  }
+
+  load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data.slots)) return false;
+      this.slots = new Array(this.maxSlots).fill(null);
+      data.slots.slice(0, this.maxSlots).forEach((slot, i) => {
+        if (slot && ITEMS[slot.id] && slot.qty > 0) this.slots[i] = { id: slot.id, qty: slot.qty };
+      });
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  exportData() {
+    return this.slots.map((slot) => slot ? { id: slot.id, qty: slot.qty } : null);
+  }
+
+  importData(slots) {
+    this.slots = new Array(this.maxSlots).fill(null);
+    if (Array.isArray(slots)) {
+      slots.slice(0, this.maxSlots).forEach((slot, index) => {
+        if (slot && ITEMS[slot.id] && slot.qty > 0) this.slots[index] = { id: slot.id, qty: slot.qty };
+      });
+    }
+    this.save();
+    this.emit();
+  }
+
+  reset() {
+    this.slots = new Array(this.maxSlots).fill(null);
+    this.seed();
+    this.save();
+    this.emit();
+  }
+}

@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>CLONE XIT — APOCALYPSE ZERO</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<canvas id="rain-lens"></canvas>
+
+
+<!-- CINEMÁTICA DE INTRODUCCIÓN / PRÓLOGO APOCALÍPTICO -->
+<div id="cinematic-overlay" class="cinematic-layer">
+  <div class="cinematic-bar top"></div>
+  <div class="cinematic-content">
+    <div class="cinematic-caption">
+      <span id="cinematic-act" class="cinematic-act-tag">PROTOCOLO DE CUARENTENA · ZONA 07</span>
+      <p id="cinematic-subtitle">DÍA 72: La metrópoli ha sucumbido al brote viral. No hay supervivientes confirmados en el perímetro exterior.</p>
+    </div>
+    <button id="btn-skip-cinematic" class="cinematic-skip-btn">SALTAR [TAP / ESPACIO] ⏭</button>
+  </div>
+  <div class="cinematic-bar bottom"></div>
+</div>
+
+<div id="underwater-overlay"></div>
+<div id="vignette"></div>
+<div id="damage-flash"></div>
+    <div id="damage-screen">
+      <div class="dmg-vignette"></div>
+      <div class="dmg-splat s1"></div>
+      <div class="dmg-splat s2"></div>
+      <div class="dmg-splat s3"></div>
+      <div class="dmg-dir" id="dmg-dir"></div>
+    </div>
+<div id="low-health"></div>
+<div id="lightning-flash"></div>
+<div id="damage-direction"></div>
+<div id="damage-layer"></div>
+
+
+<!-- PANTALLA FORZADA DE IDENTIFICACIÓN / LOGIN (NEON + GITHUB + GMAIL) -->
+<div id="modal-auth" class="auth-overlay">
+  <div class="auth-card">
+    <div class="auth-header">
+      <span class="auth-badge">PROTOCOLO DE ACCESO · ZONA 07</span>
+      <h2>IDENTIFICACIÓN REQUERIDA</h2>
+      <p>Para ingresar al sector de cuarentena y registrar tu progreso en la nube, autentícate con tus credenciales.</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button id="tab-login" class="auth-tab active">INICIAR SESIÓN</button>
+      <button id="tab-register" class="auth-tab">NUEVO REGISTRO</button>
+    </div>
+
+    <form id="form-auth" class="auth-form">
+      <div id="field-username" class="auth-field" style="display: none;">
+        <label for="auth-username">Nombre de superviviente:</label>
+        <input id="auth-username" type="text" placeholder="Ej. Cazador_21" maxlength="20">
+      </div>
+      <div class="auth-field">
+        <label for="auth-email">Correo electrónico (Gmail / Personal):</label>
+        <input id="auth-email" type="email" placeholder="superviviente@gmail.com" required>
+      </div>
+      <div class="auth-field">
+        <label for="auth-password">Contraseña de acceso:</label>
+        <input id="auth-password" type="password" placeholder="••••••••" required minlength="4">
+      </div>
+      <div id="auth-error-msg" class="auth-error"></div>
+
+      <button type="submit" id="btn-auth-submit" class="btn primary block">INGRESAR AL SISTEMA</button>
+    </form>
+
+    <div class="auth-divider"><span>O CONECTA CON</span></div>
+
+    <div class="auth-social">
+      <button id="btn-auth-github" class="btn block github-btn">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        ACCEDER CON GITHUB
+      </button>
+    </div>
+
+    <div class="auth-footer-status">
+      <small id="auth-status-label">Base de datos: <b style="color: #00e699;">Neon PostgreSQL (Online)</b></small>
+    </div>
+  </div>
+</div>
+
+<section id="screen-boot" class="screen active">
+  <div class="boot-logo">DEAD<span>HORIZON</span></div>
+  <div class="boot-bar"><i id="boot-fill"></i></div>
+  <p id="boot-label">Iniciando motor WebGL…</p>
+</section>
+
+<section id="screen-gfxgate" class="screen gate-screen">
+  <div class="gate-head">
+    <div class="brand"><span class="brand-mark">CX</span><div><strong>CLONE XIT</strong><small>APOCALYPSE ZERO</small></div></div>
+    <h2>ELIGE TU CALIDAD GRÁFICA</h2>
+    <p>Después podrás cambiarla en Ajustes › Gráficos.</p>
+  </div>
+  <div class="gate-cards">
+    <button id="gate-high" class="gate-card" data-choice="high" type="button">
+      <span class="gate-ico">✨</span><b>GRÁFICOS ALTOS</b>
+      <small>Más resolución, sombras y reflejos. Para teléfonos potentes.</small>
+      <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
+    </button>
+    <button id="gate-low" class="gate-card" data-choice="low" type="button">
+      <span class="gate-ico">⚡</span><b>GRÁFICOS BAJOS</b>
+      <small>Máximo rendimiento y batería. Sin sombras y con resolución reducida.</small>
+      <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
+    </button>
+    <button id="gate-custom" class="gate-card" data-choice="custom" type="button">
+      <span class="gate-ico">🎛️</span><b>PERSONALIZADO</b>
+      <small>Ajusta cada opción gráfica y mira cómo se vería.</small>
+      <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
+    </button>
+  </div>
+</section>
+
+<section id="screen-menu" class="screen menu-screen lobby-screen">
+  <header class="lb-top">
+    <div class="brand">
+      <span class="brand-mark">CX</span>
+      <div><strong>CLONE XIT</strong><small>APOCALYPSE ZERO</small></div>
+    </div>
+    <div class="lb-top-right">
+      <span id="menu-mode-indicator" class="mode-badge solo">👤 MODO SOLITARIO</span>
+      <span class="menu-status"><span class="dot"></span> ZONA 07</span>
+    </div>
+  </header>
+
+  <main class="lb-main">
+    <nav class="lb-col lb-left" aria-label="Social y progreso">
+      <button id="btn-friends" class="lb-btn"><i>👥</i><span>Amigos</span><em id="friends-badge" hidden>0</em></button>
+      <button id="btn-profile" class="lb-btn"><i>🪪</i><span>Perfil</span></button>
+      <button id="btn-stats" class="lb-btn"><i>📊</i><span>Estadísticas</span></button>
+    </nav>
+
+    <section class="lb-center" aria-label="Tu personaje">
+      <div class="lb-stage">
+        <canvas id="lobby-preview" width="360" height="420"></canvas>
+        <div id="lobby-fallback" class="lb-fallback" hidden><span class="lb-figure">🧍</span></div>
+        <div class="lb-ring"></div>
+        <div id="lobby-rank-chip" class="lb-rank-chip">NOVATO</div>
+      </div>
+      <div class="lb-plate">
+        <span class="lb-plate-line"></span>
+        <div class="lb-plate-box">
+          <b id="lobby-nick">USER</b>
+          <small><span id="lobby-name">Superviviente</span><span class="sep">·</span><span id="lobby-id">CX-0000-0000</span></small>
+        </div>
+      </div>
+    </section>
+
+    <nav class="lb-col lb-right" aria-label="Equipo y ajustes">
+      <button id="btn-rank" class="lb-btn"><i>🎖️</i><span>Rango</span></button>
+      <button id="btn-weapons" class="lb-btn"><i>🔫</i><span>Armas</span></button>
+      <button id="btn-settings" class="lb-btn"><i>⚙️</i><span>Ajustes</span></button>
+    </nav>
+  </main>
+
+  <footer class="lb-bottom">
+    <div class="lb-secondary">
+      <button id="btn-character" class="lb-chip">Personaje</button>
+      <button id="btn-inventory" class="lb-chip">Inventario</button>
+      <button id="btn-missions" class="lb-chip">Misiones</button>
+      <button id="btn-saves" class="lb-chip">Partidas</button>
+      <button id="btn-leaderboard" class="lb-chip">🏆 Top</button>
+      <button id="btn-radio-menu" class="lb-chip">📻 Radio</button>
+      <button id="btn-lobby" class="lb-chip">Sala</button>
+      <button id="btn-install" class="lb-chip install-btn" hidden>Instalar</button>
+    </div>
+    <button id="btn-play" class="btn primary lb-play"><span>▶</span> INICIAR PARTIDA</button>
+  </footer>
+</section>
+
+
+<!-- PANTALLA DE LOBBY / SALA DE ESPERA Y SELECCIÓN DE MODO -->
+<section id="screen-lobby" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">OPERACIONES</p><h2>SALA Y MODO DE JUEGO</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="lobby-grid">
+    <div class="lobby-card mode-card">
+      <p class="eyebrow">SELECCIONA TU MODO</p>
+      <div class="mode-options">
+        <button class="btn-mode-select active" data-mode="solo">
+          <span class="mode-icon">👤</span>
+          <strong>MODO SOLITARIO</strong>
+          <small>Supervivencia clásica offline sin depender de servidores.</small>
+        </button>
+        <button class="btn-mode-select" data-mode="multiplayer">
+          <span class="mode-icon">👥</span>
+          <strong>MODO MULTIJUGADOR</strong>
+          <small>Cooperativo online en tiempo real para servidores Render / Neon.</small>
+        </button>
+      </div>
+    </div>
+    <div id="lobby-multi-box" class="lobby-card room-card">
+      <p class="eyebrow">CONEXIÓN DE SALA COOPERATIVA</p>
+      <div class="room-status-bar">
+        <div><small>CÓDIGO DE SALA</small><strong id="lobby-room-code">SALA PRIVADA</strong></div>
+        <div id="lobby-room-host"><small>ESTADO</small><b>Desconectado</b></div>
+      </div>
+      <div class="room-actions">
+        <button id="btn-create-room" class="btn primary">CREAR NUEVA SALA</button>
+        <button id="btn-join-room" class="btn">UNIRSE CON CÓDIGO</button>
+      </div>
+      <p class="eyebrow" style="margin-top:14px">SUPERVIVIENTES EN LA SALA</p>
+      <div id="lobby-players-list" class="lobby-players-list">
+        <div class="lobby-player-slot"><span class="slot-dot ready"></span><b>Tú (Anfitrión)</b></div>
+        <div class="lobby-player-slot"><span class="slot-dot waiting"></span><em>Esperando conexión de jugadores...</em></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERFIL DE JUGADOR (identidad única) -->
+<section id="screen-profile" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">IDENTIDAD</p><h2>PERFIL</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="profile-card pf-card">
+    <div class="pf-head">
+      <div class="profile-avatar" id="pf-avatar">🧍</div>
+      <div class="pf-ident">
+        <h3 id="pf-nick">USER</h3>
+        <span id="pf-rank" class="profile-badge">Novato</span>
+      </div>
+    </div>
+    <div class="pf-form">
+      <label class="pf-field">
+        <span>Apodo <small>(único · visible para todos)</small></span>
+        <input id="pf-nick-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="3-16 caracteres: letras, números, _ . -">
+        <em id="pf-nick-msg" class="pf-msg"></em>
+      </label>
+      <label class="pf-field">
+        <span>Nombre <small>(único)</small></span>
+        <input id="pf-name-input" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="3-20 caracteres">
+        <em id="pf-name-msg" class="pf-msg"></em>
+      </label>
+      <div class="pf-field pf-id">
+        <span>ID de jugador <small>(permanente · no se puede cambiar)</small></span>
+        <div class="pf-id-row">
+          <code id="pf-id" class="id-code">CX-0000-0000</code>
+          <span class="pf-lock" title="Bloqueado">🔒</span>
+          <button id="btn-copy-id" class="btn" type="button">COPIAR</button>
+        </div>
+      </div>
+      <div class="pf-actions">
+        <button id="btn-save-profile" class="btn primary" type="button">GUARDAR CAMBIOS</button>
+        <span id="pf-save-msg" class="pf-msg"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AMIGOS -->
+<section id="screen-friends" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">SOCIAL</p><h2>AMIGOS</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="fr-wrap">
+    <div class="fr-add">
+      <label><span>Añadir por ID o apodo</span>
+        <input id="fr-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CX-XXXX-XXXX o apodo">
+      </label>
+      <button id="btn-fr-add" class="btn primary" type="button">AÑADIR</button>
+    </div>
+    <p id="fr-msg" class="pf-msg"></p>
+    <div class="fr-mine">Tu ID: <code id="fr-my-id" class="id-code">CX-0000-0000</code> <button id="btn-fr-copy" class="btn" type="button">COPIAR</button></div>
+    <div id="fr-list" class="fr-list"></div>
+  </div>
+</section>
+
+<!-- ESTADÍSTICAS -->
+<section id="screen-stats" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">REGISTRO</p><h2>ESTADÍSTICAS</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div id="stats-grid" class="stats-grid"></div>
+</section>
+
+<!-- RANGO -->
+<section id="screen-rank" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">PROGRESIÓN</p><h2>RANGO</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="rk-wrap">
+    <div class="rk-current">
+      <div class="rk-emblem" id="rk-emblem">🎖️</div>
+      <div class="rk-info">
+        <h3 id="rk-name">Novato</h3>
+        <p id="rk-xp">0 XP</p>
+        <div class="rk-bar"><i id="rk-fill"></i></div>
+        <small id="rk-next">Siguiente rango en 500 XP</small>
+      </div>
+    </div>
+    <p class="rk-how">XP: 10 por baja · 100 por día sobrevivido · 5 por minuto vivo · 500 por extracción</p>
+    <div id="rk-ladder" class="rk-ladder"></div>
+  </div>
+</section>
+
+<!-- ARMAS -->
+<section id="screen-weapons" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">ARSENAL</p><h2>ARMAS</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="wp-summary"><span id="wp-count">0 / 0 conseguidas</span><span id="wp-equipped">Equipada: —</span></div>
+  <div class="tabs" id="wp-tabs" role="tablist"></div>
+  <div id="wp-grid" class="wp-grid"></div>
+</section>
+
+<!-- PANTALLA DE TABLA DE TOP / CLASIFICACIÓN -->
+<section id="screen-leaderboard" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">HALL DE LA FAMA</p><h2>TABLA DE CLASIFICACIÓN</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="leaderboard-card">
+    <div class="lead-filter-bar">
+      <span>Ordenar por:</span>
+      <button class="btn-lead-filter active" data-sort="kills">💀 KILLS</button>
+      <button class="btn-lead-filter" data-sort="days">📅 DÍAS</button>
+      <button class="btn-lead-filter" data-sort="time">⏱ TIEMPO VIVO</button>
+    </div>
+    <div class="lead-header-row">
+      <span>RANGO</span><span>SUPERVIVIENTE</span><span>BAJAS</span><span>DÍAS</span><span>TIEMPO</span>
+    </div>
+    <div id="leaderboard-rows" class="lead-list-container"></div>
+  </div>
+</section>
+
+<section id="screen-character" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">ARCHIVO DE SUPERVIVIENTES</p><h2>SELECCIONA TU OPERADOR</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="character-grid" id="character-grid"></div>
+  <div class="panel-foot">
+    <div id="character-desc" class="character-desc"></div>
+    <button id="btn-character-confirm" class="btn primary">CONFIRMAR OPERADOR</button>
+  </div>
+</section>
+
+
+<section id="screen-inventory" class="screen panel-screen inventory-screen">
+  <div class="panel-head">
+    <button id="inventory-close" class="back-btn">← CERRAR</button>
+    <div><p class="eyebrow">EQUIPO DE SUPERVIVENCIA</p><h2>MOCHILA Y CRAFTEO</h2></div>
+    <div class="panel-spacer"></div>
+    <div class="inv-weight-head"><span id="inventory-count">0 / 24</span><strong id="inventory-weight">0 / 35 kg</strong></div>
+  </div>
+
+  <div class="inv-tabs">
+    <button class="inv-tab active" data-inv-tab="bag">▦ MOCHILA</button>
+    <button class="inv-tab" data-inv-tab="craft">⚒ CRAFTEO</button>
+    <button class="inv-tab" data-inv-tab="arsenal">⌖ ARSENAL</button>
+  </div>
+
+  <div id="inventory-view" class="inventory-layout">
+    <div class="inventory-main">
+      <div id="equipment-rack" class="equipment-rack"></div>
+      <div class="inventory-toolbar">
+        <div class="inv-filters">
+          <button class="inv-filter active" data-inv-filter="all">TODO</button>
+          <button class="inv-filter" data-inv-filter="material">MATERIAL</button>
+          <button class="inv-filter" data-inv-filter="consumable">MÉDICO</button>
+          <button class="inv-filter" data-inv-filter="ammo">MUNICIÓN</button>
+          <button class="inv-filter" data-inv-filter="equipment">EQUIPO</button>
+          <button class="inv-filter" data-inv-filter="weapon_mod">MODS</button>
+        </div>
+        <button id="inventory-sort" class="inv-sort">ORDENAR</button>
+      </div>
+      <div id="inventory-grid" class="inventory-grid"></div>
+      <div class="weight-line"><div class="bar"><i id="weight-bar"></i></div><small id="weight-label">Peso 0 / 35 kg</small></div>
+    </div>
+    <aside id="inventory-detail" class="inventory-detail">
+      <p class="detail-empty">Selecciona un objeto para ver sus detalles.</p>
+    </aside>
+  </div>
+
+  <div id="arsenal-view" class="inventory-layout" hidden>
+    <div class="inventory-main">
+      <div id="weapon-list" class="weapon-list"></div>
+      <div id="available-mods" class="available-mods"></div>
+    </div>
+    <aside id="arsenal-detail" class="inventory-detail">
+      <p class="detail-empty">Selecciona un arma para modificarla.</p>
+    </aside>
+  </div>
+
+  <div id="crafting-view" class="inventory-layout" hidden>
+    <div class="inventory-main recipe-main">
+      <div id="craft-stations" class="craft-stations"></div>
+      <div id="recipe-list" class="recipe-list"></div>
+      <div class="craft-progress-wrap">
+        <div class="craft-progress"><i id="craft-progress-bar"></i></div>
+        <small id="craft-status">Selecciona un plano para fabricar.</small>
+      </div>
+    </div>
+    <aside id="craft-detail" class="inventory-detail">
+      <p class="detail-empty">Selecciona un objeto para fabricar.</p>
+    </aside>
+  </div>
+</section>
+
+
+<section id="screen-map" class="screen panel-screen map-screen">
+  <div class="panel-head">
+    <button id="map-close" class="back-btn">← CERRAR</button>
+    <div><p class="eyebrow">ZONA 07 · MAPA ABIERTO</p><h2>MAPA TÁCTICO</h2></div>
+    <div class="panel-spacer"></div>
+    <div class="inv-weight-head"><span id="map-coords">X 0 · Z 0</span><strong id="map-zone">CENTRO URBANO</strong></div>
+  </div>
+  <div class="map-layout">
+    <div class="map-canvas-wrap"><canvas id="world-map" width="760" height="760"></canvas></div>
+    <aside class="map-legend">
+      <p class="eyebrow">LEYENDA</p>
+      <div class="legend-row"><i class="dot-player"></i> Jugador</div>
+      <div class="legend-row"><i class="dot-vehicle"></i> Vehículo</div>
+      <div class="legend-row"><i class="dot-loot"></i> Suministros</div>
+      <div class="legend-row"><i class="line-road"></i> Carreteras</div>
+      <div class="map-stats">
+        <div><small>DISTANCIA RECORRIDA</small><strong id="map-distance">0 m</strong></div>
+        <div><small>VEHÍCULOS</small><strong id="map-vehicles">6</strong></div>
+      </div>
+      <p class="map-help">Pulsa M o Escape para volver. El mapa muestra los 1.920 × 1.920 unidades del sector y se actualiza con tu posición.</p>
+    </aside>
+  </div>
+</section>
+
+
+<section id="screen-saves" class="screen panel-screen save-screen">
+  <div class="panel-head">
+    <button id="saves-close" class="back-btn">← CERRAR</button>
+    <div><p class="eyebrow">ARCHIVO DE SUPERVIVENCIA</p><h2>PARTIDAS GUARDADAS</h2></div>
+    <div class="panel-spacer"></div>
+    <div class="inv-weight-head"><span>ALMACENAMIENTO LOCAL</span><strong>INDEXEDDB</strong></div>
+  </div>
+  <div class="save-layout">
+    <div id="save-slots" class="save-slots"></div>
+    <aside class="save-info">
+      <p class="eyebrow">SISTEMA DE GUARDADO</p>
+      <h3>TU PROGRESO<br>NO SE PIERDE.</h3>
+      <p>Las partidas se almacenan en la base de datos IndexedDB del navegador, no en una carpeta temporal. Cada ranura conserva posición, salud, armas, munición, inventario, equipo, modificaciones, vehículos, clima y hora del mundo.</p>
+      <div class="save-info-line"><span>AUTOGUARDADO</span><b>Cada 90 s</b></div>
+      <div class="save-info-line"><span>RANURAS MANUALES</span><b>3</b></div>
+      <div class="save-info-line"><span>FORMATO</span><b>JSON · v1</b></div>
+      <div id="save-db-status" class="save-db-status">Base de datos: IndexedDB</div>
+    </aside>
+  </div>
+</section>
+
+
+<section id="screen-missions" class="screen panel-screen mission-screen">
+  <div class="panel-head">
+    <button id="missions-close" class="back-btn">← CERRAR</button>
+    <div><p class="eyebrow">OBJETIVOS DE SUPERVIVENCIA</p><h2>DIARIO DE MISIONES</h2></div>
+    <div class="panel-spacer"></div>
+    <div class="inv-weight-head"><span>PROGRESO</span><strong id="mission-count">0 / 5</strong></div>
+  </div>
+  <div class="mission-layout">
+    <div id="mission-list" class="mission-list"></div>
+    <aside class="save-info">
+      <p class="eyebrow">PROTOCOLO DE SUPERVIVENCIA</p>
+      <h3>CADA PASO<br>CUENTA.</h3>
+      <p>Completa objetivos para recibir suministros. Algunas misiones requieren llegar a un refugio, otras construir defensas o resistir una horda.</p>
+      <div class="save-info-line"><span>REFUGIOS</span><b id="mission-shelters">0 / 3</b></div>
+      <div class="save-info-line"><span>ESTRUCTURAS</span><b id="mission-built">0</b></div>
+      <div class="save-info-line"><span>OLEADA</span><b id="mission-wave">0</b></div>
+      <p class="map-help">Pulsa J para abrir este diario durante la partida.</p>
+    </aside>
+  </div>
+</section>
+
+<section id="screen-settings" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">SISTEMA</p><h2>AJUSTES</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="tabs" role="tablist" id="settings-tabs">
+    <button class="tab active" data-tab="gfx" role="tab">🎨 Gráficos</button>
+    <button class="tab" data-tab="world" role="tab">🌍 Mundo</button>
+    <button class="tab" data-tab="audio" role="tab">🔊 Audio</button>
+    <button class="tab" data-tab="ctrl" role="tab">🎮 Controles</button>
+    <button class="tab" data-tab="ui" role="tab">🧩 Interfaz</button>
+    <button class="tab" data-tab="acc" role="tab">👤 Cuenta</button>
+  </div>
+  <div class="settings-list">
+    <div class="tab-pane active" data-pane="gfx">
+    <label class="setting">
+      <div><strong>Calidad gráfica</strong><small>Resolución, sombras y densidad ambiental</small></div>
+      <select id="opt-quality">
+        <option value="low">1 · Bajo (640×360)</option>
+        <option value="soft">2 · Suave (854×480)</option>
+        <option value="standard" selected>3 · Estándar (1280×720)</option>
+        <option value="high">4 · Alto (1600×900)</option>
+        <option value="max">5 · Máximo (1920×1080)</option>
+        <option value="ultra4k">6 · Ultra 4K (3840×2160)</option>
+        <option value="custom">Personalizado</option>
+      </select>
+      <div id="quality-info" class="quality-info">Resolución 3D: calculando…</div>
+      <div id="gpu-info" class="quality-info">Comprobando GPU…</div>
+    </label>
+    <label class="setting">
+      <div><strong>Brillo</strong><small>Ajusta la luminosidad general de la escena 3D</small></div>
+      <input id="opt-brightness" type="range" min="0.6" max="1.6" step="0.01" value="1">
+    </label>
+    <label class="setting">
+      <div><strong>Gamma</strong><small>Corrige la luminosidad de las zonas medias y oscuras</small></div>
+      <input id="opt-gamma" type="range" min="0.7" max="1.5" step="0.01" value="1">
+    </label>
+    <label class="setting">
+      <div><strong>Restablecer imagen</strong><small>Vuelve a brillo y gamma predeterminados</small></div>
+      <button id="btn-reset-display" class="btn" type="button">RESTABLECER</button>
+    </label>
+    <label class="setting">
+      <div><strong>Sombras dinámicas</strong><small>Desactívalas para mejorar FPS en Android</small></div>
+      <input id="opt-shadows" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Shaders y Reflejos</strong><small>Elige el tipo de reflejo y simulación visual</small></div>
+      <select id="opt-reflect-mode">
+        <option value="wet">Mojado (lluvia dinámica)</option>
+        <option value="all">Todos los materiales (PBR)</option>
+        <option value="rtx">Modo RTX-like (Godrays, Bloom, Reflejos)</option>
+        <option value="off">Apagado (máximo rendimiento)</option>
+      </select>
+    </label>
+    <label class="setting">
+      <div><strong>Intensidad Shaders / Reflejos</strong><small>Potencia del brillo, godrays y espejo en suelo</small></div>
+      <input id="opt-reflect-intensity" type="range" min="20" max="160" step="5" value="100">
+    </label>
+    <label class="setting">
+      <div><strong>Intensidad de color</strong><small>Saturación y viveza de los colores del mundo</small></div>
+      <input id="opt-color" type="range" min="50" max="200" step="5" value="130">
+    </label>
+    <label class="setting">
+      <div><strong>Intensidad de luz</strong><small>Exposición global de la iluminación y el sol</small></div>
+      <input id="opt-light" type="range" min="40" max="200" step="5" value="106">
+    </label>
+    <label class="setting">
+      <div><strong>Iluminación ambiental</strong><small>Luz hemisférica, sombras suaves y relleno del entorno</small></div>
+      <input id="opt-ambient" type="range" min="30" max="200" step="5" value="110">
+    </label>
+    <label class="setting">
+      <div><strong>Intensidad de shaders</strong><small>Fuerza de godrays, bloom y efectos volumétricos</small></div>
+      <input id="opt-shader" type="range" min="0" max="200" step="5" value="100">
+    </label>
+    <label class="setting">
+      <div><strong>Optimización anti-tirones</strong><small>Aplica la configuración recomendada para evitar caídas de FPS</small></div>
+      <button id="opt-btn-perf" class="btn primary" type="button">⚡ APLICAR MODO FLUIDO</button>
+    </label>
+    </div>
+    <div class="tab-pane" data-pane="world">
+      <div class="setting setting-static world-intro">
+        <div><strong>¿Cómo se genera el mundo?</strong>
+        <small>El mapa mide 1920 × 1920 m y sus zonas principales son fijas. El resto de la ciudad se genera por celdas de 48 m: al acercarte se construyen las calles, las casas, los hospitales y demás edificios, y después los autos y los restos de la catástrofe. Al alejarte la celda se descarga para ahorrar memoria. Cada celda sale de su posición y de la semilla, así que con la misma semilla un lugar siempre se ve igual.</small></div>
+      </div>
+      <label class="setting">
+        <div><strong>Estilo de mundo</strong><small>Combina semilla y densidades ya preparadas</small></div>
+        <select id="opt-world-style">
+          <option value="custom">Personalizado</option>
+          <option value="original">Original</option>
+          <option value="llamas">Ciudad en llamas</option>
+          <option value="fantasma">Pueblo fantasma</option>
+          <option value="caos">Autopista del caos</option>
+          <option value="infierno">Infierno total</option>
+          <option value="calma">Apocalipsis tranquilo</option>
+        </select>
+      </label>
+      <label class="setting">
+        <div><strong>Distancia de generación</strong><small>Cuántas celdas alrededor de ti existen a la vez</small></div>
+        <select id="opt-world-radius">
+          <option value="1">Cerca (1 celda)</option>
+          <option value="2" selected>Normal (2 celdas)</option>
+          <option value="3">Lejos (3 celdas)</option>
+        </select>
+      </label>
+      <label class="setting">
+        <div><strong>Densidad de autos</strong><small>Vehículos conducibles y de decoración en las calles</small></div>
+        <input id="opt-world-cars" type="range" min="0" max="200" step="10" value="100">
+      </label>
+      <label class="setting">
+        <div><strong>Densidad de restos</strong><small>Escombros, autos quemados, barricadas y edificios derruidos</small></div>
+        <input id="opt-world-props" type="range" min="0" max="200" step="10" value="100">
+      </label>
+      <label class="setting">
+        <div><strong>Fuego y humo</strong><small>Cantidad de llamas, humo y chispas</small></div>
+        <select id="opt-world-fire">
+          <option value="off">Apagado</option>
+          <option value="low">Bajo</option>
+          <option value="normal" selected>Normal</option>
+          <option value="high">Alto</option>
+        </select>
+      </label>
+      <label class="setting">
+        <div><strong>Semilla del mundo</strong><small>0 es el mundo original. Otro número genera una ciudad distinta</small></div>
+        <span class="seed-row"><input id="opt-world-seed" type="number" min="0" max="999999" step="1" value="0" inputmode="numeric"><button id="btn-world-random" class="btn" type="button" title="Semilla aleatoria">🎲</button><button id="btn-world-today" class="btn" type="button" title="Semilla del día">📅</button></span>
+      </label>
+      <label class="setting">
+        <div><strong>Semilla por palabra</strong><small>Escribe una palabra o frase y se convierte en una semilla fija</small></div>
+        <input id="opt-world-word" type="text" maxlength="30" placeholder="Ej. Refugio" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="setting">
+        <div><strong>Código del mundo</strong><small>Copia y comparte tu mundo exacto, o pega el de un amigo</small></div>
+        <span class="seed-row"><input id="opt-world-code" type="text" maxlength="24" value="CXW-0-10-10-2-2" autocomplete="off" spellcheck="false" autocapitalize="characters"><button id="btn-world-copy" class="btn" type="button" title="Copiar código">📋</button></span>
+      </label>
+      <div class="setting setting-static world-favs-wrap">
+        <div style="flex:1;min-width:0"><strong>Mundos favoritos</strong><small>Guarda hasta 12 combinaciones para volver a ellas</small>
+          <div id="world-favs" class="fav-list"></div></div>
+        <button id="btn-world-save" class="btn primary" type="button">⭐ GUARDAR</button>
+      </div>
+      <div class="setting setting-static">
+        <div><strong>Restablecer mundo</strong><small>Vuelve a la semilla 0 y a las densidades normales</small></div>
+        <button id="btn-world-reset" class="btn" type="button">RESTABLECER</button>
+      </div>
+    </div>
+    <div class="tab-pane" data-pane="audio">
+    <label class="setting">
+      <div><strong>Volumen general</strong><small>Ambiente, pasos, motores y disparos</small></div>
+      <input id="opt-volume" type="range" min="0" max="1" step="0.05" value="0.7">
+    </label>
+    <label class="setting">
+      <div><strong>Volumen de música</strong><small>Ambiente, tensión y percusión de combate</small></div>
+      <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.48">
+    </label>
+    <label class="setting">
+      <div><strong>Volumen de la radio</strong><small>Canciones del reproductor (Walkman)</small></div>
+      <input id="opt-radio-volume" type="range" min="0" max="1" step="0.05" value="0.85">
+    </label>
+    </div>
+    <div class="tab-pane" data-pane="ctrl">
+    <label class="setting">
+      <div><strong>Sensibilidad de cámara</strong><small>Velocidad de giro en ratón y pantalla táctil</small></div>
+      <input id="opt-sensitivity" type="range" min="0.4" max="2.4" step="0.1" value="1.2">
+    </label>
+    <label class="setting">
+      <div><strong>Intensidad de sacudida</strong><small>Fuerza del temblor de cámara al recibir daño</small></div>
+      <input id="opt-shake" type="range" min="0" max="2" step="0.1" value="1.2">
+    </label>
+    </div>
+    <div class="tab-pane" data-pane="ui">
+    <label class="setting">
+      <div><strong>Opacidad del panel FPS</strong><small>Transparencia del contador de rendimiento</small></div>
+      <input id="opt-panel-opacity" type="range" min="10" max="100" step="5" value="55">
+    </label>
+    <label class="setting">
+      <div><strong>Umbral de alerta FPS</strong><small>Por debajo de este valor aparece el aviso de rendimiento</small></div>
+      <input id="opt-fps-threshold" type="range" min="10" max="60" step="1" value="20">
+    </label>
+    <label class="setting">
+      <div><strong>Mostrar contador de FPS</strong><small>Activa o desactiva el panel de rendimiento en partida</small></div>
+      <input id="opt-show-fps" type="checkbox" checked>
+    </label>
+    </div>
+    <div class="tab-pane" data-pane="acc">
+    <div class="setting setting-static">
+      <div><strong>Identidad del jugador</strong><small>Nombre, apodo e ID se gestionan en Perfil</small></div>
+      <button id="btn-settings-profile" class="btn" type="button">ABRIR PERFIL</button>
+    </div>
+    <div class="setting setting-static">
+      <div><strong>ID permanente</strong><small>No se puede cambiar</small></div>
+      <code id="settings-id" class="id-code">CX-0000-0000</code>
+    </div>
+    <div class="setting setting-static">
+      <div><strong>Cerrar sesión</strong><small>Vuelve a pedir usuario y contraseña al reiniciar</small></div>
+      <button id="btn-logout" class="btn danger" type="button">CERRAR SESIÓN</button>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section id="screen-loading" class="screen">
+  <div class="load-bg" aria-hidden="true">
+    <span class="load-grid"></span>
+    <span class="load-scan"></span>
+    <span class="load-noise"></span>
+    <span class="load-pulse"></span>
+  </div>
+  <div class="load-wrap">
+    <div class="load-emblem" aria-hidden="true">
+      <span class="emblem-ring"></span>
+      <span class="emblem-ring ring2"></span>
+      <span class="emblem-core">CX</span>
+    </div>
+    <h1 class="load-title">Clone Xit <span class="load-emoji">🚷</span></h1>
+    <p class="load-subtitle">Dead Horizon</p>
+    <p class="eyebrow load-sector">ZONA 07 · SECTOR INDUSTRIAL · PROTOCOLO DE SUPERVIVENCIA</p>
+    <div class="load-bar">
+      <i id="load-fill"></i>
+      <span class="load-bar-glint"></span>
+    </div>
+    <div class="load-meta">
+      <span id="load-label">Generando ciudad…</span>
+      <b id="load-percent">0%</b>
+    </div>
+    <div class="load-tips">
+      <span class="tip-dot"></span>
+      <p id="load-tip">Consejo: la lluvia amortigua el ruido de tus pasos.</p>
+    </div>
+    <div class="load-dots"><i></i><i></i><i></i></div>
+  </div>
+</section>
+
+
+<section id="screen-victory" class="screen">
+  <div class="victory-card">
+    <p class="eyebrow victory-eyebrow">EXTRACCIÓN AÉREA EXITOSA · DÍA 1000</p>
+    <h1 class="victory-title">Sobreveviste</h1>
+    <p class="victory-lead">El avión de rescate militar C-130 Hércules rompió el perímetro de cuarentena y aseguró tu evacuación.</p>
+    <div class="victory-stats-box">
+      <p id="victory-stats">Infectados eliminados: 0 · Días completados: 1000</p>
+    </div>
+    <div class="victory-actions">
+      <button id="btn-victory-restart" class="btn primary">NUEVA SUPERVIVENCIA</button>
+      <button class="btn" data-back="menu">MENÚ PRINCIPAL</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-gameover" class="screen">
+  <div class="gameover-card">
+    <p class="eyebrow">SEÑAL PERDIDA</p>
+    <h2>HAS CAÍDO</h2>
+    <p id="gameover-stats">La horda te superó.</p>
+    <button id="btn-retry" class="btn primary">REINTENTAR</button>
+    <button class="btn" data-back="menu">MENÚ PRINCIPAL</button>
+  </div>
+</section>
+
+<section id="screen-pause" class="screen">
+  <div class="pause-card">
+    <div class="pause-cols">
+    <div class="pause-col pause-col-main">
+    <p class="eyebrow">PAUSA TÁCTICA</p>
+    <h2>JUEGO EN PAUSA</h2>
+    <button id="btn-resume" class="btn primary">CONTINUAR</button>
+    <div class="pause-stats">
+      <div><small>DÍA</small><b id="pause-day">1</b></div>
+      <div><small>ZOMBIS</small><b id="pause-kills">0</b></div>
+      <div><small>SALUD</small><b id="pause-health">100</b></div>
+    </div>
+    <div class="pause-quality">
+      <label><span>Calidad</span>
+        <select id="pause-quality">
+          <option value="low">Bajo</option>
+          <option value="soft">Suave</option>
+          <option value="standard" selected>Estándar</option>
+          <option value="high">Alto</option>
+          <option value="max">Máximo</option>
+          <option value="ultra4k">Ultra 4K</option>
+          <option value="custom">Personalizado</option>
+        </select>
+      </label>
+      <label class="pause-check"><input id="pause-shadows" type="checkbox" checked> Sombras dinámicas</label>
+    </div>
+    <div class="pause-footer">
+      <button id="btn-saves-pause" class="btn">GUARDAR / CARGAR</button>
+      <button class="btn" data-back="menu">ABANDONAR PARTIDA</button>
+    </div>
+    </div>
+    <div class="pause-col pause-col-settings">
+    <div class="pause-sliders">
+      <label><span>Sensibilidad</span><input id="pause-sensitivity" type="range" min="0.4" max="2.4" step="0.1" value="1.2"></label>
+      <label><span>Sacudida</span><input id="pause-shake" type="range" min="0" max="2" step="0.1" value="1.2"></label>
+      <label><span>Volumen</span><input id="pause-volume" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+      <label><span>Panel FPS</span><input id="pause-panel-opacity" type="range" min="10" max="100" step="5" value="55"></label>
+      <label><span>Umbral FPS</span><input id="pause-fps-threshold" type="range" min="10" max="60" step="1" value="20"></label>
+    </div>
+    <div class="weather-picker">
+      <small class="weather-title">CLIMA</small>
+      <div class="weather-grid">
+        <button class="btn weather-btn" data-weather="auto">⟳ Auto</button>
+        <button class="btn weather-btn" data-weather="clear">☀ Despejado</button>
+        <button class="btn weather-btn" data-weather="cloudy">☁ Nublado</button>
+        <button class="btn weather-btn" data-weather="rain">☂ Lluvia</button>
+        <button class="btn weather-btn" data-weather="storm">⚡ Tormenta</button>
+        <button class="btn weather-btn" data-weather="fog">≋ Niebla</button>
+      </div>
+    </div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<div id="fps-alert"><b>⚠ RENDIMIENTO BAJO</b><span id="fps-alert-text">20 FPS · baja la calidad en Pausa</span></div>
+<div id="fps-counter" title="Arrastra para mover · clic para minimizar"><span class="fps-grip">⠿</span> FPS <b>60</b><canvas id="fps-graph" class="min-hide" width="120" height="38"></canvas><span id="fps-mem" class="min-hide">MEM --</span></div>
+<div id="hud">
+  <div class="hud-top">
+    <div class="hud-brand">CLONE XIT <span id="zone-text">CENTRO URBANO</span></div>
+    <div class="objective"><small>OBJETIVO ACTUAL</small><strong id="objective-text">Elimina infectados y sobrevive</strong></div>
+    <div class="hud-actions">
+      <button id="btn-radio-hud" class="icon-btn" aria-label="Radio / Música" title="Radio del superviviente">📻</button>
+      <button id="btn-missions-hud" class="icon-btn" aria-label="Misiones">!</button>
+      <button id="btn-map-hud" class="icon-btn" aria-label="Mapa">M</button>
+      <button id="btn-inventory-hud" class="icon-btn" aria-label="Inventario">▦</button>
+      <button id="btn-pause" class="icon-btn" aria-label="Pausa">Ⅱ</button>
+    </div>
+  </div>
+  <div id="mission-hud">
+    <small>MISIÓN ACTUAL</small>
+    <strong id="mission-title">Un techo seguro</strong>
+    <p id="mission-objective">Alcanza el Refugio Alpha</p>
+    <div class="bar"><i id="mission-bar"></i></div>
+    <span id="mission-progress">0 / 1</span>
+  </div>
+  <div id="horde-hud"><small>PRÓXIMA HORDA</small><strong id="horde-timer">02:00</strong></div>
+  <div id="env-hud"><span class="day-badge" id="day-badge">DÍA 1</span><span class="env-clock">◷</span><b id="time-text">17:21</b><span id="weather-text">☀ Despejado</span><span id="wind-text" class="wind-badge">💨 0.3 →</span><span id="vis-text" class="wind-badge" style="display:none">👁 360 m</span><span id="stealth-text" class="wind-badge" style="display:none">🕶 SIGILO</span>
+      <div id="flight-hud">
+        <canvas id="flight-map" width="150" height="150"></canvas>
+        <div class="flight-row"><span class="flight-k">VEL</span><b id="flight-speed">0</b><span class="flight-u">km/h</span></div>
+        <div class="flight-row"><span class="flight-k">ALT</span><b id="flight-alt">0</b><span class="flight-u">m</span></div>
+        <div class="flight-row"><span class="flight-k">RUMBO</span><b id="flight-heading">N</b><span class="flight-u" id="flight-status">EN TIERRA</span></div>
+      </div>
+      <div id="noise-meter">
+        <div id="noise-track"><div id="noise-fill"></div></div>
+        <span id="noise-label">SILENCIO</span>
+      </div></div>
+  <div class="minimap-wrap">
+    <canvas id="minimap" width="156" height="156"></canvas>
+    <span>SECTOR 07 · MAPA TÁCTICO</span>
+  </div>
+  <div class="hud-left">
+    <div class="vital">
+      <div class="vital-label"><span>SALUD</span><b id="health-text">100</b></div>
+      <div class="bar"><i id="health-bar"></i></div>
+    </div>
+    <div class="vital stamina">
+      <div class="vital-label"><span>RESISTENCIA</span><b id="stamina-text">100</b></div>
+      <div class="bar"><i id="stamina-bar"></i></div>
+    </div>
+    <div class="vital hunger">
+      <div class="vital-label"><span>HAMBRE</span><b id="hunger-text">10</b></div>
+      <div class="bar"><i id="hunger-bar"></i></div>
+    </div>
+    <div class="vital thirst">
+      <div class="vital-label"><span>SED</span><b id="thirst-text">12</b></div>
+      <div class="bar"><i id="thirst-bar"></i></div>
+    </div>
+  </div>
+  <div id="hud-compass" aria-label="Brújula">
+    <div class="compass-track">
+      <span>O</span><span>NO</span><span>N</span><span>NE</span><span>E</span><span>SE</span><span>S</span><span>SO</span>
+    </div>
+    <i class="compass-needle"></i>
+    <b id="compass-heading">N</b>
+  </div>
+  <div class="hud-right">
+    <div class="ammo-box"><small id="ammo-label">MUNICIÓN</small><strong><span id="ammo-text">12</span><em id="ammo-reserve">/ 96</em></strong></div>
+    <div class="kill-box"><small>ELIMINADOS</small><strong id="kill-text">0</strong></div>
+  </div>
+  <div id="vehicle-hud">
+    <div class="vehicle-head"><small id="vehicle-type">VEHÍCULO</small><strong id="vehicle-name">Interceptor GT</strong></div>
+    <div class="vehicle-gauges">
+      <div><small>VELOCIDAD</small><b><span id="vehicle-speed">0</span> km/h</b></div>
+      <div><small>COMBUSTIBLE</small><div class="vehicle-bar"><i id="vehicle-fuel"></i></div></div>
+      <div><small>INTEGRIDAD</small><div class="vehicle-bar damage"><i id="vehicle-health"></i></div></div>
+    </div>
+  </div>
+  <div id="shelter-tag"><span class="shelter-dot"></span><b id="shelter-name">ZONA SEGURA</b><small id="shelter-status">Refugio Alpha</small></div>
+  <div id="build-hint">MODO CONSTRUCCIÓN · R ROTAR · F COLOCAR · B SALIR</div>
+  <div id="build-bar">
+    <div id="build-pieces" class="build-pieces"></div>
+    <div class="build-controls">
+      <button id="build-rotate">ROTAR R</button>
+      <button id="build-place">COLOCAR F</button>
+      <button id="build-exit">SALIR B</button>
+    </div>
+  </div>
+  <div class="weapon-panel">
+    <div class="weapon-info"><small id="weapon-class">Pistola</small><strong id="weapon-name">M1911</strong></div>
+    <div class="weapon-slots">
+      <button data-weapon="0" class="weapon-slot active"><b>1</b> M1911</button>
+      <button data-weapon="1" class="weapon-slot"><b>2</b> AR-15</button>
+      <button data-weapon="2" class="weapon-slot"><b>3</b> M870</button>
+      <button data-melee="1" class="weapon-slot melee-slot"><b>4</b> CUERPO A CUERPO</button>
+    </div>
+  </div>
+  <div id="melee-hud"><small id="melee-class">CUERPO A CUERPO</small><strong id="melee-name">Machete oxidado</strong><div class="melee-durability"><i id="melee-durability-bar"></i></div><span id="melee-durability-text">160 / 160</span><div id="melee-combo"></div></div>
+  <div id="melee-hint">F ATACAR · G GOLPE FUERTE · Q BLOQUEAR · C CAMBIAR ARMA</div>
+  <div class="crosshair"><i></i><i></i><i></i><i></i></div>
+  <div class="hud-bottom">
+    <div id="hint">Explora el sector. Los infectados detectan el movimiento.</div>
+    <div class="desktop-keys"><kbd>WASD</kbd> mover <kbd>SHIFT</kbd> correr <kbd>ESPACIO</kbd> saltar <kbd>F</kbd> disparar <kbd>R</kbd> recargar <kbd>E</kbd> recoger <kbd>I</kbd> inventario <kbd>M</kbd> mapa <kbd>E</kbd> vehículo</div>
+  </div>
+</div>
+
+<div id="mobile-controls">
+  <div id="joystick"><div id="joystick-knob"></div></div>
+  <div class="touch-actions">
+    <button class="touch-btn small" data-action="sprint">RUN</button>
+    <button class="touch-btn" data-action="fire">🔥</button>
+    <button class="touch-btn small" data-action="jump">↑</button>
+    <button class="touch-btn small" data-action="reload">R</button>
+    <button class="touch-btn small melee-only" id="btn-melee-heavy">G</button>
+    <button class="touch-btn small melee-only" data-action="block">Q</button>
+    <button class="touch-btn small interact-touch" data-action="interact">E</button>
+  </div>
+</div>
+
+<div id="interact-prompt"><b>E</b><span>Recoger suministros</span></div>
+
+<audio id="radio-audio-element" preload="auto" playsinline webkit-playsinline></audio>
+<div id="modal-gfx" class="modal-backdrop">
+  <div class="gfx-card">
+    <div class="gfx-head">
+      <div><p class="eyebrow">GRÁFICOS</p><h2>PERSONALIZADO</h2></div>
+      <p class="gfx-hint">Pulsa → en cada opción para ver qué hace y cómo se vería.</p>
+    </div>
+    <div id="gfx-list" class="gfx-list"></div>
+    <div class="gfx-foot">
+      <button id="gfx-back" class="btn" type="button">← ATRÁS</button>
+      <button id="gfx-apply" class="btn primary" type="button">APLICAR Y ENTRAR</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-radio" class="modal-backdrop">
+  <div class="modal-card radio-card">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">EQUIPO DE SUPERVIVENCIA · REPRODUCTOR WALKMAN</p>
+        <h2>RADIO DEL REFUGIO</h2>
+      </div>
+      <button id="btn-radio-close" class="icon-btn" aria-label="Cerrar radio">✕</button>
+    </div>
+    <div class="radio-player-body">
+      <div class="radio-now-playing">
+        <span class="radio-icon-tape">📼</span>
+        <div class="radio-track-meta">
+          <strong id="radio-track-title">De Nube en Nube</strong>
+          <small id="radio-track-artist">La Santa Grifa</small>
+          <span id="radio-track-status" class="radio-status-tag">Detenido</span>
+        </div>
+      </div>
+      <div class="radio-controls">
+        <button id="btn-radio-prev" class="btn small">⏮ Anterior</button>
+        <button id="btn-radio-play" class="btn primary small">▶</button>
+        <button id="btn-radio-next" class="btn small">Siguiente ⏭</button>
+      </div>
+      <div class="radio-volume-row">
+        <label for="radio-volume">Volumen:</label>
+        <input id="radio-volume" type="range" min="0" max="1" step="0.05" value="0.55">
+      </div>
+      <div class="radio-playlist" id="radio-playlist-list">
+        <!-- Generado dinámicamente -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="fade"></div>
+<script src="js/pwa.js" defer></script>
+<script type="module" src="js/main.js"></script>
+<svg id="display-filters" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="gamma-adjust" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncR id="gamma-r" type="gamma" amplitude="1" exponent="1" offset="0"/>
+        <feFuncG id="gamma-g" type="gamma" amplitude="1" exponent="1" offset="0"/>
+        <feFuncB id="gamma-b" type="gamma" amplitude="1" exponent="1" offset="0"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
+
+<!-- TECLADO NUMÉRICO INMERSIVO (CAJAS FUERTES) -->
+<div id="modal-vault" class="vault-overlay" hidden>
+  <div class="vault-card">
+    <p class="eyebrow">MECANISMO DE SEGURIDAD</p>
+    <h3>INTRODUCE LA COMBINACIÓN</h3>
+    <div id="vault-display" class="vault-display">_ _ _</div>
+    <div id="vault-keys" class="vault-keys">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="clear" class="vk-alt">BORRAR</button><button data-k="0">0</button><button data-k="close" class="vk-alt">SALIR</button>
+    </div>
+    <button id="vault-submit" class="btn primary" type="button">PROBAR COMBINACIÓN</button>
+  </div>
+</div>
+
+</body>
+</html>
