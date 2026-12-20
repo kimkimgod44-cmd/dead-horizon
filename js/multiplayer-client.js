@@ -83,6 +83,7 @@ export class MultiplayerClient {
     if (t && to) this.send({ type: 'dm', to, text: t });
   }
   dmHistory(withName) { this.send({ type: 'dm_history', with: withName }); }
+  startRoom() { this.send({ type: 'room_start' }); }
   createRoom() { this.send({ type: 'room_create' }); }
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
   leaveRoom() { this.send({ type: 'room_leave' }); }
@@ -106,6 +107,7 @@ export class MultiplayerClient {
       return;
     }
     if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
+    if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
     if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
     if (msg.type === 'global_history') { this.emit('global_history', msg); return; }

@@ -114,6 +114,7 @@ class DeadHorizon {
     this.auth = new AuthClient((user) => {
       if (!this.multiplayer) {
         this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
+        this.multiplayer.on('room_started', () => this.onRoomStarted());
       }
       if (this.saveSystem) this.saveSystem.syncFromCloud();
       console.log('Superviviente autenticado:', user.username);
@@ -385,7 +386,7 @@ class DeadHorizon {
   }
 
   bindUI() {
-    document.getElementById('btn-play').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
     document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
     document.getElementById('btn-settings').addEventListener('click', () => this.showScreen('settings'));
     document.getElementById('btn-inventory').addEventListener('click', () => this.openInventory(false));
@@ -922,6 +923,24 @@ class DeadHorizon {
     const canvas = this.renderer.domElement;
     const shadows = this.renderer.shadowMap.enabled ? `${this.graphics.shadowSize}px` : 'desactivadas';
     info.innerHTML = `<strong>${canvas.width} × ${canvas.height}</strong> · escala ${Math.round(this.graphicsRatio * 100)} % · sombras ${shadows}`;
+  }
+
+  // Botón INICIAR PARTIDA: si estás en una sala, avisa a la sala; si no, juegas solo
+  playPressed() {
+    const inRoom = this.lobby && this.lobby.mode === 'multiplayer' && this.lobby.activeRoom && this.multiplayer && this.multiplayer.currentRoom;
+    if (inRoom) {
+      this.multiplayer.startRoom();
+      return;
+    }
+    this.startGame();
+  }
+
+  // El servidor avisó que la sala empieza: todos los de la sala entran a la partida
+  onRoomStarted() {
+    if (this._roomStarting) return;
+    this._roomStarting = true;
+    setTimeout(() => { this._roomStarting = false; }, 8000);
+    this.startGame();
   }
 
   startGame() {
