@@ -1,5 +1,6 @@
 // CLONE XIT - Mundo apocalíptico: autos repartidos, incendios, humo, escombros y restos de la catástrofe
 import * as THREE from 'three';
+import { cloneStreetProp, randomStreetPropName, glbPropReady, STREET_PROPS } from './glb-props.js';
 import { Bag } from './car-core.js';
 import { buildCar, WORLD_SPAWN_POOL, CAR_SPECS } from './car-models.js';
 
@@ -448,9 +449,25 @@ const PROP_TABLE = [
   ['rubble', 14, rubble], ['burning', 12, (c) => carWreck(c, 'burning')], ['exploded', 8, (c) => carWreck(c, 'exploded')],
   ['overturned', 6, (c) => carWreck(c, 'overturned')], ['debris', 16, debrisField], ['barrels', 10, barrels], ['tires', 5, tireStack],
   ['checkpoint', 4, checkpoint], ['shell', 5, shellBuilding], ['pole', 6, fallenPole], ['crater', 5, crater], ['camp', 3, campfire],
-  ['bus', 3, overturnedBus], ['heli', 1.4, heliWreck], ['fence', 5, quarantineFence], ['trees', 6, burntTrees]
+  ['bus', 3, overturnedBus], ['heli', 1.4, heliWreck], ['fence', 5, quarantineFence], ['trees', 6, burntTrees], ['glb', 12, glbStreetProp]
 ];
 const TOTAL_WEIGHT = PROP_TABLE.reduce((s, r) => s + r[1], 0);
+
+// modelo GLB de la calle (objetos estáticos de la ciudad)
+function glbStreetProp(ctx) {
+  if (!glbPropReady()) return;
+  const name = randomStreetPropName(ctx.rng);
+  const item = name && cloneStreetProp(name);
+  if (!item) return;
+  const s = spot(ctx, item.w, item.d, 1.2);
+  if (!s) return;
+  const rotY = ctx.rng() * Math.PI * 2;
+  item.group.position.set(s.x, 0, s.z);
+  item.group.rotation.y = rotY;
+  ctx.cell.group.add(item.group);
+  ctx.cell.wrecks = ctx.cell.wrecks || [];
+  ctx.cell.wrecks.push(item.group);
+}
 
 // ------------------------------------------------------------------ API pública
 export function populateCell(urban, cell, rng, ox, oz, rx, rz, cellSize) {

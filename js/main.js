@@ -39,6 +39,7 @@ import { UrbanSystems } from './urban.js';
 import { MusicPlayer } from './music-player.js';
 import { AuthClient } from './auth-client.js';
 import { HudEditor } from './hud-editor.js';
+import { preloadGlbProps } from './glb-props.js';
 import { MultiplayerClient } from './multiplayer-client.js';
 
 const GRAPHICS_PRESETS = {
@@ -398,6 +399,7 @@ class DeadHorizon {
       const c = document.getElementById('match-chat-count');
       if (c) c.textContent = '';
     });
+    preloadGlbProps(); // carga los modelos GLB de la calle en segundo plano
     this.hudEditor = new HudEditor(() => this.onHudEditorClosed());
     this.hudEditor.applySaved();
     document.getElementById('btn-hud-editor')?.addEventListener('click', () => this.openHudEditor());
