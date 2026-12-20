@@ -84,6 +84,7 @@ export class HudEditor {
     });
 
     this._buildBar();
+    window.addEventListener('click', this._blockClick, true);
     window.addEventListener('pointermove', this._onMove);
     window.addEventListener('pointerup', this._onUp);
   }
@@ -99,6 +100,7 @@ export class HudEditor {
     this.backdrop?.remove();
     this.bar?.remove();
     this.applySaved();
+    window.removeEventListener('click', this._blockClick, true);
     window.removeEventListener('pointermove', this._onMove);
     window.removeEventListener('pointerup', this._onUp);
     this.selected = null;
@@ -153,6 +155,13 @@ export class HudEditor {
     this._drag = { item, dx: e.clientX - r.left, dy: e.clientY - r.top };
   };
 
+  _blockClick = (e) => {
+    if (!this.editing) return;
+    if (this.bar && this.bar.contains(e.target)) return;
+    const hit = (this.widgets || []).some(({ el }) => el.contains(e.target));
+    if (hit) { e.stopPropagation(); e.preventDefault(); }
+  };
+
   _onMove = (e) => {
     if (!this._drag) return;
     const { item, dx, dy } = this._drag;
@@ -173,7 +182,7 @@ export class HudEditor {
     const bar = document.createElement('div');
     bar.id = 'hud-edit-bar';
     Object.assign(bar.style, {
-      position: 'fixed', left: '8px', right: '8px', bottom: '8px', zIndex: '9100',
+      position: 'fixed', left: '8px', right: '8px', top: '8px', zIndex: '9100',
       background: 'rgba(8,12,9,.96)', border: '1px solid rgba(199,255,61,.4)', borderRadius: '10px',
       padding: '10px', color: '#e5ede3', fontFamily: 'sans-serif', fontSize: '13px'
     });
