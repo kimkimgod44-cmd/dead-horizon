@@ -1061,7 +1061,7 @@ class DeadHorizon {
           this.player.crouchAmt = 0;
           document.getElementById('btn-crouch')?.classList.remove('active');
           this.underwater = 0;
-          if (this.environment) this.environment.day = 1;
+          if (this.environment) this.environment.resetCycle?.();
           this.isExtracting = false;
           if (this.rescuePlane) {
             this.scene.remove(this.rescuePlane);
@@ -1399,7 +1399,7 @@ class DeadHorizon {
     this.environment.importData(data.world);
     this.loot.importOpened(data.loot?.opened || []);
     this.zombies.reset();
-          if (this.environment) this.environment.day = 1;
+          if (this.environment) this.environment.resetCycle?.();
           this.isExtracting = false;
           if (this.rescuePlane) {
             this.scene.remove(this.rescuePlane);

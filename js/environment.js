@@ -17,7 +17,10 @@ export class EnvironmentSystem {
     this.game = game;
     this.time = 17.35;
     this.day = 1;
-    this.dayLength = 420;
+    this.dayLength = 240;
+    this.dayPhaseSeconds = 120; // 2 minutos de día y 2 de noche
+    this.cyclePhase = 'day';
+    this.cycleT = 0;
     this.weather = 'clear';
     this.weatherTarget = 'clear';
     this.weatherTimer = 38 + Math.random() * 30;
@@ -138,12 +141,24 @@ export class EnvironmentSystem {
   }
 
   update(dt, playerPosition) {
-    const prevTime = this.time;
-    this.time = (this.time + (24 * dt) / this.dayLength);
-    if (this.time >= 24) {
-      this.time %= 24;
-      this.day++;
+    // Ciclo fijo: 2 minutos de día (6:00 a 18:00) y 2 minutos de noche (18:00 a 6:00)
+    this.cycleT = (this.cycleT || 0) + dt;
+    if (this.cyclePhase !== 'night' && this.cyclePhase !== 'day') this.cyclePhase = 'day';
+    if (this.cyclePhase === 'day') {
+      this.time = 6 + (this.cycleT / this.dayPhaseSeconds) * 12;
+      if (this.cycleT >= this.dayPhaseSeconds) {
+        this.cyclePhase = 'night';
+        this.cycleT = 0;
+      }
+    } else {
+      this.time = 18 + (this.cycleT / this.dayPhaseSeconds) * 12;
+      if (this.cycleT >= this.dayPhaseSeconds) {
+        this.cyclePhase = 'day';
+        this.cycleT = 0;
+        this.day++; // empieza un nuevo día
+      }
     }
+    this.time %= 24;
 
     if (!this.weatherLocked) {
       this.weatherTimer -= dt;
@@ -343,7 +358,15 @@ export class EnvironmentSystem {
   }
 
   get isNight() {
-    return this.time < 6 || this.time > 19.5;
+    return this.cyclePhase === 'night';
+  }
+
+  // Cada partida empieza de día (6:00), con el ciclo de 2 min de día y 2 de noche
+  resetCycle() {
+    this.cyclePhase = 'day';
+    this.cycleT = 0;
+    this.time = 6;
+    this.day = 1;
   }
 
   get weatherName() {
