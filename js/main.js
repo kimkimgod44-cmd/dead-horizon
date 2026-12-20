@@ -39,6 +39,7 @@ import { UrbanSystems } from './urban.js';
 import { MusicPlayer } from './music-player.js';
 import { AuthClient } from './auth-client.js';
 import { HudEditor } from './hud-editor.js';
+import { LightShafts } from './light-shafts.js';
 import { MultiplayerClient } from './multiplayer-client.js';
 
 const GRAPHICS_PRESETS = {
@@ -136,6 +137,7 @@ class DeadHorizon {
 
     this.world = buildWorld(this.scene);
     this.environment = new EnvironmentSystem(this.scene, this.world, this.audio, this.camera, this);
+    this.lightShafts = new LightShafts(this.scene);
     this.player = new Player(this.scene, this.world.colliders, {
       gender: this.selectedCharacter.gender,
       hairColor: this.selectedCharacter.hairColor,
@@ -3226,6 +3228,7 @@ class DeadHorizon {
       }
     }
     this.environment.update(dt, this.player.position);
+    this.lightShafts.update(dt, this.player.position, this.world.moon, this.environment);
     this.depth.update(dt);
     this.depth2.update(dt);
     this.depth3.update(dt);

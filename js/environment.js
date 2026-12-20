@@ -171,6 +171,7 @@ export class EnvironmentSystem {
 
     const sunHeight = Math.sin(((this.time - 6) / 24) * Math.PI * 2);
     const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.16, 0.22);
+    this.daylight = daylight; // lo usan los rayos de luz
     const dusk = Math.max(0, 1 - Math.abs(sunHeight) / 0.32) * (1 - this.cloudAmount * 0.65);
 
     this.colorA.copy(this.tempNight).lerp(this.tempDay, daylight);
