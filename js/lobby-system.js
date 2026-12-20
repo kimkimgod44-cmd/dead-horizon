@@ -228,11 +228,12 @@ export class LobbySystem {
       const code = window.prompt('Introduce el código de sala (ej. CX-AB3F-7KQ2):');
       if (code && code.trim()) mp.joinRoom(code);
     });
+    this._initChat();
     document.getElementById('btn-open-chat')?.addEventListener('click', () => {
       const box = document.getElementById('lobby-chat-box');
       if (!box) return;
       box.hidden = !box.hidden;
-      if (!box.hidden) this._setChatTab(this.chatTab || 'global');
+      if (!box.hidden) { this._hookMp(); this._setChatTab(this.chatTab || 'global'); }
     });
     document.getElementById('btn-close-chat')?.addEventListener('click', () => {
       const box = document.getElementById('lobby-chat-box');
@@ -499,6 +500,11 @@ export class LobbySystem {
 
   _renderLobbyState() {
     this._hookMp();
+    const st = document.querySelector('#lobby-room-host b');
+    if (st) {
+      const mp = this._mp();
+      st.textContent = this.activeRoom ? 'En sala' : (mp && mp.isConnected ? 'Conectado' : 'Desconectado');
+    }
     this._renderModeState();
     if (!this.activeRoom) return;
     const roomEl = document.getElementById('lobby-room-code');
@@ -507,7 +513,7 @@ export class LobbySystem {
     if (roomEl) roomEl.textContent = this.activeRoom.code;
     if (hostEl) hostEl.textContent = 'Líder: ' + this.activeRoom.host;
     if (list) {
-      list.innerHTML = this.activeRoom.players.map((p) => `<div class="lobby-player-slot"><span class="slot-dot ${p.includes('...') ? 'waiting' : 'ready'}"></span><b>${esc(p)}</b></div>`).join('');
+      list.innerHTML = [...new Set(this.activeRoom.players)].map((p) => `<div class="lobby-player-slot"><span class="slot-dot ${p.includes('...') ? 'waiting' : 'ready'}"></span><b>${esc(p)}</b></div>`).join('');
     }
   }
 

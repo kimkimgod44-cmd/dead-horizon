@@ -21,6 +21,8 @@ export class MultiplayerClient {
   }
 
   connect() {
+    // una sola conexión a la vez: si ya hay una abierta o conectándose, no abrir otra
+    if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) return;
     try {
       this.socket = new WebSocket(this.serverUrl);
 
@@ -53,7 +55,9 @@ export class MultiplayerClient {
         this.currentRoom = null;
         console.log('Desconectado del servidor multijugador. Reintentando en 6s...');
         this.clearRemotePlayers();
-        setTimeout(() => this.connect(), 6000);
+        if (!this._retryTimer) {
+          this._retryTimer = setTimeout(() => { this._retryTimer = null; this.connect(); }, 6000);
+        }
       });
 
       this.socket.addEventListener('error', () => {
