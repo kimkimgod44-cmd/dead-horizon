@@ -228,6 +228,16 @@ export class LobbySystem {
       const code = window.prompt('Introduce el código de sala (ej. CX-AB3F-7KQ2):');
       if (code && code.trim()) mp.joinRoom(code);
     });
+    document.getElementById('btn-open-chat')?.addEventListener('click', () => {
+      const box = document.getElementById('lobby-chat-box');
+      if (!box) return;
+      box.hidden = !box.hidden;
+      if (!box.hidden) this._setChatTab(this.chatTab || 'global');
+    });
+    document.getElementById('btn-close-chat')?.addEventListener('click', () => {
+      const box = document.getElementById('lobby-chat-box');
+      if (box) box.hidden = true;
+    });
     document.getElementById('btn-room-start')?.addEventListener('click', () => {
       const mp = this._mp();
       if (!mp) return this.toast('Conectando con el servidor... intenta de nuevo en unos segundos.');
@@ -339,8 +349,8 @@ export class LobbySystem {
     const log = document.getElementById('chat-log');
     if (!log) return;
     const list = this.chatTab === 'global'
-      ? this.chatGlobal
-      : (this.chatFriend ? (this.chatDms[this.chatFriend.toLowerCase()] || []) : []);
+      ? (this.chatGlobal || [])
+      : (this.chatFriend ? ((this.chatDms || {})[this.chatFriend.toLowerCase()] || []) : []);
     if (!list.length) {
       log.innerHTML = '<p class="fr-empty">' + (this.chatTab === 'global' ? 'Aún no hay mensajes en el chat global.' : 'Sin mensajes todavía.') + '</p>';
       return;

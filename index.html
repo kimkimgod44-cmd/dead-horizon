@@ -170,8 +170,11 @@
         </div>
       </div>
     
-    <div id="lobby-chat-box" class="lobby-card">
-      <p class="eyebrow">CHAT</p>
+    <div id="lobby-chat-box" class="lobby-card" hidden style="position:fixed;left:8px;right:8px;top:70px;max-height:78vh;overflow:auto;z-index:80;background:rgba(8,12,9,.97);box-shadow:0 10px 40px rgba(0,0,0,.6);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <p class="eyebrow" style="margin:0;">CHAT</p>
+        <button id="btn-close-chat" class="btn" type="button" style="padding:4px 10px;">✕</button>
+      </div>
       <div style="display:flex;gap:6px;margin-bottom:8px;">
         <button id="tab-chat-global" class="btn primary" type="button">GLOBAL</button>
         <button id="tab-chat-friends" class="btn" type="button">AMIGOS <span id="chat-unread" hidden style="background:#ff3b4e;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px;"></span></button>
@@ -204,6 +207,7 @@
       <button id="btn-leaderboard" class="lb-chip">🏆 Top</button>
       <button id="btn-radio-menu" class="lb-chip">📻 Radio</button>
       <button id="btn-lobby" class="lb-chip">Sala</button>
+      <button id="btn-open-chat" class="lb-chip" type="button">💬 Chat</button>
       <button id="btn-install" class="lb-chip install-btn" hidden>Instalar</button>
     </div>
     <button id="btn-play" class="btn primary lb-play"><span>▶</span> INICIAR PARTIDA</button>
