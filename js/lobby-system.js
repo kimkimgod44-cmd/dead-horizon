@@ -133,15 +133,10 @@ export class LobbySystem {
   }
 
   _loadLeaderboard() {
+    // Solo jugadores reales: se descartan los datos de demostración que pudieran haberse guardado
     const saved = readJSON(K_LEADER, null);
-    if (saved) return saved;
-    return [
-      { name: 'Ren_Striker', kills: 142, days: 18, time: '42m 15s', timeSec: 2535, date: 'Zona 07', demo: true },
-      { name: 'Aoi_Survival', kills: 118, days: 15, time: '36m 40s', timeSec: 2200, date: 'Refugio Alpha', demo: true },
-      { name: 'Marta_Med', kills: 84, days: 12, time: '28m 10s', timeSec: 1690, date: 'Base Militar', demo: true },
-      { name: 'Ivan_Scout', kills: 62, days: 9, time: '21m 30s', timeSec: 1290, date: 'Aeropuerto', demo: true },
-      { name: 'Rocio_Cook', kills: 45, days: 6, time: '14m 50s', timeSec: 890, date: 'Zona Urbana', demo: true }
-    ];
+    if (Array.isArray(saved)) return saved.filter((e) => e && !e.demo);
+    return [];
   }
 
   get xp() {
