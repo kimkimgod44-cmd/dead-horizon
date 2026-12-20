@@ -115,6 +115,9 @@ class DeadHorizon {
       if (!this.multiplayer) {
         this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
         this.multiplayer.on('room_started', () => this.onRoomStarted());
+        this.multiplayer.on('room_joined', () => this.setMatchChat(true));
+        this.multiplayer.on('room_left', () => this.setMatchChat(false));
+        this.multiplayer.on('chat', (m) => this.appendMatchChat(m.username, m.text));
       }
       if (this.saveSystem) this.saveSystem.syncFromCloud();
       console.log('Superviviente autenticado:', user.username);
@@ -387,6 +390,8 @@ class DeadHorizon {
 
   bindUI() {
     document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
+    document.getElementById('btn-match-chat-send')?.addEventListener('click', () => this.sendMatchChat());
+    document.getElementById('match-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.sendMatchChat(); });
     document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
     document.getElementById('btn-settings').addEventListener('click', () => this.showScreen('settings'));
     document.getElementById('btn-inventory').addEventListener('click', () => this.openInventory(false));
@@ -923,6 +928,30 @@ class DeadHorizon {
     const canvas = this.renderer.domElement;
     const shadows = this.renderer.shadowMap.enabled ? `${this.graphics.shadowSize}px` : 'desactivadas';
     info.innerHTML = `<strong>${canvas.width} × ${canvas.height}</strong> · escala ${Math.round(this.graphicsRatio * 100)} % · sombras ${shadows}`;
+  }
+
+  // ---------- chat de la sala dentro de la partida ----------
+  setMatchChat(on) {
+    const box = document.getElementById('match-chat');
+    if (box) box.hidden = !on;
+  }
+
+  appendMatchChat(name, text) {
+    const log = document.getElementById('match-chat-log');
+    if (!log) return;
+    const div = document.createElement('div');
+    div.style.margin = '2px 0';
+    div.textContent = name + ': ' + text;
+    log.appendChild(div);
+    while (log.children.length > 60) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  sendMatchChat() {
+    const input = document.getElementById('match-chat-input');
+    if (!input || !input.value.trim() || !this.multiplayer) return;
+    this.multiplayer.sendChat(input.value);
+    input.value = '';
   }
 
   // Botón INICIAR PARTIDA: si estás en una sala, avisa a la sala; si no, juegas solo

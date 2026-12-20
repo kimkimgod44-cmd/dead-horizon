@@ -228,6 +228,12 @@ export class LobbySystem {
       const code = window.prompt('Introduce el código de sala (ej. CX-AB3F-7KQ2):');
       if (code && code.trim()) mp.joinRoom(code);
     });
+    document.getElementById('btn-room-start')?.addEventListener('click', () => {
+      const mp = this._mp();
+      if (!mp) return this.toast('Conectando con el servidor... intenta de nuevo en unos segundos.');
+      if (!this.activeRoom) return this.toast('Crea o únete a una sala primero.');
+      mp.startRoom();
+    });
     document.getElementById('btn-refresh-worlds')?.addEventListener('click', () => {
       const mp = this._mp();
       if (mp) mp.listRooms();
