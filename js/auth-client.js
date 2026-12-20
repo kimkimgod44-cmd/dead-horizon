@@ -21,6 +21,7 @@ export class AuthClient {
     this.tabRegister = document.getElementById('tab-register');
     this.fieldUsername = document.getElementById('field-username');
     this.fieldNick = document.getElementById('field-nick');
+    this.fieldEmail = document.getElementById('field-email');
     this.errorMsg = document.getElementById('auth-error-msg');
     this.btnSubmit = document.getElementById('btn-auth-submit');
     this.btnGithub = document.getElementById('btn-auth-github');
@@ -51,11 +52,6 @@ export class AuthClient {
       this.handleSubmit();
     });
 
-    document.getElementById('btn-auth-forgot')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      this.handleForgot();
-    });
-
     this.btnGithub?.addEventListener('click', (e) => {
       e.preventDefault();
       this.handleGithubAuth();
@@ -82,18 +78,20 @@ export class AuthClient {
       this.tabLogin.classList.remove('active');
       this.fieldUsername.style.display = 'flex';
       this.fieldNick.style.display = 'flex';
+      this.fieldEmail.style.display = 'none';
       this.btnSubmit.textContent = 'REGISTRAR CON GMAIL';
     } else {
       this.tabLogin.classList.add('active');
       this.tabRegister.classList.remove('active');
       this.fieldUsername.style.display = 'none';
       this.fieldNick.style.display = 'none';
+      this.fieldEmail.style.display = 'flex';
       this.btnSubmit.textContent = 'INGRESAR AL SISTEMA';
     }
   }
 
   async handleSubmit() {
-    const email = document.getElementById('auth-email').value.trim();
+    const ident = (document.getElementById('auth-email')?.value || '').trim();
     const password = document.getElementById('auth-password').value;
     const handle = (document.getElementById('auth-handle')?.value || '').trim();
     const nick = (document.getElementById('auth-nick')?.value || '').trim();
@@ -120,8 +118,8 @@ export class AuthClient {
 
     const endpoint = this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
     const payload = this.isRegisterMode
-      ? { email, password, handle, username: nick, playerId: this.localPlayerId() }
-      : { email, password };
+      ? { handle, username: nick, password, playerId: this.localPlayerId() }
+      : { identifier: ident, password };
 
     try {
       let res;
@@ -166,28 +164,6 @@ export class AuthClient {
       const id = (JSON.parse(localStorage.getItem('cloneXit.identity.v1')) || {}).id || '';
       return /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(id) ? id : null;
     } catch (e) { return null; }
-  }
-
-  // Pide el enlace para cambiar la contraseña (usa el correo escrito arriba)
-  async handleForgot() {
-    const email = document.getElementById('auth-email').value.trim();
-    if (!email) {
-      this.showMessage('Escribe tu correo arriba y vuelve a tocar "¿Olvidaste tu contraseña?".');
-      return;
-    }
-    this.showMessage('Enviando...', false);
-    try {
-      const res = await fetch(this.apiBase + '/api/auth/forgot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'No se pudo enviar el enlace.');
-      this.showMessage(data.message || 'Revisa tu correo.', false);
-    } catch (err) {
-      this.showMessage(err.message);
-    }
   }
 
   // Inicio real con GitHub OAuth (el servidor entrega el client_id)

@@ -77,9 +77,9 @@
         <label for="auth-nick">Apodo (cómo te verán los demás):</label>
         <input id="auth-nick" type="text" placeholder="Ej. Ren_Striker" maxlength="16" autocomplete="off">
       </div>
-      <div class="auth-field">
-        <label for="auth-email">Correo electrónico (Gmail / Personal):</label>
-        <input id="auth-email" type="email" placeholder="superviviente@gmail.com" required>
+      <div class="auth-field" id="field-email">
+        <label for="auth-email">User o correo:</label>
+        <input id="auth-email" type="text" placeholder="tu User o correo" autocomplete="username">
       </div>
       <div class="auth-field">
         <label for="auth-password">Contraseña de acceso:</label>
@@ -88,7 +88,6 @@
       <div id="auth-error-msg" class="auth-error"></div>
 
       <button type="submit" id="btn-auth-submit" class="btn primary block">INGRESAR AL SISTEMA</button>
-      <button type="button" id="btn-auth-forgot" style="background:none;border:0;color:#9be38b;text-decoration:underline;cursor:pointer;margin-top:10px;width:100%;">¿Olvidaste tu contraseña?</button>
     </form>
 
     <div class="auth-divider"><span>O CONECTA CON</span></div>
