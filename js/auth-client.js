@@ -105,7 +105,7 @@ export class AuthClient {
 
     const endpoint = this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
     const payload = this.isRegisterMode
-      ? { email, password, username: username || email.split('@')[0] }
+      ? { email, password, username: username || email.split('@')[0], playerId: this.localPlayerId() }
       : { email, password };
 
     try {
@@ -143,6 +143,14 @@ export class AuthClient {
       this.btnSubmit.disabled = false;
       this.btnSubmit.textContent = this.isRegisterMode ? 'REGISTRAR CON GMAIL' : 'INGRESAR AL SISTEMA';
     }
+  }
+
+  // ID de jugador del juego (se guarda en el navegador) para mantenerlo igual en el servidor
+  localPlayerId() {
+    try {
+      const id = (JSON.parse(localStorage.getItem('cloneXit.identity.v1')) || {}).id || '';
+      return /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(id) ? id : null;
+    } catch (e) { return null; }
   }
 
   // Pide el enlace para cambiar la contraseña (usa el correo escrito arriba)
