@@ -252,10 +252,148 @@ export class LobbySystem {
     return this.game && this.game.multiplayer ? this.game.multiplayer : null;
   }
 
+  _myName() {
+    try {
+      const u = JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {};
+      if (u.username) return u.username;
+    } catch (e) { /* sin sesión */ }
+    return this.identity ? this.identity.nick : '';
+  }
+
+  _initChat() {
+    if (this._chatInit) return;
+    this._chatInit = true;
+    this.chatTab = 'global';
+    this.chatFriend = null;
+    this.chatGlobal = [];
+    this.chatDms = {};   // amigo (minúsculas) -> mensajes
+    this.unread = {};    // amigo (minúsculas) -> no leídos
+    const $ = (id) => document.getElementById(id);
+    $('tab-chat-global')?.addEventListener('click', () => this._setChatTab('global'));
+    $('tab-chat-friends')?.addEventListener('click', () => this._setChatTab('friends'));
+    $('friend-chat-select')?.addEventListener('change', (e) => {
+      this.chatFriend = e.target.value || null;
+      if (this.chatFriend) {
+        delete this.unread[this.chatFriend.toLowerCase()];
+        if (this._mp()) this._mp().dmHistory(this.chatFriend);
+      }
+      this._renderChat();
+    });
+    const send = () => {
+      const input = $('chat-input');
+      if (!input || !input.value.trim()) return;
+      const mp = this._mp();
+      if (!mp) return this.toast('Conectando con el servidor...');
+      if (this.chatTab === 'global') {
+        mp.globalChat(input.value);
+      } else {
+        if (!this.chatFriend) return this.toast('Elige un amigo con apodo para chatear.');
+        mp.dm(this.chatFriend, input.value);
+      }
+      input.value = '';
+    };
+    $('btn-chat-send')?.addEventListener('click', send);
+    $('chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+    this._setChatTab('global');
+  }
+
+  _setChatTab(tab) {
+    this.chatTab = tab;
+    const g = document.getElementById('tab-chat-global');
+    const f = document.getElementById('tab-chat-friends');
+    if (g) g.className = 'btn' + (tab === 'global' ? ' primary' : '');
+    if (f) f.className = 'btn' + (tab === 'friends' ? ' primary' : '');
+    const pick = document.getElementById('friend-chat-pick');
+    if (pick) pick.hidden = tab !== 'friends';
+    if (tab === 'friends') this._renderFriendPick();
+    this._renderChat();
+  }
+
+  _renderFriendPick() {
+    const sel = document.getElementById('friend-chat-select');
+    if (!sel) return;
+    const friends = (this.friends || []).filter((f) => f.nick);
+    sel.innerHTML = friends.length
+      ? friends.map((f) => `<option value="${esc(f.nick)}"${this.chatFriend === f.nick ? ' selected' : ''}>${esc(f.nick)}${this.unread[f.nick.toLowerCase()] ? ' (' + this.unread[f.nick.toLowerCase()] + ' nuevos)' : ''}</option>`).join('')
+      : '<option value="">Agrega amigos por apodo para chatear</option>';
+    if (!this.chatFriend && friends.length) {
+      this.chatFriend = friends[0].nick;
+      if (this._mp()) this._mp().dmHistory(this.chatFriend);
+    }
+    this._updateUnreadBadge();
+  }
+
+  _updateUnreadBadge() {
+    const total = Object.values(this.unread || {}).reduce((a, b) => a + b, 0);
+    const badge = document.getElementById('chat-unread');
+    if (badge) { badge.textContent = String(total); badge.hidden = total === 0; }
+  }
+
+  _renderChat() {
+    const log = document.getElementById('chat-log');
+    if (!log) return;
+    const list = this.chatTab === 'global'
+      ? this.chatGlobal
+      : (this.chatFriend ? (this.chatDms[this.chatFriend.toLowerCase()] || []) : []);
+    if (!list.length) {
+      log.innerHTML = '<p class="fr-empty">' + (this.chatTab === 'global' ? 'Aún no hay mensajes en el chat global.' : 'Sin mensajes todavía.') + '</p>';
+      return;
+    }
+    log.innerHTML = '';
+    for (const m of list) this._chatLineTo(log, m.from + ': ' + m.text, m.mine);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  _chatLineTo(log, text, mine) {
+    const div = document.createElement('div');
+    div.style.margin = '3px 0';
+    div.style.color = mine ? '#9be38b' : '#e5ede3';
+    div.textContent = text;
+    log.appendChild(div);
+  }
+
   _hookMp() {
     const mp = this._mp();
     if (!mp || this._mpHooked) return;
     this._mpHooked = true;
+    this._initChat();
+    this._hookRooms();
+    mp.on('global_history', (m) => { this.chatGlobal = (m.messages || []).map((x) => ({ from: x.username, text: x.text, mine: x.username === this._myName() })); if (this.chatTab === 'global') this._renderChat(); });
+    mp.on('global_chat', (m) => {
+      this.chatGlobal.push({ from: m.username, text: m.text, mine: m.username === this._myName() });
+      if (this.chatGlobal.length > 50) this.chatGlobal.shift();
+      if (this.chatTab === 'global') this._renderChat();
+    });
+    mp.on('dm_history', (m) => {
+      const key = String(m.with || '').toLowerCase();
+      this.chatDms[key] = (m.messages || []).map((x) => ({ from: x.from, text: x.text, mine: x.from.toLowerCase() === this._myName().toLowerCase() }));
+      if (this.chatTab === 'friends' && this.chatFriend && this.chatFriend.toLowerCase() === key) this._renderChat();
+    });
+    mp.on('dm', (m) => {
+      const me = this._myName().toLowerCase();
+      const mine = m.from.toLowerCase() === me;
+      const other = mine ? m.to : m.from;
+      const key = other.toLowerCase();
+      (this.chatDms[key] = this.chatDms[key] || []).push({ from: m.from, text: m.text, mine });
+      if (!mine) {
+        const open = this.chatTab === 'friends' && this.chatFriend && this.chatFriend.toLowerCase() === key;
+        if (open) {
+          this._renderChat();
+        } else {
+          this.unread[key] = (this.unread[key] || 0) + 1;
+          this._updateUnreadBadge();
+          this.toast('💬 ' + m.from + ': ' + m.text, 4500);
+        }
+      } else if (this.chatTab === 'friends' && this.chatFriend && this.chatFriend.toLowerCase() === key) {
+        this._renderChat();
+      }
+    });
+    mp.on('dm_error', (m) => this.toast(m.error || 'No se pudo enviar el mensaje.'));
+  }
+
+  _hookRooms() {
+    const mp = this._mp();
+    if (!mp) return;
     mp.on('room_joined', (m) => {
       this.activeRoom = { code: m.code, host: m.host, players: m.players };
       this._renderLobbyState();

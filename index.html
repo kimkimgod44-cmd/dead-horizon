@@ -217,6 +217,22 @@
         </button>
       </div>
     </div>
+    <div id="lobby-chat-box" class="lobby-card">
+      <p class="eyebrow">CHAT</p>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button id="tab-chat-global" class="btn primary" type="button">GLOBAL</button>
+        <button id="tab-chat-friends" class="btn" type="button">AMIGOS <span id="chat-unread" hidden style="background:#ff3b4e;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px;"></span></button>
+      </div>
+      <div id="friend-chat-pick" hidden style="margin-bottom:6px;">
+        <select id="friend-chat-select" style="width:100%;padding:8px;"></select>
+      </div>
+      <div id="chat-log" style="max-height:220px;overflow:auto;background:rgba(0,0,0,.35);padding:8px;font-size:13px;border-radius:6px;"></div>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." style="flex:1;">
+        <button id="btn-chat-send" class="btn" type="button">ENVIAR</button>
+      </div>
+    </div>
+
     <div id="lobby-multi-box" class="lobby-card room-card">
       <p class="eyebrow">CONEXIÓN DE SALA COOPERATIVA</p>
       <div class="room-status-bar">
