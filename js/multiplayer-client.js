@@ -5,7 +5,7 @@ import { createSurvivor } from './characters.js';
 export class MultiplayerClient {
   constructor(scene, player, getAuthUser) {
     this.scene = scene;
-    this.player = player;
+    this.getPlayer = typeof player === 'function' ? player : () => player;
     this.getAuthUser = getAuthUser;
     this.serverUrl = localStorage.getItem('deadHorizon.wsUrl') || 'wss://zombi-servidor.onrender.com';
     this.socket = null;
@@ -29,10 +29,10 @@ export class MultiplayerClient {
         this.socket.send(JSON.stringify({
           type: 'join',
           username: user.username,
-          x: this.player.position.x,
-          y: this.player.position.y,
-          z: this.player.position.z,
-          yaw: this.player.group.rotation.y
+          x: this.getPlayer()?.position?.x || 0,
+          y: this.getPlayer()?.position?.y || 0,
+          z: this.getPlayer()?.position?.z || 0,
+          yaw: this.getPlayer()?.group?.rotation?.y || 0
         }));
       });
 
@@ -142,18 +142,20 @@ export class MultiplayerClient {
 
   update(dt) {
     if (!this.isConnected || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    const p = this.getPlayer();
+    if (!p || !p.position || !p.group) return; // el jugador aún no está listo
 
     this.sendTimer += dt;
     if (this.sendTimer >= this.sendInterval) {
       this.sendTimer = 0;
       this.socket.send(JSON.stringify({
         type: 'move',
-        x: this.player.position.x,
-        y: this.player.position.y,
-        z: this.player.position.z,
-        yaw: this.player.group.rotation.y,
-        action: this.player.stamina < 10 ? 'exhausted' : 'move',
-        health: this.player.health
+        x: p.position.x,
+        y: p.position.y,
+        z: p.position.z,
+        yaw: p.group.rotation.y,
+        action: p.stamina < 10 ? 'exhausted' : 'move',
+        health: p.health
       }));
     }
   }

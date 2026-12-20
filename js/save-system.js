@@ -52,7 +52,45 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
+    this.uploadCloud(data);
     return data;
+  }
+
+  // ---- nube (cuentas verificadas) ----
+  apiBase() {
+    return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
+  }
+  token() {
+    try { return localStorage.getItem('deadHorizon.authToken'); } catch (e) { return null; }
+  }
+  async uploadCloud(data) {
+    const token = this.token();
+    if (!token) return;
+    try {
+      await fetch(`${this.apiBase()}/api/saves/cloud-save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ slot: data.id, saveData: data })
+      });
+    } catch (e) { /* sin conexión: se guarda solo en este navegador */ }
+  }
+  // Baja de la nube las partidas que no estén en este navegador o que sean más nuevas
+  async syncFromCloud() {
+    const token = this.token();
+    if (!token) return;
+    try {
+      const res = await fetch(`${this.apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) return;
+      const { saves } = await res.json();
+      for (const row of saves || []) {
+        const cloud = row.save_data;
+        if (!cloud || !cloud.id) continue;
+        const local = await this.database.get(cloud.id).catch(() => null);
+        const cloudTime = Date.parse(cloud.updatedAt || row.updated_at || 0) || 0;
+        const localTime = local ? (Date.parse(local.updatedAt) || 0) : -1;
+        if (!local || cloudTime > localTime) await this.database.put(cloud);
+      }
+    } catch (e) { /* sin conexión */ }
   }
 
   async load(slotId) {

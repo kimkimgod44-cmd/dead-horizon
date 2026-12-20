@@ -113,8 +113,9 @@ class DeadHorizon {
     this.depth5 = new Depth5Systems(this);
     this.auth = new AuthClient((user) => {
       if (!this.multiplayer) {
-        this.multiplayer = new MultiplayerClient(this.scene, this.player, () => this.auth.user);
+        this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
       }
+      if (this.saveSystem) this.saveSystem.syncFromCloud();
       console.log('Superviviente autenticado:', user.username);
       const userTag = document.querySelector('.menu-status');
       if (userTag) userTag.innerHTML = `<span class="dot"></span> ID: <b>${user.username}</b> · NEON CLOUD`;
@@ -277,6 +278,7 @@ class DeadHorizon {
     this.saveReturnState = 'menu';
     this.database = new GameDatabase();
     this.saveSystem = new SaveSystem(this, this.database);
+    this.saveSystem.syncFromCloud(); // baja las partidas de la nube al abrir el juego
     this.saveUI = new SaveUI(this.saveSystem, {
       onSave: async (slot) => {
         await this.saveSystem.save(slot, `Ranura ${slot.slice(-1)}`);
