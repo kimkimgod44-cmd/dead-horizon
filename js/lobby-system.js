@@ -13,6 +13,8 @@ const K_SHOWFPS = 'cloneXit.showFps';
 
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ID_RE = /^CX-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+// Acepta también IDs personalizados (letras y números mezclados, distinguen mayúsculas)
+const ID_ANY_RE = /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/;
 const NICK_RE = /^[A-Za-z0-9_.-]{3,16}$/;
 const NAME_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{2,19}$/;
 const RESERVED = ['admin', 'administrador', 'moderador', 'mod', 'soporte', 'sistema', 'system', 'clonexit', 'clone_xit', 'server', 'servidor', 'null', 'undefined', 'user'];
@@ -89,7 +91,16 @@ export class LobbySystem {
   // ------------------------------------------------------------------ datos
   _loadIdentity() {
     let data = readJSON(K_IDENTITY, null);
-    if (!data || !ID_RE.test(data.id || '')) {
+    // ID personalizado: abre el juego una vez con ?id=CX-XXXX-XXXX en la dirección
+    const forced = new URLSearchParams(window.location.search).get('id');
+    if (forced && ID_ANY_RE.test(forced) && (!data || data.id !== forced)) {
+      data = Object.assign(data || {
+        name: 'Superviviente', nick: 'USER' + String(Math.floor(1000 + Math.random() * 9000)),
+        createdAt: Date.now(), pending: { name: true, nick: true }
+      }, { id: forced });
+      writeJSON(K_IDENTITY, data);
+    }
+    if (!data || !ID_ANY_RE.test(data.id || '')) {
       const old = readJSON('deadHorizon.userProfile.v1', null);
       data = {
         id: generateId(),
