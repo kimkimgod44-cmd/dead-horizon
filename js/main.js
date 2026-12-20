@@ -401,6 +401,7 @@ class DeadHorizon {
     this.hudEditor = new HudEditor(() => this.onHudEditorClosed());
     this.hudEditor.applySaved();
     document.getElementById('btn-hud-editor')?.addEventListener('click', () => this.openHudEditor());
+    document.getElementById('btn-pause-hud-editor')?.addEventListener('click', () => this.openHudEditor());
     document.getElementById('btn-match-chat-send')?.addEventListener('click', () => this.sendMatchChat());
     document.getElementById('match-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.sendMatchChat(); });
     document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
