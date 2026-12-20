@@ -169,7 +169,7 @@ export class LobbySystem {
     else if (name === 'rank') this.renderRank();
     else if (name === 'weapons') this.renderWeapons();
     else if (name === 'leaderboard') this._renderLeaderboard();
-    else if (name === 'lobby') this._renderLobbyState();
+    else if (name === 'lobby') { this._renderLobbyState(); this._hookMp(); if (this._mp()) this._mp().listRooms(); }
     else if (name === 'settings') this.renderSettingsAccount();
   }
 
@@ -218,19 +218,89 @@ export class LobbySystem {
       btn.addEventListener('click', (e) => this.setGameMode(e.currentTarget.dataset.mode));
     });
     document.getElementById('btn-create-room')?.addEventListener('click', () => {
-      const code = 'CX-' + Math.floor(100 + Math.random() * 900);
-      this.activeRoom = { code, host: this.identity.nick, players: [this.identity.nick, 'Esperando superviviente...'] };
-      this._renderLobbyState();
-      this.toast('Sala creada con código: ' + code);
+      const mp = this._mp();
+      if (!mp) return this.toast('Conectando con el servidor... intenta de nuevo en unos segundos.');
+      mp.createRoom();
     });
     document.getElementById('btn-join-room')?.addEventListener('click', () => {
-      const code = window.prompt('Introduce el código de sala (ej. CX-742):');
-      if (code && code.trim()) {
-        this.activeRoom = { code: code.trim().toUpperCase(), host: 'Servidor', players: ['Anfitrión', this.identity.nick] };
-        this._renderLobbyState();
-        this.toast('Conectado a la sala: ' + this.activeRoom.code);
-      }
+      const mp = this._mp();
+      if (!mp) return this.toast('Conectando con el servidor... intenta de nuevo en unos segundos.');
+      const code = window.prompt('Introduce el código de sala (ej. CX-AB3F-7KQ2):');
+      if (code && code.trim()) mp.joinRoom(code);
     });
+    document.getElementById('btn-refresh-worlds')?.addEventListener('click', () => {
+      const mp = this._mp();
+      if (mp) mp.listRooms();
+    });
+    document.getElementById('lobby-worlds')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-join-room]');
+      if (btn && this._mp()) this._mp().joinRoom(btn.dataset.joinRoom);
+    });
+    const sendChat = () => {
+      const input = document.getElementById('room-chat-input');
+      if (!input || !input.value.trim()) return;
+      if (!this.activeRoom) return this.toast('Únete a una sala para chatear.');
+      if (this._mp()) this._mp().sendChat(input.value);
+      input.value = '';
+    };
+    document.getElementById('btn-room-chat-send')?.addEventListener('click', sendChat);
+    document.getElementById('room-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+  }
+
+  // ------------------------------------------------------------ salas-mundo y chat
+  _mp() {
+    return this.game && this.game.multiplayer ? this.game.multiplayer : null;
+  }
+
+  _hookMp() {
+    const mp = this._mp();
+    if (!mp || this._mpHooked) return;
+    this._mpHooked = true;
+    mp.on('room_joined', (m) => {
+      this.activeRoom = { code: m.code, host: m.host, players: m.players };
+      this._renderLobbyState();
+      this._chatLine('Entraste a la sala ' + m.code, true);
+      this.toast('Sala: ' + m.code);
+    });
+    mp.on('room_left', () => {
+      this.activeRoom = null;
+      this._renderLobbyState();
+      this._chatLine('Saliste de la sala', true);
+    });
+    mp.on('room_list', (m) => this._renderWorlds(m.rooms || []));
+    mp.on('room_error', (m) => this.toast(m.error || 'No se pudo entrar a la sala.'));
+    mp.on('chat', (m) => this._chatLine(m.username + ': ' + m.text));
+  }
+
+  _renderWorlds(rooms) {
+    const box = document.getElementById('lobby-worlds');
+    if (!box) return;
+    if (!rooms.length) {
+      box.innerHTML = '<p class="fr-empty">No hay salas activas. Crea una y aparecerá aquí.</p>';
+      return;
+    }
+    box.innerHTML = rooms.map((r) => {
+      const mine = this.activeRoom && this.activeRoom.code === r.code;
+      const action = mine
+        ? '<span class="fr-empty">Tu sala</span>'
+        : (r.count < 8 ? `<button class="btn" data-join-room="${esc(r.code)}" type="button">UNIRSE</button>` : '<span class="fr-empty">Llena</span>');
+      return `<div class="fr-row">
+        <span class="fr-avatar">🌐</span>
+        <div class="fr-info"><b>${esc(r.code)}</b><small>${r.count} jugador(es): ${esc((r.names || []).join(', '))}</small></div>
+        ${action}
+      </div>`;
+    }).join('');
+  }
+
+  _chatLine(text, system = false) {
+    const log = document.getElementById('room-chat-log');
+    if (!log) return;
+    const div = document.createElement('div');
+    div.style.margin = '2px 0';
+    div.style.color = system ? '#9be38b' : '#e5ede3';
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
   }
 
   toast(text, ms = 3200) {
@@ -274,6 +344,7 @@ export class LobbySystem {
   }
 
   _renderLobbyState() {
+    this._hookMp();
     this._renderModeState();
     if (!this.activeRoom) return;
     const roomEl = document.getElementById('lobby-room-code');

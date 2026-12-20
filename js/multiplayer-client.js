@@ -14,6 +14,8 @@ export class MultiplayerClient {
     this.sendInterval = 0.05; // 20 updates por segundo
     this.sendTimer = 0;
     this.isConnected = false;
+    this.currentRoom = null;
+    this.listeners = {};
 
     this.connect();
   }
@@ -45,6 +47,7 @@ export class MultiplayerClient {
 
       this.socket.addEventListener('close', () => {
         this.isConnected = false;
+        this.currentRoom = null;
         console.log('Desconectado del servidor multijugador. Reintentando en 6s...');
         this.clearRemotePlayers();
         setTimeout(() => this.connect(), 6000);
@@ -58,7 +61,41 @@ export class MultiplayerClient {
     }
   }
 
+  // ---------------------------------------------------------- salas y chat
+  on(name, fn) {
+    (this.listeners[name] = this.listeners[name] || []).push(fn);
+  }
+  emit(name, data) {
+    (this.listeners[name] || []).forEach((fn) => { try { fn(data); } catch (e) { console.warn(e); } });
+  }
+  send(obj) {
+    if (this.socket && this.socket.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(obj));
+  }
+  createRoom() { this.send({ type: 'room_create' }); }
+  joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
+  leaveRoom() { this.send({ type: 'room_leave' }); }
+  listRooms() { this.send({ type: 'room_list' }); }
+  sendChat(text) {
+    const t = String(text || '').trim();
+    if (t) this.send({ type: 'chat', text: t });
+  }
+
   handleMessage(msg) {
+    if (msg.type === 'room_joined') {
+      this.currentRoom = msg.code;
+      this.clearRemotePlayers();
+      this.emit('room_joined', msg);
+      return;
+    }
+    if (msg.type === 'room_left') {
+      this.currentRoom = null;
+      this.clearRemotePlayers();
+      this.emit('room_left', msg);
+      return;
+    }
+    if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
+    if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
+    if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
     if (msg.type === 'init') {
       this.selfId = msg.selfId;
       for (const p of msg.players) {

@@ -227,6 +227,17 @@
         <button id="btn-create-room" class="btn primary">CREAR NUEVA SALA</button>
         <button id="btn-join-room" class="btn">UNIRSE CON CÓDIGO</button>
       </div>
+      <p class="eyebrow" style="margin-top:14px">SALAS-MUNDO</p>
+      <div id="lobby-worlds" class="fr-list"></div>
+      <button id="btn-refresh-worlds" class="btn" type="button" style="margin-top:6px;width:100%;">ACTUALIZAR SALAS</button>
+
+      <p class="eyebrow" style="margin-top:14px">CHAT DE LA SALA</p>
+      <div id="room-chat-log" style="max-height:160px;overflow:auto;background:rgba(0,0,0,.35);padding:8px;font-size:13px;border-radius:6px;"></div>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <input id="room-chat-input" type="text" maxlength="120" placeholder="Escribe a tu sala..." style="flex:1;">
+        <button id="btn-room-chat-send" class="btn" type="button">ENVIAR</button>
+      </div>
+
       <p class="eyebrow" style="margin-top:14px">SUPERVIVIENTES EN LA SALA</p>
       <div id="lobby-players-list" class="lobby-players-list">
         <div class="lobby-player-slot"><span class="slot-dot ready"></span><b>Tú (Anfitrión)</b></div>
