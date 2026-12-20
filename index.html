@@ -70,8 +70,12 @@
 
     <form id="form-auth" class="auth-form">
       <div id="field-username" class="auth-field" style="display: none;">
-        <label for="auth-username">Nombre de superviviente:</label>
-        <input id="auth-username" type="text" placeholder="Ej. Cazador_21" maxlength="20">
+        <label for="auth-handle">User (para tu cuenta):</label>
+        <input id="auth-handle" type="text" placeholder="Ej. cazador21" maxlength="16" autocomplete="off">
+      </div>
+      <div id="field-nick" class="auth-field" style="display: none;">
+        <label for="auth-nick">Apodo (cómo te verán los demás):</label>
+        <input id="auth-nick" type="text" placeholder="Ej. Ren_Striker" maxlength="16" autocomplete="off">
       </div>
       <div class="auth-field">
         <label for="auth-email">Correo electrónico (Gmail / Personal):</label>

@@ -20,6 +20,7 @@ export class AuthClient {
     this.tabLogin = document.getElementById('tab-login');
     this.tabRegister = document.getElementById('tab-register');
     this.fieldUsername = document.getElementById('field-username');
+    this.fieldNick = document.getElementById('field-nick');
     this.errorMsg = document.getElementById('auth-error-msg');
     this.btnSubmit = document.getElementById('btn-auth-submit');
     this.btnGithub = document.getElementById('btn-auth-github');
@@ -80,11 +81,13 @@ export class AuthClient {
       this.tabRegister.classList.add('active');
       this.tabLogin.classList.remove('active');
       this.fieldUsername.style.display = 'flex';
+      this.fieldNick.style.display = 'flex';
       this.btnSubmit.textContent = 'REGISTRAR CON GMAIL';
     } else {
       this.tabLogin.classList.add('active');
       this.tabRegister.classList.remove('active');
       this.fieldUsername.style.display = 'none';
+      this.fieldNick.style.display = 'none';
       this.btnSubmit.textContent = 'INGRESAR AL SISTEMA';
     }
   }
@@ -92,11 +95,23 @@ export class AuthClient {
   async handleSubmit() {
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
-    const username = document.getElementById('auth-username').value.trim();
+    const handle = (document.getElementById('auth-handle')?.value || '').trim();
+    const nick = (document.getElementById('auth-nick')?.value || '').trim();
+    const NAME_OK = /^[A-Za-z0-9_.-]{3,16}$/;
 
-    if (this.isRegisterMode && password.length < 8) {
-      this.showMessage('La contraseña debe tener al menos 8 caracteres.');
-      return;
+    if (this.isRegisterMode) {
+      if (!NAME_OK.test(handle)) {
+        this.showMessage('El User debe tener de 3 a 16 caracteres (letras, números, _ . -).');
+        return;
+      }
+      if (!NAME_OK.test(nick)) {
+        this.showMessage('El Apodo debe tener de 3 a 16 caracteres (letras, números, _ . -).');
+        return;
+      }
+      if (password.length < 8) {
+        this.showMessage('La contraseña debe tener al menos 8 caracteres.');
+        return;
+      }
     }
 
     this.showMessage('');
@@ -105,7 +120,7 @@ export class AuthClient {
 
     const endpoint = this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
     const payload = this.isRegisterMode
-      ? { email, password, username: username || email.split('@')[0], playerId: this.localPlayerId() }
+      ? { email, password, handle, username: nick, playerId: this.localPlayerId() }
       : { email, password };
 
     try {
