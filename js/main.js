@@ -390,6 +390,13 @@ class DeadHorizon {
 
   bindUI() {
     document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
+    document.getElementById('btn-match-chat-toggle')?.addEventListener('click', () => {
+      const body = document.getElementById('match-chat-body');
+      if (body) body.hidden = !body.hidden;
+      this._matchChatUnread = 0;
+      const c = document.getElementById('match-chat-count');
+      if (c) c.textContent = '';
+    });
     document.getElementById('btn-match-chat-send')?.addEventListener('click', () => this.sendMatchChat());
     document.getElementById('match-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.sendMatchChat(); });
     document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
@@ -943,6 +950,12 @@ class DeadHorizon {
     div.style.margin = '2px 0';
     div.textContent = name + ': ' + text;
     log.appendChild(div);
+    const body = document.getElementById('match-chat-body');
+    if (body && body.hidden) {
+      this._matchChatUnread = (this._matchChatUnread || 0) + 1;
+      const c = document.getElementById('match-chat-count');
+      if (c) c.textContent = '(' + this._matchChatUnread + ')';
+    }
     while (log.children.length > 60) log.removeChild(log.firstChild);
     log.scrollTop = log.scrollHeight;
   }
