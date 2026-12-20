@@ -28,35 +28,48 @@ export class MultiplayerClient {
 
       this.socket.addEventListener('open', () => {
         this.isConnected = true;
+        this._attempts = 0;
         console.log('Conectado al servidor multijugador global:', this.serverUrl);
         const user = this.getAuthUser() || { username: 'Superviviente_' + Math.floor(Math.random() * 999) };
         let token = null;
         try { token = localStorage.getItem('deadHorizon.authToken'); } catch (e) { /* sin almacenamiento */ }
+        const pl = this.getPlayer();
         this.socket.send(JSON.stringify({
           type: 'join',
           username: user.username,
           token,
-          x: this.getPlayer()?.position?.x || 0,
-          y: this.getPlayer()?.position?.y || 0,
-          z: this.getPlayer()?.position?.z || 0,
-          yaw: this.getPlayer()?.group?.rotation?.y || 0
+          x: (pl && pl.position && pl.position.x) || 0,
+          y: (pl && pl.position && pl.position.y) || 0,
+          z: (pl && pl.position && pl.position.z) || 0,
+          yaw: (pl && pl.group && pl.group.rotation && pl.group.rotation.y) || 0
         }));
+        this.emit('status', { connected: true });
       });
 
       this.socket.addEventListener('message', (event) => {
         try {
           const msg = JSON.parse(event.data);
           this.handleMessage(msg);
-        } catch (_) {}
+        } catch (err) {
+          if (!(err instanceof SyntaxError)) console.warn('Mensaje de red con error:', err);
+        }
       });
 
       this.socket.addEventListener('close', () => {
+        const wasConnected = this.isConnected;
+        const hadRoom = !!this.currentRoom;
         this.isConnected = false;
         this.currentRoom = null;
-        console.log('Desconectado del servidor multijugador. Reintentando en 6s...');
+        this.selfId = null;
         this.clearRemotePlayers();
+        if (hadRoom) this.emit('room_left', { reason: 'disconnect' });
+        if (wasConnected) this.emit('status', { connected: false });
+        // reintento con espera creciente: 2 s, 4 s, 8 s ... hasta 30 s
+        this._attempts = (this._attempts || 0) + 1;
+        const wait = Math.min(30000, 2000 * Math.pow(2, Math.min(this._attempts - 1, 4)));
+        console.log('Desconectado del servidor multijugador. Reintentando en ' + Math.round(wait / 1000) + ' s...');
         if (!this._retryTimer) {
-          this._retryTimer = setTimeout(() => { this._retryTimer = null; this.connect(); }, 6000);
+          this._retryTimer = setTimeout(() => { this._retryTimer = null; this.connect(); }, wait);
         }
       });
 
@@ -76,7 +89,8 @@ export class MultiplayerClient {
     (this.listeners[name] || []).forEach((fn) => { try { fn(data); } catch (e) { console.warn(e); } });
   }
   send(obj) {
-    if (this.socket && this.socket.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(obj));
+    if (this.socket && this.socket.readyState === WebSocket.OPEN) { this.socket.send(JSON.stringify(obj)); return true; }
+    return false;
   }
   globalChat(text) {
     const t = String(text || '').trim();
@@ -111,6 +125,7 @@ export class MultiplayerClient {
       return;
     }
     if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
+    if (msg.type === 'room_update') { this.emit('room_update', msg); return; }
     if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
     if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
@@ -121,22 +136,22 @@ export class MultiplayerClient {
     if (msg.type === 'dm_error') { this.emit('dm_error', msg); return; }
     if (msg.type === 'init') {
       this.selfId = msg.selfId;
-      for (const p of msg.players) {
-        if (p.id !== this.selfId) this.spawnRemotePlayer(p);
+      for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
+        if (p && p.id !== this.selfId) this.spawnRemotePlayer(p);
       }
       return;
     }
 
     if (msg.type === 'player_joined') {
-      if (msg.player.id !== this.selfId) this.spawnRemotePlayer(msg.player);
+      if (msg.player && msg.player.id !== this.selfId) this.spawnRemotePlayer(msg.player);
       return;
     }
 
     if (msg.type === 'player_moved') {
       const rp = this.remotePlayers.get(msg.id);
       if (rp) {
-        rp.mesh.position.set(msg.x, msg.y, msg.z);
-        rp.mesh.rotation.y = msg.yaw;
+        rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
+        if (!rp.placed) { rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z); rp.mesh.rotation.y = rp.target.yaw; rp.placed = true; }
       }
       return;
     }
@@ -167,13 +182,14 @@ export class MultiplayerClient {
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = 'rgba(17, 21, 18, 0.8)';
-    ctx.roundRect(10, 10, 236, 44, 8);
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(10, 10, 236, 44, 8);
+    else ctx.rect(10, 10, 236, 44);
     ctx.fill();
     ctx.font = 'bold 24px sans-serif';
     ctx.fillStyle = '#ffd453';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(data.username, 128, 32);
+    ctx.fillText(String(data.username || '?').slice(0, 14), 128, 32);
 
     const texture = new THREE.CanvasTexture(canvas);
     const spriteMat = new THREE.SpriteMaterial({ map: texture, depthWrite: false });
@@ -182,25 +198,44 @@ export class MultiplayerClient {
     nameSprite.scale.set(1.4, 0.35, 1);
     mesh.add(nameSprite);
 
-    this.remotePlayers.set(data.id, { mesh, data });
+    this.remotePlayers.set(data.id, { mesh, data, sprite: nameSprite, texture, target: null, placed: false });
+  }
+
+  _disposeRemote(rp) {
+    this.scene.remove(rp.mesh);
+    try {
+      if (rp.texture && rp.texture.dispose) rp.texture.dispose();
+      if (rp.sprite && rp.sprite.material && rp.sprite.material.dispose) rp.sprite.material.dispose();
+    } catch (e) { /* recursos ya liberados */ }
   }
 
   removeRemotePlayer(id) {
     const rp = this.remotePlayers.get(id);
     if (rp) {
-      this.scene.remove(rp.mesh);
+      this._disposeRemote(rp);
       this.remotePlayers.delete(id);
     }
   }
 
   clearRemotePlayers() {
-    for (const [id, rp] of this.remotePlayers) {
-      this.scene.remove(rp.mesh);
-    }
+    for (const rp of this.remotePlayers.values()) this._disposeRemote(rp);
     this.remotePlayers.clear();
   }
 
   update(dt) {
+    // suaviza el movimiento de los demás jugadores (llegan 20 veces por segundo)
+    const k = 1 - Math.pow(0.0005, dt);
+    for (const rp of this.remotePlayers.values()) {
+      const t = rp.target;
+      if (!t) continue;
+      const pos = rp.mesh.position;
+      const dist = Math.hypot(t.x - pos.x, t.z - pos.z);
+      if (dist > 20) pos.set(t.x, t.y, t.z);
+      else pos.set(pos.x + (t.x - pos.x) * k, pos.y + (t.y - pos.y) * k, pos.z + (t.z - pos.z) * k);
+      let dy = t.yaw - rp.mesh.rotation.y;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      rp.mesh.rotation.y += dy * k;
+    }
     if (!this.isConnected || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     const p = this.getPlayer();
     if (!p || !p.position || !p.group) return; // el jugador aún no está listo
@@ -208,12 +243,16 @@ export class MultiplayerClient {
     this.sendTimer += dt;
     if (this.sendTimer >= this.sendInterval) {
       this.sendTimer = 0;
+      const x = p.position.x, y = p.position.y, z = p.position.z, yaw = p.group.rotation.y;
+      const last = this._lastSent;
+      const moved = !last || Math.abs(x - last.x) > 0.01 || Math.abs(z - last.z) > 0.01 || Math.abs(y - last.y) > 0.01 || Math.abs(yaw - last.yaw) > 0.01;
+      this._idle = moved ? 0 : (this._idle || 0) + this.sendInterval;
+      // quieto: un aviso por segundo para que el servidor no lo dé por ausente
+      if (!moved && this._idle < 1) return;
+      if (!moved) this._idle = 0;
+      this._lastSent = { x, y, z, yaw };
       this.socket.send(JSON.stringify({
-        type: 'move',
-        x: p.position.x,
-        y: p.position.y,
-        z: p.position.z,
-        yaw: p.group.rotation.y,
+        type: 'move', x, y, z, yaw,
         action: p.stamina < 10 ? 'exhausted' : 'move',
         health: p.health
       }));

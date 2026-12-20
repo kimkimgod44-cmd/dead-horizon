@@ -42,6 +42,7 @@ import { HudEditor } from './hud-editor.js';
 import { preloadGlbProps } from './glb-props.js';
 import { preloadZombieModels } from './glb-zombies.js';
 import { MultiplayerClient } from './multiplayer-client.js';
+import { isTypingTarget } from './chat-ui.js';
 
 const GRAPHICS_PRESETS = {
   low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 90, exposure: 1.0, ambient: 0.9 },
@@ -118,9 +119,7 @@ class DeadHorizon {
       if (!this.multiplayer) {
         this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
         this.multiplayer.on('room_started', () => this.onRoomStarted());
-        this.multiplayer.on('room_joined', () => this.setMatchChat(true));
-        this.multiplayer.on('room_left', () => this.setMatchChat(false));
-        this.multiplayer.on('chat', (m) => this.appendMatchChat(m.username, m.text));
+        if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
       }
       if (this.saveSystem) this.saveSystem.syncFromCloud();
       console.log('Superviviente autenticado:', user.username);
@@ -406,8 +405,6 @@ class DeadHorizon {
     this.hudEditor.applySaved();
     document.getElementById('btn-hud-editor')?.addEventListener('click', () => this.openHudEditor());
     document.getElementById('btn-pause-hud-editor')?.addEventListener('click', () => this.openHudEditor());
-    document.getElementById('btn-match-chat-send')?.addEventListener('click', () => this.sendMatchChat());
-    document.getElementById('match-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.sendMatchChat(); });
     document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
     document.getElementById('btn-settings').addEventListener('click', () => this.showScreen('settings'));
     document.getElementById('btn-inventory').addEventListener('click', () => this.openInventory(false));
@@ -527,6 +524,7 @@ class DeadHorizon {
     document.getElementById('btn-victory-restart')?.addEventListener('click', () => this.startGame());
     document.getElementById('btn-skip-cinematic')?.addEventListener('click', () => this.stopCinematic());
     window.addEventListener('keydown', (e) => {
+      if (isTypingTarget(e.target)) return;
       if (this.isCinematic && (e.code === 'Space' || e.code === 'Escape')) {
         this.stopCinematic();
       }
@@ -671,6 +669,7 @@ class DeadHorizon {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (isTypingTarget(e.target)) return;
       if (e.code === 'Escape') {
         if (this.bases.buildMode) this.exitBuildMode();
         else if (this.state === 'inventory') this.closeInventory();
@@ -959,36 +958,6 @@ class DeadHorizon {
 
   onHudEditorClosed() {
     if (this.state === 'paused') this.showScreen('pause');
-  }
-
-  // ---------- chat de la sala dentro de la partida ----------
-  setMatchChat(on) {
-    const box = document.getElementById('match-chat');
-    if (box) box.hidden = !on;
-  }
-
-  appendMatchChat(name, text) {
-    const log = document.getElementById('match-chat-log');
-    if (!log) return;
-    const div = document.createElement('div');
-    div.style.margin = '2px 0';
-    div.textContent = name + ': ' + text;
-    log.appendChild(div);
-    const body = document.getElementById('match-chat-body');
-    if (body && body.hidden) {
-      this._matchChatUnread = (this._matchChatUnread || 0) + 1;
-      const c = document.getElementById('match-chat-count');
-      if (c) c.textContent = '(' + this._matchChatUnread + ')';
-    }
-    while (log.children.length > 60) log.removeChild(log.firstChild);
-    log.scrollTop = log.scrollHeight;
-  }
-
-  sendMatchChat() {
-    const input = document.getElementById('match-chat-input');
-    if (!input || !input.value.trim() || !this.multiplayer) return;
-    this.multiplayer.sendChat(input.value);
-    input.value = '';
   }
 
   // Botón INICIAR PARTIDA: si estás en una sala, avisa a la sala; si no, juegas solo

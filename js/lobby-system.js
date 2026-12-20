@@ -2,6 +2,7 @@
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
 import { MELEE_WEAPONS } from './melee.js';
+import { NetUI } from './net-ui.js';
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
@@ -72,6 +73,8 @@ export class LobbySystem {
 
     this._patchShowScreen();
     this._bindEvents();
+    this.net = new NetUI(game, this);
+    if (game.multiplayer) this.net.attach(game.multiplayer);
     this._bindSettings();
     this.renderLobby();
     this.renderSettingsAccount();
@@ -169,7 +172,7 @@ export class LobbySystem {
     else if (name === 'rank') this.renderRank();
     else if (name === 'weapons') this.renderWeapons();
     else if (name === 'leaderboard') this._renderLeaderboard();
-    else if (name === 'lobby') { this._renderLobbyState(); this._hookMp(); if (this._mp()) this._mp().listRooms(); }
+    else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
   }
 
@@ -217,51 +220,6 @@ export class LobbySystem {
     document.querySelectorAll('.btn-mode-select').forEach((btn) => {
       btn.addEventListener('click', (e) => this.setGameMode(e.currentTarget.dataset.mode));
     });
-    document.getElementById('btn-create-room')?.addEventListener('click', () => {
-      const mp = this._mp();
-      if (!mp) return this.toast('Conectando con el servidor... intenta de nuevo en unos segundos.');
-      mp.createRoom();
-    });
-    document.getElementById('btn-join-room')?.addEventListener('click', () => {
-      const mp = this._mp();
-      if (!mp) return this.toast('Conectando con el servidor... intenta de nuevo en unos segundos.');
-      const code = window.prompt('Introduce el código de sala (ej. CX-AB3F-7KQ2):');
-      if (code && code.trim()) mp.joinRoom(code);
-    });
-    this._initChat();
-    document.getElementById('btn-open-chat')?.addEventListener('click', () => {
-      const box = document.getElementById('lobby-chat-box');
-      if (!box) return;
-      box.hidden = !box.hidden;
-      if (!box.hidden) { this._hookMp(); this._setChatTab(this.chatTab || 'global'); }
-    });
-    document.getElementById('btn-close-chat')?.addEventListener('click', () => {
-      const box = document.getElementById('lobby-chat-box');
-      if (box) box.hidden = true;
-    });
-    document.getElementById('btn-room-start')?.addEventListener('click', () => {
-      const mp = this._mp();
-      if (!mp) return this.toast('Conectando con el servidor... intenta de nuevo en unos segundos.');
-      if (!this.activeRoom) return this.toast('Crea o únete a una sala primero.');
-      mp.startRoom();
-    });
-    document.getElementById('btn-refresh-worlds')?.addEventListener('click', () => {
-      const mp = this._mp();
-      if (mp) mp.listRooms();
-    });
-    document.getElementById('lobby-worlds')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-join-room]');
-      if (btn && this._mp()) this._mp().joinRoom(btn.dataset.joinRoom);
-    });
-    const sendChat = () => {
-      const input = document.getElementById('room-chat-input');
-      if (!input || !input.value.trim()) return;
-      if (!this.activeRoom) return this.toast('Únete a una sala para chatear.');
-      if (this._mp()) this._mp().sendChat(input.value);
-      input.value = '';
-    };
-    document.getElementById('btn-room-chat-send')?.addEventListener('click', sendChat);
-    document.getElementById('room-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
   }
 
   // ------------------------------------------------------------ salas-mundo y chat
@@ -275,187 +233,6 @@ export class LobbySystem {
       if (u.username) return u.username;
     } catch (e) { /* sin sesión */ }
     return this.identity ? this.identity.nick : '';
-  }
-
-  _initChat() {
-    if (this._chatInit) return;
-    this._chatInit = true;
-    this.chatTab = 'global';
-    this.chatFriend = null;
-    this.chatGlobal = [];
-    this.chatDms = {};   // amigo (minúsculas) -> mensajes
-    this.unread = {};    // amigo (minúsculas) -> no leídos
-    const $ = (id) => document.getElementById(id);
-    $('tab-chat-global')?.addEventListener('click', () => this._setChatTab('global'));
-    $('tab-chat-friends')?.addEventListener('click', () => this._setChatTab('friends'));
-    $('friend-chat-select')?.addEventListener('change', (e) => {
-      this.chatFriend = e.target.value || null;
-      if (this.chatFriend) {
-        delete this.unread[this.chatFriend.toLowerCase()];
-        if (this._mp()) this._mp().dmHistory(this.chatFriend);
-      }
-      this._renderChat();
-    });
-    const send = () => {
-      const input = $('chat-input');
-      if (!input || !input.value.trim()) return;
-      const mp = this._mp();
-      if (!mp) return this.toast('Conectando con el servidor...');
-      if (this.chatTab === 'global') {
-        mp.globalChat(input.value);
-      } else {
-        if (!this.chatFriend) return this.toast('Elige un amigo con apodo para chatear.');
-        mp.dm(this.chatFriend, input.value);
-      }
-      input.value = '';
-    };
-    $('btn-chat-send')?.addEventListener('click', send);
-    $('chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
-    this._setChatTab('global');
-  }
-
-  _setChatTab(tab) {
-    this.chatTab = tab;
-    const g = document.getElementById('tab-chat-global');
-    const f = document.getElementById('tab-chat-friends');
-    if (g) g.className = 'btn' + (tab === 'global' ? ' primary' : '');
-    if (f) f.className = 'btn' + (tab === 'friends' ? ' primary' : '');
-    const pick = document.getElementById('friend-chat-pick');
-    if (pick) pick.hidden = tab !== 'friends';
-    if (tab === 'friends') this._renderFriendPick();
-    this._renderChat();
-  }
-
-  _renderFriendPick() {
-    const sel = document.getElementById('friend-chat-select');
-    if (!sel) return;
-    const friends = (this.friends || []).filter((f) => f.nick);
-    sel.innerHTML = friends.length
-      ? friends.map((f) => `<option value="${esc(f.nick)}"${this.chatFriend === f.nick ? ' selected' : ''}>${esc(f.nick)}${this.unread[f.nick.toLowerCase()] ? ' (' + this.unread[f.nick.toLowerCase()] + ' nuevos)' : ''}</option>`).join('')
-      : '<option value="">Agrega amigos por apodo para chatear</option>';
-    if (!this.chatFriend && friends.length) {
-      this.chatFriend = friends[0].nick;
-      if (this._mp()) this._mp().dmHistory(this.chatFriend);
-    }
-    this._updateUnreadBadge();
-  }
-
-  _updateUnreadBadge() {
-    const total = Object.values(this.unread || {}).reduce((a, b) => a + b, 0);
-    const badge = document.getElementById('chat-unread');
-    if (badge) { badge.textContent = String(total); badge.hidden = total === 0; }
-  }
-
-  _renderChat() {
-    const log = document.getElementById('chat-log');
-    if (!log) return;
-    const list = this.chatTab === 'global'
-      ? (this.chatGlobal || [])
-      : (this.chatFriend ? ((this.chatDms || {})[this.chatFriend.toLowerCase()] || []) : []);
-    if (!list.length) {
-      log.innerHTML = '<p class="fr-empty">' + (this.chatTab === 'global' ? 'Aún no hay mensajes en el chat global.' : 'Sin mensajes todavía.') + '</p>';
-      return;
-    }
-    log.innerHTML = '';
-    for (const m of list) this._chatLineTo(log, m.from + ': ' + m.text, m.mine);
-    log.scrollTop = log.scrollHeight;
-  }
-
-  _chatLineTo(log, text, mine) {
-    const div = document.createElement('div');
-    div.style.margin = '3px 0';
-    div.style.color = mine ? '#9be38b' : '#e5ede3';
-    div.textContent = text;
-    log.appendChild(div);
-  }
-
-  _hookMp() {
-    const mp = this._mp();
-    if (!mp || this._mpHooked) return;
-    this._mpHooked = true;
-    this._initChat();
-    this._hookRooms();
-    mp.on('global_history', (m) => { this.chatGlobal = (m.messages || []).map((x) => ({ from: x.username, text: x.text, mine: x.username === this._myName() })); if (this.chatTab === 'global') this._renderChat(); });
-    mp.on('global_chat', (m) => {
-      this.chatGlobal.push({ from: m.username, text: m.text, mine: m.username === this._myName() });
-      if (this.chatGlobal.length > 50) this.chatGlobal.shift();
-      if (this.chatTab === 'global') this._renderChat();
-    });
-    mp.on('dm_history', (m) => {
-      const key = String(m.with || '').toLowerCase();
-      this.chatDms[key] = (m.messages || []).map((x) => ({ from: x.from, text: x.text, mine: x.from.toLowerCase() === this._myName().toLowerCase() }));
-      if (this.chatTab === 'friends' && this.chatFriend && this.chatFriend.toLowerCase() === key) this._renderChat();
-    });
-    mp.on('dm', (m) => {
-      const me = this._myName().toLowerCase();
-      const mine = m.from.toLowerCase() === me;
-      const other = mine ? m.to : m.from;
-      const key = other.toLowerCase();
-      (this.chatDms[key] = this.chatDms[key] || []).push({ from: m.from, text: m.text, mine });
-      if (!mine) {
-        const open = this.chatTab === 'friends' && this.chatFriend && this.chatFriend.toLowerCase() === key;
-        if (open) {
-          this._renderChat();
-        } else {
-          this.unread[key] = (this.unread[key] || 0) + 1;
-          this._updateUnreadBadge();
-          this.toast('💬 ' + m.from + ': ' + m.text, 4500);
-        }
-      } else if (this.chatTab === 'friends' && this.chatFriend && this.chatFriend.toLowerCase() === key) {
-        this._renderChat();
-      }
-    });
-    mp.on('dm_error', (m) => this.toast(m.error || 'No se pudo enviar el mensaje.'));
-  }
-
-  _hookRooms() {
-    const mp = this._mp();
-    if (!mp) return;
-    mp.on('room_joined', (m) => {
-      this.activeRoom = { code: m.code, host: m.host, players: m.players };
-      this._renderLobbyState();
-      this._chatLine('Entraste a la sala ' + m.code, true);
-      this.toast('Sala: ' + m.code);
-    });
-    mp.on('room_left', () => {
-      this.activeRoom = null;
-      this._renderLobbyState();
-      this._chatLine('Saliste de la sala', true);
-    });
-    mp.on('room_list', (m) => this._renderWorlds(m.rooms || []));
-    mp.on('room_error', (m) => this.toast(m.error || 'No se pudo entrar a la sala.'));
-    mp.on('chat', (m) => this._chatLine(m.username + ': ' + m.text));
-  }
-
-  _renderWorlds(rooms) {
-    const box = document.getElementById('lobby-worlds');
-    if (!box) return;
-    if (!rooms.length) {
-      box.innerHTML = '<p class="fr-empty">No hay salas activas. Crea una y aparecerá aquí.</p>';
-      return;
-    }
-    box.innerHTML = rooms.map((r) => {
-      const mine = this.activeRoom && this.activeRoom.code === r.code;
-      const action = mine
-        ? '<span class="fr-empty">Tu sala</span>'
-        : (r.count < 8 ? `<button class="btn" data-join-room="${esc(r.code)}" type="button">UNIRSE</button>` : '<span class="fr-empty">Llena</span>');
-      return `<div class="fr-row">
-        <span class="fr-avatar">🌐</span>
-        <div class="fr-info"><b>${esc(r.code)}</b><small>${r.count} jugador(es): ${esc((r.names || []).join(', '))}</small></div>
-        ${action}
-      </div>`;
-    }).join('');
-  }
-
-  _chatLine(text, system = false) {
-    const log = document.getElementById('room-chat-log');
-    if (!log) return;
-    const div = document.createElement('div');
-    div.style.margin = '2px 0';
-    div.style.color = system ? '#9be38b' : '#e5ede3';
-    div.textContent = text;
-    log.appendChild(div);
-    log.scrollTop = log.scrollHeight;
   }
 
   toast(text, ms = 3200) {
@@ -481,10 +258,11 @@ export class LobbySystem {
   }
 
   setGameMode(mode) {
+    const changed = this.mode !== mode;
     this.mode = mode;
     try { localStorage.setItem(K_MODE, mode); } catch (e) { /* sin almacenamiento */ }
     this._renderModeState();
-    this.toast(mode === 'multiplayer' ? 'Modo Multijugador Cooperativo seleccionado' : 'Modo Solitario seleccionado');
+    if (changed) this.toast(mode === 'multiplayer' ? 'Modo Multijugador Cooperativo seleccionado' : 'Modo Solitario seleccionado');
   }
 
   _renderModeState() {
@@ -499,22 +277,8 @@ export class LobbySystem {
   }
 
   _renderLobbyState() {
-    this._hookMp();
-    const st = document.querySelector('#lobby-room-host b');
-    if (st) {
-      const mp = this._mp();
-      st.textContent = this.activeRoom ? 'En sala' : (mp && mp.isConnected ? 'Conectado' : 'Desconectado');
-    }
     this._renderModeState();
-    if (!this.activeRoom) return;
-    const roomEl = document.getElementById('lobby-room-code');
-    const hostEl = document.getElementById('lobby-room-host');
-    const list = document.getElementById('lobby-players-list');
-    if (roomEl) roomEl.textContent = this.activeRoom.code;
-    if (hostEl) hostEl.textContent = 'Líder: ' + this.activeRoom.host;
-    if (list) {
-      list.innerHTML = [...new Set(this.activeRoom.players)].map((p) => `<div class="lobby-player-slot"><span class="slot-dot ${p.includes('...') ? 'waiting' : 'ready'}"></span><b>${esc(p)}</b></div>`).join('');
-    }
+    if (this.net) this.net.renderRoom();
   }
 
   // ------------------------------------------------------------------ identidad

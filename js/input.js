@@ -1,3 +1,5 @@
+import { isTypingTarget } from './chat-ui.js';
+
 export class InputManager {
   constructor(canvas) {
     this.canvas = canvas;
@@ -11,6 +13,7 @@ export class InputManager {
     this.enabled = true;
 
     window.addEventListener('keydown', (e) => {
+      if (isTypingTarget(e.target)) return;
       this.keys.add(e.code);
       if (e.code === 'KeyF') this.actions.fire = true;
       if (e.code === 'KeyR') this.actions.reload = true;
