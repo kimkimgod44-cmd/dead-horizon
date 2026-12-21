@@ -9,18 +9,8 @@ export class MusicPlayer {
     this.isPlaying = false;
     this.statusMessage = 'Lista para emitir';
 
-    this.tracks = [
-      { id: 'track-01', title: 'De Nube en Nube', artist: 'La Santa Grifa', src: 'audio/music/01_de_nube_en_nube.mp3' },
-      { id: 'track-02', title: 'Amor de Siempre', artist: 'Cuco', src: 'audio/music/02_amor_de_siempre.mp3' },
-      { id: 'track-03', title: 'Aún Te Pienso', artist: 'La Santa Grifa', src: 'audio/music/03_aun_te_pienso.mp3' },
-      { id: 'track-04', title: 'Piel Canela', artist: 'Cuco', src: 'audio/music/04_piel_canela.mp3' },
-      { id: 'track-05', title: 'Niña Elegante', artist: 'La Santa Grifa', src: 'audio/music/05_nina_elegante.mp3' },
-      { id: 'track-06', title: 'Regresen El Tiempo', artist: 'La Santa Grifa', src: 'audio/music/06_regresen_el_tiempo.mp3' },
-      { id: 'track-07', title: 'Monalisa', artist: 'La Santa Grifa', src: 'audio/music/07_monalisa.mp3' },
-      { id: 'track-08', title: 'Déjate Querer', artist: 'La Santa Grifa', src: 'audio/music/08_dejate_querer.mp3' },
-      { id: 'track-09', title: 'Lover Is a Day', artist: 'Cuco', src: 'audio/music/09_lover_is_a_day.mp3' },
-      { id: 'track-10', title: 'Lo Que Siento', artist: 'Cuco', src: 'audio/music/10_lo_que_siento.mp3' }
-    ];
+    // Música retirada del proyecto: la radio queda sin pistas hasta agregar archivos propios
+    this.tracks = [];
 
     this._playToken = 0;
     this._loadedId = null;
