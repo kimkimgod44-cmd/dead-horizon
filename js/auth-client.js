@@ -213,6 +213,15 @@ export class AuthClient {
     this.user = user;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
+    // El ID de jugador oficial es el de la cuenta (guardado en el servidor)
+    const pid = user && user.playerId;
+    if (pid && /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(pid)) {
+      try {
+        const idn = JSON.parse(localStorage.getItem('cloneXit.identity.v1')) || {};
+        idn.id = pid;
+        localStorage.setItem('cloneXit.identity.v1', JSON.stringify(idn));
+      } catch (e) { /* sin almacenamiento */ }
+    }
   }
 
   logout() {
