@@ -1,6 +1,8 @@
 
+import { terrainH } from './terrain.js';
 import { populateCell, releaseCell, addHorizonSmoke } from './world-props.js';
 import * as THREE from 'three';
+import { ITEMS } from './items.js';
 
 const CELL = 48;
 const WORLD_HALF = 960;
@@ -46,6 +48,41 @@ function mat(key, color, extra = {}) {
   return MATS[key];
 }
 const TEXTURES = {};
+
+// Revoque con grano, manchas y zócalo sucio para las paredes de las casas
+let _plaster = null;
+function plasterTexture() {
+  if (_plaster) return _plaster;
+  const s = 256;
+  const c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d9d9d6'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 6000; i++) {
+    const v = 150 + Math.random() * 105;
+    g.fillStyle = `rgba(${v},${v},${v},${0.10 + Math.random() * 0.14})`;
+    g.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 3, 1 + Math.random() * 3);
+  }
+  // juntas horizontales tenues (paneles de revoque)
+  g.strokeStyle = 'rgba(60,60,55,0.22)'; g.lineWidth = 1;
+  for (const y of [s * 0.34, s * 0.68]) { g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); }
+  // humedad: oscurece hacia el suelo
+  const gr = g.createLinearGradient(0, 0, 0, s);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(25,20,12,0.55)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 14; i++) {
+    const x = Math.random() * s, len = 30 + Math.random() * 120;
+    const st = g.createLinearGradient(0, 0, 0, len);
+    st.addColorStop(0, 'rgba(20,18,12,0.22)'); st.addColorStop(1, 'rgba(20,18,12,0)');
+    g.save(); g.translate(x, Math.random() * s * 0.5); g.fillStyle = st; g.fillRect(0, 0, 2 + Math.random() * 6, len); g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 1);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  _plaster = t;
+  return t;
+}
 function textTexture(key, lines, w, h, bg, fg, font) {
   if (TEXTURES[key]) return TEXTURES[key];
   const c = document.createElement('canvas');
@@ -138,7 +175,7 @@ export class UrbanSystems {
     const tools = document.createElement('button');
     tools.id = 'btn-tools';
     tools.className = 'icon-btn';
-    tools.textContent = '';
+    tools.textContent = '☰';
     tools.setAttribute('aria-label', 'Herramientas');
     actions.appendChild(tools);
     const tray = document.createElement('div');
@@ -156,7 +193,7 @@ export class UrbanSystems {
     const optBtn = document.createElement('button');
     optBtn.id = 'btn-opt-perf';
     optBtn.className = 'wide opt-highlight';
-    optBtn.textContent = ' Optimizar (Evitar tirones)';
+    optBtn.textContent = '⚡ Optimizar (Evitar tirones)';
     optBtn.addEventListener('click', () => {
       if (this.game && typeof this.game.optimizePerformance === 'function') {
         this.game.optimizePerformance();
@@ -273,6 +310,7 @@ export class UrbanSystems {
     if (j !== -1) cell.colliders.splice(j, 1);
   }
   free(x, z, w, d, margin = 1.2) {
+    if (Math.abs(terrainH(x, z)) > 0.15) return false; // casas y restos solo sobre terreno llano
     const x0 = x - w / 2 - margin, x1 = x + w / 2 + margin, z0 = z - d / 2 - margin, z1 = z + d / 2 + margin;
     if (Math.abs(x) < 14 && Math.abs(z - 16) < 14) return false;
     for (const b of this.game.world.colliders) {
@@ -280,6 +318,7 @@ export class UrbanSystems {
     }
     return true;
   }
+  roadLine(v) { return nearestRoad(v); }
   offRoad(x, z, pad) {
     return roadDist(x) > 6.5 + pad && roadDist(z) > 6.5 + pad;
   }
@@ -658,16 +697,16 @@ export class UrbanSystems {
     const H = 3.0, T = 0.35;
     const styleIdx = this.pickStyle(rng);
     const style = UrbanSystems.STYLES[styleIdx];
-    house.style = styleIdx;
     const baseWall = { house: style.wall, shop: style.wall, hospital: style.wall, school: style.wall }[kind];
     const wallColor = new THREE.Color(baseWall);
     if (kind === 'hospital' || kind === 'school') wallColor.lerp(new THREE.Color('#c6c9c2'), 0.45);
-    const wallMat = mat('hwall-' + kind + '-' + styleIdx, '#' + wallColor.getHexString());
+    const wallMat = mat('hwall-' + kind + '-' + styleIdx, '#' + wallColor.getHexString(), { map: plasterTexture(), bumpMap: plasterTexture(), bumpScale: 0.9 });
     const house = {
       kind, cell, cx, cz, w, d, rot, W, tolocal, g, door: null, windows: [], hide: [], flammable: [], fires: [],
       alarm: rng() < 0.15 && kind !== 'shop', alarmTimer: 0, alarmLeft: 0, damaged: rng() < 0.16 && kind === 'house',
       collapsed: false, safe: null, rotten: false, curtains: [], fridge: null
     };
+    house.style = styleIdx;
     cell.houses.push(house);
     const wall = (lx0, lx1, lz0, lz1, y0 = 0, y1 = H, collide = true) => {
       const sx = lx1 - lx0, sz = lz1 - lz0;
@@ -796,8 +835,140 @@ export class UrbanSystems {
         label: () => (house.fridge.looted ? null : 'T · Abrir refrigeradora'),
         act: () => this._fridge(house)
       });
+      if ((this.worldGen.detail ?? 6) >= 3) this._decorateHouse(cell, house, rng, W);
       if (rng() < 0.2) this._safe(cell, house, rng, W, add);
       if (rng() < 0.4) house.flammable.push({ x: house.cx, z: house.cz, mesh: null, burnt: false });
+    }
+  }
+
+
+  // ------------------------------------------------------------ interiores detallados y botín aleatorio
+  _rollLoot(table) {
+    const T = {
+      kitchen: [['food', 1, 2, 30], ['water', 1, 2, 28], ['scrap', 1, 2, 8], ['chemicals', 1, 1, 6], ['bandage', 1, 1, 10], ['herbs', 1, 2, 8], ['fuel_can', 1, 1, 2]],
+      bedroom: [['cloth', 1, 3, 30], ['bandage', 1, 2, 14], ['medkit', 1, 1, 5], ['water', 1, 1, 10], ['ammo_pistol', 6, 14, 12], ['electronics', 1, 1, 8], ['red_dot', 1, 1, 1], ['backpack_expedition', 1, 1, 1]],
+      living: [['wood', 1, 3, 18], ['scrap', 1, 3, 18], ['electronics', 1, 2, 14], ['cloth', 1, 2, 14], ['ammo_pistol', 6, 16, 10], ['ammo_shotgun', 2, 6, 6], ['foregrip', 1, 1, 1], ['extended_mag', 1, 1, 1]],
+      tools: [['scrap', 2, 5, 28], ['wood', 1, 3, 14], ['chemicals', 1, 2, 12], ['electronics', 1, 2, 12], ['fuel_can', 1, 1, 6], ['ammo_rifle', 8, 20, 6], ['scope_4x', 1, 1, 1]]
+    }[table] || [];
+    const out = [];
+    const rolls = 1 + Math.floor(Math.random() * 2);
+    for (let r = 0; r < rolls; r++) {
+      if (Math.random() < 0.18) continue; // a veces no hay nada
+      const total = T.reduce((s, e) => s + e[3], 0);
+      let t = Math.random() * total;
+      for (const e of T) { t -= e[3]; if (t <= 0) { out.push([e[0], e[1] + Math.floor(Math.random() * (e[2] - e[1] + 1))]); break; } }
+    }
+    return out;
+  }
+
+  _searchContainer(id, name, table, mesh) {
+    this._lootDone = this._lootDone || new Set();
+    if (this._lootDone.has(id)) return;
+    this._lootDone.add(id);
+    if (mesh) { mesh.position.z += 0.22; } // cajón abierto
+    this.sfx('thud');
+    const found = this._rollLoot(table);
+    if (!found.length) { this.toast(`${name}: no hay nada útil.`); return; }
+    const inv = this.game.inventory;
+    const parts = [];
+    for (const [itemId, qty] of found) {
+      if (!ITEMS[itemId]) continue;
+      if (inv && inv.addItem) inv.addItem(itemId, qty);
+      parts.push(`${qty}× ${ITEMS[itemId].name}`);
+    }
+    this.toast(`${name}: encuentras ${parts.join(', ')}.`, 4200);
+  }
+
+  _decorateHouse(cell, house, rng, W) {
+    const { g, w, d } = house;
+    const SPH = (this._sph = this._sph || new THREE.SphereGeometry(1, 8, 6));
+    const part = (key, color, sx, sy, sz, lx, y, lz, ry = 0) => {
+      const m = this.mesh(g, BOX, mat(key + '-' + color, color), sx, sy, sz, lx, y, lz, false);
+      if (ry) m.rotation.y = ry;
+      return m;
+    };
+    const collide = (lx, lz, sx, sz, h = 1.0) => { const p = W(lx, lz); this.addCollider(cell, p.x, p.z, house.rot % 2 ? sz : sx, house.rot % 2 ? sx : sz, h); };
+    const container = (idKey, name, table, lx, lz, mesh) => {
+      const p = W(lx, lz);
+      const id = `${cell.key}:${house.cx.toFixed(0)},${house.cz.toFixed(0)}:${idKey}`;
+      cell.interactables.push({
+        kind: 'loot', x: p.x, z: p.z, r: 1.9, cell, house,
+        label: () => (this._lootDone && this._lootDone.has(id) ? null : `T · Registrar ${name}`),
+        act: () => this._searchContainer(id, name.charAt(0).toUpperCase() + name.slice(1), table, mesh)
+      });
+    };
+    const pal = [['#7a3b2e', '#c9b99a'], ['#3b5a6e', '#d9d2c0'], ['#5c6b3b', '#cbbf9f'], ['#6e3b5c', '#d6cdb8']][Math.floor(rng() * 4)];
+
+    // alfombra bajo la mesa
+    part('rug', pal[0], 3.0, 0.02, 2.0, 0, 0.11, 0);
+    part('rug-b', pal[1], 2.6, 0.022, 1.6, 0, 0.115, 0);
+    // sillas alrededor de la mesa (alguna volcada)
+    for (const [cx, cz, ry] of [[-1.2, 0.2, 1.6], [1.2, -0.1, -1.6], [0, 1.1, 3.14], [0.1, -1.1, 0]]) {
+      if (rng() < 0.25) continue;
+      const tip = rng() < 0.2;
+      part('chair', '#5a4430', 0.45, 0.06, 0.45, cx, tip ? 0.3 : 0.48, cz, ry);
+      const back = part('chair', '#5a4430', 0.45, 0.5, 0.06, cx, tip ? 0.25 : 0.75, cz - 0.2);
+      back.rotation.y = ry;
+      collide(cx, cz, 0.5, 0.5, 0.9);
+    }
+    // sofá y televisor
+    const sx = w / 2 - 0.7;
+    part('sofa', pal[0], 0.9, 0.45, 2.1, sx, 0.22, 1.2);
+    part('sofa', pal[0], 0.25, 0.55, 2.1, sx + 0.38, 0.5, 1.2);
+    part('sofa', '#4a3a30', 0.25, 0.3, 0.3, sx, 0.6, 0.25);
+    part('sofa', '#4a3a30', 0.25, 0.3, 0.3, sx, 0.6, 2.15);
+    collide(sx, 1.2, 1.0, 2.2, 0.9);
+    part('tvstand', '#3d3126', 1.5, 0.5, 0.4, -w / 2 + 0.5, 0.25, -0.6, Math.PI / 2);
+    part('tv', '#0c0e10', 1.1, 0.65, 0.07, -w / 2 + 0.55, 0.85, -0.6, Math.PI / 2);
+    collide(-w / 2 + 0.5, -0.6, 0.45, 1.5, 0.9);
+    // estantería con libros
+    part('shelf2', '#4a3a2a', 1.5, 2.0, 0.36, 0.2, 1.0, -d / 2 + 0.3);
+    for (let i = 0; i < 7; i++) part('book' + (i % 4), ['#7a2e2a', '#2e4a6e', '#5a6e2e', '#8a6a2e'][i % 4], 0.14 + rng() * 0.08, 0.28, 0.24, -0.45 + i * 0.2 + 0.2, 1.55, -d / 2 + 0.48);
+    collide(0.2, -d / 2 + 0.3, 1.5, 0.4, 2.0);
+    container('shelf', 'la estantería', 'living', 0.2, -d / 2 + 0.3, null);
+    // mesita de noche con lámpara y cajón
+    const nsx = -w / 2 + 3.0;
+    part('night', '#5a4430', 0.5, 0.55, 0.45, nsx, 0.28, -d / 2 + 0.5);
+    const drawer = part('drawer', '#4a3826', 0.42, 0.18, 0.04, nsx, 0.32, -d / 2 + 0.76);
+    part('lamp', '#c9b27a', 0.2, 0.28, 0.2, nsx, 0.7, -d / 2 + 0.5);
+    collide(nsx, -d / 2 + 0.5, 0.5, 0.5, 0.6);
+    container('night', 'la mesita de noche', 'bedroom', nsx, -d / 2 + 0.5, drawer);
+    // cocina contra la pared izquierda (no tapa la puerta): mueble con fregadero y alacena
+    const kx = -w / 2 + 0.4, kz = d / 2 - 2.5;
+    part('counter', '#6b6256', 0.6, 0.9, 1.7, kx, 0.45, kz);
+    part('countertop', '#2f2d29', 0.64, 0.05, 1.74, kx, 0.92, kz);
+    part('sink', '#8e949a', 0.4, 0.04, 0.55, kx, 0.95, kz - 0.4);
+    part('tap', '#9aa0a5', 0.05, 0.22, 0.05, kx - 0.2, 1.05, kz - 0.4);
+    part('cabinet', '#5e5444', 0.35, 0.6, 1.7, kx - 0.12, 1.7, kz);
+    const cdoor = part('cabdoor', '#4a4034', 0.03, 0.55, 0.8, kx + 0.07, 1.7, kz + 0.4);
+    collide(kx, kz, 0.7, 1.8, 1.0);
+    container('cupboard', 'la alacena', 'kitchen', kx + 0.55, kz + 0.4, cdoor);
+    // cajonera junto al armario
+    const dr2 = part('dresser', '#5a4733', 1.0, 0.9, 0.5, w / 2 - 2.4, 0.45, -d / 2 + 0.45);
+    const dd = part('drawer', '#4a3826', 0.85, 0.2, 0.04, w / 2 - 2.4, 0.55, -d / 2 + 0.72);
+    collide(w / 2 - 2.4, -d / 2 + 0.45, 1.0, 0.5, 0.9);
+    container('dresser', 'la cajonera', 'bedroom', w / 2 - 2.4, -d / 2 + 0.45, dd);
+    // caja de herramientas en el rincón
+    const tb = part('toolbox', '#a8321f', 0.6, 0.3, 0.3, w / 2 - 0.6, 0.15, d / 2 - 0.4);
+    container('tools', 'la caja de herramientas', 'tools', w / 2 - 0.6, d / 2 - 0.4, tb);
+    // cuadros, reloj y cortina
+    for (const [lx, lz, ry, c] of [[-1.8, -d / 2 + 0.22, 0, '#7e6a3a'], [2.0, -d / 2 + 0.22, 0, '#3a5a6e'], [-w / 2 + 0.22, 1.8, Math.PI / 2, '#6e3a3a']]) {
+      part('frame', '#2a2018', 0.9, 0.65, 0.04, lx, 1.65, lz, ry);
+      part('pic-' + c, c, 0.76, 0.5, 0.045, lx, 1.65, lz, ry);
+    }
+    // planta en maceta
+    const px = w / 2 - 0.5, pz = d / 2 - 1.6;
+    this.mesh(g, CYL, mat('pot', '#7a4a32'), 0.22, 0.36, 0.22, px, 0.18, pz, false);
+    for (let i = 0; i < 4; i++) { const leaf = this.mesh(g, SPH, mat('leaf', '#3a5e30'), 0.2, 0.25, 0.2, px + (rng() - 0.5) * 0.3, 0.55 + i * 0.12, pz + (rng() - 0.5) * 0.3, false); leaf.rotation.y = rng() * 3; }
+    // desorden: libros, latas y ropa por el suelo
+    const n = 6 + Math.floor(rng() * 6);
+    for (let i = 0; i < n; i++) {
+      const kind = Math.floor(rng() * 4);
+      const lx = (rng() - 0.5) * (w - 2), lz = (rng() - 0.5) * (d - 2);
+      if (kind === 0) { const m = part('book' + (i % 4), ['#7a2e2a', '#2e4a6e', '#5a6e2e', '#8a6a2e'][i % 4], 0.22, 0.04, 0.16, lx, 0.12, lz); m.rotation.y = rng() * 6; }
+      else if (kind === 1) this.mesh(g, CYL, mat('can', '#9aa0a5'), 0.07, 0.12, 0.07, lx, 0.16, lz, false);
+      else if (kind === 2) { const m = part('cloth' + (i % 3), ['#4a5a6e', '#6e4a4a', '#5e6e4a'][i % 3], 0.5, 0.05, 0.4, lx, 0.13, lz); m.rotation.y = rng() * 6; }
+      else { const m = part('paper', '#d8d2bd', 0.25, 0.01, 0.3, lx, 0.115, lz); m.rotation.y = rng() * 6; }
     }
   }
 
@@ -851,7 +1022,7 @@ export class UrbanSystems {
     g.position.set(cx, 0, cz);
     g.rotation.y = th;
     cell.group.add(g);
-    const wallMat = mat('hwall-hospital2', '#c3c7bf');
+    const wallMat = mat('hwall-hospital2', '#c3c7bf', { map: plasterTexture(), bumpMap: plasterTexture(), bumpScale: 0.9 });
     const tileMat = mat('hospital-tile', '#8f9791');
     const metalMat = mat('hospital-metal', '#9aa19c', { roughness: 0.5, metalness: 0.45 });
     const wall = (lx0, lx1, lz0, lz1, y0 = 0, y1 = H, collide = true) => {

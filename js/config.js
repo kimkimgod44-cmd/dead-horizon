@@ -27,13 +27,13 @@ export const CHARACTERS = [
   },
   {
     id: 'student_female',
-    name: 'Aoi (Estudiante)',
+    name: 'Aoi (Superviviente)',
     role: 'Superviviente Ágil',
-    desc: 'Cabello largo castaño, camiseta amarilla y falda escolar verde plisada con calcetas altas. Gran velocidad y reflejos.',
+    desc: 'Cabello largo castaño, top ajustado, pantalón militar, botas de combate y cuchillo al muslo. Gran velocidad y reflejos.',
     gender: 'female_student',
     hairColor: '#36241b',
     shirt: '#f2cf41',
-    pants: '#2d6b38',
+    pants: '#4b5a3a',
     skin: '#f5cbaf',
     accent: '#ffffff'
   },

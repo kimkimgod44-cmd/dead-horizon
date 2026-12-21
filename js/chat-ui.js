@@ -1,4 +1,5 @@
 // CLONE XIT - Componente de chat reutilizable (global, amigos, sala y partida)
+import { avatarChipEl } from './avatars.js';
 export function isTypingTarget(t) {
   if (!t || !t.tagName) return false;
   const tag = t.tagName;
@@ -175,7 +176,9 @@ export class ChatPanel {
       if (!same && !m.mine) {
         const name = document.createElement('span');
         name.className = 'cx-msg-name';
-        name.textContent = m.from;
+        // foto de perfil con marco e insignia de verificación junto al nombre
+        name.appendChild(avatarChipEl(m.from, 'xs'));
+        name.appendChild(document.createTextNode(m.from));
         name.style.color = `hsl(${hue(m.from)} 70% 72%)`;
         row.appendChild(name);
       }

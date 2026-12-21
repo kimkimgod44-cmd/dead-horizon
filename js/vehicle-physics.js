@@ -126,6 +126,7 @@ export class CarDynamics {
     this.vx = 0; this.vz = 0;
     this.yaw = 0;
     this.longAcc = 0; this.latAcc = 0;
+    this.boost = 0; // turbo 0..1
   }
 
   get forwardSpeed() { return this.vx * Math.sin(this.heading) + this.vz * Math.cos(this.heading); }
@@ -136,8 +137,9 @@ export class CarDynamics {
     let f = this.forwardSpeed;
     let l = this.lateralSpeed;
     const prevF = f, prevL = l;
+    const topSpeed = this.maxSpeed * (1 + 0.55 * this.boost);
     if (powered) {
-      if (throttle > 0.05) f += this.accel * throttle * (1 - Math.max(0, f) / (this.maxSpeed * 1.05)) * dt;
+      if (throttle > 0.05) f += this.accel * (1 + 1.6 * this.boost) * throttle * (1 - Math.max(0, f) / (topSpeed * 1.05)) * dt;
       else if (throttle < -0.05) f += (f > 0.6 ? -this.brake : -this.accel * 0.55) * Math.abs(throttle) * dt;
     }
     // rozamiento: resistencia de rodadura + aerodinámica
@@ -145,15 +147,16 @@ export class CarDynamics {
     f -= Math.sign(f) * Math.min(Math.abs(f), roll);
     f -= f * Math.abs(f) * this.drag * dt * 0.08;
     if (handbrake) f *= Math.pow(0.12, dt);
-    f = Math.max(-this.maxReverse, Math.min(this.maxSpeed, f));
+    f = Math.max(-this.maxReverse, Math.min(topSpeed, f));
     // agarre lateral
     const grip = this.grip * surfaceGrip * (handbrake ? 0.22 : 1);
     l *= Math.exp(-grip * dt);
     // giro (modelo bicicleta)
-    const speedFactor = 1 / (1 + Math.abs(f) * 0.055);
-    const steerAngle = steer * this.maxSteer * speedFactor;
-    const yawTarget = (f * Math.tan(steerAngle)) / this.wheelBase;
-    this.yaw += (yawTarget - this.yaw) * Math.min(1, dt * 9);
+    const speedFactor = 1 / (1 + Math.abs(f) * 0.035);
+    const steerAngle = steer * this.maxSteer * 1.3 * speedFactor;
+    const yawLimit = 2.4;
+    const yawTarget = Math.max(-yawLimit, Math.min(yawLimit, (f * Math.tan(steerAngle)) / this.wheelBase));
+    this.yaw += (yawTarget - this.yaw) * Math.min(1, dt * 14);
     this.heading += this.yaw * dt;
     // el derrape: una parte del giro se convierte en velocidad lateral
     if (handbrake && Math.abs(f) > 4) l += -this.yaw * f * 0.22 * dt * 3;

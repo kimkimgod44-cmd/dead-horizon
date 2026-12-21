@@ -47,8 +47,7 @@ export class Spectator {
   _buildUI() {
     const bar = document.createElement('div');
     bar.id = 'spectator-bar';
-    bar.hidden = true;
-    bar.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(8,12,10,.92);border:1px solid rgba(199,255,61,.45);color:#eef5ea;font:13px/1.25 system-ui,sans-serif;max-width:96vw;box-sizing:border-box';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:95;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(8,12,10,.92);border:1px solid rgba(199,255,61,.45);color:#eef5ea;font:13px/1.25 system-ui,sans-serif;max-width:96vw;box-sizing:border-box';
     const info = document.createElement('div');
     info.style.cssText = 'flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';
     info.innerHTML = '<b id="spec-title" style="font-size:11px;letter-spacing:1.5px;color:#c7ff3d">ESPECTADOR</b><br><span id="spec-target">-</span><small id="spec-note" style="opacity:.75;margin-left:8px"></small>';
@@ -66,6 +65,7 @@ export class Spectator {
     this.btnMain.style.background = 'rgba(199,255,61,.16)';
     this.btnMain.style.borderColor = 'rgba(199,255,61,.5)';
     bar.append(this.btnPrev, this.btnNext, this.btnMain);
+    bar.style.display = 'none';
     document.body.appendChild(bar);
     this.bar = bar;
     this.elTarget = info.querySelector('#spec-target');
@@ -115,7 +115,7 @@ export class Spectator {
     g.hud?.classList.remove('active');
     g.input.enabled = false;
     for (const z of g.zombies?.zombies || []) if (z.model) z.model.visible = false;
-    this.bar.hidden = false;
+    this.bar.style.display = 'flex';
   }
 
   // Jugador caído en una sala: devuelve true si hay a quién observar
@@ -190,7 +190,7 @@ export class Spectator {
   _cleanup(restore) {
     const g = this.game;
     this.active = false;
-    this.bar.hidden = true;
+    this.bar.style.display = 'none';
     this.targetId = null;
     for (const m of this.pool) g.scene.remove(m);
     this.pool = [];

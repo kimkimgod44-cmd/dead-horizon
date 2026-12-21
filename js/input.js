@@ -11,7 +11,7 @@ export class InputManager {
     this.lastPointer = { x: 0, y: 0 };
     this.lookPointer = null;
     this.enabled = true;
-    this.carControls = { steer: 0, throttle: 0 };
+    this.carControls = { steer: 0, throttle: 0, turbo: false };
 
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
@@ -141,6 +141,7 @@ export class InputManager {
       if (dir === 'left') hold(btn, () => { this.carControls.steer = -1; }, () => { this.carControls.steer = 0; });
       if (dir === 'right') hold(btn, () => { this.carControls.steer = 1; }, () => { this.carControls.steer = 0; });
       if (dir === 'forward') hold(btn, () => { this.carControls.throttle = 1; }, () => { this.carControls.throttle = 0; });
+      if (dir === 'turbo') hold(btn, () => { this.carControls.turbo = true; }, () => { this.carControls.turbo = false; });
       if (dir === 'back') hold(btn, () => { this.carControls.throttle = -1; }, () => { this.carControls.throttle = 0; });
     });
   }

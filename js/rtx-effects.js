@@ -54,9 +54,9 @@ export class VolumetricRtx {
 
     this.rays = new THREE.Group();
     this.rays.name = 'RtxGodrays';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(rayGeo, rayMat);
-      m.rotation.y = (i * Math.PI) / 4;
+      m.rotation.y = (i * Math.PI) / 6;
       m.rotation.z = 0.08 * (i % 2 === 0 ? 1 : -1);
       this.rays.add(m);
     }
@@ -133,7 +133,7 @@ export class VolumetricRtx {
       this.rays.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sunDir);
       this.rays.rotation.y = this.time * 0.08;
 
-      const alpha = Math.min(0.55, 0.2 + intensity * 0.25);
+      const alpha = Math.min(0.7, 0.26 + intensity * 0.3);
       this.rays.children.forEach((c) => {
         c.material.opacity = alpha;
         c.material.color.copy(sunColor);

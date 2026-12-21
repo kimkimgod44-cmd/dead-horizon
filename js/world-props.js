@@ -1,4 +1,5 @@
 // CLONE XIT - Mundo apocalíptico: autos repartidos, incendios, humo, escombros y restos de la catástrofe
+import { terrainH } from './terrain.js';
 import * as THREE from 'three';
 import { cloneStreetProp, randomStreetPropName, glbPropReady, STREET_PROPS } from './glb-props.js';
 import { Bag } from './car-core.js';
@@ -17,10 +18,15 @@ const PROP_MATS = () => ({
   wood: pm('woodp', '#5e4329', { rough: 0.85 }), tape: pm('tapep', '#d9b724', { rough: 0.7, side: THREE.DoubleSide }), white: pm('whitep', '#cfd2cb', { rough: 0.6 }),
   heli: pm('helip', '#3d4a3a', { rough: 0.5, metal: 0.5 }), glassp: pm('glassp', '#1c2a2e', { rough: 0.1, metal: 0.6, transparent: true, opacity: 0.6 }),
   cable: pm('cablep', '#101010', { rough: 0.7 }), stone: pm('stonep', '#6a6a64'), ash: pm('ashp', '#2b2a27', { rough: 1, transparent: true, opacity: 0.8 }),
-  blood: pm('bloodp', '#4a0f0b', { rough: 0.6, transparent: true, opacity: 0.75 })
+  blood: pm('bloodp', '#4a0f0b', { rough: 0.6, transparent: true, opacity: 0.75 }),
+  poleDark: pm('poleDark', '#2f3436', { rough: 0.55, metal: 0.7 }), bulb: pm('bulbp', '#ffe2a8', { rough: 0.4, emissive: '#ffd58a', ei: 0.05 }),
+  dumpster: pm('dumpsterp', '#2f4a36', { rough: 0.6, metal: 0.4 }), cone: pm('conep', '#d9581b', { rough: 0.7 }), hydrant: pm('hydrantp', '#a6241b', { rough: 0.5, metal: 0.4 }),
+  mailbox: pm('mailboxp', '#20407a', { rough: 0.5, metal: 0.4 }), pothole: pm('potholep', '#0b0b0a', { rough: 1 }), potholeRim: pm('potholeRimp', '#34342f', { rough: 1 }),
+  seat: pm('seatp', '#6b4c2e', { rough: 0.85 }), sign: pm('signp', '#b52a22', { rough: 0.6 }), rock: pm('rockp', '#5b5d57', { rough: 1 })
 });
 let M = null;
 const SPHERE = new THREE.SphereGeometry(1, 10, 8);
+const ROCK = new THREE.DodecahedronGeometry(1, 0);
 const DISC = new THREE.CircleGeometry(1, 20);
 
 const hOf = (s) => s.yRoof || s.cargoRoof || (s.style === 'bus' ? 3.0 : 2.0);
@@ -445,6 +451,277 @@ function burntTrees(ctx) {
   return true;
 }
 
+
+// ------------------------------------------------------------------ baches (decoración + sacudida de los vehículos)
+const POTHOLES = new Map();
+const phKey = (x, z) => Math.floor(x / 16) + ',' + Math.floor(z / 16);
+export function potholeHit(x, z, speed) {
+  const list = POTHOLES.get(phKey(x, z));
+  if (!list) return null;
+  for (const p of list) {
+    if (p.cd > 0) { p.cd -= 0.016; continue; }
+    if (Math.hypot(x - p.x, z - p.z) < p.r + 1.1 && speed > 3) { p.cd = 2; return p; }
+  }
+  return null;
+}
+
+function potholes(ctx) {
+  const { urban, cell, rng, ox, oz } = ctx;
+  const n = 1 + Math.floor(rng() * 3);
+  const bag = new Bag();
+  let any = false;
+  for (let i = 0; i < n; i++) {
+    const s = urban._roadSpot(rng, ox, oz);
+    if (!s) continue;
+    const r = rr(rng, 0.45, 1.05);
+    bag.add('potholeRim', DISC, s.x, 0.034, s.z, -Math.PI / 2, 0, 0, r * 1.25, r * 1.25 * rr(rng, 0.8, 1.2), 1);
+    bag.add('pothole', DISC, s.x, 0.04, s.z, -Math.PI / 2, 0, 0, r, r * rr(rng, 0.75, 1.1), 1);
+    const key = phKey(s.x, s.z);
+    if (!POTHOLES.has(key)) POTHOLES.set(key, []);
+    const rec = { x: s.x, z: s.z, r, cd: 0 };
+    POTHOLES.get(key).push(rec);
+    (cell.potholes = cell.potholes || []).push([key, rec]);
+    any = true;
+  }
+  if (any) commit(ctx, bag, 0, 0, 0, false);
+  return any;
+}
+
+// ------------------------------------------------------------------ mobiliario urbano
+const LAMP_SPRITES = [];
+const LAMP_POOLS = [];
+let GLOW_TEX = null;
+function glowTexture() {
+  if (GLOW_TEX) return GLOW_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,235,190,1)'); gr.addColorStop(0.25, 'rgba(255,200,120,0.55)'); gr.addColorStop(1, 'rgba(255,170,80,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  GLOW_TEX = new THREE.CanvasTexture(c);
+  return GLOW_TEX;
+}
+const glowMat = () => (glowMat.m = glowMat.m || new THREE.SpriteMaterial({ map: glowTexture(), color: '#ffd9a0', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+const poolMat = () => (poolMat.m = poolMat.m || new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffcf8a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
+
+// Las farolas brillan solo de noche (k = 0..1)
+export function setLampGlow(k) {
+  if (M && M.bulb) M.bulb.emissiveIntensity = 0.05 + k * 2.2;
+  if (glowMat.m) glowMat.m.opacity = k * 0.95;
+  if (poolMat.m) poolMat.m.opacity = k * 0.5;
+}
+
+function roadside(ctx, w, d, rot0 = true) {
+  const { urban, rng, ox, oz } = ctx;
+  const CELL = ctx.cellSize || 48;
+  for (let t = 0; t < 5; t++) {
+    const horizontal = rng() < 0.5;
+    const side = rng() < 0.5 ? -1 : 1;
+    const off = 7.9 + rng() * 0.9;
+    let x, z, rot;
+    if (horizontal) {
+      z = urban.roadLine(oz + CELL / 2) + side * off;
+      x = ox + 5 + rng() * (CELL - 10);
+      if (z < oz || z > oz + CELL) continue;
+      rot = side > 0 ? Math.PI : 0;
+    } else {
+      x = urban.roadLine(ox + CELL / 2) + side * off;
+      z = oz + 5 + rng() * (CELL - 10);
+      if (x < ox || x > ox + CELL) continue;
+      rot = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    }
+    if (!urban.free(x, z, w, d, 0.5)) continue;
+    return { x, z, rot, horizontal, side };
+  }
+  return null;
+}
+
+function lamppost(ctx) {
+  const s = roadside(ctx, 1, 1);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.cyl('poleDark', 0.07, 0.11, 6.4, 7, 0, 3.2, 0);
+  bag.box('poleDark', 0.3, 0.3, 0.3, 0, 0.15, 0);
+  bag.box('poleDark', 0.08, 0.08, 1.7, 0, 6.35, 0.8);
+  bag.box('poleDark', 0.34, 0.12, 0.7, 0, 6.3, 1.55);
+  bag.box('bulb', 0.24, 0.05, 0.5, 0, 6.22, 1.55);
+  const grp = commit(ctx, bag, s.x, s.z, s.rot, true);
+  const sp = new THREE.Sprite(glowMat()); sp.scale.set(5.5, 5.5, 1); sp.position.set(0, 6.0, 1.55); grp.add(sp);
+  const pool = new THREE.Mesh(DISC, poolMat()); pool.rotation.x = -Math.PI / 2; pool.scale.set(6.5, 6.5, 1); pool.position.set(0, 0.06, 1.55); grp.add(pool);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, 0.5, 0.5, 6);
+  return true;
+}
+
+function bench(ctx) {
+  const s = roadside(ctx, 2.2, 0.8);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.box('seat', 1.7, 0.08, 0.5, 0, 0.5, 0);
+  bag.box('seat', 1.7, 0.4, 0.07, 0, 0.78, -0.24, -0.12);
+  bag.box('poleDark', 0.06, 0.5, 0.5, -0.78, 0.25, 0); bag.box('poleDark', 0.06, 0.5, 0.5, 0.78, 0.25, 0);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, s.horizontal ? 1.8 : 0.6, s.horizontal ? 0.6 : 1.8, 0.9);
+  return true;
+}
+
+function dumpster(ctx) {
+  const s = roadside(ctx, 2.2, 1.4);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.box('dumpster', 1.9, 1.15, 1.15, 0, 0.78, 0);
+  bag.box('poleDark', 2.0, 0.07, 1.25, 0, 1.38, 0, 0.08, 0, 0);
+  bag.box('poleDark', 0.12, 0.12, 0.12, -0.9, 0.12, 0.5); bag.box('poleDark', 0.12, 0.12, 0.12, 0.9, 0.12, 0.5);
+  for (let i = 0; i < 4; i++) bag.box('dust', rr(ctx.rng, 0.3, 0.7), 0.08, rr(ctx.rng, 0.3, 0.6), rr(ctx.rng, -1.3, 1.3), 0.04, rr(ctx.rng, 0.7, 1.1), 0, ctx.rng() * 6, 0);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, s.horizontal ? 2.0 : 1.3, s.horizontal ? 1.3 : 2.0, 1.4);
+  return true;
+}
+
+function trashCans(ctx) {
+  const s = roadside(ctx, 2, 1.5);
+  if (!s) return false;
+  const bag = new Bag();
+  const n = 1 + Math.floor(ctx.rng() * 3);
+  for (let i = 0; i < n; i++) {
+    const x = i * 0.6 - 0.5, tipped = ctx.rng() < 0.3;
+    if (tipped) bag.cyl('steel', 0.27, 0.23, 0.8, 8, x, 0.25, 0.5, 0, 0, Math.PI / 2 - 0.1);
+    else { bag.cyl('steel', 0.27, 0.23, 0.85, 8, x, 0.42, 0); bag.cyl('poleDark', 0.29, 0.29, 0.05, 8, x, 0.87, 0); }
+  }
+  for (let i = 0; i < 6; i++) bag.box('dust', rr(ctx.rng, 0.15, 0.4), 0.05, rr(ctx.rng, 0.15, 0.4), rr(ctx.rng, -1, 1), 0.03, rr(ctx.rng, 0.4, 1), 0, ctx.rng() * 6, 0);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  return true;
+}
+
+function trafficCones(ctx) {
+  const s = roadside(ctx, 3, 3);
+  if (!s) return false;
+  const bag = new Bag();
+  const n = 3 + Math.floor(ctx.rng() * 4);
+  for (let i = 0; i < n; i++) {
+    const x = rr(ctx.rng, -1.4, 1.4), z = rr(ctx.rng, -1.4, 1.4), down = ctx.rng() < 0.25;
+    if (down) bag.cyl('cone', 0.02, 0.17, 0.6, 8, x, 0.14, z, 0, 0, Math.PI / 2 - 0.15);
+    else { bag.cyl('cone', 0.03, 0.18, 0.62, 8, x, 0.31, z); bag.cyl('white', 0.2, 0.2, 0.04, 8, x, 0.02, z); bag.cyl('white', 0.1, 0.13, 0.08, 8, x, 0.4, z); }
+  }
+  commit(ctx, bag, s.x, s.z, 0, true);
+  return true;
+}
+
+function hydrant(ctx) {
+  const s = roadside(ctx, 1, 1);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.cyl('hydrant', 0.16, 0.2, 0.7, 8, 0, 0.35, 0);
+  bag.cyl('hydrant', 0.2, 0.2, 0.08, 8, 0, 0.74, 0);
+  bag.cyl('hydrant', 0.1, 0.1, 0.14, 8, 0, 0.82, 0);
+  bag.cylX('hydrant', 0.07, 0.5, 8, 0, 0.5, 0);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, 0.5, 0.5, 0.9);
+  return true;
+}
+
+function mailbox(ctx) {
+  const s = roadside(ctx, 1, 1);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.box('poleDark', 0.12, 1.0, 0.12, 0, 0.5, 0);
+  bag.box('mailbox', 0.62, 0.42, 0.45, 0, 1.1, 0);
+  bag.cyl('mailbox', 0.22, 0.22, 0.45, 10, 0, 1.31, 0, Math.PI / 2, 0, 0);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  return true;
+}
+
+function busStop(ctx) {
+  const s = roadside(ctx, 4.2, 2, 1);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.box('poleDark', 0.08, 2.5, 0.08, -1.9, 1.25, -0.8); bag.box('poleDark', 0.08, 2.5, 0.08, 1.9, 1.25, -0.8);
+  bag.box('poleDark', 4.1, 0.1, 1.9, 0, 2.55, -0.05, 0.05, 0, 0);
+  bag.box('glassp', 3.7, 1.7, 0.05, 0, 1.5, -0.82);
+  bag.box('glassp', 0.05, 1.7, 1.4, -1.9, 1.5, -0.1);
+  bag.box('seat', 2.4, 0.07, 0.45, 0, 0.5, -0.5);
+  bag.box('poleDark', 0.06, 0.5, 0.4, -1.1, 0.25, -0.5); bag.box('poleDark', 0.06, 0.5, 0.4, 1.1, 0.25, -0.5);
+  bag.cyl('poleDark', 0.04, 0.04, 2.8, 6, 2.5, 1.4, 0.7); bag.box('sign', 0.55, 0.55, 0.04, 2.5, 2.6, 0.7);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, s.horizontal ? 4.2 : 2, s.horizontal ? 2 : 4.2, 2.6);
+  return true;
+}
+
+function stopSign(ctx) {
+  const s = roadside(ctx, 1, 1);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.cyl('poleDark', 0.04, 0.04, 2.6, 6, 0, 1.3, 0);
+  bag.cyl('sign', 0.38, 0.38, 0.04, 8, 0, 2.5, 0.05, Math.PI / 2, 0, 0);
+  bag.box('white', 0.45, 0.07, 0.045, 0, 2.5, 0.07);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  return true;
+}
+
+function crateStack(ctx) {
+  const s = roadside(ctx, 3, 2);
+  if (!s) return false;
+  const bag = new Bag();
+  const n = 2 + Math.floor(ctx.rng() * 3);
+  for (let i = 0; i < n; i++) {
+    const sz = rr(ctx.rng, 0.7, 1.1);
+    bag.box('wood', sz, sz, sz, i * 1.0 - 0.9 + rr(ctx.rng, -0.1, 0.1), sz / 2, rr(ctx.rng, -0.2, 0.2), 0, ctx.rng() * 0.5, 0);
+    if (ctx.rng() < 0.4) bag.box('wood', sz * 0.8, sz * 0.8, sz * 0.8, i * 1.0 - 0.9, sz + sz * 0.4, 0, 0, ctx.rng(), 0);
+  }
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, 3, 1.4, 1.4);
+  return true;
+}
+
+function sandbags(ctx) {
+  const s = roadside(ctx, 4, 1.4);
+  if (!s) return false;
+  const bag = new Bag();
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 6 - row; i++) bag.box('sand', 0.7, 0.28, 0.42, (i - (5 - row) / 2) * 0.72, 0.14 + row * 0.27, rr(ctx.rng, -0.04, 0.04), 0, rr(ctx.rng, -0.08, 0.08), 0);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, s.horizontal ? 4.2 : 1.2, s.horizontal ? 1.2 : 4.2, 0.9);
+  return true;
+}
+
+function trafficLight(ctx) {
+  const s = roadside(ctx, 1, 1);
+  if (!s) return false;
+  const bag = new Bag();
+  bag.cyl('poleDark', 0.07, 0.09, 4.8, 7, 0, 2.4, 0);
+  bag.box('poleDark', 0.07, 0.07, 2.2, 0, 4.6, 1.0);
+  bag.box('poleDark', 0.32, 0.9, 0.28, 0, 4.4, 2.0);
+  bag.cyl('hydrant', 0.09, 0.09, 0.05, 8, 0, 4.7, 2.16, Math.PI / 2, 0, 0);
+  bag.cyl('rebar', 0.09, 0.09, 0.05, 8, 0, 4.4, 2.16, Math.PI / 2, 0, 0);
+  bag.cyl('steel', 0.09, 0.09, 0.05, 8, 0, 4.1, 2.16, Math.PI / 2, 0, 0);
+  commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, 0.4, 0.4, 4.8);
+  return true;
+}
+
+// rocas sobre las colinas
+function hillRocks(ctx) {
+  const { cell, rng, rx, rz } = ctx;
+  const bag = new Bag();
+  let n = 0;
+  for (let i = 0; i < 14 && n < 5; i++) {
+    const x = rx(), z = rz();
+    const h = terrainH(x, z);
+    if (h < 0.7) continue;
+    const s = rr(rng, 0.5, 1.6);
+    bag.add('rock', ROCK, x, h + s * 0.25, z, rng() * 3, rng() * 3, rng() * 3, s * rr(rng, 0.9, 1.5), s * 0.7, s);
+    n++;
+  }
+  if (n) commit(ctx, bag, 0, 0, 0, true);
+  return n > 0;
+}
+
+const FURNITURE = [[lamppost, 22], [bench, 8], [dumpster, 9], [trashCans, 9], [trafficCones, 8], [hydrant, 6], [mailbox, 5], [busStop, 3], [stopSign, 6], [crateStack, 5], [sandbags, 4], [trafficLight, 5]];
+const FURN_TOTAL = FURNITURE.reduce((s, r) => s + r[1], 0);
+function streetFurniture(ctx) {
+  let t = ctx.rng() * FURN_TOTAL;
+  for (const [fn, wgt] of FURNITURE) { t -= wgt; if (t <= 0) return fn(ctx); }
+  return false;
+}
+
 const PROP_TABLE = [
   ['rubble', 14, rubble], ['burning', 12, (c) => carWreck(c, 'burning')], ['exploded', 8, (c) => carWreck(c, 'exploded')],
   ['overturned', 6, (c) => carWreck(c, 'overturned')], ['debris', 16, debrisField], ['barrels', 10, barrels], ['tires', 5, tireStack],
@@ -472,7 +749,7 @@ function glbStreetProp(ctx) {
 // ------------------------------------------------------------------ API pública
 export function populateCell(urban, cell, rng, ox, oz, rx, rz, cellSize) {
   if (!M) M = PROP_MATS();
-  const ctx = { urban, cell, rng, ox, oz, rx, rz };
+  const ctx = { urban, cell, rng, ox, oz, rx, rz, cellSize };
   // 1) vehículos conducibles repartidos por las calles
   const vm = urban.game.vehicles;
   if (vm && vm.spawnStreamed) {
@@ -498,9 +775,19 @@ export function populateCell(urban, cell, rng, ox, oz, rx, rz, cellSize) {
       if (t <= 0) { fn(ctx); break; }
     }
   }
+  // 3) mobiliario urbano a los lados de las calles: farolas, bancas, contenedores, conos, hidrantes...
+  const furn = Math.round((3 + Math.floor(rng() * 4)) * urban.worldGen.props);
+  for (let i = 0; i < furn; i++) streetFurniture(ctx);
+  // 4) baches en el asfalto y rocas en las colinas
+  if (rng() < 0.8 * Math.min(1, urban.worldGen.props + 0.2)) potholes(ctx);
+  hillRocks(ctx);
 }
 
 export function releaseCell(cell) {
+  if (cell.potholes) {
+    for (const [key, rec] of cell.potholes) { const l = POTHOLES.get(key); if (l) { const i = l.indexOf(rec); if (i >= 0) l.splice(i, 1); if (!l.length) POTHOLES.delete(key); } }
+    cell.potholes = null;
+  }
   if (cell.disposables) { for (const d of cell.disposables) d && d.dispose && d.dispose(); cell.disposables = null; }
   if (cell.wrecks) { for (const w of cell.wrecks) w.parent && w.parent.remove(w); cell.wrecks = null; }
 }

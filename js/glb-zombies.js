@@ -43,6 +43,12 @@ function buildGlbZombie(type, config) {
     o.receiveShadow = true;
     // material propio por zombi: el destello de daño no debe afectar a todos a la vez
     o.material = o.material.clone();
+    // sin brillo propio y menos claros: antes se veían casi blancos y "brillaban" de noche
+    if (o.material.color) o.material.color.multiplyScalar(0.58);
+    if (o.material.emissive) o.material.emissive.set(0x000000);
+    o.material.metalness = 0;
+    o.material.roughness = 0.95;
+    o.material.envMapIntensity = 0.25;
     o.userData.zone = zoneFor(o.name);
     byName[o.name] = o;
   });

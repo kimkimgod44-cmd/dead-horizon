@@ -1,3 +1,4 @@
+import { terrainH } from './terrain.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
@@ -229,7 +230,7 @@ export class Player {
   }
 
   groundHeightAt(x, z) {
-    let best = 0;
+    let best = terrainH(x, z);
     const list = this.platforms || [];
     for (const pl of list) {
       if (x >= pl.minX && x <= pl.maxX && z >= pl.minZ && z <= pl.maxZ) {
@@ -262,10 +263,10 @@ export class Player {
     if (this.crouching && input.sprinting && moving) this.crouching = false;
     const wantSprint = input.sprinting && moving && this.stamina > 1 && !this.crouching;
     const waterSlow = this.inWater ? 0.55 : 1;
-    const speed = (wantSprint ? CONFIG.sprintSpeed * this.sprintMultiplier : CONFIG.walkSpeed) * waterSlow * (this.crouching ? 0.5 : 1);
+    const speed = (wantSprint ? CONFIG.sprintSpeed * this.sprintMultiplier : CONFIG.walkSpeed) * waterSlow * (this.speedMult || 1) * (this.crouching ? 0.5 : 1);
 
     if (wantSprint) this.stamina = Math.max(0, this.stamina - this.staminaDrain * dt);
-    else this.stamina = Math.min(CONFIG.maxStamina + (this.bonusStamina || 0), this.stamina + 13 * dt);
+    else this.stamina = Math.min(CONFIG.maxStamina + (this.bonusStamina || 0), this.stamina + 13 * (this.staminaRegenMult || 1) * dt);
 
     if (moving) {
       const forwardX = -Math.sin(cameraYaw);
@@ -305,8 +306,12 @@ export class Player {
       if (floorY > this.position.y + 0.01 && floorY - this.position.y <= 0.62) {
         this.position.y = floorY;
       } else if (floorY < this.position.y - 0.08) {
-        this.grounded = false;
-        this.velocityY = 0;
+        if (this.position.y - floorY <= 0.45) {
+          this.position.y = floorY; // bajar pendientes sin "caer" a cada paso
+        } else {
+          this.grounded = false;
+          this.velocityY = 0;
+        }
       }
     }
     if (!this.grounded) {
@@ -606,7 +611,7 @@ export class Player {
   }
 
   heal(amount) {
-    this.health = Math.min(CONFIG.maxHealth + (this.bonusHealth || 0), this.health + amount);
+    this.health = Math.min(CONFIG.maxHealth + (this.bonusHealth || 0), this.health + amount * (this.healMult || 1));
   }
 
   damage(amount, sourcePosition = null) {
@@ -615,6 +620,7 @@ export class Player {
     const mitigated = guarded * (1 - this.armor) * (1 - Math.min(0.5, this.damageResist || 0));
     this.health = Math.max(0, this.health - mitigated);
     this.hurtCooldown = 0.45;
+    try { window.dispatchEvent(new CustomEvent('cx:hurt', { detail: mitigated })); } catch (e) { /* sin eventos */ }
     this.lastDamageSource = sourcePosition ? sourcePosition.clone() : null;
     if (this.health <= 0) {
       this.alive = false;

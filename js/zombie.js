@@ -1,3 +1,4 @@
+import { terrainH } from './terrain.js';
 import * as THREE from 'three';
 import { CONFIG, ZOMBIE_TYPES, pickZombieType } from './config.js';
 import { createZombieModel } from './glb-zombies.js';
@@ -187,6 +188,8 @@ export class ZombieManager {
     zombie.headLost = headshot;
     if (headshot) zombie.model.userData.parts.head.visible = false;
     this.kills++;
+    if (this.game && this.game.skills) this.game.skills.onKill(headshot);
+    if (this.game && this.game.status) this.game.status.onHurt(1);
     if (zombie.config.screams && !zombie.screamed) {
       zombie.screamed = true;
       this.startHorde(8 + this.hordeWave * 2);
@@ -243,7 +246,7 @@ export class ZombieManager {
   }
 
   groundAt(x, z, y) {
-    let best = 0;
+    let best = terrainH(x, z);
     for (const pl of this.platforms) {
       if (x >= pl.minX && x <= pl.maxX && z >= pl.minZ && z <= pl.maxZ) {
         if (pl.y <= y + 0.66 && pl.y > best) best = pl.y;
@@ -509,6 +512,7 @@ export class ZombieManager {
   }
 
   update(dt, audio) {
+    if (this.paused) return; // dentro de una casa no hay infectados
     if (!this.hordeActive) {
       this.hordeTimer -= dt;
       if (this.hordeTimer <= 0) {
@@ -692,10 +696,19 @@ export class ZombieManager {
     const speed = state === 'chase' ? 8.6 : state === 'attack' ? 3.2 : state === 'investigate' ? 5.0 : state === 'search' ? 3.1 : state === 'return' ? 2.8 : 1.7;
     zombie.walkTime += dt * speed;
 
-    const stride = state === 'chase' ? 0.58 : state === 'investigate' ? 0.38 : state === 'search' ? 0.2 : state === 'attack' ? 0.08 : state === 'return' ? 0.24 : 0.11;
+    const stride = state === 'chase' ? 0.4 : state === 'investigate' ? 0.3 : state === 'search' ? 0.2 : state === 'attack' ? 0.08 : state === 'return' ? 0.24 : 0.11;
     const swing = Math.sin(t) * stride * (zombie.legLost ? 0.38 : 1);
     parts.legs[0].rotation.x = swing;
     parts.legs[1].rotation.x = -swing;
+    // Postura: el modelo trae las caderas ligeramente echadas hacia atrás; se corrige con una ligera
+    // inclinación hacia delante solo al correr y se queda recto en el resto de estados.
+    if (parts.hips) {
+      const lean = state === 'chase' ? 0.07 : state === 'attack' ? 0.04 : 0;
+      const k = Math.min(1, dt * 8);
+      parts.hips.rotation.x += (lean - parts.hips.rotation.x) * k;
+      parts.hips.rotation.z += (0 - parts.hips.rotation.z) * k;
+      if (parts.torso) { parts.torso.rotation.x += (0 - parts.torso.rotation.x) * k; parts.torso.rotation.z += (0 - parts.torso.rotation.z) * k; }
+    }
 
     let leftArm = -0.95;
     let rightArm = -0.95;
@@ -767,7 +780,8 @@ export class ZombieManager {
     parts.head.rotation.z += (headTilt - parts.head.rotation.z) * Math.min(1, dt * 6);
 
     const bob = state === 'alert' ? 0.006 + Math.sin(t * 2.1) * 0.004 : Math.abs(Math.sin(t)) * (state === 'chase' ? 0.038 : 0.021);
-    zombie.model.position.y = bob;
+    zombie.model.position.y = terrainH(zombie.model.position.x, zombie.model.position.z) + bob;
+    if (zombie.state !== 'dead' && zombie.model.rotation.x !== 0) zombie.model.rotation.x = 0; // de pie, sin inclinarse
   }
 
   updateAlertIcon(zombie) {

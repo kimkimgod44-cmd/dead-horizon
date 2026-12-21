@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ZOMBIE_TYPES } from './config.js';
+import { addRealism } from './realism.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...extra });
 
@@ -49,6 +50,34 @@ function createZombieSkinTexture(baseHex) {
   return tex;
 }
 
+
+// Rostro común: cuello, orejas, nariz, cejas y boca (detalle sobre la cabeza ya creada)
+function addFace(group, head, skinMat, opts = {}) {
+  const y = head.position.y;
+  const R = opts.r || 0.19;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.36, R * 0.42, 0.16, 20), skinMat);
+  neck.position.set(0, y - R * 1.0, 0);
+  neck.castShadow = true;
+  group.add(neck);
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(R * 0.2, 12, 10), skinMat);
+    ear.scale.set(0.45, 1, 0.8);
+    ear.position.set(s * R * 0.97, 0, -0.005);
+    head.add(ear);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(R * 0.36, R * 0.045, R * 0.05), opts.browMat);
+    brow.position.set(s * R * 0.36, R * 0.27, R * 0.9);
+    brow.rotation.z = s * (opts.browTilt ?? -0.08);
+    head.add(brow);
+  }
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(R * 0.1, R * 0.28, 10), skinMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, -R * 0.05, R * 0.98);
+  head.add(nose);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(R * 0.34, R * 0.04, R * 0.04), opts.mouthMat);
+  mouth.position.set(0, -R * 0.38, R * 0.9);
+  head.add(mouth);
+}
+
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
   const group = new THREE.Group();
@@ -59,9 +88,12 @@ export function createSurvivor(colors = {}) {
   const pantsColor = colors.pants || '#b82424';
   const accentColor = colors.accent || '#ffffff';
 
+  const skinMap = createSkinTexture('#ffffff', '#d9d9d9');
+  skinMap.wrapS = skinMap.wrapT = THREE.RepeatWrapping;
   const skinMat = new THREE.MeshStandardMaterial({
     color: skinColor,
-    roughness: 0.58,
+    map: skinMap,
+    roughness: 0.55,
     metalness: 0.02
   });
   const hairMat = new THREE.MeshStandardMaterial({
@@ -70,7 +102,7 @@ export function createSurvivor(colors = {}) {
     metalness: 0.02
   });
   const shirtMat = mat(shirtColor, { roughness: 0.85 });
-  const pantsMat = mat(pantsColor, { roughness: 0.85 });
+  const pantsMat = mat(gender === 'female_student' ? '#4b5a3a' : pantsColor, { roughness: 0.85 });
   const accentMat = mat(accentColor, { roughness: 0.5, metalness: 0.1 });
   const darkMat = mat('#121512', { roughness: 0.75 });
   const sockMat = mat('#f2f4ec', { roughness: 0.85 });
@@ -88,46 +120,60 @@ export function createSurvivor(colors = {}) {
     // ========================================================
     torso = new THREE.Group();
 
-    // Pecho y busto femenino con camiseta amarilla ceñida
-    const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.38, 14), shirtMat);
-    chest.position.y = 1.25;
+    // Top ajustado de tirantes (los hombros y los brazos quedan al aire)
+    const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.2, 22), skinMat);
+    chest.position.y = 1.34;
     chest.castShadow = true;
     torso.add(chest);
+    const topBody = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.148, 0.3, 22), shirtMat);
+    topBody.position.y = 1.2;
+    topBody.castShadow = true;
+    torso.add(topBody);
+    for (const s of [-1, 1]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.05), shirtMat);
+      strap.position.set(s * 0.085, 1.4, 0.03);
+      torso.add(strap);
+      const strapBack = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.05), shirtMat);
+      strapBack.position.set(s * 0.085, 1.4, -0.05);
+      torso.add(strapBack);
+    }
 
-    // Busto estilizado anime
+    // Busto de proporción natural
     const bustGroup = new THREE.Group();
-    bustGroup.position.set(0, 1.28, 0.11);
-    const bustL = new THREE.Mesh(new THREE.SphereGeometry(0.092, 12, 10), shirtMat);
-    bustL.position.set(-0.075, 0, 0);
-    bustL.scale.set(1, 0.9, 1.15);
-    bustGroup.add(bustL);
-
-    const bustR = new THREE.Mesh(new THREE.SphereGeometry(0.092, 12, 10), shirtMat);
-    bustR.position.set(0.075, 0, 0);
-    bustR.scale.set(1, 0.9, 1.15);
-    bustGroup.add(bustR);
+    bustGroup.position.set(0, 1.26, 0.1);
+    for (const s of [-1, 1]) {
+      const bust = new THREE.Mesh(new THREE.SphereGeometry(0.078, 20, 14), shirtMat);
+      bust.position.set(s * 0.066, 0, 0);
+      bust.scale.set(1, 0.9, 1.1);
+      bustGroup.add(bust);
+    }
     torso.add(bustGroup);
 
-    // Cintura estrecha y caderas
-    const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.22, 12), shirtMat);
-    waist.position.y = 1.02;
+    // Cintura y cadera con pantalón militar
+    const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.165, 0.2, 22), shirtMat);
+    waist.position.y = 1.0;
     waist.castShadow = true;
     torso.add(waist);
-
-    // Falda verde plisada con vuelo escolar
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.33, 0.32, 16), pantsMat);
-    skirt.position.y = 0.86;
-    skirt.castShadow = true;
-    torso.add(skirt);
+    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.185, 0.2, 22), pantsMat);
+    hips.position.y = 0.86;
+    hips.castShadow = true;
+    torso.add(hips);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.172, 0.172, 0.045, 22), darkMat);
+    belt.position.y = 0.955;
+    torso.add(belt);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.02), mat('#a9a28a', { metalness: 0.6, roughness: 0.4 }));
+    buckle.position.set(0, 0.955, 0.175);
+    torso.add(buckle);
     group.add(torso);
 
     // Cabeza anime esculpida
-    head = new THREE.Mesh(new THREE.SphereGeometry(0.185, 16, 14), skinMat);
+    head = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 14), skinMat);
     head.position.y = 1.62;
     head.scale.set(0.92, 1.05, 0.94);
     head.castShadow = true;
     group.add(head);
 
+    addFace(group, head, skinMat, { r: 0.185, browMat: hairMat, mouthMat: mat('#b8665c', { roughness: 0.6 }), browTilt: 0.06 });
     // Ojos anime castaños oscuros
     for (const s of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.055), eyeMat);
@@ -137,59 +183,104 @@ export function createSurvivor(colors = {}) {
 
     // Cabello largo castaño oscuro con flequillo y melena hasta la cintura
     hair = new THREE.Group();
-    const hairBase = new THREE.Mesh(new THREE.SphereGeometry(0.205, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.65), hairMat);
+    const hairBase = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.65), hairMat);
     hairBase.position.set(0, 1.64, -0.01);
     hair.add(hairBase);
 
     // Melena larga por la espalda
-    const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.26, 0.72, 12), hairMat);
+    const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.26, 0.72, 22), hairMat);
     hairBack.position.set(0, 1.30, -0.12);
     hairBack.rotation.x = 0.12;
     hair.add(hairBack);
 
     // Mechones laterales anime que caen al frente
     for (const s of [-1, 1]) {
-      const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.02, 0.48, 8), hairMat);
+      const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.02, 0.48, 22), hairMat);
       strand.position.set(s * 0.16, 1.44, 0.09);
       hair.add(strand);
     }
     group.add(hair);
 
-    // Brazos esbeltos con mangas amarillas y piel
+    // Brazos esbeltos al aire
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(side * 0.24, 1.38, 0);
-      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.22, 10), shirtMat);
-      sleeve.position.y = -0.11;
-      sleeve.castShadow = true;
-      pivot.add(sleeve);
-      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.035, 0.38, 10), skinMat);
+      pivot.position.set(side * 0.225, 1.38, 0);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.043, 0.26, 18), skinMat);
+      upper.position.y = -0.12;
+      upper.castShadow = true;
+      pivot.add(upper);
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.034, 0.3, 18), skinMat);
       forearm.position.y = -0.38;
       forearm.castShadow = true;
       pivot.add(forearm);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), skinMat);
-      hand.position.y = -0.58;
+      const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.05, 14), darkMat);
+      wrist.position.y = -0.52;
+      pivot.add(wrist);
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.043, 14, 12), skinMat);
+      elbow.position.y = -0.25;
+      pivot.add(elbow);
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.085, 0.032), skinMat);
+      hand.position.y = -0.6;
       pivot.add(hand);
+      for (let f = 0; f < 4; f++) {
+        const finger = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.05, 0.016), skinMat);
+        finger.position.set(-0.026 + f * 0.0175, -0.665, 0);
+        pivot.add(finger);
+      }
       group.add(pivot);
       arms.push(pivot);
     }
 
-    // Piernas con calcetas altas blancas hasta la rodilla y mocasines azules
+    // Piernas con pantalón militar de bolsillos y botas de combate negras
+    const cargoMat = mat('#3f4b30', { roughness: 0.9 });
+    const bootMat = mat('#151412', { roughness: 0.7 });
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(side * 0.11, 0.76, 0);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.065, 0.34, 10), skinMat);
-      thigh.position.y = -0.17;
+      pivot.position.set(side * 0.1, 0.76, 0);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.07, 0.38, 20), pantsMat);
+      thigh.position.y = -0.19;
       thigh.castShadow = true;
       pivot.add(thigh);
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 10), sockMat);
-      shin.position.y = -0.52;
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.1), cargoMat);
+      pocket.position.set(side * 0.085, -0.2, 0.0);
+      pivot.add(pocket);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.4, 20), pantsMat);
+      shin.position.y = -0.55;
       shin.castShadow = true;
       pivot.add(shin);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.25), mat('#24335c'));
-      shoe.position.set(0, -0.74, 0.04);
-      shoe.castShadow = true;
-      pivot.add(shoe);
+      const bootTop = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.062, 0.2, 18), bootMat);
+      bootTop.position.y = -0.66;
+      pivot.add(bootTop);
+      for (let k = 0; k < 4; k++) {
+        const lace = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.012), mat('#cfcfc4'));
+        lace.position.set(0, -0.6 - k * 0.035, 0.062);
+        pivot.add(lace);
+      }
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.09, 0.27), bootMat);
+      boot.position.set(0, -0.745, 0.05);
+      boot.castShadow = true;
+      pivot.add(boot);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.28), mat('#2a2a28', { roughness: 0.9 }));
+      sole.position.set(0, -0.8, 0.05);
+      pivot.add(sole);
+      // cuchillo de combate enfundado en el muslo derecho
+      if (side === 1) {
+        const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.24, 0.055), darkMat);
+        sheath.position.set(0.1, -0.24, 0.0);
+        pivot.add(sheath);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.035), mat('#c8cdd0', { metalness: 0.85, roughness: 0.25 }));
+        blade.position.set(0.1, -0.095, 0.0);
+        pivot.add(blade);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, 0.06), darkMat);
+        guard.position.set(0.1, -0.125, 0.0);
+        pivot.add(guard);
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.1, 10), mat('#1b1b1a', { roughness: 0.9 }));
+        grip.position.set(0.1, -0.06, 0.0);
+        pivot.add(grip);
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.02, 0.07), darkMat);
+        strap.position.set(0.1, -0.15, 0.0);
+        pivot.add(strap);
+      }
       group.add(pivot);
       legs.push(pivot);
     }
@@ -202,7 +293,7 @@ export function createSurvivor(colors = {}) {
     torso = new THREE.Group();
 
     // Espalda ancha en V y pectorales marcados
-    const upperTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.23, 0.44, 14), skinMat);
+    const upperTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.205, 0.46, 22), skinMat);
     upperTorso.position.y = 1.34;
     upperTorso.castShadow = true;
     torso.add(upperTorso);
@@ -211,34 +302,51 @@ export function createSurvivor(colors = {}) {
     const pecsGroup = new THREE.Group();
     pecsGroup.position.set(0, 1.42, 0.17);
     for (const s of [-1, 1]) {
-      const pec = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.08), skinMat);
-      pec.position.set(s * 0.095, 0, 0);
-      pec.rotation.z = s * -0.08;
+      const pec = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 14), skinMat);
+      pec.scale.set(1.15, 0.86, 0.62);
+      pec.position.set(s * 0.115, 0, 0.01);
+      pec.rotation.z = s * -0.1;
       pecsGroup.add(pec);
+    }
+    // dorsales anchos (espalda en V) y trapecios
+    for (const s of [-1, 1]) {
+      const lat = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), skinMat);
+      lat.scale.set(0.95, 1.5, 0.55);
+      lat.position.set(s * 0.25, 1.28, -0.1);
+      lat.rotation.z = s * 0.28;
+      torso.add(lat);
+      const trap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), skinMat);
+      trap.scale.set(1.2, 0.7, 0.8);
+      trap.position.set(s * 0.12, 1.55, -0.02);
+      torso.add(trap);
     }
     torso.add(pecsGroup); if (false) {
     }
 
     // Abdomen definido de 6 paquetes (Six-pack)
-    const abs = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.20, 0.32, 12), skinMat);
+    const abs = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.185, 0.32, 22), skinMat);
     abs.position.y = 1.02;
     abs.castShadow = true;
     torso.add(abs);
 
-    for (let r = 0; r < 3; r++) {
+    for (let r = 0; r < 4; r++) {
       for (const s of [-1, 1]) {
-        const ab = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.04), skinMat);
-        ab.position.set(s * 0.05, 1.14 - r * 0.08, 0.175);
+        const ab = new THREE.Mesh(new THREE.SphereGeometry(0.052, 20, 14), skinMat);
+        ab.scale.set(1.15, 0.85, 0.55);
+        ab.position.set(s * 0.058, 1.17 - r * 0.075, 0.16);
         torso.add(ab);
       }
     }
 
     // Shorts rojos de boxeo con cordón blanco y elástico
-    const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.27, 0.34, 14), pantsMat);
+    const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.29, 0.34, 22), pantsMat);
     shorts.position.y = 0.81;
     shorts.castShadow = true;
     torso.add(shorts);
 
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.06, 24), mat('#8d1c1c', { roughness: 0.8 }));
+    band.position.y = 0.975;
+    torso.add(band);
     // Franjas laterales blancas características de los shorts de boxeo
     for (const s of [-1, 1]) {
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.30, 0.14), accentMat);
@@ -246,18 +354,19 @@ export function createSurvivor(colors = {}) {
       torso.add(stripe);
     }
     // Cordón blanco en la cintura
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 6), accentMat);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 22), accentMat);
     cord.position.set(0, 0.94, 0.22);
     torso.add(cord);
 
     group.add(torso);
 
     // Cabeza anime masculina definida
-    head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 16, 14), skinMat);
+    head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 14), skinMat);
     head.position.y = 1.68;
     head.castShadow = true;
     group.add(head);
 
+    addFace(group, head, skinMat, { r: 0.205, browMat: hairMat, mouthMat: mat('#7a3f35', { roughness: 0.6 }), browTilt: -0.14 });
     // Ojos anime
     for (const s of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.PlaneGeometry(0.042, 0.038), eyeMat);
@@ -267,7 +376,7 @@ export function createSurvivor(colors = {}) {
 
     // Cabello anime alborotado con puntas marcadas (como en la foto)
     hair = new THREE.Group();
-    const hairBase = new THREE.Mesh(new THREE.SphereGeometry(0.225, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+    const hairBase = new THREE.Mesh(new THREE.SphereGeometry(0.225, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
     hairBase.position.y = 1.71;
     hair.add(hairBase);
     for (let i = 0; i < 9; i++) {
@@ -282,26 +391,29 @@ export function createSurvivor(colors = {}) {
     // Brazos musculosos con deltoides, bíceps y vendas de boxeo blancas en los puños
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(side * 0.35, 1.48, 0);
+      pivot.position.set(side * 0.43, 1.48, 0);
 
       // Deltoides
-      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), skinMat);
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), skinMat);
       pivot.add(shoulder);
 
       // Bíceps
-      const bicep = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.075, 0.34, 12), skinMat);
+      const bicep = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.086, 0.34, 22), skinMat);
       bicep.position.y = -0.18;
       bicep.castShadow = true;
       pivot.add(bicep);
 
+      const elbowM = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), skinMat);
+      elbowM.position.y = -0.345;
+      pivot.add(elbowM);
       // Antebrazo
-      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.32, 12), skinMat);
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.32, 22), skinMat);
       forearm.position.y = -0.46;
       forearm.castShadow = true;
       pivot.add(forearm);
 
       // Vendas de boxeo blancas en muñecas y manos (como en la foto)
-      const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.22, 12), accentMat);
+      const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.22, 22), accentMat);
       wrap.position.y = -0.58;
       wrap.castShadow = true;
       pivot.add(wrap);
@@ -318,15 +430,15 @@ export function createSurvivor(colors = {}) {
     // Piernas musculosas atléticas, calcetines negros altos y tenis de entrenamiento
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(side * 0.14, 0.74, 0);
+      pivot.position.set(side * 0.155, 0.74, 0);
 
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.086, 0.38, 12), skinMat);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.095, 0.38, 22), skinMat);
       thigh.position.y = -0.19;
       thigh.castShadow = true;
       pivot.add(thigh);
 
       // Calcetas deportivas negras altas
-      const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.068, 0.42, 12), darkMat);
+      const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.42, 22), darkMat);
       calf.position.y = -0.52;
       calf.castShadow = true;
       pivot.add(calf);
@@ -342,6 +454,7 @@ export function createSurvivor(colors = {}) {
     }
   }
 
+  addRealism(group, 0.35);
   group.userData.parts = { torso, head, hair, arms, legs, pack, pecs: typeof pecsGroup !== 'undefined' ? pecsGroup : null, gender: 'male_athletic' };
   return group;
 }
@@ -474,5 +587,7 @@ export function createZombie(type = 'walker') {
   }
 
   group.userData.parts = { torso, head, arms, legs };
+  group.userData.eyeMat = infectedEyeMat;
+  group.userData.eyeBase = infectedEyeMat.color.clone();
   return group;
 }

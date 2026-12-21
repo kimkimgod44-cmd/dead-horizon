@@ -212,7 +212,7 @@ export class WorldSettings {
       <div class="fav-row">
         <div class="fav-info"><b>${esc(f.name)}</b><small>Semilla ${f.seed} · autos ${f.cars}% · restos ${f.props}% · fuego ${esc(f.fire)}</small></div>
         <button class="btn" data-use="${i}" type="button">USAR</button>
-        <button class="btn danger" data-del="${i}" type="button" aria-label="Borrar"></button>
+        <button class="btn danger" data-del="${i}" type="button" aria-label="Borrar">✕</button>
       </div>`).join('');
   }
 }

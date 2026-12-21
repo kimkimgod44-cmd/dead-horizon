@@ -1,3 +1,4 @@
+import { terrainH } from './terrain.js';
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
 
@@ -88,7 +89,7 @@ export class LootManager {
     ring.position.y = 0.78;
     ring.rotation.x = Math.PI / 2;
     group.add(ring);
-    group.position.set(x, 0, z);
+    group.position.set(x, terrainH(x, z), z);
     group.userData.lootType = type;
     group.userData.ring = ring;
     return group;

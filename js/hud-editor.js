@@ -127,12 +127,14 @@ export class HudEditor {
     this._drag = null;
     try {
       (this.widgets || []).forEach(({ el }) => {
-        el.setAttribute('style', el.dataset.hudOrig || '');
-        el.style.boxShadow = '';
+        // quita solo lo que puso el editor; no toca el resto de estilos del panel
+        for (const p of ['zIndex', 'pointerEvents', 'touchAction', 'outline', 'outlineOffset', 'boxShadow']) el.style[p] = '';
         el.removeEventListener('pointerdown', this._onDown);
         delete el.dataset.hudEdit;
       });
       this.applySaved();
+      // seguridad: ningún panel puede quedar invisible tras salir
+      (this.widgets || []).forEach(({ el }) => { if (el.style.opacity === '0') el.style.opacity = ''; });
     } finally {
       // pase lo que pase, el editor deja la pantalla libre
       document.body.classList.remove('hud-editing');
@@ -222,14 +224,14 @@ export class HudEditor {
     const bar = document.createElement('div');
     bar.id = 'hud-edit-bar';
     Object.assign(bar.style, {
-      position: 'fixed', left: '8px', right: '8px', top: '8px', zIndex: '9100',
-      background: 'rgba(8,12,9,.96)', border: '1px solid rgba(199,255,61,.4)', borderRadius: '10px',
-      padding: '10px', color: '#e5ede3', fontFamily: 'sans-serif', fontSize: '13px'
+      position: 'fixed', left: '8px', top: '8px', zIndex: '9100', width: 'min(250px, 42vw)', maxHeight: '86vh', overflowY: 'auto',
+      background: 'rgba(8,12,9,.94)', border: '1px solid rgba(199,255,61,.4)', borderRadius: '10px',
+      padding: '8px', color: '#e5ede3', fontFamily: 'sans-serif', fontSize: '11px'
     });
     bar.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <b id="hud-edit-name" style="color:#c7ff3d;">Toca un panel para elegirlo y muévelo</b>
-        <button id="hud-edit-done" type="button" style="padding:6px 12px;background:#c7ff3d;color:#111;border:0;border-radius:6px;font-weight:bold;">LISTO</button>
+        <button id="hud-edit-done" type="button" style="padding:5px 10px;background:#c7ff3d;color:#111;border:0;border-radius:6px;font-weight:bold;font-size:11px;">LISTO</button>
       </div>
       <div id="hud-edit-controls" style="margin-top:8px;display:none;">
         <label>Tamaño <span id="hud-edit-scale-val"></span>
@@ -237,15 +239,15 @@ export class HudEditor {
         <label style="display:block;margin-top:6px;">Transparencia <span id="hud-edit-op-val"></span>
           <input id="hud-edit-op" type="range" min="0" max="100" step="5" style="width:100%;"></label>
         <label style="display:block;margin-top:6px;">Color
-          <input id="hud-edit-color" type="color" value="#7fe0c0" style="width:100%;height:34px;border:0;background:none;"></label>
+          <input id="hud-edit-color" type="color" value="#7fe0c0" style="width:100%;height:26px;border:0;background:none;"></label>
         <label style="display:block;margin-top:6px;">Animación de ventanas <span id="hud-edit-dur-val"></span>
           <input id="hud-edit-dur" type="range" min="50" max="800" step="10" style="width:100%;"></label>
         <div style="display:flex;gap:8px;margin-top:8px;">
-          <button id="hud-edit-default" type="button" style="flex:1;padding:8px;background:#c7ff3d;color:#111;border:0;border-radius:6px;font-weight:bold;">Valores por defecto</button>
+          <button id="hud-edit-default" type="button" style="flex:1;padding:6px;background:#c7ff3d;color:#111;border:0;border-radius:6px;font-weight:bold;font-size:11px;">Valores por defecto</button>
         </div>
         <div style="display:flex;gap:8px;margin-top:6px;">
-          <button id="hud-edit-reset" type="button" style="flex:1;padding:6px;">Restablecer este panel</button>
-          <button id="hud-edit-resetall" type="button" style="flex:1;padding:6px;">Restablecer todo</button>
+          <button id="hud-edit-reset" type="button" style="flex:1;padding:6px;background:#16231d;color:#d8efe4;border:1px solid rgba(199,255,61,.45);border-radius:6px;font-size:11px;">Restablecer panel</button>
+          <button id="hud-edit-resetall" type="button" style="flex:1;padding:6px;background:#16231d;color:#d8efe4;border:1px solid rgba(199,255,61,.45);border-radius:6px;font-size:11px;">Restablecer todo</button>
         </div>
       </div>`;
     document.body.appendChild(bar);

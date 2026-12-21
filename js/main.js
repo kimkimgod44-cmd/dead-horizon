@@ -1,6 +1,17 @@
+import { PerfLite } from './perf-lite.js';
+import { NightDark } from './night-dark.js';
+import { DailyMissions } from './daily-missions.js';
+import { Revive } from './revive.js';
+import { Extras } from './extras.js';
+import { Skills } from './skills.js';
+import { Status } from './status.js';
+import { Seasons } from './seasons.js';
+import { Interiors } from './interiors.js';
+import { Professions } from './professions.js';
+import { Power } from './power.js';
 import { FireSystem } from './fx-fire.js';
 import { startTutorial, isTutorialDone } from './tutorial.js';
-import { fillChatLine } from './avatars.js';
+import { fillChatLine, avatarChip } from './avatars.js';
 import { initUiAnimations } from './ui-anim.js';
 import { initRealism } from './realism.js';
 import { hashWord } from './world-settings.js';
@@ -134,6 +145,7 @@ class DeadHorizon {
         this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
         this.multiplayer.on('room_started', () => this.onRoomStarted());
         this.spectator?.bind(this.multiplayer);
+        this.revive?.bind(this.multiplayer);
         if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
       }
       if (this.saveSystem) this.saveSystem.syncFromCloud();
@@ -168,6 +180,8 @@ class DeadHorizon {
     this.lobby = new LobbySystem(this);
     this.spectator = new Spectator(this);
     if (this.multiplayer) this.spectator.bind(this.multiplayer);
+    this.revive = new Revive(this);
+    if (this.multiplayer) this.revive.bind(this.multiplayer);
     this.worldSettings = new WorldSettings(this);
     this.supplyDrops = new SupplyDrops(this);
     this.gfxGate = new GraphicsGate(this);
@@ -589,14 +603,14 @@ class DeadHorizon {
       const viewBtn = document.createElement('button');
       viewBtn.id = 'btn-view-toggle';
       viewBtn.className = 'btn';
-      viewBtn.textContent = ' 3ª PERSONA';
+      viewBtn.textContent = '👁 3ª PERSONA';
       viewBtn.style.cssText = 'position:absolute;top:96px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       viewBtn.addEventListener('click', () => this.toggleView());
       this.hud.appendChild(viewBtn);
       const lightBtn = document.createElement('button');
       lightBtn.id = 'btn-flashlight';
       lightBtn.className = 'btn';
-      lightBtn.textContent = ' LINTERNA OFF';
+      lightBtn.textContent = '🔦 LINTERNA OFF';
       lightBtn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       lightBtn.addEventListener('click', () => this.toggleFlashlight());
       this.hud.appendChild(lightBtn);
@@ -710,7 +724,7 @@ class DeadHorizon {
       const box = document.getElementById('opt-duo-alert');
       if (box) box.checked = this.duoAlertSound;
       const btn = document.getElementById('duo-mute-btn');
-      if (btn) btn.textContent = this.duoAlertSound ? 'SONIDO' : 'MUTE';
+      if (btn) btn.textContent = this.duoAlertSound ? '🔊' : '🔇';
       const badge = document.getElementById('duo-muted-badge');
       if (badge) badge.classList.toggle('show', !this.duoAlertSound);
       if (this.duoAlertSound) this.audio.duoAlert();
@@ -741,6 +755,16 @@ class DeadHorizon {
       });
     }
     document.getElementById('btn-perf-mode')?.addEventListener('click', () => this.enablePerformanceMode());
+    this.perfLite = new PerfLite(this);
+    this.nightDark = new NightDark(this);
+    this.dailyMissions = new DailyMissions(this);
+    this.skills = new Skills(this);
+    this.status = new Status(this);
+    this.seasons = new Seasons(this);
+    this.interiors = new Interiors(this);
+    this.professions = new Professions(this);
+    this.power = new Power(this);
+    this.extras = new Extras(this);
     document.getElementById('btn-perf-mode-pause')?.addEventListener('click', () => this.enablePerformanceMode());
     const optSens = document.getElementById('opt-sensitivity');
     optSens.value = String(this.sensitivity);
@@ -987,7 +1011,7 @@ class DeadHorizon {
 
     // 5. Notificar al jugador
     if (this.depth3?.showToast) {
-      this.depth3.showToast(' MODO FLUIDO: Sombras OFF, resolución adaptada y shaders optimizados', 4000);
+      this.depth3.showToast('🚀 MODO FLUIDO: Sombras OFF, resolución adaptada y shaders optimizados', 4000);
     }
   }
 
@@ -1121,7 +1145,7 @@ class DeadHorizon {
       const func = document.getElementById(id);
       if (func) func.setAttribute('exponent', exponent.toFixed(3));
     }
-    this.canvas.style.filter = `url(#gamma-adjust) brightness(${this.displayBrightness.toFixed(2)}) saturate(${((this.colorIntensity ?? 100) / 100).toFixed(2)})`;
+    this.canvas.style.filter = this.perfNoFilter ? 'none' : `url(#gamma-adjust) brightness(${this.displayBrightness.toFixed(2)}) saturate(${((this.colorIntensity ?? 100) / 100).toFixed(2)})`;
     const brightnessSlider = document.getElementById('opt-brightness');
     const gammaSlider = document.getElementById('opt-gamma');
     if (brightnessSlider) brightnessSlider.value = this.displayBrightness.toFixed(2);
@@ -1152,7 +1176,17 @@ class DeadHorizon {
   }
 
   onHudEditorClosed() {
-    if (this.state === 'paused') this.showScreen('pause');
+    // El HUD debe seguir visible al volver: antes showScreen('pause') lo ocultaba y al reanudar
+    // quedaban sin verse los botones y sin poder moverse.
+    this.hud.classList.add('active');
+    if (this.state === 'paused') {
+      Object.values(this.screens).forEach((s) => s.classList.remove('active'));
+      this.screens.pause.classList.add('active');
+      this.input.enabled = false;
+    } else {
+      this.input.enabled = true;
+    }
+    try { this.input.joystick.x = 0; this.input.joystick.y = 0; } catch (e) { /* sin joystick */ }
   }
 
   // Botón INICIAR PARTIDA: si estás en una sala, avisa a la sala; si no, juegas solo
@@ -1205,6 +1239,7 @@ class DeadHorizon {
     this.audio.init();
     this.lobby?.resetRun();
     this.applyDuoPerks();
+    if (this.professions) this.professions.applyTo(this.player, this.inventory);
     this.renderLoadDuoPerks();
     this._profileTimer = 0;
     this.fade.classList.add('on');
@@ -1354,6 +1389,7 @@ class DeadHorizon {
     } else {
       this.state = 'playing';
       this.screens.pause.classList.remove('active');
+      this.hud.classList.add('active');
       this.input.enabled = true;
     }
   }
@@ -1662,6 +1698,7 @@ class DeadHorizon {
     }
     if (!this.vehicles.enterNearest()) return;
     this.drivingVehicle = this.vehicles.active;
+    if (this.audio && this.audio.startEngine) this.audio.startEngine(this.drivingVehicle.data.style || 'car');
     this.hud.classList.add('driving');
     document.body.classList.add('driving');
     document.getElementById('vehicle-name').textContent = this.drivingVehicle.data.name;
@@ -1674,9 +1711,14 @@ class DeadHorizon {
     if (!vehicle) return;
     const heading = vehicle.heading;
     this.vehicles.exitActive();
+    if (this.audio && this.audio.stopEngine) this.audio.stopEngine();
+    if (this.audio && this.audio.updateSkid) this.audio.updateSkid(0);
+    if (this.audio && this.audio.updateWindRush) this.audio.updateWindRush(0, false);
+    if (this.audio && this.audio.updateTurbulence) this.audio.updateTurbulence(0, 0);
     this.drivingVehicle = null;
     this.yaw = heading + Math.PI;
     this.hud.classList.remove('driving');
+    document.body.classList.remove('driving');
   }
 
   handleInteractions() {
@@ -1862,12 +1904,17 @@ class DeadHorizon {
       this.audio.heal();
       this.inventory.removeItem(id, 1);
       this.inventoryUI.showToast(`Usaste ${def.name}. +${heal} salud.`);
-    } else if (id === 'food') {
-      this.player.heal(15);
-      this.player.stamina = Math.min(100, this.player.stamina + 40);
+    } else if (id === 'food' || id === 'food_conserved') {
+      const conserved = id === 'food_conserved';
+      const heal = conserved ? 28 : 15;
+      const stamina = conserved ? 60 : 40;
+      this.player.heal(heal);
+      this.player.stamina = Math.min(100, this.player.stamina + stamina);
       this.audio.heal();
       this.inventory.removeItem(id, 1);
-      this.inventoryUI.showToast('Comiste una ración. +15 salud, +40 resistencia.');
+      this.inventoryUI.showToast(conserved
+        ? `Comiste comida conservada. +${heal} salud, +${stamina} resistencia.`
+        : `Comiste una ración. +${heal} salud, +${stamina} resistencia.`);
     } else if (id === 'water') {
       this.player.stamina = Math.min(100, this.player.stamina + 50);
       this.inventory.removeItem(id, 1);
@@ -2279,6 +2326,9 @@ class DeadHorizon {
         hordeEl.classList.remove('active');
         hordeEl.querySelector('small').textContent = 'PRÓXIMA HORDA';
         const total = Math.max(0, Math.floor(this.zombies.hordeTimer));
+        // cuenta regresiva sonora los últimos 5 segundos antes de la horda
+        if (total <= 5 && total > 0 && this._hordeBeep !== total) { this._hordeBeep = total; this.audio.countdownBeep(false); }
+        if (total > 5) this._hordeBeep = null;
         hordeTimerEl.textContent = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
       }
     }
@@ -2359,7 +2409,7 @@ class DeadHorizon {
         while (rel > Math.PI) rel -= Math.PI * 2;
         while (rel < -Math.PI) rel += Math.PI * 2;
         const name = String(this.lobby?.profileExtra?.duo?.nick || 'DÚO').slice(0, 12);
-        distEl.innerHTML = `<span class="duo-arrow" style="transform:rotate(${(rel * 180 / Math.PI).toFixed(1)}deg)">↑</span><b>${name}</b><strong>${d < 10 ? d.toFixed(1) : Math.round(d)} m</strong><button type="button" class="duo-mute" id="duo-mute-btn" aria-label="${this.duoAlertSound ? 'Silenciar alerta' : 'Activar alerta'}">${this.duoAlertSound ? 'SONIDO' : 'MUTE'}</button>`;
+        distEl.innerHTML = `<span class="duo-arrow" style="transform:rotate(${(rel * 180 / Math.PI).toFixed(1)}deg)">↑</span><b>${name}</b><strong>${d < 10 ? d.toFixed(1) : Math.round(d)} m</strong><button type="button" class="duo-mute" id="duo-mute-btn" aria-label="${this.duoAlertSound ? 'Silenciar alerta' : 'Activar alerta'}">${this.duoAlertSound ? '🔊' : '🔇'}</button>`;
         distEl.classList.toggle('close', d < 8);
         // Alerta sonora si el dúo se separa demasiado
         const far = d > (this.duoAlertDist || 60);
@@ -2990,7 +3040,7 @@ class DeadHorizon {
     this.initFlashlight();
     this.flashlightOn = !this.flashlightOn;
     const btn = document.getElementById('btn-flashlight');
-    if (btn) btn.textContent = this.flashlightOn ? ' LINTERNA ON' : ' LINTERNA OFF';
+    if (btn) btn.textContent = this.flashlightOn ? '🔦 LINTERNA ON' : '🔦 LINTERNA OFF';
     this.audio.init();
     this.audio.flashlightClick(this.flashlightOn);
     if (!this.flashlightOn) this.zombies.onFlashlightOff();
@@ -3082,7 +3132,7 @@ class DeadHorizon {
       this.updateJets(dt);
       const crouched = this.player.crouching;
       const hidden = (darkness > 0.5 && !this.flashlightOn) || crouched;
-      const label = crouched ? (darkness > 0.5 && !this.flashlightOn ? ' SIGILO MÁXIMO' : ' AGACHADO') : ' SIGILO';
+      const label = crouched ? (darkness > 0.5 && !this.flashlightOn ? '🕶 SIGILO MÁXIMO' : '🕶 AGACHADO') : '🕶 SIGILO';
       if (this._hidden !== hidden || this._hiddenLabel !== label) {
         this._hidden = hidden;
         this._hiddenLabel = label;
@@ -3242,7 +3292,10 @@ class DeadHorizon {
     const hour = this.environment?.time ?? 22;
     const strength = hour >= 20 || hour < 5 ? 1 : hour >= 18 || hour < 7 ? 0.65 : 0.25;
     const beam = this.flashlight.beam;
-    const shaftOpacity = Math.max(0, fogLevel - 0.08) * 0.3 * (0.35 + strength * 0.65);
+    // Modo RTX-like: el haz de la linterna se ve siempre y con más cuerpo (aproximación, no trazado real)
+    const rtxOn = !!(this.reflections && this.reflections.volumetric && this.reflections.volumetric.enabled);
+    const baseShaft = Math.max(0, fogLevel - 0.08) * 0.3 * (0.35 + strength * 0.65);
+    const shaftOpacity = rtxOn ? Math.min(0.4, baseShaft * 1.8 + 0.06 * strength) : baseShaft;
     beam.visible = shaftOpacity > 0.004;
     if (beam.visible) {
       beam.material.opacity = shaftOpacity;
@@ -3305,7 +3358,7 @@ class DeadHorizon {
     }
     document.body.classList.toggle('first-person', fp);
     const btn = document.getElementById('btn-view-toggle');
-    if (btn) btn.textContent = fp ? ' 1ª PERSONA' : ' 3ª PERSONA';
+    if (btn) btn.textContent = fp ? '👁 1ª PERSONA' : '👁 3ª PERSONA';
   }
 
   toggleView() {
@@ -3586,6 +3639,57 @@ class DeadHorizon {
       }
     }
     this.environment.update(dt, this.player.position);
+    if (this.nightDark) this.nightDark.update(dt);
+    if (this.dailyMissions) this.dailyMissions.update(dt);
+    if (this.revive) this.revive.update(dt);
+    if (this.extras) this.extras.update(dt);
+    if (this.status) this.status.update(dt);
+    if (this.seasons) this.seasons.update();
+    if (this.interiors) this.interiors.update();
+    if (this.power) this.power.update(dt);
+    if (this.drivingVehicle && this.audio && this.audio.updateEngine) {
+      const dyn = this.drivingVehicle.dyn || {};
+      const sp = Math.abs(dyn.forwardSpeed || this.drivingVehicle.speed || 0);
+      const th = Math.min(1, Math.abs((this.input && this.input.carControls && this.input.carControls.throttle) || 0));
+      this.audio.updateEngine(sp, th, this.drivingVehicle.data.style || 'car');
+      const maxSp = (this.drivingVehicle.spec && this.drivingVehicle.spec.maxSpeed) || 24;
+      if (this.audio.updateWindRush) this.audio.updateWindRush(Math.max(0, (sp - maxSp * 0.35) / (maxSp * 0.65)));
+      // turbulencias: rachas laterales del viento, más notables a más velocidad
+      const ratio = Math.max(0, (sp - maxSp * 0.35) / (maxSp * 0.65));
+      const gust = Math.min(1, ((this.environment && this.environment.gust) || 0.5) * 0.6 + ((this.environment && this.environment.windMag) || 0.3));
+      if (this.audio.updateTurbulence) this.audio.updateTurbulence(ratio > 0.05 ? gust : 0, ratio);
+      this._gustT = Math.max(0, (this._gustT || 0) - dt);
+      if (ratio > 0.3 && gust > 0.55 && this._gustT <= 0 && Math.random() < dt * gust * 0.9) {
+        this._gustT = 1.6 + Math.random();
+        if (this.audio.gustHit) this.audio.gustHit(gust);
+        this.shakeTime = Math.max(this.shakeTime || 0, 0.16);
+      }
+      const lat = Math.abs((this.drivingVehicle.dyn && this.drivingVehicle.dyn.lateralSpeed) || 0);
+      // con lluvia el asfalto resbala: el derrape empieza antes y suena más
+      const wet = Math.min(1, Math.max(0, (this.environment && this.environment.rainAmount) || 0));
+      const skidFloor = 1.6 - wet * 0.9;
+      const slip = Math.min(1, Math.max(0, (lat - skidFloor) / (5 - wet * 1.4)));
+      if (this.audio.updateSkid) this.audio.updateSkid(sp > 3 ? Math.min(1, slip * (1 + wet * 0.55)) : 0);
+      // salpicaduras de las ruedas al cruzar agua o vadear con lluvia fuerte
+      this._splashT = Math.max(0, (this._splashT || 0) - dt);
+      const vp = this.drivingVehicle.group ? this.drivingVehicle.group.position : this.player.position;
+      const lake = this.world && this.world.getWater ? this.world.getWater(vp.x, vp.z) : null;
+      const inWater = Boolean(lake) && vp.y < lake.level + 0.15;
+      const wading = inWater ? Math.min(1, sp / 10) : 0;
+      if (wading > 0.06 && this._splashT <= 0) {
+        this._splashT = 0.34 - wading * 0.16;               // más rápido cuanto más rápido vas
+        if (this.audio.wheelSplash) this.audio.wheelSplash(0.5 + wading * 0.7);
+      } else if (!inWater && wet > 0.35 && sp > 12 && this._splashT <= 0) {
+        this._splashT = 0.5;
+        if (this.audio.wheelSplash) this.audio.wheelSplash(0.3 + wet * 0.2);  // rocío del asfalto mojado
+      }
+      const braking = (this.input.carControls && this.input.carControls.throttle < -0.05) || (this.input.carControls && this.input.carControls.turbo === false && sp > 8 && !this.input.carControls.throttle);
+      this._brakeT = Math.max(0, (this._brakeT || 0) - dt);
+      if (braking && sp > 6 && this._brakeT <= 0) {
+        this._brakeT = 0.9;
+        if (this.audio.brakeSqueal) this.audio.brakeSqueal(Math.min(1, sp / 18));
+      }
+    }
     this.depth.update(dt);
     this.depth2.update(dt);
     this.depth3.update(dt);
@@ -3840,7 +3944,9 @@ class DeadHorizon {
       );
       this.updateDeathHud();
       // en una sala con compañeros vivos: observarlos hasta reaparecer
-      if (!(this.spectator && this.spectator.startDead())) {
+      if (this.spectator && this.spectator.startDead()) {
+        if (this.revive) this.revive.onSelfDown(); // los compañeros pueden venir a revivirte
+      } else {
         this.showRespawnNotice();
         setTimeout(() => this.respawnAtBase(), 2400);
       }
@@ -3887,12 +3993,12 @@ class DeadHorizon {
     };
     const myDuo = this.lobby?.profileExtra?.duo;
     const myLvl = myDuo ? duoLvl(myDuo.nick) : 0;
-    const rows = [`<li class="self"><i></i><span>${String(me).slice(0, 14)}</span>${myLvl ? `<em>DÚO ${myLvl}</em>` : '<b>TÚ</b>'}</li>`];
+    const rows = [`<li class="self">${avatarChip(me, 'xs')}<span>${String(me).slice(0, 14)}</span>${myLvl ? `<em>DÚO ${myLvl}</em>` : '<b>TÚ</b>'}</li>`];
     const remotes = mp.remotePlayers ? [...mp.remotePlayers.values()] : [];
     for (const rp of remotes) {
       const name = rp.data?.username || 'Jugador';
       const lvl = duoLvl(name);
-      rows.push(`<li><i></i><span>${String(name).slice(0, 14)}</span>${lvl ? `<em>DÚO ${lvl}</em>` : ''}</li>`);
+      rows.push(`<li>${avatarChip(name, 'xs')}<span>${String(name).slice(0, 14)}</span>${lvl ? `<em>DÚO ${lvl}</em>` : ''}</li>`);
     }
     box.innerHTML = `<div class="mpl-head">SALA · ${rows.length} ${rows.length === 1 ? 'JUGADOR' : 'JUGADORES'}</div><ul>${rows.join('')}</ul>`;
     box.classList.add('show');
@@ -4000,6 +4106,7 @@ class DeadHorizon {
   // Reaparecer en la Base Central sin perder el progreso de la partida
   respawnAtBase() {
     if (this.state === 'gameover' || this.state === 'victory') return;
+    if (this.revive) this.revive.onSelfUp();
     const shelter = this.bases.shelters.find((s) => s.id === 'spawn') || { x: 0, z: 16 };
     this.player.reset();
     this.player.position.set(shelter.x, 0, shelter.z + 2);
@@ -4046,12 +4153,26 @@ class DeadHorizon {
     if (!box) {
       box = document.createElement('div');
       box.id = 'runtime-error';
-      box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;max-height:38vh;overflow:auto;background:rgba(40,8,8,0.92);color:#ffd6cf;border:1px solid #ff6b57;border-radius:8px;padding:10px 12px;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto';
-      box.addEventListener('click', () => { box.style.display = 'none'; });
+      box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;max-height:38vh;overflow:auto;background:rgba(40,8,8,0.92);color:#ffd6cf;border:1px solid #ff6b57;border-radius:8px;padding:10px 12px;font:11px/1.35 ui-monospace,monospace;pointer-events:auto';
+      const text = document.createElement('div');
+      text.id = 'runtime-error-text';
+      text.style.cssText = 'white-space:pre-wrap';
+      text.addEventListener('click', () => { box.style.display = 'none'; });
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.textContent = 'COPIAR ERROR';
+      copy.style.cssText = 'margin-top:8px;padding:6px 12px;border-radius:6px;border:1px solid #ff6b57;background:#2a0f0c;color:#ffd6cf;font:700 11px system-ui,sans-serif';
+      copy.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const t = document.getElementById('runtime-error-text')?.textContent || '';
+        try { await navigator.clipboard.writeText(t); copy.textContent = 'COPIADO'; } catch (err) { window.prompt('Copia el error:', t); }
+        setTimeout(() => { copy.textContent = 'COPIAR ERROR'; }, 1800);
+      });
+      box.append(text, copy);
       document.body.appendChild(box);
     }
     box.style.display = 'block';
-    box.textContent = 'ERROR (toca para ocultar) x' + n + '\n' + msg.slice(0, 700);
+    document.getElementById('runtime-error-text').textContent = 'ERROR (toca el texto para ocultar) x' + n + '\n' + msg.slice(0, 700);
   }
 
   applyPanelOpacity(value) {
@@ -4209,7 +4330,7 @@ class DeadHorizon {
     const critical = fps < 10;
     alert.classList.toggle('crit', critical);
     const title = alert.querySelector('b');
-    if (title) title.textContent = critical ? ' RENDIMIENTO CRÍTICO' : ' RENDIMIENTO BAJO';
+    if (title) title.textContent = critical ? '⚠ RENDIMIENTO CRÍTICO' : '⚠ RENDIMIENTO BAJO';
     if ((this._goodFps || 0) >= 3) alert.classList.remove('on');
     const txt = document.getElementById('fps-alert-text');
     if (txt && fps < th) txt.textContent = fps < 10 ? `${fps} FPS · cierre apps o baja a calidad Baja` : `${fps} FPS · umbral ${th} · baja la calidad en Pausa`;

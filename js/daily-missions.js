@@ -1,0 +1,162 @@
+// CLONE XIT - Misiones diarias: 3 retos que cambian cada día, con XP de recompensa y racha diaria
+const K = 'cloneXit.daily.v1';
+const K_BONUS = 'cloneXit.bonusXp';
+const $ = (id) => document.getElementById(id);
+
+const POOL = [
+  { id: 'kills', text: (n) => `Elimina ${n} infectados`, unit: 'infectados', needs: [15, 30, 60], xp: [60, 120, 220] },
+  { id: 'distance', text: (n) => `Recorre ${n} metros`, unit: 'm', needs: [600, 1500, 3000], xp: [50, 110, 200] },
+  { id: 'time', text: (n) => `Sobrevive ${n} minutos en partida`, unit: 'min', needs: [5, 10, 20], xp: [60, 120, 220] },
+  { id: 'day', text: (n) => `Llega al día ${n}`, unit: 'día', needs: [2, 3, 5], xp: [70, 140, 260] }
+];
+const STREAK_BONUS = 150;
+
+const weekKey = (d = new Date()) => {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return `${t.getUTCFullYear()}-W${String(Math.ceil(((t - yearStart) / 86400000 + 1) / 7)).padStart(2, '0')}`;
+};
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const seedOf = (key) => { let h = 2166136261; for (const c of key) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rng = (seed) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+
+function makeDay(key) {
+  const r = rng(seedOf(key));
+  const pool = POOL.slice();
+  const picks = [];
+  while (picks.length < 3) picks.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  // una fácil, una media y una difícil, en orden aleatorio
+  const tiers = [0, 1, 2].sort(() => r() - 0.5);
+  return picks.map((p, i) => ({ id: p.id, tier: tiers[i], need: p.needs[tiers[i]], xp: p.xp[tiers[i]], prog: 0, done: false }));
+}
+
+function makeWeek(key) {
+  // misiones semanales: las difíciles del día, con metas ×4 y el triple de XP
+  return makeDay('S' + key).map((m) => {
+    const def = POOL.find((p) => p.id === m.id);
+    const need = m.id === 'day' ? def.needs[2] + 5 : def.needs[2] * 4;
+    return { ...m, tier: 2, need, xp: def.xp[2] * 3, prog: 0, done: false };
+  });
+}
+
+export class DailyMissions {
+  constructor(game) {
+    this.game = game;
+    this.acc = 0;
+    this.last = { kills: null, distance: null, time: null };
+    this.data = this.load();
+    this.ensureToday();
+    this.ui();
+  }
+
+  load() {
+    try { const d = JSON.parse(localStorage.getItem(K)); if (d && Array.isArray(d.missions)) return d; } catch (e) { /* sin datos */ }
+    return { date: '', missions: [], streak: 0, lastFull: '' };
+  }
+
+  save() { try { localStorage.setItem(K, JSON.stringify(this.data)); } catch (e) { /* sin almacenamiento */ } }
+
+  ensureWeek() {
+    const key = weekKey();
+    if (!this.data.weekly || this.data.weekly.week !== key) {
+      this.data.weekly = { week: key, missions: makeWeek(key) };
+      this.save();
+    }
+  }
+
+  ensureToday() {
+    this.ensureWeek();
+    const key = dayKey();
+    if (this.data.date !== key) {
+      this.data.date = key;
+      this.data.missions = makeDay(key);
+      this.save();
+    }
+  }
+
+  addXp(n) {
+    try { localStorage.setItem(K_BONUS, String((Number(localStorage.getItem(K_BONUS)) || 0) + n)); } catch (e) { /* sin almacenamiento */ }
+  }
+
+  toast(t) { const d3 = this.game.depth3; if (d3 && d3.showToast) d3.showToast(t, 4200); }
+
+  def(m) { return POOL.find((p) => p.id === m.id); }
+
+  // Se llama cada frame; solo cuenta mientras se juega
+  update(dt) {
+    this.acc += dt;
+    if (this.acc < 1) return;
+    this.acc = 0;
+    const g = this.game;
+    if (g.state !== 'playing') { this.last = { kills: null, distance: null, time: null }; return; }
+    this.ensureToday();
+    const cur = { kills: g.zombies ? g.zombies.kills || 0 : 0, distance: g.distanceTravelled || 0, time: (g.playTime || 0) / 60 };
+    const day = g.environment ? g.environment.day || 1 : 1;
+    let changed = false;
+    for (const m of [...this.data.missions, ...(this.data.weekly ? this.data.weekly.missions : [])]) {
+      if (m.done) continue;
+      let before = m.prog;
+      if (m.id === 'day') m.prog = Math.max(m.prog, day);
+      else {
+        const last = this.last[m.id === 'time' ? 'time' : m.id];
+        const now = cur[m.id === 'time' ? 'time' : m.id];
+        if (last !== null && now >= last) m.prog += now - last;
+      }
+      if (m.prog !== before) changed = true;
+      if (m.prog >= m.need) this.complete(m);
+    }
+    this.last = cur;
+    if (changed) this.save();
+  }
+
+  complete(m) {
+    m.done = true;
+    m.prog = m.need;
+    this.addXp(m.xp);
+    this.toast(`${this.data.weekly && this.data.weekly.missions.includes(m) ? 'Misión semanal' : 'Misión diaria'} completada: ${this.def(m).text(m.need)} · +${m.xp} XP`);
+    if (this.data.missions.includes(m) && this.data.missions.every((x) => x.done)) {
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      this.data.streak = this.data.lastFull === dayKey(y) ? this.data.streak + 1 : 1;
+      this.data.lastFull = this.data.date;
+      this.addXp(STREAK_BONUS);
+      this.toast(`¡Misiones del día completas! Racha diaria: ${this.data.streak} · +${STREAK_BONUS} XP`);
+    }
+    this.save();
+    this.render();
+    if (this.game.lobby && this.game.lobby.renderProfile) { try { this.game.lobby.renderProfile(); } catch (e) { /* perfil no visible */ } }
+  }
+
+  untilReset() {
+    const n = new Date(); const t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+    const m = Math.max(0, Math.floor((t - n) / 60000));
+    return `${Math.floor(m / 60)} h ${m % 60} min`;
+  }
+
+  ui() {
+    const modal = document.createElement('div');
+    modal.id = 'daily-modal';
+    modal.setAttribute('hidden', '');
+    modal.innerHTML = '<div class="dm-card"><div class="dm-head"><b>MISIONES DIARIAS</b><button type="button" class="dm-x" id="dm-close" aria-label="Cerrar">✕</button></div><div id="dm-body"></div></div>';
+    document.body.appendChild(modal);
+    $('dm-close').addEventListener('click', () => this.close());
+    modal.addEventListener('click', (e) => { if (e.target === modal) this.close(); });
+    $('btn-open-daily')?.addEventListener('click', () => this.open());
+  }
+
+  open() { this.ensureToday(); this.render(); $('daily-modal').removeAttribute('hidden'); }
+  close() { $('daily-modal').setAttribute('hidden', ''); }
+
+  render() {
+    const body = $('dm-body'); if (!body) return;
+    const row = (m) => {
+      const pct = Math.min(100, Math.round((m.prog / m.need) * 100));
+      const shown = Math.floor(m.prog);
+      return `<div class="dm-row${m.done ? ' done' : ''}"><div class="dm-top"><span>${this.def(m).text(m.need)}</span><em>+${m.xp} XP</em></div><div class="dm-bar"><i style="width:${pct}%"></i></div><small>${m.done ? 'Completada' : `${Math.min(shown, m.need)} / ${m.need}`}</small></div>`;
+    };
+    const daily = this.data.missions.map(row).join('');
+    const weekly = (this.data.weekly ? this.data.weekly.missions : []).map(row).join('');
+    body.innerHTML = `<div class="dm-sec">HOY</div>${daily}<div class="dm-sec">ESTA SEMANA</div>${weekly}<div class="dm-foot"><span>Racha diaria: <b>${this.data.streak}</b></span><span>Las de hoy cambian en ${this.untilReset()}</span></div><small class="dm-note">Completar las 3 de hoy da +${STREAK_BONUS} XP extra. Las semanales se renuevan cada lunes. El progreso solo cuenta mientras juegas.</small>`;
+  }
+}

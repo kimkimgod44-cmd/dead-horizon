@@ -1884,10 +1884,15 @@ body.hud-editing .car-controls { display: flex !important; }
 
 
 /* --- Fotos de perfil con marco --- */
-.av-slot { position: relative; display: inline-block; flex: none; aspect-ratio: 1 / 1; }
-.av-lg { width: 96px; } .av-md { width: 72px; } .av-sm { width: 34px; vertical-align: middle; margin-right: 6px; }
-.av-slot .av-photo { position: absolute; left: 17.1%; top: 17.1%; width: 65.8%; height: 65.8%; object-fit: cover; }
+.av-slot { position: relative; display: inline-block; flex: none; aspect-ratio: 512 / 455; vertical-align: middle; }
+.av-lg { width: 108px; } .av-md { width: 76px; } .av-sm { width: 40px; margin-right: 6px; } .av-xs { width: 30px; margin-right: 6px; }
+/* la foto ocupa exactamente el hueco del marco dorado */
+.av-slot .av-photo { position: absolute; left: 13.27%; top: 16.42%; width: 73.60%; height: 79.27%; object-fit: cover; }
 .av-slot .av-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* insignia de verificación pequeña, en la esquina de la foto */
+.av-slot .av-corner { position: absolute; right: -7%; bottom: -9%; width: 36%; min-width: 11px; height: auto; max-width: none; margin: 0; z-index: 2; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.av-xs .av-corner { width: 44%; }
+.av-verified { display: none !important; }
 .av-picker { display: flex; gap: 10px; margin-top: 6px; }
 .av-opt { padding: 4px; border-radius: 12px; background: rgba(18,32,28,.5); border: 2px solid transparent; }
 .av-opt.sel { border-color: #c7ff3d; background: rgba(199,255,61,.12); }
@@ -2221,3 +2226,45 @@ body.hud-editing .car-controls { display: flex !important; }
 .dlu-card em { display:block; margin-top:6px; font-style:normal; font-size:10px; font-weight:700; color:#8be28b; }
 @keyframes dluPop { 0%{transform:scale(.55);opacity:0} 18%{transform:scale(1.06);opacity:1} 28%{transform:scale(1)} 78%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(1.04)} }
 @keyframes dluGlow { 0%{transform:scale(.4);opacity:0} 25%{opacity:1} 100%{transform:scale(1.5);opacity:0} }
+
+/* Modo juego simple: interfaz sin efectos costosos */
+body.perf-flat *, body.perf-flat *::before, body.perf-flat *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; }
+
+#daily-modal { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+#daily-modal[hidden] { display: none; }
+.dm-card { width: min(92vw, 420px); background: #0d1815; border: 1px solid #2b4a3f; border-radius: 14px; padding: 14px 16px; color: #dfeee8; }
+.dm-head { display: flex; justify-content: space-between; align-items: center; letter-spacing: 2px; color: #c7ff3d; margin-bottom: 10px; }
+.dm-x { background: none; border: 0; color: #dfeee8; font-size: 18px; }
+.dm-row { background: rgba(18,32,28,.7); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; }
+.dm-row.done { opacity: .65; }
+.dm-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.dm-top em { color: #ffd453; font-style: normal; white-space: nowrap; }
+.dm-bar { height: 6px; background: #1b2c27; border-radius: 4px; margin: 7px 0 4px; overflow: hidden; }
+.dm-bar i { display: block; height: 100%; background: #c7ff3d; }
+.dm-row small, .dm-note { color: #8fa9a1; font-size: 11px; }
+.dm-foot { display: flex; justify-content: space-between; font-size: 13px; margin: 8px 0 4px; }
+
+/* Conducción: los botones del auto reciben toques (el HUD tiene pointer-events:none) y el joystick se oculta */
+.car-controls, .car-btn { pointer-events: auto; }
+body.driving #joystick { display: none !important; }
+.car-btn.car-turbo { width: auto; min-width: 68px; height: 46px; font-size: 13px; letter-spacing: 1px; position: relative; overflow: hidden; color: #fff; border-color: #ff9a2e; }
+.car-btn.car-turbo::before { content: ''; position: absolute; left: 0; bottom: 0; height: 100%; width: var(--fill, 100%); background: linear-gradient(90deg, rgba(255,120,20,.55), rgba(255,210,70,.55)); z-index: 0; }
+.car-btn.car-turbo span { position: relative; z-index: 1; }
+.car-btn.car-turbo.empty { border-color: #7a3b1d; color: #b99; }
+
+/* Modo zurdo: joystick a la derecha y botones de acción a la izquierda */
+body.lefty #joystick { left: auto; right: 22px; }
+body.lefty .touch-actions { right: auto; left: 16px; }
+body.lefty .car-left { left: auto; right: 22px; }
+body.lefty .car-right { right: auto; left: 22px; }
+
+.dm-sec { color: #c7ff3d; letter-spacing: 2px; font-size: 11px; margin: 10px 0 6px; }
+#daily-modal .dm-card { max-height: 88vh; overflow-y: auto; }
+
+.prof-block { display: block; }
+.prof-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.prof-card { text-align: left; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(199,255,61,.25); background: rgba(255,255,255,.04); color: #e8eee4; font: 12px system-ui, sans-serif; display: flex; flex-direction: column; gap: 2px; }
+.prof-card.on { border-color: #c7ff3d; background: rgba(199,255,61,.12); }
+.prof-card strong { font-size: 13px; }
+.prof-card small { color: #a9b4a4; font-size: 10px; line-height: 1.3; }
+.prof-icon { font-size: 15px; color: #c7ff3d; }

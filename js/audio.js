@@ -742,6 +742,24 @@ export class AudioSystem {
     osc.stop(t + 0.64);
   }
 
+  // Cuenta regresiva: pitido corto; el último (final) es más largo y agudo
+  countdownBeep(final = false) {
+    if (!this.ctx) this.init?.();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const dur = final ? 0.5 : 0.13;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(final ? 1480 : 990, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(final ? 0.22 : 0.16, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
   flashlightClick(on = true) {
     if (!this.ctx) this.init?.();
     this.noiseBurst(0.03, on ? 3200 : 2200, 2.5, 0.16);
@@ -1062,5 +1080,243 @@ export class AudioSystem {
     }
 
     source.start();
+  }
+
+  // ---- motor de vehículos (síntesis en vivo: no necesita archivos)
+  startEngine(kind = 'car') {
+    if (!this.ctx || this.engine) return;
+    const ctx = this.ctx;
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = kind === 'bici' ? 900 : 640;
+    filter.Q.value = 2.2;
+    const osc = ctx.createOscillator();
+    osc.type = kind === 'bici' ? 'sine' : 'sawtooth';
+    const sub = ctx.createOscillator();
+    sub.type = 'square';
+    const subGain = ctx.createGain();
+    subGain.gain.value = kind === 'moto' ? 0.35 : 0.22;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = kind === 'moto' ? 26 : 14;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = kind === 'bici' ? 2 : 6;
+    lfo.connect(lfoGain).connect(osc.frequency);
+    const base = kind === 'moto' ? 62 : kind === 'bici' ? 34 : 46;
+    osc.frequency.value = base;
+    sub.frequency.value = base * 0.5;
+    osc.connect(filter);
+    sub.connect(subGain).connect(filter);
+    filter.connect(out).connect(this.master);
+    osc.start(); sub.start(); lfo.start();
+    this.engine = { kind, out, osc, sub, filter, lfo, base, gain: 0 };
+  }
+
+  updateEngine(speed = 0, throttle = 0, kind = 'car') {
+    if (!this.engine) { this.startEngine(kind); if (!this.engine) return; }
+    const e = this.engine;
+    const now = this.ctx.currentTime;
+    const top = kind === 'moto' ? 38 : kind === 'bici' ? 17 : 30;
+    const ratio = Math.min(1, Math.abs(speed) / top);
+    // Marchas: el tono sube dentro de cada marcha y cae al cambiar, como un motor real
+    const gears = kind === 'bici' ? 1 : kind === 'moto' ? 6 : 5;
+    const gearPos = ratio * gears;
+    const gear = Math.min(gears - 1, Math.floor(gearPos));
+    const inGear = gears === 1 ? ratio : (gearPos - gear);
+    const shiftDip = gears === 1 || inGear >= 0.06 ? 1 : 0.55;      // caída justo tras el cambio
+    const tone = gears === 1 ? 0.45 + ratio * 0.95 : 0.55 + inGear * 1.5;
+    const target = (e.base * (1 + tone) + throttle * (kind === 'bici' ? 4 : 14)) * shiftDip;
+    // pequeño temblor de motor para que no sea un tono perfecto
+    const wobble = Math.sin(now * (kind === 'moto' ? 41 : 27)) * (kind === 'bici' ? 0.4 : 1.6);
+    e.osc.frequency.setTargetAtTime(target + wobble, now, 0.06);
+    e.sub.frequency.setTargetAtTime(target * 0.5, now, 0.1);
+    e.filter.frequency.setTargetAtTime(380 + ratio * 1400 + inGear * 260, now, 0.12);
+    e.lfo.frequency.setTargetAtTime((kind === 'moto' ? 22 : 11) + ratio * 24 + inGear * 8, now, 0.12);
+    const vol = (kind === 'bici' ? 0.1 : kind === 'moto' ? 0.3 : 0.22) * (0.55 + ratio * 0.45) * (0.6 + throttle * 0.4);
+    e.out.gain.setTargetAtTime(Math.min(0.4, vol), now, 0.12);
+    e.gain = vol;
+  }
+
+  stopEngine() {
+    if (!this.engine || !this.ctx) return;
+    const e = this.engine;
+    this.engine = null;
+    const now = this.ctx.currentTime;
+    e.out.gain.setTargetAtTime(0, now, 0.12);
+    setTimeout(() => { try { e.osc.stop(); e.sub.stop(); e.lfo.stop(); } catch (err) { /* ya parado */ } }, 600);
+  }
+
+  // ---- frenos y choques
+  brakeSqueal(intensity = 0.6) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(2400, now);
+    osc.frequency.exponentialRampToValueAtTime(1500, now + 0.5);
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass'; filt.frequency.value = 2100; filt.Q.value = 8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(0.09 * intensity, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    osc.connect(filt).connect(g).connect(this.master);
+    osc.start(now); osc.stop(now + 0.6);
+    this.noiseBurst(0.4, 2600, 4, 0.05 * intensity);
+  }
+
+  crash(force = 1) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const f = Math.min(1.4, Math.max(0.3, force));
+    this.noiseBurst(0.3 * f, 180, 0.8, 0.36 * f);
+    this.noiseBurst(0.12, 2600, 1.6, 0.2 * f);   // cristales y chapa
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(90, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.32);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.4 * f, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    osc.connect(g).connect(this.master);
+    osc.start(now); osc.stop(now + 0.4);
+  }
+
+  // ---- derrape: bucle de roce continuo mientras el auto patina
+  startSkid() {
+    if (!this.ctx || this.skid) return;
+    const ctx = this.ctx;
+    const len = Math.floor(ctx.sampleRate * 0.5);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass'; filt.frequency.value = 1700; filt.Q.value = 1.4;
+    const whine = ctx.createOscillator();
+    whine.type = 'triangle'; whine.frequency.value = 1150;
+    const whineGain = ctx.createGain(); whineGain.gain.value = 0.18;
+    const out = ctx.createGain(); out.gain.value = 0;
+    src.connect(filt).connect(out);
+    whine.connect(whineGain).connect(out);
+    out.connect(this.master);
+    src.start(); whine.start();
+    this.skid = { out, filt, whine, src, amount: 0 };
+  }
+
+  updateSkid(intensity = 0) {
+    if (!this.ctx) return;
+    if (intensity <= 0.02) {
+      if (this.skid) { this.skid.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12); this.skid.amount = 0; }
+      return;
+    }
+    this.startSkid();
+    if (!this.skid) return;
+    const now = this.ctx.currentTime;
+    const i = Math.min(1, intensity);
+    this.skid.out.gain.setTargetAtTime(0.16 + i * 0.2, now, 0.1);
+    this.skid.filt.frequency.setTargetAtTime(1200 + i * 1500, now, 0.12);
+    this.skid.whine.frequency.setTargetAtTime(900 + i * 620, now, 0.15);
+    this.skid.amount = i;
+  }
+
+  // ---- salpicadura de las ruedas al cruzar agua
+  wheelSplash(intensity = 0.6) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const i = Math.min(1.2, Math.max(0.15, intensity));
+    this.noiseBurst(0.24, 1100 + Math.random() * 700, 0.7, 0.11 * i);   // agua contra el chasis
+    this.noiseBurst(0.12, 3200 + Math.random() * 900, 1.2, 0.06 * i);   // gotas finas
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180 + Math.random() * 60, now);
+    osc.frequency.exponentialRampToValueAtTime(60, now + 0.2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.12 * i, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(g).connect(this.master);
+    osc.start(now); osc.stop(now + 0.26);
+  }
+
+  // ---- viento al ir rápido (capa aparte del viento ambiental)
+  startWindRush() {
+    if (!this.ctx || this.rush) return;
+    const ctx = this.ctx;
+    const len = Math.floor(ctx.sampleRate * 1.2);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { last = last * 0.92 + (Math.random() * 2 - 1) * 0.08; d[i] = last * 3.2; }
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 0.6;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 120;
+    const out = ctx.createGain(); out.gain.value = 0;
+    src.connect(hp).connect(lp).connect(out).connect(this.master);
+    src.start();
+    this.rush = { src, lp, out };
+  }
+
+  updateWindRush(ratio = 0, open = true) {
+    if (!this.ctx) return;
+    if (!open) {
+      if (this.rush) this.rush.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+      return;
+    }
+    if (!this.rush) this.startWindRush();
+    if (!this.rush) return;
+    const now = this.ctx.currentTime;
+    const r = Math.min(1, Math.max(0, ratio));
+    this.rush.out.gain.setTargetAtTime(r * 0.22, now, 0.15);
+    this.rush.lp.frequency.setTargetAtTime(400 + r * 2400, now, 0.2);
+  }
+
+  // ---- turbulencias: rachas laterales que golpean la carrocería
+  startTurbulence() {
+    if (!this.ctx || this.turb) return;
+    const ctx = this.ctx;
+    const len = Math.floor(ctx.sampleRate * 1.5);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let v = 0;
+    for (let i = 0; i < len; i++) { v = v * 0.85 + (Math.random() * 2 - 1) * 0.15; d[i] = v * 2.4; }
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 720; bp.Q.value = 0.9;
+    const flutter = ctx.createOscillator();          // aleteo de la racha
+    flutter.type = 'sine'; flutter.frequency.value = 0.7;
+    const flutterGain = ctx.createGain(); flutterGain.gain.value = 260;
+    flutter.connect(flutterGain).connect(bp.frequency);
+    const out = ctx.createGain(); out.gain.value = 0;
+    src.connect(bp).connect(out).connect(this.master);
+    src.start(); flutter.start();
+    this.turb = { src, bp, flutter, out };
+  }
+
+  // gust: fuerza de la racha 0..1 | ratio: velocidad relativa 0..1
+  updateTurbulence(gust = 0, ratio = 0) {
+    if (!this.ctx) return;
+    if (!this.turb) this.startTurbulence();
+    if (!this.turb) return;
+    const now = this.ctx.currentTime;
+    const g = Math.min(1, Math.max(0, gust));
+    const r = Math.min(1, Math.max(0, ratio));
+    const amount = g * (0.35 + r * 0.65);
+    this.turb.out.gain.setTargetAtTime(amount * 0.17, now, 0.25);
+    this.turb.bp.frequency.setTargetAtTime(520 + g * 700 + r * 320, now, 0.3);
+    this.turb.flutter.frequency.setTargetAtTime(0.5 + g * 2.1, now, 0.4);
+  }
+
+  // golpe seco de una racha fuerte contra el lateral
+  gustHit(force = 0.6) {
+    if (!this.ctx) return;
+    const f = Math.min(1, Math.max(0.2, force));
+    this.noiseBurst(0.22, 420, 0.9, 0.13 * f);
+    this.noiseBurst(0.4, 1200, 0.5, 0.07 * f);
   }
 }

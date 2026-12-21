@@ -21,17 +21,55 @@ export function setAvatarId(id) {
   try { localStorage.setItem(K_AVATAR, id); } catch (e) { /* sin almacenamiento */ }
 }
 
-// Foto cuadrada colocada exactamente dentro del hueco del marco
-export function avatarMarkup(id) {
+// Cuentas con insignia desde el inicio (solo cosmético: el servidor puede añadir más con /api/verified)
+const BUILTIN_VERIFIED_NICKS = ['yumi-creador'];
+
+// Foto dentro del hueco del marco + insignia pequeña en la esquina
+export function avatarMarkup(id, verified = false) {
   const a = AVATARS.find((x) => x.id === id) || AVATARS[0];
   return `<img class="av-photo" src="${a.src}" alt="${a.label}" draggable="false">` +
-    `<img class="av-frame" src="${FRAME_SRC}" alt="" draggable="false">`;
+    `<img class="av-frame" src="${FRAME_SRC}" alt="" draggable="false">` +
+    (verified ? `<img class="av-verified-img av-corner" src="${VERIFIED_SRC}" alt="Cuenta verificada" draggable="false">` : '');
 }
 
-export function paintAvatar(el, id) {
+export function paintAvatar(el, id, opts = {}) {
   if (!el) return;
   el.classList.add('av-slot');
-  el.innerHTML = avatarMarkup(id);
+  el.innerHTML = avatarMarkup(id, !!opts.verified);
+}
+
+// ------------------------------------------------------------ avatares de otros jugadores
+// El servidor reenvía la foto elegida de cada jugador; mientras no llegue se usa la primera.
+const _others = new Map();
+const _self = new Set();
+
+export function setSelfNames(...names) {
+  _self.clear();
+  names.forEach((n) => { if (n) _self.add(String(n).toLowerCase()); });
+}
+
+export function rememberAvatar(nick, id) {
+  if (!nick || !AVATARS.some((a) => a.id === id)) return;
+  _others.set(String(nick).toLowerCase(), id);
+}
+
+export function avatarIdFor(nick) {
+  const key = String(nick || '').toLowerCase();
+  if (_self.has(key)) return getAvatarId();
+  return _others.get(key) || AVATARS[0].id;
+}
+
+// Foto + marco + insignia (si está verificado) para cualquier jugador. size: xs | sm | md | lg
+export function avatarChip(nick, size = 'sm') {
+  const verified = isVerified({ nick });
+  return `<span class="av-slot av-${size}">${avatarMarkup(avatarIdFor(nick), verified)}</span>`;
+}
+
+export function avatarChipEl(nick, size = 'sm') {
+  const span = document.createElement('span');
+  span.className = `av-slot av-${size}`;
+  span.innerHTML = avatarMarkup(avatarIdFor(nick), isVerified({ nick }));
+  return span;
 }
 
 // ------------------------------------------------------------ verificación
@@ -45,7 +83,7 @@ export function isVerified(user) {
   const list = readList();
   const id = String(user.id || '').toUpperCase();
   const nick = String(user.nick || '').toLowerCase();
-  return (!!id && list.ids.includes(id)) || (!!nick && list.nicks.includes(nick));
+  return (!!id && list.ids.includes(id)) || (!!nick && (list.nicks.includes(nick) || BUILTIN_VERIFIED_NICKS.includes(nick)));
 }
 
 export function verifiedBadge(title = 'Cuenta verificada') {

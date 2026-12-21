@@ -29,7 +29,12 @@ export const CAR_SPECS = {
   cargo: base({ id: 'cargo', name: 'Cargo Van', type: 'Furgoneta', style: 'car', L: 5.0, w: 1.95, wb: 3.0, R: 0.37, wheelW: 0.26, yb: 0.26, yDeck: 1.25, yDeckEnd: 1.3, yBelt: 1.1, yHood: 1.02, yNose: 0.76, zD: -2.45, zC: -2.4, zB: 1.1, zA: 1.45, yRoof: 2.05, mass: 2200, accel: 7.2, maxSpeed: 19.5, colors: ['#5b5141', '#8a8d86', '#3f4f63'], doors: 2, van: true, seats: 3 }),
   patrol: base({ id: 'patrol', name: 'Patrol Unit', type: 'Policial', style: 'car', L: 4.6, w: 1.92, wb: 2.75, R: 0.37, yb: 0.24, yDeck: 1.05, yDeckEnd: 1.08, yBelt: 1.1, yHood: 1.02, yNose: 0.8, zD: -2.2, zC: -1.85, zB: 0.55, zA: 1.0, yRoof: 1.75, mass: 1900, accel: 9, maxSpeed: 23, colors: ['#2e3531'], livery: 'police', doors: 4 }),
 
-  // ---- 15 NUEVOS ----
+  moto: base({ id: 'moto', name: 'Moto Tracker', type: 'Motocicleta', style: 'moto', L: 2.1, w: 0.78, wb: 1.42, R: 0.32, wheelW: 0.14, yb: 0.3, yDeck: 0.85, yDeckEnd: 0.82, yBelt: 1.0, yHood: 0.86, yNose: 0.8, zD: -0.45, zC: -0.4, zB: 0.3, zA: 0.7, yRoof: 1.2, seats: 2, mass: 190, accel: 12.5, maxSpeed: 38, grip: 9.5, maxSteer: 0.62, colors: ['#b23a2a', '#242526', '#c9cbc4', '#2a4f8a'],
+    wheels: [{ lx: 0, lz: 0.71, front: true }, { lx: 0, lz: -0.71 }] }),
+  bici: base({ id: 'bici', name: 'Bici Urbana', type: 'Bicicleta', style: 'bici', L: 1.75, w: 0.55, wb: 1.05, R: 0.34, wheelW: 0.06, yb: 0.33, yDeck: 0.8, yDeckEnd: 0.78, yBelt: 0.95, yHood: 0.8, yNose: 0.72, zD: -0.4, zC: -0.35, zB: 0.3, zA: 0.7, yRoof: 1.15, seats: 1, mass: 85, accel: 6.2, maxSpeed: 17, grip: 11, maxSteer: 0.7, fuelUse: 0, colors: ['#3f7a4a', '#8a2f2f', '#2b3d5a', '#c9c9c1'],
+    wheels: [{ lx: 0, lz: 0.53, front: true }, { lx: 0, lz: -0.53 }] }),
+
+
   aurora: base({ id: 'aurora', name: 'Aurora LX', type: 'Sedán familiar', style: 'car', L: 4.65, wb: 2.7, yDeck: 0.96, yDeckEnd: 0.94, yBelt: 0.98, yHood: 0.9, yNose: 0.68, zD: -1.35, zC: -0.95, zB: 0.35, zA: 0.85, yRoof: 1.46, colors: ['#9aa3a8', '#2f3b52', '#7a1f2a', '#d8d6cd'], doors: 4 }),
   pulse: base({ id: 'pulse', name: 'Pulse 3p', type: 'Hatchback', style: 'car', L: 3.95, w: 1.72, wb: 2.45, R: 0.31, yb: 0.2, yDeck: 0.98, yDeckEnd: 1.0, yBelt: 0.94, yHood: 0.84, yNose: 0.62, zD: -1.85, zC: -1.4, zB: 0.2, zA: 0.7, yRoof: 1.48, seats: 4, mass: 1050, accel: 8.8, maxSpeed: 21, colors: ['#d9a21b', '#2f7a5b', '#c9422d', '#4b6ed1'], doors: 2 }),
   terra: base({ id: 'terra', name: 'Terra X', type: 'SUV', style: 'car', L: 4.6, w: 1.9, wb: 2.75, R: 0.39, wheelW: 0.28, yb: 0.27, yDeck: 1.1, yDeckEnd: 1.12, yBelt: 1.12, yHood: 1.06, yNose: 0.84, zD: -2.2, zC: -1.9, zB: 0.55, zA: 1.0, yRoof: 1.8, mass: 1850, accel: 8, maxSpeed: 21, colors: ['#3d4a3a', '#7d7f7a', '#1f2428', '#8a4a2a'], doors: 4 }),
@@ -59,7 +64,7 @@ export const CAR_SPECS = {
 export const NEW_MODEL_IDS = ['aurora', 'pulse', 'terra', 'bison', 'stallion', 'falcon', 'cab', 'patrulla', 'cargol', 'familia', 'warhog', 'rescate', 'mudanzas', 'classic', 'bus14'];
 export const ORIGINAL_MODEL_IDS = ['interceptor', 'ranger', 'urban', 'medic', 'cargo', 'patrol'];
 // modelos que aparecen repartidos por el mundo (ponderados)
-export const WORLD_SPAWN_POOL = ['aurora', 'aurora', 'pulse', 'pulse', 'terra', 'terra', 'bison', 'urban', 'urban', 'stallion', 'falcon', 'cab', 'patrulla', 'cargol', 'familia', 'warhog', 'mudanzas', 'classic', 'bus14', 'cargo', 'ranger', 'rescate'];
+export const WORLD_SPAWN_POOL = ['moto', 'moto', 'bici', 'bici', 'aurora', 'aurora', 'pulse', 'pulse', 'terra', 'terra', 'bison', 'urban', 'urban', 'stallion', 'falcon', 'cab', 'patrulla', 'cargol', 'familia', 'warhog', 'mudanzas', 'classic', 'bus14', 'cargo', 'ranger', 'rescate'];
 
 // ====================================================================== cuerpo genérico (coche / furgón)
 function buildCarBody(bag, ib, s) {
@@ -524,6 +529,44 @@ function addLivery(bag, ib, s) {
   }
 }
 
+
+// ====================================================================== MOTO Y BICICLETA
+function buildMoto(bag, ib, s) {
+  const L = s.L, R = s.R, yb = s.yBot;
+  // chasis y depósito
+  bag.box('paint', 0.34, 0.3, L * 0.46, 0, yb + 0.52, 0.02);
+  bag.box('paint', 0.42, 0.22, L * 0.3, 0, yb + 0.72, 0.05);
+  bag.box('dark', 0.5, 0.05, 0.18, 0, yb + 1.02, 0.05);           // manillar
+  bag.box('seat', 0.32, 0.12, 0.72, 0, yb + 0.44, -0.42);          // asiento
+  bag.box('dark', 0.2, 0.34, L * 0.5, 0, yb + 0.34, -0.05);        // motor
+  bag.cyl('dark', R * 0.55, R * 0.55, 0.12, 14, 0, yb + R * 0.55, L * 0.45, 0, 0, Math.PI / 2);
+  bag.cyl('dark', R * 0.55, R * 0.55, 0.12, 14, 0, yb + R * 0.55, -L * 0.45, 0, 0, Math.PI / 2);
+  bag.box('headlight', 0.24, 0.16, 0.1, 0, yb + 0.86, L * 0.5);
+  bag.box('red', 0.16, 0.09, 0.06, 0, yb + 0.62, -L * 0.5);
+  for (const sx of [-1, 1]) bag.box('chrome', 0.05, 0.5, 0.05, sx * 0.22, yb + 0.8, 0.02);
+  s._eye = { x: 0, y: yb + 1.25, z: 0.1 };
+  s._steer = { x: 0, y: yb + 1.02, z: 0.3, tilt: 1.2 };
+}
+
+function buildBici(bag, ib, s) {
+  const L = s.L, R = s.R, yb = s.yBot;
+  const tube = (x1, y1, z1, x2, y2, z2, thick = 0.045) => {
+    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+    const len = Math.hypot(dx, dy, dz);
+    bag.box('paint', thick, len, thick, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, Math.atan2(dy, Math.hypot(dx, dz)) * Math.sign(dz || 1), 0, dx ? Math.atan2(dx, dy) : 0);
+  };
+  tube(0, yb + 0.5, -0.42, 0, yb + 0.95, 0.36);      // tubo diagonal
+  tube(0, yb + 0.5, -0.42, 0, yb + 0.98, -0.34);     // tubo del sillín
+  tube(0, yb + 0.98, -0.34, 0, yb + 0.95, 0.36);     // tubo superior
+  bag.box('seat', 0.16, 0.09, 0.34, 0, yb + 1.0, -0.36);
+  bag.box('dark', 0.5, 0.04, 0.06, 0, yb + 0.98, 0.34);           // manillar
+  bag.cyl('dark', R * 0.5, R * 0.5, 0.08, 16, 0, yb + R * 0.5, L * 0.45, 0, 0, Math.PI / 2);
+  bag.cyl('dark', R * 0.5, R * 0.5, 0.08, 16, 0, yb + R * 0.5, -L * 0.45, 0, 0, Math.PI / 2);
+  bag.box('chrome', 0.28, 0.06, 0.4, 0, yb + 0.62, -0.5);          // parrilla
+  s._eye = { x: 0, y: yb + 1.22, z: 0.12 };
+  s._steer = { x: 0, y: yb + 1.0, z: 0.3, tilt: 1.2 };
+}
+
 // ====================================================================== CONSTRUCCIÓN E INSTANCIACIÓN
 const GEO_CACHE = new Map();
 let SHARED = null;
@@ -539,6 +582,8 @@ function geometriesFor(spec) {
   else if (style === 'box') buildBoxTruck(bag, ib, s);
   else if (style === 'bus') buildBus(bag, ib, s);
   else if (style === 'convertible') buildConvertible(bag, ib, s);
+  else if (style === 'moto') buildMoto(bag, ib, s);
+  else if (style === 'bici') buildBici(bag, ib, s);
   else {
     buildCarBody(bag, ib, s);
     const floorY = s.yb + 0.3;

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
 const WEATHER_TYPES = {
-  clear: { name: 'Despejado', icon: '', rain: 0, clouds: 0.08, fog: 0, wind: 0.3 },
-  cloudy: { name: 'Nublado', icon: '', rain: 0, clouds: 0.68, fog: 0.15, wind: 1.2 },
-  rain: { name: 'Lluvia', icon: '', rain: 0.65, clouds: 0.88, fog: 0.35, wind: 2.2 },
-  storm: { name: 'Tormenta', icon: '', rain: 1, clouds: 1, fog: 0.55, wind: 4.2 },
+  clear: { name: 'Despejado', icon: '☀', rain: 0, clouds: 0.08, fog: 0, wind: 0.3 },
+  cloudy: { name: 'Nublado', icon: '☁', rain: 0, clouds: 0.68, fog: 0.15, wind: 1.2 },
+  rain: { name: 'Lluvia', icon: '☂', rain: 0.65, clouds: 0.88, fog: 0.35, wind: 2.2 },
+  storm: { name: 'Tormenta', icon: '⚡', rain: 1, clouds: 1, fog: 0.55, wind: 4.2 },
   fog: { name: 'Niebla densa', icon: '≋', rain: 0, clouds: 0.72, fog: 1, wind: 0.4 }
 };
 
@@ -21,11 +21,13 @@ export class EnvironmentSystem {
     this.weather = 'clear';
     this.weatherTarget = 'clear';
     this.weatherTimer = 38 + Math.random() * 30;
+    this.seasonFog = 0.0048;
+    this.seasonLight = '#ffffff';
     this.weatherLocked = false;
     this.rainAmount = 0;
     this.cloudAmount = 0.08;
     this.fogAmount = 0;
-    this.fogDensity = 0.0048;
+    this.fogDensity = this.seasonFog || 0.0048;
     this.visibility = 360;
     this.sightFactor = 1;
     this.wind = 0.3;
@@ -172,19 +174,23 @@ export class EnvironmentSystem {
     const sunHeight = Math.sin(((this.time - 6) / 24) * Math.PI * 2);
     const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.16, 0.22);
     const dusk = Math.max(0, 1 - Math.abs(sunHeight) / 0.32) * (1 - this.cloudAmount * 0.65);
+    // Noche oscura: de noche solo se ve lo que da luz (fuego, linternas, faros)
+    const nightK = (this.nightDark ?? 0.8) * (1 - daylight);
+    this.nightK = nightK;
+    this.daylight = daylight;
 
     this.colorA.copy(this.tempNight).lerp(this.tempDay, daylight);
     this.colorA.lerp(this.tempDusk, dusk * 0.75);
     this.colorB.copy(this.tempStorm);
     this.colorA.lerp(this.colorB, this.cloudAmount * 0.7);
-    this.scene.background.copy(this.colorA);
+    this.scene.background.copy(this.colorA).multiplyScalar(1 - 0.9 * nightK);
 
     const stormDarken = 1 - this.cloudAmount * 0.34;
     const sunIntensity = (0.035 + daylight * 2.05) * stormDarken;
     const lightColor = new THREE.Color('#dce7dc');
     lightColor.lerp(new THREE.Color('#ffb27b'), dusk * 0.85);
     lightColor.lerp(new THREE.Color('#8ea5b8'), 1 - daylight);
-    this.world.moon.intensity = sunIntensity;
+    this.world.moon.intensity = sunIntensity * (1 - 0.9 * nightK);
     this.world.moon.color.copy(lightColor);
     const angle = ((this.time - 6) / 24) * Math.PI * 2;
     this.world.moon.position.set(
@@ -193,21 +199,21 @@ export class EnvironmentSystem {
       playerPosition.z + 28
     );
     this.world.moon.target.position.set(playerPosition.x, 0, playerPosition.z);
-    this.world.hemi.intensity = (0.16 + daylight * 0.95) * (1 - this.cloudAmount * 0.3);
+    this.world.hemi.intensity = (0.16 + daylight * 0.95) * (1 - this.cloudAmount * 0.3) * (1 - 0.92 * nightK);
 
     const fogDensity = 0.0048 + (1 - daylight) * 0.0018 + this.fogAmount * 0.04 + this.rainAmount * 0.0035;
-    this.scene.fog.density = fogDensity;
+    this.scene.fog.density = fogDensity * (this.perfFogMul ?? 1);
     this.fogDensity = fogDensity;
     this.visibility = Math.max(18, Math.min(600, 1.73 / fogDensity));
     this.sightFactor = Math.max(0.3, Math.min(1, 1 - this.fogAmount * 0.65 - this.rainAmount * 0.1));
     this.fogColor.copy(this.colorA).lerp(new THREE.Color('#5d6665'), this.cloudAmount * 0.35);
-    this.scene.fog.color.copy(this.fogColor);
+    this.scene.fog.color.copy(this.fogColor).multiplyScalar(1 - 0.9 * nightK);
 
     this.starMaterial.opacity = Math.max(0, (1 - daylight) * (1 - this.cloudAmount) * 0.9);
     this.stars.position.set(playerPosition.x, 0, playerPosition.z);
     this.stars.rotation.y += dt * 0.002;
 
-    this.rain.visible = this.rainAmount > 0.03;
+    this.rain.visible = !this.perfNoRain && this.rainAmount > 0.03;
     if (this.rain.visible) {
       this.rainMaterial.opacity = this.rainAmount * 0.72;
       this.rain.position.set(playerPosition.x, 0, playerPosition.z);
@@ -304,7 +310,7 @@ export class EnvironmentSystem {
     if (visEl) {
       const foggy = this.visibility < 160;
       visEl.style.display = foggy ? 'inline' : 'none';
-      if (foggy) visEl.textContent = ` ${Math.round(this.visibility / 5) * 5} m`;
+      if (foggy) visEl.textContent = `👁 ${Math.round(this.visibility / 5) * 5} m`;
     }
     const windEl = document.getElementById('wind-text');
     if (windEl && this.camera) {
@@ -318,11 +324,11 @@ export class EnvironmentSystem {
       const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
       const a = Math.atan2(rightComp, forwardComp);
       const idx = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
-      windEl.textContent = ` ${this.windMag.toFixed(1)} ${arrows[idx]}`;
+      windEl.textContent = `💨 ${this.windMag.toFixed(1)} ${arrows[idx]}`;
     }
     if (weatherEl) {
       const data = WEATHER_TYPES[this.weather];
-      weatherEl.textContent = `${data.icon} ${data.name}${this.weatherLocked ? ' ' : ''}`;
+      weatherEl.textContent = `${data.icon} ${data.name}${this.weatherLocked ? ' 🔒' : ''}`;
       weatherEl.dataset.weather = this.weather;
     }
   }

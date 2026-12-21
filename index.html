@@ -119,17 +119,17 @@
   </div>
   <div class="gate-cards">
     <button id="gate-high" class="gate-card" data-choice="high" type="button">
-      <span class="gate-ico"></span><b>GRÁFICOS ALTOS</b>
+      <span class="gate-ico">✨</span><b>GRÁFICOS ALTOS</b>
       <small>Más resolución, sombras y reflejos. Para teléfonos potentes.</small>
       <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
     </button>
     <button id="gate-low" class="gate-card" data-choice="low" type="button">
-      <span class="gate-ico"></span><b>GRÁFICOS BAJOS</b>
+      <span class="gate-ico">⚡</span><b>GRÁFICOS BAJOS</b>
       <small>Máximo rendimiento y batería. Sin sombras y con resolución reducida.</small>
       <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
     </button>
     <button id="gate-custom" class="gate-card" data-choice="custom" type="button">
-      <span class="gate-ico"></span><b>PERSONALIZADO</b>
+      <span class="gate-ico">🎛️</span><b>PERSONALIZADO</b>
       <small>Ajusta cada opción gráfica y mira cómo se vería.</small>
       <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
     </button>
@@ -144,22 +144,22 @@
     </div>
     <div class="lb-top-right">
       <span id="net-status" class="cx-conn off">● Sin conexión</span>
-      <span id="menu-mode-indicator" class="mode-badge solo"> MODO SOLITARIO</span>
+      <span id="menu-mode-indicator" class="mode-badge solo">👤 MODO SOLITARIO</span>
       <span class="menu-status"><span class="dot"></span> ZONA 07</span>
     </div>
   </header>
 
   <main class="lb-main">
     <nav class="lb-col lb-left" aria-label="Social y progreso">
-      <button id="btn-friends" class="lb-btn"><i></i><span>Amigos</span><em id="friends-badge" hidden>0</em></button>
-      <button id="btn-profile" class="lb-btn"><i></i><span>Perfil</span></button>
-      <button id="btn-stats" class="lb-btn"><i></i><span>Estadísticas</span></button>
+      <button id="btn-friends" class="lb-btn"><i>👥</i><span>Amigos</span><em id="friends-badge" hidden>0</em></button>
+      <button id="btn-profile" class="lb-btn"><i>🪪</i><span>Perfil</span></button>
+      <button id="btn-stats" class="lb-btn"><i>📊</i><span>Estadísticas</span></button>
     </nav>
 
     <section class="lb-center" aria-label="Tu personaje">
       <div class="lb-stage">
         <canvas id="lobby-preview" width="360" height="420"></canvas>
-        <div id="lobby-fallback" class="lb-fallback" hidden><span class="lb-figure"></span></div>
+        <div id="lobby-fallback" class="lb-fallback" hidden><span class="lb-figure">🧍</span></div>
         <div class="lb-ring"></div>
         <div id="lobby-rank-chip" class="lb-rank-chip">NOVATO</div>
       </div>
@@ -174,9 +174,9 @@
 </section>
 
     <nav class="lb-col lb-right" aria-label="Equipo y ajustes">
-      <button id="btn-rank" class="lb-btn"><i></i><span>Rango</span></button>
-      <button id="btn-weapons" class="lb-btn"><i></i><span>Armas</span></button>
-      <button id="btn-settings" class="lb-btn"><i></i><span>Ajustes</span></button>
+      <button id="btn-rank" class="lb-btn"><i>🎖️</i><span>Rango</span></button>
+      <button id="btn-weapons" class="lb-btn"><i>🔫</i><span>Armas</span></button>
+      <button id="btn-settings" class="lb-btn"><i>⚙️</i><span>Ajustes</span></button>
     </nav>
   </main>
 
@@ -186,11 +186,12 @@
       <button id="btn-inventory" class="lb-chip">Inventario</button>
       <button id="btn-missions" class="lb-chip">Misiones</button>
       <button id="btn-saves" class="lb-chip">Partidas</button>
-      <button id="btn-leaderboard" class="lb-chip"> Top</button>
-      <button id="btn-radio-menu" class="lb-chip"> Radio</button>
+      <button id="btn-leaderboard" class="lb-chip">🏆 Top</button>
+      <button id="btn-radio-menu" class="lb-chip">📻 Radio</button>
       <button id="btn-lobby" class="lb-chip">Sala</button>
       <button id="btn-show-tutorial" class="lb-chip" type="button">Tutorial</button>
-      <button id="btn-open-chat" class="lb-chip" type="button">Chat <span id="chat-chip-badge" class="cx-badge" hidden></span></button>
+      <button id="btn-open-daily" class="lb-chip" type="button">📅 Misiones</button>
+      <button id="btn-open-chat" class="lb-chip" type="button">💬 Chat <span id="chat-chip-badge" class="cx-badge" hidden></span></button>
       <button id="btn-install" class="lb-chip install-btn" hidden>Instalar</button>
     </div>
     <button id="btn-play" class="btn primary lb-play"><span>▶</span> INICIAR PARTIDA</button>
@@ -210,12 +211,12 @@
       <p class="eyebrow">SELECCIONA TU MODO</p>
       <div class="mode-options">
         <button class="btn-mode-select active" data-mode="solo">
-          <span class="mode-icon"></span>
+          <span class="mode-icon">👤</span>
           <strong>MODO SOLITARIO</strong>
           <small>Supervivencia clásica offline sin depender de servidores.</small>
         </button>
         <button class="btn-mode-select" data-mode="multiplayer">
-          <span class="mode-icon"></span>
+          <span class="mode-icon">👥</span>
           <strong>MODO MULTIJUGADOR</strong>
           <small>Cooperativo online en tiempo real para servidores Render / Neon.</small>
         </button>
@@ -286,7 +287,7 @@
         <span>ID de jugador <small>(permanente · no se puede cambiar)</small></span>
         <div class="pf-id-row">
           <code id="pf-id" class="id-code">CX-0000-0000</code>
-          <span class="pf-lock" title="Bloqueado"></span>
+          <span class="pf-lock" title="Bloqueado">🔒</span>
           <button id="btn-copy-id" class="btn" type="button">COPIAR</button>
         </div>
       </div>
@@ -297,7 +298,7 @@
         <span id="pf-sync-msg" class="pf-msg"></span>
         <div id="pf-sync-status" class="sync-status"><span class="sync-dot"></span><span id="pf-sync-text">Sin sincronizar todavía</span></div>
         <div id="pf-sync-conflict" class="sync-conflict">
-          <div class="sc-head">CONFLICTO EN LA NUBE</div>
+          <div class="sc-head">⚠ CONFLICTO EN LA NUBE</div>
           <p id="pf-conflict-text">Tu progreso del teléfono y el de la nube no coinciden.</p>
           <div class="sc-actions">
             <button id="btn-conflict-cloud" class="btn" type="button">USAR NUBE</button>
@@ -368,7 +369,7 @@
   </div>
   <div class="rk-wrap">
     <div class="rk-current">
-      <div class="rk-emblem" id="rk-emblem"></div>
+      <div class="rk-emblem" id="rk-emblem">🎖️</div>
       <div class="rk-info">
         <h3 id="rk-name">Novato</h3>
         <p id="rk-xp">0 XP</p>
@@ -403,8 +404,8 @@
   <div class="leaderboard-card">
     <div class="lead-filter-bar">
       <span>Ordenar por:</span>
-      <button class="btn-lead-filter active" data-sort="kills"> KILLS</button>
-      <button class="btn-lead-filter" data-sort="days"> DÍAS</button>
+      <button class="btn-lead-filter active" data-sort="kills">💀 KILLS</button>
+      <button class="btn-lead-filter" data-sort="days">📅 DÍAS</button>
       <button class="btn-lead-filter" data-sort="time">⏱ TIEMPO VIVO</button>
     </div>
     <div class="lead-header-row">
@@ -449,7 +450,7 @@
 
   <div class="inv-tabs">
     <button class="inv-tab active" data-inv-tab="bag">▦ MOCHILA</button>
-    <button class="inv-tab" data-inv-tab="craft"> CRAFTEO</button>
+    <button class="inv-tab" data-inv-tab="craft">⚒ CRAFTEO</button>
     <button class="inv-tab" data-inv-tab="arsenal">⌖ ARSENAL</button>
   </div>
 
@@ -570,19 +571,19 @@
 </section>
 
 <section id="screen-settings" class="screen panel-screen">
-  <button id="btn-hud-editor" class="btn primary block" type="button" style="margin:10px 0;width:100%;"> EDITAR HUD (mover, tamaño, transparencia)</button>
+  <button id="btn-hud-editor" class="btn primary block" type="button" style="margin:10px 0;width:100%;">🛠 EDITAR HUD (mover, tamaño, transparencia)</button>
   <div class="panel-head">
     <button class="back-btn" data-back="menu">← VOLVER</button>
     <div><p class="eyebrow">SISTEMA</p><h2>AJUSTES</h2></div>
     <div class="panel-spacer"></div>
   </div>
   <div class="tabs" role="tablist" id="settings-tabs">
-    <button class="tab active" data-tab="gfx" role="tab"> Gráficos</button>
-    <button class="tab" data-tab="world" role="tab"> Mundo</button>
-    <button class="tab" data-tab="audio" role="tab"> Audio</button>
-    <button class="tab" data-tab="ctrl" role="tab"> Controles</button>
-    <button class="tab" data-tab="ui" role="tab"> Interfaz</button>
-    <button class="tab" data-tab="acc" role="tab"> Cuenta</button>
+    <button class="tab active" data-tab="gfx" role="tab">🎨 Gráficos</button>
+    <button class="tab" data-tab="world" role="tab">🌍 Mundo</button>
+    <button class="tab" data-tab="audio" role="tab">🔊 Audio</button>
+    <button class="tab" data-tab="ctrl" role="tab">🎮 Controles</button>
+    <button class="tab" data-tab="ui" role="tab">🧩 Interfaz</button>
+    <button class="tab" data-tab="acc" role="tab">👤 Cuenta</button>
   </div>
   <div class="settings-list">
     <div class="tab-pane active" data-pane="gfx">
@@ -646,6 +647,10 @@
       <input id="opt-shader" type="range" min="0" max="200" step="5" value="100">
     </label>
     <label class="setting">
+      <div><strong>Noche oscura <span id="opt-night-dark-val">80 %</span></strong><small>De noche todo queda a oscuras y solo se ve lo que da luz: fuego, linterna, faros. En 0 % la noche es como antes</small></div>
+      <input id="opt-night-dark" type="range" min="0" max="100" step="5" value="80">
+    </label>
+    <label class="setting">
       <div><strong>Realismo cinematográfico <span id="opt-realism-val"></span></strong><small>Viñeta y grano de película. En 0 % se desactiva</small></div>
       <input id="opt-realism" type="range" min="0" max="100" step="5" value="55">
     </label>
@@ -673,9 +678,68 @@
       <div><strong>Movimiento de cámara <span id="opt-cam-bob-val"></span></strong><small>Balanceo al caminar y correr, y golpe al aterrizar. En 0 % la cámara queda fija</small></div>
       <input id="opt-cam-bob" type="range" min="0" max="100" step="5" value="60">
     </label>
+    <div class="setting setting-static">
+      <div><strong>MODO JUEGO SIMPLE</strong><small id="pl-count">Todo activado</small><small>Apaga los efectos que quieras, uno por uno, o todos de golpe para que el juego se vea simple y corra más fluido.</small></div>
+    </div>
+    <div class="setting setting-static">
+      <div><strong>Atajos</strong></div>
+      <span><button id="pl-simple" class="btn primary" type="button">APAGAR TODO</button> <button id="pl-restore" class="btn" type="button">RESTAURAR</button></span>
+    </div>
+    <label class="setting">
+      <div><strong>Gráficos completos</strong><small>Resolución, distancia de visión y calidad general. Apagado = calidad mínima</small></div>
+      <input id="pl-gfx" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Sombras</strong><small>Sombras en tiempo real. Es de lo que más pesa</small></div>
+      <input id="pl-shadows" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Reflejos y rayos de luz</strong><small>Reflejos, charcos, RTX-like y haces de luz</small></div>
+      <input id="pl-reflect" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Filtro de brillo y gamma</strong><small>Filtro de color sobre toda la pantalla. Apagado = brillo y gamma fijos</small></div>
+      <input id="pl-filter" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Viñeta, grano y desenfoque</strong><small>Efectos de película sobre la imagen</small></div>
+      <input id="pl-post" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Lluvia y gotas</strong><small>Partículas de lluvia y gotas en la pantalla</small></div>
+      <input id="pl-rain" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Niebla</strong><small>Apagado = niebla muy suave</small></div>
+      <input id="pl-fog" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Fuego y humo</strong><small>Llamas y columnas de humo del mundo</small></div>
+      <input id="pl-fire" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Autos y objetos del mapa</strong><small>Apagado = sin autos y muy pocos objetos (regenera el mundo)</small></div>
+      <input id="pl-world" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Detalle de edificios</strong><small>Tuberías, aires acondicionados y fachadas</small></div>
+      <input id="pl-detail" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Movimiento de cámara</strong><small>Balanceo al caminar y sacudidas de disparo</small></div>
+      <input id="pl-camera" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Resolución completa</strong><small>Apagado = 55 % (más borroso, mucho más fluido)</small></div>
+      <input id="pl-res" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Efectos de la interfaz</strong><small>Desenfoque de paneles, animaciones y sombras de los menús</small></div>
+      <input id="pl-ui" type="checkbox" checked>
+    </label>
     <label class="setting">
       <div><strong>Optimización anti-tirones</strong><small>Aplica la configuración recomendada para evitar caídas de FPS</small></div>
-      <button id="opt-btn-perf" class="btn primary" type="button"> APLICAR MODO FLUIDO</button>
+      <button id="opt-btn-perf" class="btn primary" type="button">⚡ APLICAR MODO FLUIDO</button>
     </label>
     </div>
     <div class="tab-pane" data-pane="world">
@@ -730,7 +794,7 @@
       </label>
       <label class="setting">
         <div><strong>Semilla del mundo</strong><small>0 es el mundo original. Otro número genera una ciudad distinta</small></div>
-        <span class="seed-row"><input id="opt-world-seed" type="number" min="0" max="999999" step="1" value="0" inputmode="numeric"><button id="btn-world-random" class="btn" type="button" title="Semilla aleatoria"></button><button id="btn-world-today" class="btn" type="button" title="Semilla del día"></button></span>
+        <span class="seed-row"><input id="opt-world-seed" type="number" min="0" max="999999" step="1" value="0" inputmode="numeric"><button id="btn-world-random" class="btn" type="button" title="Semilla aleatoria">🎲</button><button id="btn-world-today" class="btn" type="button" title="Semilla del día">📅</button></span>
       </label>
       <label class="setting">
         <div><strong>Semilla por palabra</strong><small>Escribe una palabra o frase y se convierte en una semilla fija</small></div>
@@ -738,12 +802,12 @@
       </label>
       <label class="setting">
         <div><strong>Código del mundo</strong><small>Copia y comparte tu mundo exacto, o pega el de un amigo</small></div>
-        <span class="seed-row"><input id="opt-world-code" type="text" maxlength="24" value="CXW-0-10-10-2-2" autocomplete="off" spellcheck="false" autocapitalize="characters"><button id="btn-world-copy" class="btn" type="button" title="Copiar código"></button></span>
+        <span class="seed-row"><input id="opt-world-code" type="text" maxlength="24" value="CXW-0-10-10-2-2" autocomplete="off" spellcheck="false" autocapitalize="characters"><button id="btn-world-copy" class="btn" type="button" title="Copiar código">📋</button></span>
       </label>
       <div class="setting setting-static world-favs-wrap">
         <div style="flex:1;min-width:0"><strong>Mundos favoritos</strong><small>Guarda hasta 12 combinaciones para volver a ellas</small>
           <div id="world-favs" class="fav-list"></div></div>
-        <button id="btn-world-save" class="btn primary" type="button"> GUARDAR</button>
+        <button id="btn-world-save" class="btn primary" type="button">⭐ GUARDAR</button>
       </div>
       <div class="setting setting-static">
         <div><strong>Restablecer mundo</strong><small>Vuelve a la semilla 0 y a las densidades normales</small></div>
@@ -765,6 +829,26 @@
     </label>
     </div>
     <div class="tab-pane" data-pane="ctrl">
+    <div class="setting prof-block">
+      <div><strong>Oficio</strong><small>La ventaja con la que empiezas cada partida. Se puede cambiar cuando quieras.</small></div>
+      <div id="prof-list" class="prof-list"></div>
+    </div>
+    <label class="setting">
+      <div><strong>Vibración al recibir daño</strong><small>El teléfono vibra cuando te golpean</small></div>
+      <input id="ex-vibrate" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Modo zurdo</strong><small>Intercambia el joystick y los botones de acción de lado</small></div>
+      <input id="ex-lefty" type="checkbox">
+    </label>
+    <label class="setting">
+      <div><strong>Resolución dinámica</strong><small>Si los FPS bajan de 17 reduce la resolución poco a poco (hasta 45 %) y la devuelve cuando mejora</small></div>
+      <input id="ex-dynres" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Ahorro de batería automático</strong><small>Con la batería al 15 % o menos apaga los efectos pesados (Modo juego simple)</small></div>
+      <input id="ex-battery" type="checkbox" checked>
+    </label>
     <label class="setting">
       <div><strong>Sensibilidad de cámara</strong><small>Velocidad de giro en ratón y pantalla táctil</small></div>
       <input id="opt-sensitivity" type="range" min="0.4" max="5" step="0.1" value="2">
@@ -818,7 +902,7 @@
       <span class="emblem-ring ring2"></span>
       <span class="emblem-core">CX</span>
     </div>
-    <h1 class="load-title">Clone Xit</h1>
+    <h1 class="load-title">Clone Xit <span class="load-emoji">🚷</span></h1>
     <p class="load-subtitle">Dead Horizon</p>
     <p class="eyebrow load-sector">ZONA 07 · SECTOR INDUSTRIAL · PROTOCOLO DE SUPERVIVENCIA</p>
     <div class="load-bar">
@@ -884,7 +968,7 @@
     <p class="eyebrow">PAUSA TÁCTICA</p>
     <h2>JUEGO EN PAUSA</h2>
     <button id="btn-resume" class="btn primary">CONTINUAR</button>
-      <button id="btn-pause-hud-editor" class="btn" type="button" style="width:100%;margin-top:6px;"> EDITAR HUD</button>
+      <button id="btn-pause-hud-editor" class="btn" type="button" style="width:100%;margin-top:6px;">🛠 EDITAR HUD</button>
     <div class="pause-stats">
       <div><small>DÍA</small><b id="pause-day">1</b></div>
       <div><small>ZOMBIS</small><b id="pause-kills">0</b></div>
@@ -922,10 +1006,10 @@
       <small class="weather-title">CLIMA</small>
       <div class="weather-grid">
         <button class="btn weather-btn" data-weather="auto">⟳ Auto</button>
-        <button class="btn weather-btn" data-weather="clear"> Despejado</button>
-        <button class="btn weather-btn" data-weather="cloudy"> Nublado</button>
-        <button class="btn weather-btn" data-weather="rain"> Lluvia</button>
-        <button class="btn weather-btn" data-weather="storm"> Tormenta</button>
+        <button class="btn weather-btn" data-weather="clear">☀ Despejado</button>
+        <button class="btn weather-btn" data-weather="cloudy">☁ Nublado</button>
+        <button class="btn weather-btn" data-weather="rain">☂ Lluvia</button>
+        <button class="btn weather-btn" data-weather="storm">⚡ Tormenta</button>
         <button class="btn weather-btn" data-weather="fog">≋ Niebla</button>
       </div>
     </div>
@@ -934,13 +1018,14 @@
   </div>
 </section>
 
-<div id="fps-alert"><b> RENDIMIENTO BAJO</b><span id="fps-alert-text">20 FPS · baja la calidad en Pausa</span></div>
-<div id="fps-counter" title="Arrastra para mover · clic para minimizar"><span class="fps-grip">⠿</span> FPS <b>60</b><canvas id="fps-graph" class="min-hide" width="120" height="38"></canvas><span id="fps-mem" class="min-hide">MEM --</span></div>
+<div id="fps-alert"><b>⚠ RENDIMIENTO BAJO</b><span id="fps-alert-text">20 FPS · baja la calidad en Pausa</span></div>
+<div id="season-chip" style="position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:40;padding:3px 10px;border-radius:8px;background:rgba(0,0,0,.45);font:700 11px system-ui,sans-serif;letter-spacing:1px;pointer-events:none"></div>
+    <div id="fps-counter" title="Arrastra para mover · clic para minimizar"><span class="fps-grip">⠿</span> FPS <b>60</b><canvas id="fps-graph" class="min-hide" width="120" height="38"></canvas><span id="fps-mem" class="min-hide">MEM --</span></div>
 <div id="match-chat" class="mchat" hidden>
-  <button id="btn-match-chat-toggle" class="mchat-toggle" type="button" aria-label="Chat de la sala"><span id="match-chat-count" class="cx-badge" hidden></span></button>
+  <button id="btn-match-chat-toggle" class="mchat-toggle" type="button" aria-label="Chat de la sala">💬<span id="match-chat-count" class="cx-badge" hidden></span></button>
   <div id="match-chat-peek" class="mchat-peek" hidden></div>
   <div id="match-chat-body" class="mchat-body" hidden>
-    <div class="mchat-head"><b>Chat de la sala</b><button id="btn-match-chat-close" class="mchat-x" type="button" aria-label="Cerrar chat">✕</button></div>
+    <div class="mchat-head"><b>💬 Chat de la sala</b><button id="btn-match-chat-close" class="mchat-x" type="button" aria-label="Cerrar chat">✕</button></div>
     <div id="match-chat-panel" class="cx-chat-host"></div>
   </div>
 </div>
@@ -949,7 +1034,7 @@
     <div class="hud-brand">CLONE XIT <span id="zone-text">CENTRO URBANO</span></div>
     <div class="objective"><small>OBJETIVO ACTUAL</small><strong id="objective-text">Elimina infectados y sobrevive</strong></div>
     <div class="hud-actions">
-      <button id="btn-radio-hud" class="icon-btn" aria-label="Radio / Música" title="Radio del superviviente"></button>
+      <button id="btn-radio-hud" class="icon-btn" aria-label="Radio / Música" title="Radio del superviviente">📻</button>
       <button id="btn-missions-hud" class="icon-btn" aria-label="Misiones">!</button>
       <button id="btn-map-hud" class="icon-btn" aria-label="Mapa">M</button>
       <button id="btn-inventory-hud" class="icon-btn" aria-label="Inventario">▦</button>
@@ -966,7 +1051,7 @@
   <div id="death-hud"><small>MUERTES</small><strong id="death-count">0</strong></div>
 <div id="mp-compass"></div>
 <div id="few-players"></div>
-<div id="duo-muted-badge" title="Alerta de dúo silenciada">AUDIO DÚO SILENCIADO</div>
+<div id="duo-muted-badge" title="Alerta de dúo silenciada"><span>🔇</span> AUDIO DÚO SILENCIADO</div>
 <div id="mp-player-list"></div>
 <div id="duo-levelup">
   <div class="dlu-glow"></div>
@@ -979,7 +1064,7 @@
 </div>
 <div id="duo-distance"></div>
 <div id="horde-hud"><small>PRÓXIMA HORDA</small><strong id="horde-timer">02:00</strong></div>
-  <div id="env-hud"><span class="day-badge" id="day-badge">DÍA 1</span><span class="env-clock">◷</span><b id="time-text">17:21</b><span id="weather-text"> Despejado</span><span id="wind-text" class="wind-badge"> 0.3 →</span><span id="vis-text" class="wind-badge" style="display:none"> 360 m</span><span id="stealth-text" class="wind-badge" style="display:none"> SIGILO</span>
+  <div id="env-hud"><span class="day-badge" id="day-badge">DÍA 1</span><span class="env-clock">◷</span><b id="time-text">17:21</b><span id="weather-text">☀ Despejado</span><span id="wind-text" class="wind-badge">💨 0.3 →</span><span id="vis-text" class="wind-badge" style="display:none">👁 360 m</span><span id="stealth-text" class="wind-badge" style="display:none">🕶 SIGILO</span>
       <div id="flight-hud">
         <canvas id="flight-map" width="150" height="150"></canvas>
         <div class="flight-row"><span class="flight-k">VEL</span><b id="flight-speed">0</b><span class="flight-u">km/h</span></div>
@@ -1063,7 +1148,7 @@
   <div id="joystick"><div id="joystick-knob"></div></div>
   <div class="touch-actions">
     <button class="touch-btn small" data-action="sprint">RUN</button>
-    <button class="touch-btn" data-action="fire"></button>
+    <button class="touch-btn" data-action="fire">🔥</button>
     <button class="touch-btn small" data-action="jump">↑</button>
     <button class="touch-btn small" data-action="reload">R</button>
     <button class="touch-btn small melee-only" id="btn-melee-heavy">G</button>
@@ -1078,6 +1163,7 @@
   <div id="car-drive" class="car-controls car-right" aria-label="Aceleración del vehículo">
     <button class="car-btn" data-car="forward" type="button" aria-label="Acelerar">&#8593;</button>
     <button class="car-btn" data-car="back" type="button" aria-label="Frenar / retroceder">&#8595;</button>
+    <button class="car-btn car-turbo" id="car-turbo" data-car="turbo" type="button" aria-label="Turbo"><span>TURBO</span></button>
   </div>
 </div>
 
@@ -1106,8 +1192,8 @@
       <button id="btn-close-chat" class="cx-x" type="button" aria-label="Cerrar chat">✕</button>
     </div>
     <div class="cx-tabs">
-      <button id="tab-chat-global" class="cx-tab active" type="button">Global</button>
-      <button id="tab-chat-friends" class="cx-tab" type="button">Amigos <span id="chat-unread" class="cx-badge" hidden></span></button>
+      <button id="tab-chat-global" class="cx-tab active" type="button">🌐 Global</button>
+      <button id="tab-chat-friends" class="cx-tab" type="button">👥 Amigos <span id="chat-unread" class="cx-badge" hidden></span></button>
     </div>
     <div id="friend-chat-pick" class="cx-friends" hidden><div id="friend-chat-chips" class="cx-chips"></div></div>
     <div id="global-chat-panel" class="cx-chat-host"></div>
@@ -1121,11 +1207,11 @@
         <p class="eyebrow">EQUIPO DE SUPERVIVENCIA · REPRODUCTOR WALKMAN</p>
         <h2>RADIO DEL REFUGIO</h2>
       </div>
-      <button id="btn-radio-close" class="icon-btn" aria-label="Cerrar radio"></button>
+      <button id="btn-radio-close" class="icon-btn" aria-label="Cerrar radio">✕</button>
     </div>
     <div class="radio-player-body">
       <div class="radio-now-playing">
-        <span class="radio-icon-tape"></span>
+        <span class="radio-icon-tape">📼</span>
         <div class="radio-track-meta">
           <strong id="radio-track-title">De Nube en Nube</strong>
           <small id="radio-track-artist">La Santa Grifa</small>

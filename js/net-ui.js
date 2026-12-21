@@ -1,5 +1,6 @@
 // CLONE XIT - Interfaz de red: chat global y de amigos, salas-mundo, sala y chat dentro de la partida
 import { ChatPanel, isTypingTarget } from './chat-ui.js';
+import { avatarChip } from './avatars.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -279,7 +280,7 @@ export class NetUI {
       this.unread[key] = (this.unread[key] || 0) + 1;
       this._updateUnread();
       if (this._chatOpen() && this.tab === 'friends') this._renderFriendChips();
-      this.toast(m.from + ': ' + m.text, 4200);
+      this.toast('💬 ' + m.from + ': ' + m.text, 4200);
     }
   }
 
@@ -365,7 +366,7 @@ export class NetUI {
         list.innerHTML = room.players.map((p) => {
           const host = room.host && p.toLowerCase() === String(room.host).toLowerCase();
           const you = p.toLowerCase() === me;
-          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span><b>${esc(p)}</b>${host ? ' <span class="cx-tag">líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}</div>`;
+          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${esc(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}</div>`;
         }).join('');
       }
     }
@@ -391,7 +392,7 @@ export class NetUI {
         : full ? '<span class="cx-tag">llena</span>'
         : `<button class="btn" data-join-room="${esc(r.code)}" type="button">UNIRSE</button>`;
       return `<div class="fr-row">
-        <span class="fr-avatar">G</span>
+        <span class="fr-avatar">🌐</span>
         <div class="fr-info"><b>${esc(r.code)}</b><small>${r.count}/8 · ${esc((r.names || []).join(', '))}</small></div>
         ${action}
       </div>`;

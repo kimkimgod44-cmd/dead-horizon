@@ -1,6 +1,7 @@
 // Dead Horizon - Cliente de Red Multijugador (WebSockets + Render + Neon)
 import * as THREE from 'three';
 import { createSurvivor } from './characters.js';
+import { getAvatarId, rememberAvatar } from './avatars.js';
 
 export class MultiplayerClient {
   constructor(scene, player, getAuthUser) {
@@ -38,6 +39,7 @@ export class MultiplayerClient {
           type: 'join',
           username: user.username,
           token,
+          avatar: getAvatarId(),
           x: (pl && pl.position && pl.position.x) || 0,
           y: (pl && pl.position && pl.position.y) || 0,
           z: (pl && pl.position && pl.position.z) || 0,
@@ -109,6 +111,9 @@ export class MultiplayerClient {
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
   leaveRoom() { this.send({ type: 'room_leave' }); }
   listRooms() { this.send({ type: 'room_list' }); }
+  // Avisa al servidor de mi foto de perfil para que los demás la vean
+  sendProfile() { this.send({ type: 'set_profile', avatar: getAvatarId() }); }
+
   // Manda al servidor los nombres de tus amigos (para decidir quién puede ver tu partida)
   syncFriends() {
     let names = [];
@@ -128,6 +133,11 @@ export class MultiplayerClient {
   }
 
   handleMessage(msg) {
+    // fotos de perfil de los demás jugadores (las reenvía el servidor)
+    if (msg.avatar) rememberAvatar(msg.username || msg.from, msg.avatar);
+    if (msg.player && msg.player.avatar) rememberAvatar(msg.player.username, msg.player.avatar);
+    if (Array.isArray(msg.players)) msg.players.forEach((p) => { if (p && p.avatar) rememberAvatar(p.username, p.avatar); });
+    if (msg.avatars) for (const [n, a] of Object.entries(msg.avatars)) rememberAvatar(n, a);
     if (msg.type === 'room_joined') {
       this.currentRoom = msg.code;
       this.clearRemotePlayers();
@@ -164,6 +174,7 @@ export class MultiplayerClient {
       return;
     }
 
+    if (msg.type === 'revive_downed' || msg.type === 'revive_up' || msg.type === 'revive_do') { this.emit(msg.type, msg); return; }
     if (msg.type === 'spectate_started') {
       this.spectating = { code: msg.code, target: msg.target, targetId: msg.targetId };
       this.currentRoom = null;

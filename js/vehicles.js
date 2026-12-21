@@ -1,4 +1,6 @@
 // CLONE XIT - Gestor de vehículos: 21 modelos, suspensión por rueda, colisiones, daño, fuego y explosión
+import { potholeHit } from './world-props.js';
+import { terrainH } from './terrain.js';
 import * as THREE from 'three';
 import { SuspensionBody, CarDynamics } from './vehicle-physics.js';
 import { CAR_SPECS, buildCar, disposeCar } from './car-models.js';
@@ -185,7 +187,7 @@ export class VehicleManager {
     ];
     let exit = candidates[0];
     for (const c of candidates) { if (this.player.canMoveTo(c.x, c.z)) { exit = c; break; } }
-    this.player.position.set(exit.x, 0, exit.z);
+    this.player.position.set(exit.x, terrainH(exit.x, exit.z), exit.z);
     this.player.group.position.copy(this.player.position);
     this.player.group.visible = true;
     this.player.inVehicle = false;
@@ -213,7 +215,7 @@ export class VehicleManager {
   _groundFn(v, near) {
     const limit = v.group.position.y + 0.65;
     return (x, z) => {
-      let h = 0;
+      let h = terrainH(x, z);
       for (const b of near.bumps) if (x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z && b.max.y > h) h = b.max.y;
       for (const p of near.plats) if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && p.y <= limit && p.y > h) h = p.y;
       return h;
@@ -268,6 +270,7 @@ export class VehicleManager {
     if (this.game && v.active) {
       this.game.shakeTime = Math.max(this.game.shakeTime || 0, Math.min(0.5, impact * 0.04));
       if (this.game.urban && this.game.urban.sfx) this.game.urban.sfx('thud');
+      if (v.active && this.game.audio && this.game.audio.crash) this.game.audio.crash(impact / 9);
     }
     if (this.game && this.game.zombies && this.game.zombies.emitNoise) this.game.zombies.emitNoise(v.group.position.clone(), 28 + impact * 2, 3, 'vehicle');
     v.susp.vy += Math.min(1.5, impact * 0.12);
@@ -340,6 +343,77 @@ export class VehicleManager {
   }
 
   // -------------------------------------------------------------------- pose visual
+  // Vuelco: a gran velocidad, un giro brusco puede hacer rodar el vehículo (los camiones y buses vuelcan antes)
+  _rollover(v, dt, steerInput) {
+    const g = this.game;
+    v.rollCd = Math.max(0, (v.rollCd || 0) - dt);
+    const f = v.dyn.forwardSpeed;
+    if (v.rollState) {
+      const r = v.rollState;
+      r.t += dt;
+      const damp = Math.exp(-0.9 * dt);
+      v.dyn.vx *= damp; v.dyn.vz *= damp;
+      if (r.t >= r.dur) {
+        v.rollState = null;
+        v.rollCd = 3;
+        v.rollCharge = 0;
+        v.dyn.vx *= 0.3; v.dyn.vz *= 0.3; v.dyn.yaw = 0;
+        v.health = Math.max(0, v.health - (22 + r.speed * 1.2));
+        if (g && g.player && g.player.damage) g.player.damage(Math.round(8 + r.speed * 0.7), v.group.position.clone());
+        if (g) {
+          g.shakeTime = Math.max(g.shakeTime || 0, 0.6);
+          if (g.urban && g.urban.sfx) g.urban.sfx('thud');
+          if (g.zombies && g.zombies.emitNoise) g.zombies.emitNoise(v.group.position.clone(), 55, 3, 'vehicle');
+        }
+        v.awake = true;
+        // muchas vueltas seguidas: el vehículo se incendia y explota
+        v.rollTurns = ((v.rollTurnsT || 0) > 0 ? (v.rollTurns || 0) : 0) + r.turns;
+        v.rollTurnsT = 14;
+        if (v.rollTurns >= 3 && !v.burning && !v.exploded) {
+          v.health = 0;
+          v.burning = true;
+          v.fireTimer = 3.0;
+          v.fuse = true;
+          if (g && g.depth3 && g.depth3.showToast) g.depth3.showToast('¡El vehículo está en llamas! ¡Aléjate!', 3000);
+          if (v.active && g) {
+            const p = this.player;
+            g.exitVehicle();
+            if (p.damage) { p.hurtCooldown = 0; p.damage(18, v.group.position.clone()); }
+          }
+        }
+      }
+      return;
+    }
+    v.rollTurnsT = Math.max(0, (v.rollTurnsT || 0) - dt);
+    const tall = v.spec.mass > 4000;
+    const lat = Math.abs(v.dyn.yaw * f);
+    const hard = v.rollCd <= 0 && Math.abs(steerInput) > 0.6 && Math.abs(f) > (tall ? 9 : 17) && lat > (tall ? 12 : 38);
+    v.rollCharge = hard ? (v.rollCharge || 0) + dt : Math.max(0, (v.rollCharge || 0) - dt * 2);
+    const sign = Math.sign(v.dyn.yaw) || 1;
+    const leanTarget = hard ? 0.2 * sign : 0;
+    v.lean = (v.lean || 0) + (leanTarget - (v.lean || 0)) * Math.min(1, dt * 8);
+    if (v.rollCharge > 0.2) {
+      const turns = Math.abs(f) > 24 ? 2 : 1;
+      v.rollState = { t: 0, dur: 1.1 + turns * 0.45, dir: sign, turns, speed: Math.abs(f) };
+      if (g && g.depth3 && g.depth3.showToast) g.depth3.showToast('¡EL VEHÍCULO VUELCA!', 2200);
+      if (g) g.shakeTime = Math.max(g.shakeTime || 0, 0.5);
+    }
+  }
+
+  _applyRoll(v) {
+    const grp = v.group;
+    const r = v.rollState;
+    if (r) {
+      const k = Math.min(1, r.t / r.dur);
+      const ease = k * k * (3 - 2 * k);
+      grp.rotation.z = v.susp.roll + r.dir * r.turns * Math.PI * 2 * ease;
+      grp.rotation.x = -v.susp.pitch + Math.sin(k * Math.PI * 2) * 0.12;
+      grp.position.y = v.susp.ride + Math.sin(Math.PI * k) * (0.7 + Math.min(1.2, r.speed * 0.04));
+    } else if (v.lean) {
+      grp.rotation.z = v.susp.roll + v.lean;
+    }
+  }
+
   _applyPose(v, dt) {
     const g = v.group;
     const s = v.susp;
@@ -381,6 +455,16 @@ export class VehicleManager {
     }
     if (v.burning && !v.exploded) {
       v.fireTimer -= dt;
+      // cuenta regresiva sonora: 3, 2, 1 (solo si estás cerca)
+      if (v.fuse && this.game && this.game.audio) {
+        const sec = Math.ceil(v.fireTimer);
+        if (sec !== v.fuseBeep && sec >= 1 && sec <= 3) {
+          v.fuseBeep = sec;
+          const near = Math.hypot(v.group.position.x - this.player.position.x, v.group.position.z - this.player.position.z) < 60;
+          if (near) this.game.audio.countdownBeep(false);
+        }
+        if (v.fireTimer <= 0 && !v.fuseFinal) { v.fuseFinal = true; this.game.audio.countdownBeep(true); }
+      }
       if (v.fireTimer <= 0) this._explode(v);
     }
   }
@@ -428,11 +512,34 @@ export class VehicleManager {
     const steerInput = -move.x;
     const handbrake = !!input.actions.jump;
     const powered = v.fuel > 0 && !v.exploded;
+    // Turbo: se gasta mientras se usa y se recarga solo; si se vacía, hay que esperar a tener 25 %
+    if (v.turbo === undefined) { v.turbo = 100; v.turboLock = false; }
+    const wantTurbo = !!(input.carControls && input.carControls.turbo) || (input.keys && input.keys.has('ShiftLeft'));
+    const boosting = wantTurbo && !v.turboLock && v.turbo > 0 && powered && throttle > 0.05;
+    if (boosting) { v.turbo = Math.max(0, v.turbo - 34 * dt); if (v.turbo <= 0) v.turboLock = true; }
+    else { v.turbo = Math.min(100, v.turbo + 14 * dt); if (v.turboLock && v.turbo >= 25) v.turboLock = false; }
+    v.dyn.boost += ((boosting ? 1 : 0) - v.dyn.boost) * Math.min(1, dt * 4);
+    const tb = typeof document !== 'undefined' ? document.getElementById('car-turbo') : null;
+    if (tb) { tb.style.setProperty('--fill', Math.round(v.turbo) + '%'); tb.classList.toggle('empty', v.turboLock); }
     const near = this._gather(v);
     const ground = this._groundFn(v, near);
 
-    v.dyn.step(dt, throttle, steerInput, handbrake, powered, 1);
+    const rolling = !!v.rollState;
+    v.dyn.step(dt, rolling ? 0 : throttle, rolling ? 0 : steerInput, rolling ? false : handbrake, powered && !rolling, 1);
     v.heading = v.dyn.heading;
+    this._rollover(v, dt, steerInput);
+    // baches: sacuden el vehículo y, a mucha velocidad, lo dañan
+    const spd = Math.abs(v.dyn.forwardSpeed);
+    const ph = spd > 3 ? potholeHit(v.group.position.x, v.group.position.z, spd) : null;
+    if (ph) {
+      v.susp.vy += Math.min(2.4, 0.7 + spd * 0.08);
+      v.susp.rollRate += (Math.random() - 0.5) * Math.min(2, spd * 0.12);
+      if (this.game) {
+        this.game.shakeTime = Math.max(this.game.shakeTime || 0, Math.min(0.35, spd * 0.015));
+        if (this.game.urban && this.game.urban.sfx) this.game.urban.sfx('thud');
+      }
+      if (spd > 16) v.health = Math.max(0, v.health - (spd - 16) * 0.6);
+    }
     v.group.position.x += v.dyn.vx * dt;
     v.group.position.z += v.dyn.vz * dt;
     const impact = this._resolveStatic(v, near);
@@ -446,14 +553,15 @@ export class VehicleManager {
     v.susp.step(dt, v.group.position.x, v.group.position.z, v.heading, ground, v.dyn.longAcc, v.dyn.latAcc);
     v.speed = v.dyn.forwardSpeed;
     this._applyPose(v, dt);
+    this._applyRoll(v);
     this._runOverZombies(v);
     this._damageFx(v, dt);
     if (this.active !== v) return;
 
-    v.fuel = Math.max(0, v.fuel - (0.05 + Math.abs(v.speed) * 0.011) * dt);
+    v.fuel = Math.max(0, v.fuel - (0.05 + Math.abs(v.speed) * 0.011) * (1 + 1.5 * v.dyn.boost) * dt);
     if (v.sound) this.spatial.updateVehicleEngine(v.sound, v.speed, throttle);
     this.player.position.copy(v.group.position);
-    this.player.position.y = 0;
+    this.player.position.y = terrainH(this.player.position.x, this.player.position.z);
   }
 
   // vehículos sin conductor: deslizan, se asientan y se duermen
