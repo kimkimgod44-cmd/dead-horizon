@@ -1,6 +1,6 @@
 // CLONE XIT - Interfaz de red: chat global y de amigos, salas-mundo, sala y chat dentro de la partida
 import { ChatPanel, isTypingTarget } from './chat-ui.js';
-import { avatarChip } from './avatars.js';
+import { avatarChip, verifiedName } from './avatars.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -366,7 +366,7 @@ export class NetUI {
         list.innerHTML = room.players.map((p) => {
           const host = room.host && p.toLowerCase() === String(room.host).toLowerCase();
           const you = p.toLowerCase() === me;
-          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${esc(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}</div>`;
+          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${verifiedName(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}</div>`;
         }).join('');
       }
     }

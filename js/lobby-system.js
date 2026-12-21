@@ -5,7 +5,7 @@ import { MELEE_WEAPONS } from './melee.js';
 import { NetUI } from './net-ui.js';
 import { ITEMS } from './items.js';
 import { openWeaponPreview } from './weapon-preview.js';
-import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, syncVerified, avatarChip, setSelfNames } from './avatars.js';
+import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, syncVerified, avatarChip, setSelfNames, verifiedName } from './avatars.js';
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
@@ -363,7 +363,7 @@ export class LobbySystem {
   renderLobby() {
     const id = this.identity;
     const set = (el, text) => { const n = document.getElementById(el); if (n) n.textContent = text; };
-    set('lobby-nick', id.nick);
+    { const n = document.getElementById('lobby-nick'); if (n) n.innerHTML = verifiedName(id.nick); }
     set('lobby-name', id.name);
     set('lobby-id', id.id);
     this.renderAvatars();
@@ -821,7 +821,7 @@ export class LobbySystem {
   renderProfile() {
     const id = this.identity;
     const set = (el, text) => { const n = document.getElementById(el); if (n) n.textContent = text; };
-    set('pf-nick', id.nick);
+    { const n = document.getElementById('pf-nick'); if (n) n.innerHTML = verifiedName(id.nick); }
     set('pf-id', id.id);
     set('pf-rank', `${this.rank.icon} ${this.rank.name}`);
     const nick = document.getElementById('pf-nick-input');
@@ -968,7 +968,7 @@ export class LobbySystem {
       box.innerHTML = '<p class="fr-recent-title">Cuentas recientes</p>' + others.map((u) => `
         <div class="fr-row">
           ${avatarChip(u.nick, 'md')}
-          <div class="fr-info"><b>${esc(u.nick)}</b><small>Creada ${esc(new Date(u.createdAt).toLocaleDateString('es-MX'))}</small></div>
+          <div class="fr-info"><b>${verifiedName(u.nick)}</b><small>Creada ${esc(new Date(u.createdAt).toLocaleDateString('es-MX'))}</small></div>
           <button class="btn" data-recent-add="${esc(u.nick)}" type="button">AÑADIR</button>
         </div>`).join('');
     } catch (err) {

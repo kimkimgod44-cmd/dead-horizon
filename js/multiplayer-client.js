@@ -1,7 +1,7 @@
 // Dead Horizon - Cliente de Red Multijugador (WebSockets + Render + Neon)
 import * as THREE from 'three';
 import { createSurvivor } from './characters.js';
-import { getAvatarId, rememberAvatar } from './avatars.js';
+import { getAvatarId, rememberAvatar, isVerified } from './avatars.js';
 
 export class MultiplayerClient {
   constructor(scene, player, getAuthUser) {
@@ -245,7 +245,7 @@ export class MultiplayerClient {
     ctx.fillStyle = '#ffd453';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(data.username || '?').slice(0, 14), 128, 32);
+    ctx.fillText((isVerified({ nick: data.username }) ? '✔ ' : '') + String(data.username || '?').slice(0, 14), 128, 32);
 
     const texture = new THREE.CanvasTexture(canvas);
     const spriteMat = new THREE.SpriteMaterial({ map: texture, depthWrite: false });
