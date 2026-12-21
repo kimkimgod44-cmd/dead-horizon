@@ -34,11 +34,11 @@ const OPTIONS = [
     text: 'Cantidad de escombros, autos quemados o volcados, barricadas, edificios derruidos y demás restos del apocalipsis. Más restos dan más ambiente y más cobertura, pero cargan más el juego.' },
   { id: 'opt-world-fire', label: 'Fuego y humo', img: 'worldfire', cost: 'Rendimiento: medio',
     text: 'Cantidad de llamas, humo y chispas, y de luces de fuego. Apagado es lo más ligero; Alto hace los incendios más densos y espectaculares.' },
-  { id: 'opt-world-seed', label: 'Semilla del mundo', img: 'worldseed', cost: 'Sin costo de rendimiento', extra: ['btn-world-random|🎲|Semilla aleatoria', 'btn-world-today|📅|Semilla del día'],
-    text: 'Número que decide cómo se genera la ciudad. 0 es el mundo original. Otro número crea una ciudad distinta, con otra distribución de edificios, autos y restos. 🎲 elige una al azar y 📅 usa la semilla del día, igual para todos los jugadores ese día. Las zonas principales fijas del mapa no cambian.' },
+  { id: 'opt-world-seed', label: 'Semilla del mundo', img: 'worldseed', cost: 'Sin costo de rendimiento', extra: ['btn-world-random||Semilla aleatoria', 'btn-world-today||Semilla del día'],
+    text: 'Número que decide cómo se genera la ciudad. 0 es el mundo original. Otro número crea una ciudad distinta, con otra distribución de edificios, autos y restos.  elige una al azar y  usa la semilla del día, igual para todos los jugadores ese día. Las zonas principales fijas del mapa no cambian.' },
   { id: 'opt-world-word', label: 'Semilla por palabra', img: 'worldword', cost: 'Sin costo de rendimiento',
     text: 'Escribe una palabra o frase y se convierte siempre en el mismo número de semilla. Así puedes recordar tu mundo fácilmente y compartirlo diciendo solo la palabra. Si escribes un número de hasta 6 cifras, se usa tal cual.' },
-  { id: 'opt-world-code', label: 'Código del mundo', img: 'worldcode', cost: 'Sin costo de rendimiento', extra: ['btn-world-copy|📋|Copiar código'],
+  { id: 'opt-world-code', label: 'Código del mundo', img: 'worldcode', cost: 'Sin costo de rendimiento', extra: ['btn-world-copy||Copiar código'],
     text: 'Resume tu mundo completo (semilla, densidades, fuego y distancia) en un código corto como CXW-5ZL-10-10-2-2. Cópialo para compartirlo o pega el de un amigo y pulsa Enter para generar exactamente el mismo mundo. Los favoritos se guardan en Ajustes › Mundo.' }
 ];
 

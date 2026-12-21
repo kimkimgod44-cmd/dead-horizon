@@ -157,6 +157,30 @@ export class MachineAudio {
     }
   }
 
+  // Apaga el zumbido industrial por completo y libera los osciladores
+  muteHum() {
+    this.enabled = false;
+    const audio = this.game.audio;
+    const now = audio && audio.ctx ? audio.ctx.currentTime : 0;
+    for (const m of this.machines) {
+      m.targetGain = 0.0001;
+      m.running = false;
+      if (!m.nodes) continue;
+      try {
+        m.nodes.gain.gain.cancelScheduledValues(now);
+        m.nodes.gain.gain.setTargetAtTime(0.0001, now, 0.15);
+        m.nodes.osc1.stop(now + 0.6);
+        m.nodes.osc2.stop(now + 0.6);
+        m.nodes.noise.stop(now + 0.6);
+      } catch (e) { /* nodo ya detenido */ }
+      m.nodes = null;
+    }
+  }
+
+  unmuteHum() {
+    this.enabled = true;
+  }
+
   stopAll() {
     for (const m of this.machines) {
       m.running = false;

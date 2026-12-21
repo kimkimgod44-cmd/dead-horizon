@@ -11,6 +11,7 @@ export class InputManager {
     this.lastPointer = { x: 0, y: 0 };
     this.lookPointer = null;
     this.enabled = true;
+    this.carControls = { steer: 0, throttle: 0 };
 
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
@@ -60,6 +61,7 @@ export class InputManager {
 
     this.bindJoystick();
     this.bindActions();
+    this.bindCarControls();
   }
 
   bindJoystick() {
@@ -125,9 +127,27 @@ export class InputManager {
     });
   }
 
+  bindCarControls() {
+    const hold = (btn, onDown, onUp) => {
+      const down = (e) => { e.preventDefault(); btn.classList.add('pressed'); onDown(); };
+      const up = (e) => { if (e) e.preventDefault(); btn.classList.remove('pressed'); onUp(); };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('pointerleave', up);
+    };
+    document.querySelectorAll('[data-car]').forEach((btn) => {
+      const dir = btn.dataset.car;
+      if (dir === 'left') hold(btn, () => { this.carControls.steer = -1; }, () => { this.carControls.steer = 0; });
+      if (dir === 'right') hold(btn, () => { this.carControls.steer = 1; }, () => { this.carControls.steer = 0; });
+      if (dir === 'forward') hold(btn, () => { this.carControls.throttle = 1; }, () => { this.carControls.throttle = 0; });
+      if (dir === 'back') hold(btn, () => { this.carControls.throttle = -1; }, () => { this.carControls.throttle = 0; });
+    });
+  }
+
   getMove() {
-    let x = this.joystick.x;
-    let y = this.joystick.y;
+    let x = this.joystick.x + this.carControls.steer;
+    let y = this.joystick.y + this.carControls.throttle;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) y += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) y -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;

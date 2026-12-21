@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SuspensionBody, CarDynamics } from './vehicle-physics.js';
 import { CAR_SPECS, buildCar, disposeCar } from './car-models.js';
+import { addRealism } from './realism.js';
 
 const ORIGINALS = [
   { spec: 'interceptor', name: 'Interceptor GT', type: 'Deportivo', color: '#7a2f27', x: 5.5, z: 6, heading: 0.1 },
@@ -42,7 +43,7 @@ export class VehicleManager {
   // -------------------------------------------------------------------- creación
   _create(specId, x, z, heading, color, opts = {}) {
     const spec = CAR_SPECS[specId] || CAR_SPECS.urban;
-    const group = buildCar(spec.id, color || spec.colors[0]);
+    const group = addRealism(buildCar(spec.id, color || spec.colors[0]), 0.4);
     group.position.set(x, 0, z);
     group.rotation.y = heading;
     this.scene.add(group);

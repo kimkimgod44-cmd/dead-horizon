@@ -274,8 +274,8 @@ export class ReflectionSystem {
       tray.appendChild(b);
       return b;
     };
-    const all = mk('btn-reflect-all', '🪞 Reflejos en todo', () => this.setMode(this.mode === 'all' ? 'wet' : 'all'));
-    const rtx = mk('btn-reflect-rtx', '✨ Modo RTX-like', () => this.setMode(this.mode === 'rtx' ? 'wet' : 'rtx'));
+    const all = mk('btn-reflect-all', ' Reflejos en todo', () => this.setMode(this.mode === 'all' ? 'wet' : 'all'));
+    const rtx = mk('btn-reflect-rtx', ' Modo RTX-like', () => this.setMode(this.mode === 'rtx' ? 'wet' : 'rtx'));
     const row = document.createElement('label');
     row.className = 'tray-slider';
     row.innerHTML = '<span><em id="reflect-int-mode"></em> <b id="reflect-int-val"></b></span><input id="reflect-int" type="range" min="20" max="160" step="5">';
@@ -291,8 +291,8 @@ export class ReflectionSystem {
     if (!this._buttons) return;
     this._buttons.all.classList.toggle('active', this.mode === 'all');
     this._buttons.rtx.classList.toggle('active', this.mode === 'rtx');
-    this._buttons.all.textContent = '🪞 Reflejos en todo' + (this.mode === 'all' ? ': ON' : '');
-    this._buttons.rtx.textContent = '✨ Modo RTX-like' + (this.mode === 'rtx' ? ': ON' : '');
+    this._buttons.all.textContent = ' Reflejos en todo' + (this.mode === 'all' ? ': ON' : '');
+    this._buttons.rtx.textContent = ' Modo RTX-like' + (this.mode === 'rtx' ? ': ON' : '');
     const off = this.mode === 'off';
     this._buttons.slider.disabled = off;
     this._buttons.slider.value = String(Math.round(this.intensity * 100));

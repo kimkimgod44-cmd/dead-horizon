@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ITEMS } from './items.js';
 
 export const SHELTERS = [
+  { id: 'spawn', name: 'Base Central', x: 0, z: 16, big: true },
   { id: 'alpha', name: 'Refugio Alpha', x: 24, z: 24 },
   { id: 'bravo', name: 'Refugio Bravo', x: -132, z: 96 },
   { id: 'charlie', name: 'Refugio Charlie', x: 176, z: -72 }
@@ -214,7 +215,138 @@ export class BaseManager {
       this.scene.add(group);
       shelter.group = group;
       shelter.fire = fire;
+      if (shelter.big) this.buildBigBase(shelter, group);
     }
+  }
+
+  // Base grande del punto de aparición: perímetro, torres, contenedores, helipuerto y luces
+  buildBigBase(shelter, group) {
+    const concrete = new THREE.MeshStandardMaterial({ color: '#5b6058', roughness: 0.95 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#3a403c', roughness: 0.7, metalness: 0.35 });
+    const rust = new THREE.MeshStandardMaterial({ color: '#7a4c33', roughness: 0.9 });
+    const sand = new THREE.MeshStandardMaterial({ color: '#8a7f63', roughness: 0.95 });
+    const box = (mat, sx, sy, sz, x, y, z, ry = 0, parent = group) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+      m.position.set(x, y, z); m.rotation.y = ry;
+      m.castShadow = true; m.receiveShadow = true; parent.add(m);
+      return m;
+    };
+
+    // Losa de concreto más amplia bajo toda la base
+    const slab = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 0.22, 32), concrete);
+    slab.position.y = 0.11; slab.receiveShadow = true; group.add(slab);
+
+    // Muro perimetral con dos portones abiertos al norte y al sur
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      if (Math.abs(a) < 0.22 || Math.abs(a - Math.PI) < 0.22) continue;
+      const x = Math.cos(a) * 18.5, z = Math.sin(a) * 18.5;
+      const wall = box(dark, 3.1, 2.6, 0.45, x, 1.3, z, -a + Math.PI / 2);
+      wall.material = i % 3 === 0 ? rust : dark;
+      if (i % 2 === 0) box(concrete, 0.55, 3.4, 0.55, x, 1.7, z);
+    }
+    // Marco de los portones
+    for (const side of [-1, 1]) {
+      box(concrete, 0.7, 4, 0.7, -1.9, 2, side * 18.5);
+      box(concrete, 0.7, 4, 0.7, 1.9, 2, side * 18.5);
+      box(rust, 4.6, 0.5, 0.6, 0, 4.1, side * 18.5);
+    }
+
+    // Torres de vigilancia en dos esquinas
+    const tower = (tx, tz) => {
+      const g = new THREE.Group();
+      g.position.set(tx, 0, tz);
+      for (const [lx, lz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) box(dark, 0.28, 6.2, 0.28, lx, 3.1, lz, 0, g);
+      box(concrete, 4, 0.3, 4, 0, 6.2, 0, 0, g);
+      box(rust, 3.6, 1.0, 0.25, 0, 6.8, -1.8, 0, g);
+      box(rust, 3.6, 1.0, 0.25, 0, 6.8, 1.8, 0, g);
+      box(rust, 0.25, 1.0, 3.6, -1.8, 6.8, 0, 0, g);
+      box(rust, 0.25, 1.0, 3.6, 1.8, 6.8, 0, 0, g);
+      box(dark, 4.6, 0.18, 4.6, 0, 8.4, 0, 0, g);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffe9b8' }));
+      lamp.position.set(0, 8.0, 0); g.add(lamp);
+      // reflector
+      const spot = new THREE.PointLight('#ffdca8', 1.4, 26, 2);
+      spot.position.set(0, 8, 0); g.add(spot);
+      group.add(g);
+    };
+    tower(-13, -13);
+    tower(13, -13);
+
+    // Contenedores de suministros y barracones
+    box(rust, 6.2, 2.6, 2.5, -11, 1.4, 6, 0.05);
+    box(dark, 6.2, 0.12, 2.5, -11, 2.75, 6, 0.05);
+    box(sand, 6.2, 2.6, 2.5, 11, 1.4, 6, -0.04);
+    box(dark, 6.2, 0.12, 2.5, 11, 2.75, 6, -0.04);
+    box(rust, 5.4, 2.2, 2.4, 0, 1.2, -12.5, 0);
+    for (const bx of [-2.2, 2.2]) box(dark, 0.2, 1.8, 0.2, bx, 0.9, -11.4);
+    box(dark, 5.2, 0.16, 2.2, 0, 2.4, -12.5);
+
+    // Depósitos de combustible y generador
+    for (const [x, z] of [[-6.5, -9], [-3.4, -9]]) {
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.6, 14), sand);
+      tank.position.set(x, 1.4, z); tank.castShadow = true; group.add(tank);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.16, 14), dark);
+      cap.position.set(x, 2.75, z); group.add(cap);
+    }
+    box(dark, 2.6, 1.8, 2.0, 6.5, 1.0, -9);
+    for (let i = 0; i < 4; i++) box(rust, 2.6, 0.1, 0.1, 6.5, 0.5 + i * 0.35, -7.9);
+
+    // Helipuerto con la H
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.14, 28), new THREE.MeshStandardMaterial({ color: '#4a4f49', roughness: 0.9 }));
+    pad.position.set(0, 0.26, 4); pad.receiveShadow = true; group.add(pad);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.4, 5.0, 32), new THREE.MeshBasicMaterial({ color: '#d9d2a6', side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.34, 4); group.add(ring);
+    box(new THREE.MeshBasicMaterial({ color: '#e8e2bd' }), 0.5, 0.02, 2.6, -1.1, 0.34, 4);
+    box(new THREE.MeshBasicMaterial({ color: '#e8e2bd' }), 0.5, 0.02, 2.6, 1.1, 0.34, 4);
+    box(new THREE.MeshBasicMaterial({ color: '#e8e2bd' }), 1.7, 0.02, 0.5, 0, 0.34, 4);
+
+    // Mástiles de luz que iluminan la base de noche
+    for (const [x, z] of [[-8, 10], [8, 10], [0, -6]]) {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.5, 8), dark);
+      mast.position.set(x, 3.75, z); group.add(mast);
+      box(dark, 1.0, 0.2, 0.7, x, 7.5, z);
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.5), new THREE.MeshBasicMaterial({ color: '#fff0c2' }));
+      glow.position.set(x, 7.38, z); group.add(glow);
+      const pl = new THREE.PointLight('#ffe6b0', 1.1, 30, 2);
+      pl.position.set(x, 7.2, z); group.add(pl);
+    }
+
+    // Sacos de arena y barricadas frente a los portones
+    for (const side of [-1, 1]) {
+      for (let i = -1; i <= 1; i++) {
+        const bag = box(sand, 1.5, 0.55, 0.8, i * 1.55, 0.28, side * 16.6, 0.1);
+        bag.rotation.z = 0.02;
+        const bag2 = box(sand, 1.5, 0.55, 0.8, i * 1.55, 0.83, side * 16.6, 0.1);
+        bag2.rotation.z = -0.02;
+      }
+    }
+
+    // Banderas de la base
+    for (const [x, z, c] of [[-18.5, 0, '#c7ff3d'], [18.5, 0, '#ff6b4a']]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 9, 6), dark);
+      pole.position.set(x, 4.5, z); group.add(pole);
+      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+      cloth.position.set(x + 1.1, 8.2, z); group.add(cloth);
+    }
+
+    // Colisión de las piezas grandes (torres, contenedores, depósitos y generador)
+    const solid = (x, z, sx, sz, h = 2.6) => {
+      this.colliders.push(new THREE.Box3(
+        new THREE.Vector3(shelter.x + x - sx / 2, 0, shelter.z + z - sz / 2),
+        new THREE.Vector3(shelter.x + x + sx / 2, h, shelter.z + z + sz / 2)
+      ));
+    };
+    solid(-13, -13, 4.4, 4.4, 8.5);
+    solid(13, -13, 4.4, 4.4, 8.5);
+    solid(-11, 6, 6.4, 2.7);
+    solid(11, 6, 6.4, 2.7);
+    solid(0, -12.5, 5.6, 2.6);
+    solid(-6.5, -9, 2.4, 2.4);
+    solid(-3.4, -9, 2.4, 2.4);
+    solid(6.5, -9, 2.8, 2.2);
+
+    shelter.bigBase = true;
   }
 
   reset() {

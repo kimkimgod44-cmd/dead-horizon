@@ -74,7 +74,7 @@ export class UrbanSystems {
     this.cells = new Map();
     this.loadR = 2;
     this.worldSeed = 0;
-    this.worldGen = { cars: 1, props: 1 };
+    this.worldGen = { cars: 1, props: 1, structs: 1, detail: 6, variants: true };
     this.interactables = [];
     this.time = 0;
     this.scanTimer = 0;
@@ -138,7 +138,7 @@ export class UrbanSystems {
     const tools = document.createElement('button');
     tools.id = 'btn-tools';
     tools.className = 'icon-btn';
-    tools.textContent = '☰';
+    tools.textContent = '';
     tools.setAttribute('aria-label', 'Herramientas');
     actions.appendChild(tools);
     const tray = document.createElement('div');
@@ -156,7 +156,7 @@ export class UrbanSystems {
     const optBtn = document.createElement('button');
     optBtn.id = 'btn-opt-perf';
     optBtn.className = 'wide opt-highlight';
-    optBtn.textContent = '⚡ Optimizar (Evitar tirones)';
+    optBtn.textContent = ' Optimizar (Evitar tirones)';
     optBtn.addEventListener('click', () => {
       if (this.game && typeof this.game.optimizePerformance === 'function') {
         this.game.optimizePerformance();
@@ -350,10 +350,13 @@ export class UrbanSystems {
     if (cfg.radius) this.loadR = Math.max(1, Math.min(3, cfg.radius | 0));
     if (typeof cfg.cars === 'number') this.worldGen.cars = Math.max(0, Math.min(2, cfg.cars));
     if (typeof cfg.props === 'number') this.worldGen.props = Math.max(0, Math.min(2, cfg.props));
+    if (typeof cfg.structs === 'number') this.worldGen.structs = Math.max(1, Math.min(13, Math.round(cfg.structs)));
+    if (typeof cfg.detail === 'number') this.worldGen.detail = Math.max(0, Math.min(12, Math.round(cfg.detail)));
+    if (typeof cfg.variants === 'boolean') this.worldGen.variants = cfg.variants;
     const seed = Math.max(0, Math.min(999999, Math.floor(Number(cfg.seed) || 0)));
     const changed = seed !== this.worldSeed || cfg.rebuild;
     this.worldSeed = seed;
-    if (changed || cfg.cars !== undefined || cfg.props !== undefined) this.purgeCells();
+    if (changed || cfg.cars !== undefined || cfg.props !== undefined || cfg.structs !== undefined || cfg.detail !== undefined || cfg.variants !== undefined) this.purgeCells();
   }
 
   purgeCells() {
@@ -395,9 +398,10 @@ export class UrbanSystems {
     if (rng() < 0.35) this._pole(cell, rng, rx, rz);
     if (rng() < 0.4) this._sign(cell, rng, rx, rz);
     if (theme < 0.34) {
-      const n = 1 + Math.floor(rng() * 2);
-      for (let i = 0; i < n; i++) this._houseAttempt(cell, rng, rx, rz, 'house');
-      if (rng() < 0.3) this._houseAttempt(cell, rng, rx, rz, 'shop');
+      const mult = this.worldGen.structs ?? 1;
+      const n = Math.min(13, Math.max(1, Math.round((1 + Math.floor(rng() * 2)) * mult)));
+      for (let i = 0; i < n; i++) this._houseAttempt(cell, rng, rx, rz, rng() < 0.82 ? 'house' : 'shop');
+      if (rng() < 0.3 * mult) this._houseAttempt(cell, rng, rx, rz, 'shop');
     } else if (theme < 0.43) this._park(cell, rng, rx, rz);
     else if (theme < 0.48) this._cemetery(cell, rng, rx, rz);
     else if (theme < 0.55) this._farm(cell, rng, rx, rz);
@@ -530,6 +534,103 @@ export class UrbanSystems {
     this.addCollider(cell, x, z, 0.5, 0.5, 3);
   }
 
+  // 13 variantes de aspecto para las estructuras (color, desgaste, detalles)
+  static STYLES = [
+    { wall: '#8a8272', roof: '#3a3c36', trim: '#5c5546', grime: 0.10, name: 'Yeso viejo' },
+    { wall: '#9c8f7a', roof: '#4a3a2c', trim: '#6b5a44', grime: 0.18, name: 'Adobe' },
+    { wall: '#7d8578', roof: '#2f3532', trim: '#556055', grime: 0.08, name: 'Verde moho' },
+    { wall: '#a8998a', roof: '#5a3c33', trim: '#7a5b46', grime: 0.22, name: 'Ladrillo claro' },
+    { wall: '#6f6f73', roof: '#33353a', trim: '#4d4f55', grime: 0.14, name: 'Concreto' },
+    { wall: '#8b7364', roof: '#42302a', trim: '#63483c', grime: 0.26, name: 'Madera quemada' },
+    { wall: '#9b9784', roof: '#3f4438', trim: '#6c6a56', grime: 0.12, name: 'Arena' },
+    { wall: '#7b8890', roof: '#2c3438', trim: '#556169', grime: 0.16, name: 'Azulejo frío' },
+    { wall: '#a08a72', roof: '#4c3a2b', trim: '#6f563e', grime: 0.2, name: 'Óxido cálido' },
+    { wall: '#86807b', roof: '#38332f', trim: '#5b544e', grime: 0.3, name: 'Hollín' },
+    { wall: '#93967f', roof: '#414733', trim: '#666a51', grime: 0.1, name: 'Musgo seco' },
+    { wall: '#7a7a86', roof: '#303039', trim: '#54545f', grime: 0.24, name: 'Pizarra' },
+    { wall: '#a3947d', roof: '#453a2f', trim: '#6d5e4b', grime: 0.05, name: 'Casa cuidada' }
+  ];
+
+  pickStyle(rng) {
+    if (this.worldGen.variants === false) return 0;
+    return Math.floor(rng() * UrbanSystems.STYLES.length);
+  }
+
+  // Detalle de fachada: 0 = limpio, 12 = máximo (tuberías, aires, grietas, manchas, antenas)
+  dressFacade(cell, house, rng, styleIdx) {
+    const detail = this.worldGen.detail ?? 6;
+    if (detail <= 0) return;
+    const S = UrbanSystems.STYLES[styleIdx] || UrbanSystems.STYLES[0];
+    const { g, w, d } = house;
+    const H = house.roof ? house.roof.position.y - 0.15 : 3;
+    const add = (color, sx, sy, sz, x, y, z, ry = 0) => {
+      const m = this.mesh(g, BOX, mat('fx-' + color + '-' + sx.toFixed(1), color), sx, sy, sz, x, y, z, false);
+      if (ry) m.rotation.y = ry;
+      return m;
+    };
+    // Tuberías de bajada de agua en las esquinas
+    if (detail >= 2) {
+      const n = detail >= 8 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const side = i === 0 ? -1 : 1;
+        this.mesh(g, CYL, mat('pipe-' + S.trim, S.trim), 0.09, H, 0.09, side * (w / 2 - 0.25), H / 2, d / 2 + 0.12, false);
+      }
+    }
+    // Aparatos de aire acondicionado colgados
+    if (detail >= 4) {
+      const n = 1 + Math.floor(detail / 6);
+      for (let i = 0; i < n; i++) {
+        const x = (rng() - 0.5) * (w - 3);
+        add('#b9bdb4', 0.9, 0.55, 0.45, x, H - 0.7, d / 2 + 0.28);
+        add('#3a3f42', 0.5, 0.06, 0.05, x, H - 0.95, d / 2 + 0.52);
+      }
+    }
+    // Manchas de humedad y grietas en la pared frontal
+    if (detail >= 3) {
+      const grime = Math.max(S.grime, 0.06);
+      const n = Math.round(1 + detail / 3);
+      for (let i = 0; i < n; i++) {
+        const stain = new THREE.Mesh(PLANE, new THREE.MeshBasicMaterial({ color: '#1c1a16', transparent: true, opacity: Math.min(0.5, grime * (0.7 + rng())), depthWrite: false }));
+        stain.scale.set(0.5 + rng() * 1.8, 0.6 + rng() * 2.2, 1);
+        stain.position.set((rng() - 0.5) * (w - 1.5), 0.6 + rng() * (H - 1), d / 2 + 0.03);
+        g.add(stain);
+      }
+    }
+    if (detail >= 6) {
+      const n = 1 + Math.floor(detail / 4);
+      for (let i = 0; i < n; i++) {
+        const crack = new THREE.Mesh(PLANE, new THREE.MeshBasicMaterial({ color: '#0f0d0b', transparent: true, opacity: 0.55, depthWrite: false }));
+        crack.scale.set(0.05 + rng() * 0.06, 0.6 + rng() * 1.8, 1);
+        crack.rotation.z = (rng() - 0.5) * 0.5;
+        crack.position.set((rng() - 0.5) * (w - 1), 1.2 + rng() * 1.2, d / 2 + 0.02);
+        g.add(crack);
+      }
+    }
+    // Antena y chimenea en el techo
+    if (detail >= 7) {
+      if (rng() < 0.7) {
+        const cx = (rng() - 0.5) * (w - 3), cz = (rng() - 0.5) * (d - 3);
+        this.mesh(g, CYL, mat('ant-' + S.trim, S.trim), 0.05, 2.2, 0.05, cx, H + 1.1, cz, false);
+        for (let k = 0; k < 3; k++) this.mesh(g, BOX, mat('antv', '#8e959b'), 0.7 - k * 0.15, 0.04, 0.04, cx, H + 0.8 + k * 0.45, cz, false);
+      }
+      if (rng() < 0.6) add('#5d4f42', 0.7, 1.1, 0.7, (rng() - 0.5) * (w - 2), H + 0.55, (rng() - 0.5) * (d - 2));
+    }
+    // Canaleta en el borde del techo y molduras
+    if (detail >= 5) {
+      this.mesh(g, BOX, mat('gutter-' + S.trim, S.trim), w + 0.9, 0.1, 0.12, 0, H - 0.05, d / 2 + 0.42, false);
+      this.mesh(g, BOX, mat('trim-' + S.trim, S.trim), w + 0.4, 0.14, 0.14, 0, 2.25, d / 2 + 0.24, false);
+    }
+    // Detalle al máximo: cables sueltos, tablones y escombros junto a la puerta
+    if (detail >= 10) {
+      for (let i = 0; i < 3; i++) {
+        const plank = add('#6b5a3c', 2 + rng(), 0.08, 0.18, (rng() - 0.5) * w, H + 0.35 + rng() * 0.3, (rng() - 0.5) * d);
+        plank.rotation.z = (rng() - 0.5) * 0.4;
+      }
+      const bell = add('#2c2f31', 0.18, 0.28, 0.08, (rng() - 0.5) * (w - 2), 1.9, d / 2 + 0.06);
+      bell.visible = true;
+    }
+  }
+
   // ------------------------------------------------------------ casas
   _houseAttempt(cell, rng, rx, rz, kind) {
     const size = { house: [9, 7], shop: [10, 7], hospital: [16, 11], school: [15, 10] }[kind];
@@ -555,8 +656,13 @@ export class UrbanSystems {
     g.rotation.y = th;
     cell.group.add(g);
     const H = 3.0, T = 0.35;
-    const wallColor = { house: '#8a8272', shop: '#6e7468', hospital: '#b9bdb6', school: '#9a8f78' }[kind];
-    const wallMat = mat('hwall-' + kind, wallColor);
+    const styleIdx = this.pickStyle(rng);
+    const style = UrbanSystems.STYLES[styleIdx];
+    house.style = styleIdx;
+    const baseWall = { house: style.wall, shop: style.wall, hospital: style.wall, school: style.wall }[kind];
+    const wallColor = new THREE.Color(baseWall);
+    if (kind === 'hospital' || kind === 'school') wallColor.lerp(new THREE.Color('#c6c9c2'), 0.45);
+    const wallMat = mat('hwall-' + kind + '-' + styleIdx, '#' + wallColor.getHexString());
     const house = {
       kind, cell, cx, cz, w, d, rot, W, tolocal, g, door: null, windows: [], hide: [], flammable: [], fires: [],
       alarm: rng() < 0.15 && kind !== 'shop', alarmTimer: 0, alarmLeft: 0, damaged: rng() < 0.16 && kind === 'house',
@@ -635,8 +741,10 @@ export class UrbanSystems {
       house.flammable.push({ x: wp.x, z: wp.z, mesh: curtain, burnt: false });
     }
     // techo
-    const roof = this.mesh(g, BOX, mat('roof-' + kind, house.damaged ? '#2b2420' : '#3a3c36'), w + 0.8, 0.3, d + 0.8, 0, H + 0.15, 0);
+    const roofCol = new THREE.Color(house.damaged ? '#2b2420' : style.roof);
+    const roof = this.mesh(g, BOX, mat('roof-' + kind + '-' + styleIdx, '#' + roofCol.getHexString()), w + 0.8, 0.3, d + 0.8, 0, H + 0.15, 0);
     house.roof = roof;
+    this.dressFacade(cell, house, rng, styleIdx);
     if (house.damaged) { roof.rotation.z = 0.05; roof.rotation.x = -0.04; }
     // interior
     this._furnish(cell, house, rng, W, kind);

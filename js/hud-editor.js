@@ -2,6 +2,21 @@
 // La disposición se guarda en el navegador (localStorage).
 
 const KEY = 'deadHorizon.hudLayout';
+const K_DUR = 'deadHorizon.modalDuration';
+
+export function applyModalDuration(ms) {
+  const val = Math.max(50, Math.min(800, Math.round(ms)));
+  document.documentElement.style.setProperty('--modal-dur', val + 'ms');
+  document.documentElement.style.setProperty('--modal-dur-out', Math.max(40, Math.round(val * 0.55)) + 'ms');
+  try { localStorage.setItem(K_DUR, String(val)); } catch (e) { /* sin almacenamiento */ }
+  return val;
+}
+
+export function readModalDuration() {
+  let v = 220;
+  try { const s = localStorage.getItem(K_DUR); if (s) v = parseInt(s, 10) || 220; } catch (e) { /* sin almacenamiento */ }
+  return Math.max(50, Math.min(800, v));
+}
 
 const WIDGETS = [
   { id: 'hud-left', label: 'Vitales', sel: '.hud-left' },
@@ -16,7 +31,9 @@ const WIDGETS = [
   { id: 'joystick', label: 'Joystick', sel: '#joystick' },
   { id: 'touch', label: 'Botones táctiles', sel: '.touch-actions' },
   { id: 'fps', label: 'FPS', sel: '#fps-counter' },
-  { id: 'matchchat', label: 'Chat de sala', sel: '#match-chat' }
+  { id: 'matchchat', label: 'Chat de sala', sel: '#match-chat' },
+  { id: 'car-steer', label: 'Volante (izquierda)', sel: '#car-steer' },
+  { id: 'car-drive', label: 'Acelerador (derecha)', sel: '#car-drive' }
 ];
 
 function readLayout() {
@@ -29,6 +46,7 @@ function writeLayout(layout) {
 export class HudEditor {
   constructor(onClose) {
     this.onClose = onClose || null;
+    applyModalDuration(readModalDuration());
     this.layout = readLayout();
     this.selected = null;
     this.editing = false;
@@ -58,14 +76,26 @@ export class HudEditor {
     el.style.transformOrigin = 'top left';
     el.style.transform = s === 1 ? '' : `scale(${s})`;
     el.style.opacity = cfg.opacity === undefined ? '' : String(cfg.opacity);
+    if (cfg.color) {
+      el.style.setProperty('--hud-accent', cfg.color);
+      el.style.color = cfg.color;
+    } else {
+      el.style.removeProperty('--hud-accent');
+      el.style.color = '';
+    }
   }
 
   start() {
     if (this.editing) return;
     this.editing = true;
+    document.body.classList.add('hud-editing');
+    // Limpia restos de un editor anterior que no se cerró bien
+    document.querySelectorAll('#hud-edit-backdrop, #hud-edit-bar, #hud-confirm').forEach((n) => n.remove());
+    // El velo queda DEBAJO del HUD (z-index 5) y no recibe toques: antes tapaba todos los botones
+    // menos el contador de FPS, que está fuera del HUD.
     this.backdrop = document.createElement('div');
     this.backdrop.id = 'hud-edit-backdrop';
-    Object.assign(this.backdrop.style, { position: 'fixed', inset: '0', background: 'rgba(0,0,0,.35)', zIndex: '8999' });
+    Object.assign(this.backdrop.style, { position: 'fixed', inset: '0', background: 'rgba(0,0,0,.28)', zIndex: '4', pointerEvents: 'none' });
     document.body.appendChild(this.backdrop);
 
     this.widgets = [];
@@ -73,13 +103,15 @@ export class HudEditor {
       const el = document.querySelector(w.sel);
       if (!el) return;
       this.widgets.push({ w, el });
+      // Guardar el estilo original ANTES de tocarlo (antes se guardaba ya modificado y los
+      // paneles se quedaban con el borde de edición y z-index 9000 al salir)
+      if (el.dataset.hudOrig === undefined) el.dataset.hudOrig = el.getAttribute('style') || '';
       el.style.zIndex = '9000';
       el.style.pointerEvents = 'auto';
       el.style.touchAction = 'none';
       el.style.outline = '2px dashed #c7ff3d';
       el.style.outlineOffset = '3px';
       el.dataset.hudEdit = w.id;
-      if (el.dataset.hudOrig === undefined) el.dataset.hudOrig = el.getAttribute('style') || '';
       el.addEventListener('pointerdown', this._onDown);
     });
 
@@ -92,19 +124,27 @@ export class HudEditor {
   close() {
     if (!this.editing) return;
     this.editing = false;
-    this.widgets.forEach(({ el }) => {
-      el.setAttribute('style', el.dataset.hudOrig || '');
-      el.removeEventListener('pointerdown', this._onDown);
-      delete el.dataset.hudEdit;
-    });
-    this.backdrop?.remove();
-    this.bar?.remove();
-    this.applySaved();
-    window.removeEventListener('click', this._blockClick, true);
-    window.removeEventListener('pointermove', this._onMove);
-    window.removeEventListener('pointerup', this._onUp);
-    this.selected = null;
-    if (this.onClose) this.onClose();
+    this._drag = null;
+    try {
+      (this.widgets || []).forEach(({ el }) => {
+        el.setAttribute('style', el.dataset.hudOrig || '');
+        el.style.boxShadow = '';
+        el.removeEventListener('pointerdown', this._onDown);
+        delete el.dataset.hudEdit;
+      });
+      this.applySaved();
+    } finally {
+      // pase lo que pase, el editor deja la pantalla libre
+      document.body.classList.remove('hud-editing');
+      document.querySelectorAll('#hud-edit-backdrop, #hud-edit-bar, #hud-confirm').forEach((n) => n.remove());
+      this.backdrop = null;
+      this.bar = null;
+      window.removeEventListener('click', this._blockClick, true);
+      window.removeEventListener('pointermove', this._onMove);
+      window.removeEventListener('pointerup', this._onUp);
+      this.selected = null;
+      if (this.onClose) this.onClose();
+    }
   }
 
   _restoreOriginal(el) {
@@ -195,8 +235,15 @@ export class HudEditor {
         <label>Tamaño <span id="hud-edit-scale-val"></span>
           <input id="hud-edit-scale" type="range" min="50" max="160" step="5" style="width:100%;"></label>
         <label style="display:block;margin-top:6px;">Transparencia <span id="hud-edit-op-val"></span>
-          <input id="hud-edit-op" type="range" min="20" max="100" step="5" style="width:100%;"></label>
+          <input id="hud-edit-op" type="range" min="0" max="100" step="5" style="width:100%;"></label>
+        <label style="display:block;margin-top:6px;">Color
+          <input id="hud-edit-color" type="color" value="#7fe0c0" style="width:100%;height:34px;border:0;background:none;"></label>
+        <label style="display:block;margin-top:6px;">Animación de ventanas <span id="hud-edit-dur-val"></span>
+          <input id="hud-edit-dur" type="range" min="50" max="800" step="10" style="width:100%;"></label>
         <div style="display:flex;gap:8px;margin-top:8px;">
+          <button id="hud-edit-default" type="button" style="flex:1;padding:8px;background:#c7ff3d;color:#111;border:0;border-radius:6px;font-weight:bold;">Valores por defecto</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px;">
           <button id="hud-edit-reset" type="button" style="flex:1;padding:6px;">Restablecer este panel</button>
           <button id="hud-edit-resetall" type="button" style="flex:1;padding:6px;">Restablecer todo</button>
         </div>
@@ -207,20 +254,78 @@ export class HudEditor {
     bar.querySelector('#hud-edit-done').addEventListener('click', () => this.close());
     bar.querySelector('#hud-edit-scale').addEventListener('input', (e) => this._setStyle('scale', Number(e.target.value) / 100));
     bar.querySelector('#hud-edit-op').addEventListener('input', (e) => this._setStyle('opacity', Number(e.target.value) / 100));
+    bar.querySelector('#hud-edit-color').addEventListener('input', (e) => this._setStyle('color', e.target.value));
+    bar.querySelector('#hud-edit-dur').addEventListener('input', (e) => {
+      const v = applyModalDuration(Number(e.target.value));
+      bar.querySelector('#hud-edit-dur-val').textContent = v + ' ms';
+    });
+    bar.querySelector('#hud-edit-default').addEventListener('click', () => {
+      const targets = this.selected ? [this.selected] : (this.widgets || []);
+      this._confirm('¿Restablecer los valores por defecto?', () => {
+        targets.forEach(({ w, el }) => {
+          delete this.layout[w.id];
+          this._restoreOriginal(el);
+        });
+        writeLayout(this.layout);
+        this._syncBar();
+      });
+    });
     bar.querySelector('#hud-edit-reset').addEventListener('click', () => {
       if (!this.selected) return;
-      delete this.layout[this.selected.w.id];
-      writeLayout(this.layout);
-      this._restoreOriginal(this.selected.el);
-      this._syncBar();
+      const sel = this.selected;
+      this._confirm('¿Restablecer este panel?', () => {
+        delete this.layout[sel.w.id];
+        writeLayout(this.layout);
+        this._restoreOriginal(sel.el);
+        this._syncBar();
+      });
     });
     bar.querySelector('#hud-edit-resetall').addEventListener('click', () => {
-      this.layout = {};
-      writeLayout(this.layout);
-      (this.widgets || []).forEach(({ el }) => this._restoreOriginal(el));
-      this._select(null);
+      this._confirm('¿Restablecer todo el HUD?', () => {
+        this.layout = {};
+        writeLayout(this.layout);
+        (this.widgets || []).forEach(({ el }) => this._restoreOriginal(el));
+        this._select(null);
+      });
     });
     this._syncBar();
+  }
+
+  _confirm(message, onYes) {
+    const old = document.getElementById('hud-confirm');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'hud-confirm';
+    Object.assign(wrap.style, {
+      position: 'fixed', inset: '0', zIndex: '9200', display: 'flex',
+      alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.55)'
+    });
+    const box = document.createElement('div');
+    Object.assign(box.style, {
+      width: 'min(86vw, 320px)', background: '#0d1512', color: '#e5ede3',
+      border: '1px solid rgba(199,255,61,.4)', borderRadius: '12px', padding: '16px',
+      fontFamily: 'sans-serif', fontSize: '14px', textAlign: 'center'
+    });
+    box.innerHTML = `<p style="margin:0 0 14px;">${message}</p>`;
+    const row = document.createElement('div');
+    Object.assign(row.style, { display: 'flex', gap: '10px' });
+    const no = document.createElement('button');
+    no.type = 'button'; no.textContent = 'Cancelar';
+    Object.assign(no.style, { flex: '1', padding: '9px', borderRadius: '6px', border: '1px solid #2c3a34', background: 'transparent', color: '#cfe8dd' });
+    const yes = document.createElement('button');
+    yes.type = 'button'; yes.textContent = 'Restablecer';
+    Object.assign(yes.style, { flex: '1', padding: '9px', borderRadius: '6px', border: '0', background: '#c7ff3d', color: '#111', fontWeight: 'bold' });
+    const close = () => {
+      wrap.classList.add('closing');
+      const out = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--modal-dur-out')) || 200;
+      setTimeout(() => wrap.remove(), out + 30);
+    };
+    no.addEventListener('click', close);
+    yes.addEventListener('click', () => { close(); onYes(); });
+    row.append(no, yes);
+    box.appendChild(row);
+    wrap.appendChild(box);
+    document.body.appendChild(wrap);
   }
 
   _setStyle(kind, value) {
@@ -234,6 +339,7 @@ export class HudEditor {
     }
     if (kind === 'scale') cur.scale = value;
     if (kind === 'opacity') cur.opacity = value;
+    if (kind === 'color') cur.color = value;
     this.layout[id] = cur;
     writeLayout(this.layout);
     this._apply(el, cur);
@@ -258,5 +364,11 @@ export class HudEditor {
     this.bar.querySelector('#hud-edit-scale-val').textContent = s + '%';
     this.bar.querySelector('#hud-edit-op').value = String(o);
     this.bar.querySelector('#hud-edit-op-val').textContent = o + '%';
+    this.bar.querySelector('#hud-edit-color').value = cfg.color || '#7fe0c0';
+    const dur = readModalDuration();
+    const durEl = this.bar.querySelector('#hud-edit-dur');
+    if (durEl) { durEl.value = String(dur); }
+    const durVal = this.bar.querySelector('#hud-edit-dur-val');
+    if (durVal) durVal.textContent = dur + ' ms';
   }
 }

@@ -9,8 +9,23 @@ export class MusicPlayer {
     this.isPlaying = false;
     this.statusMessage = 'Lista para emitir';
 
-    // Música retirada del proyecto: la radio queda sin pistas hasta agregar archivos propios
-    this.tracks = [];
+    this.tracks = [
+      { id: 'track-01', title: 'Amor de Siempre', artist: 'Cuco', src: 'audio/music/01_amor_de_siempre.mp3' },
+      { id: 'track-02', title: 'De Nube en Nube', artist: 'La Santa Grifa', src: 'audio/music/02_de_nube_en_nube.mp3' },
+      { id: 'track-03', title: 'Aún Te Pienso', artist: 'La Santa Grifa', src: 'audio/music/03_aun_te_pienso.mp3' },
+      { id: 'track-04', title: 'Déjate Querer', artist: 'La Santa Grifa', src: 'audio/music/04_dejate_querer.mp3' },
+      { id: 'track-05', title: 'Lo Que Siento', artist: 'Cuco', src: 'audio/music/05_lo_que_siento.mp3' },
+      { id: 'track-06', title: 'Regresen El Tiempo', artist: 'La Santa Grifa', src: 'audio/music/06_regresen_el_tiempo.mp3' },
+      { id: 'track-07', title: 'Lover Is a Day', artist: 'Cuco', src: 'audio/music/07_lover_is_a_day.mp3' },
+      { id: 'track-08', title: 'Monalisa', artist: 'La Santa Grifa', src: 'audio/music/08_monalisa.mp3' },
+      { id: 'track-09', title: 'Piel Canela', artist: 'Cuco', src: 'audio/music/09_piel_canela.mp3' },
+      { id: 'track-10', title: 'Niña Elegante', artist: 'La Santa Grifa', src: 'audio/music/10_nina_elegante.mp3' },
+      { id: 'track-11', title: 'Piel Con Piel', artist: '—', src: 'audio/music/11_piel_con_piel.mp3' },
+      { id: 'track-12', title: 'Sexto Sentido', artist: '—', src: 'audio/music/12_sexto_sentido.mp3' },
+      { id: 'track-13', title: 'Tócame', artist: '—', src: 'audio/music/13_tocame.mp3' },
+      { id: 'track-14', title: 'Solo Mintió', artist: '—', src: 'audio/music/14_solo_mintio.mp3' },
+      { id: 'track-15', title: 'Vete Ya', artist: '—', src: 'audio/music/15_vete_ya.mp3' }
+    ];
 
     this._playToken = 0;
     this._loadedId = null;

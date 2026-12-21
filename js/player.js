@@ -17,8 +17,8 @@ export class Player {
     this.group.position.copy(this.position);
     this.velocityY = 0;
     this.grounded = true;
-    this.health = CONFIG.maxHealth;
-    this.stamina = CONFIG.maxStamina;
+    this.health = CONFIG.maxHealth + (this.bonusHealth || 0);
+    this.stamina = CONFIG.maxStamina + (this.bonusStamina || 0);
     this.alive = true;
     this.walkTime = 0;
     this.stepTimer = 0;
@@ -203,8 +203,8 @@ export class Player {
   reset() {
     this.position.set(0, 0, 16);
     this.group.position.copy(this.position);
-    this.health = CONFIG.maxHealth;
-    this.stamina = CONFIG.maxStamina;
+    this.health = CONFIG.maxHealth + (this.bonusHealth || 0);
+    this.stamina = CONFIG.maxStamina + (this.bonusStamina || 0);
     this.alive = true;
     this.velocityY = 0;
     this.grounded = true;
@@ -265,7 +265,7 @@ export class Player {
     const speed = (wantSprint ? CONFIG.sprintSpeed * this.sprintMultiplier : CONFIG.walkSpeed) * waterSlow * (this.crouching ? 0.5 : 1);
 
     if (wantSprint) this.stamina = Math.max(0, this.stamina - this.staminaDrain * dt);
-    else this.stamina = Math.min(CONFIG.maxStamina, this.stamina + 13 * dt);
+    else this.stamina = Math.min(CONFIG.maxStamina + (this.bonusStamina || 0), this.stamina + 13 * dt);
 
     if (moving) {
       const forwardX = -Math.sin(cameraYaw);
@@ -330,6 +330,7 @@ export class Player {
       }
       const fallFloor = this.groundHeightAt(this.position.x, this.position.z);
       if (this.position.y <= fallFloor) {
+        if (!this.inWater && this.velocityY < -3) this.landImpact = -this.velocityY;
         this.position.y = fallFloor;
         this.velocityY = 0;
         this.grounded = true;
@@ -605,13 +606,13 @@ export class Player {
   }
 
   heal(amount) {
-    this.health = Math.min(CONFIG.maxHealth, this.health + amount);
+    this.health = Math.min(CONFIG.maxHealth + (this.bonusHealth || 0), this.health + amount);
   }
 
   damage(amount, sourcePosition = null) {
     if (!this.alive || this.hurtCooldown > 0 || this.inVehicle) return false;
     const guarded = amount * (1 - Math.min(0.9, this.blockReduction || 0));
-    const mitigated = guarded * (1 - this.armor);
+    const mitigated = guarded * (1 - this.armor) * (1 - Math.min(0.5, this.damageResist || 0));
     this.health = Math.max(0, this.health - mitigated);
     this.hurtCooldown = 0.45;
     this.lastDamageSource = sourcePosition ? sourcePosition.clone() : null;

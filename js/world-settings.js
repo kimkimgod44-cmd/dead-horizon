@@ -1,7 +1,7 @@
 // CLONE XIT - Ajustes de generación del mundo (radio, densidades, fuego, semilla, estilos, códigos y favoritos)
 const K_WORLD = 'cloneXit.worldGen';
 const K_FAVS = 'cloneXit.worldFavs';
-const DEFAULTS = { radius: 2, cars: 100, props: 100, fire: 'normal', seed: 0 };
+const DEFAULTS = { radius: 2, cars: 100, props: 100, fire: 'normal', seed: 0, structs: 1, detail: 6 };
 const FIRE_Q = { off: 0, low: 0.5, normal: 1, high: 1.6 };
 const FIRE_IDX = ['off', 'low', 'normal', 'high'];
 
@@ -48,7 +48,7 @@ export class WorldSettings {
     try { this.favs = JSON.parse(localStorage.getItem(K_FAVS) || '[]'); } catch (e) { this.favs = []; }
     this.timer = null;
     const $ = (id) => document.getElementById(id);
-    this.els = { radius: $('opt-world-radius'), cars: $('opt-world-cars'), props: $('opt-world-props'), fire: $('opt-world-fire'), seed: $('opt-world-seed') };
+    this.els = { radius: $('opt-world-radius'), cars: $('opt-world-cars'), props: $('opt-world-props'), fire: $('opt-world-fire'), seed: $('opt-world-seed'), structs: $('opt-world-structs'), detail: $('opt-world-detail') };
     this.style = $('opt-world-style');
     this.word = $('opt-world-word');
     this.code = $('opt-world-code');
@@ -70,6 +70,8 @@ export class WorldSettings {
     if (e.props) e.props.value = String(c.props);
     if (e.fire) e.fire.value = c.fire;
     if (e.seed) e.seed.value = String(c.seed);
+    if (e.structs) e.structs.value = String(c.structs ?? 1);
+    if (e.detail) e.detail.value = String(c.detail ?? 6);
     this.updateDerived();
   }
 
@@ -80,6 +82,8 @@ export class WorldSettings {
     if (e.props) c.props = parseInt(e.props.value, 10);
     if (e.fire) c.fire = e.fire.value;
     if (e.seed) c.seed = Math.max(0, Math.min(999999, Math.floor(Number(e.seed.value) || 0)));
+    if (e.structs) c.structs = Math.max(1, Math.min(13, parseInt(e.structs.value, 10) || 1));
+    if (e.detail) c.detail = Math.max(0, Math.min(12, parseInt(e.detail.value, 10)));
     if (!Number.isFinite(c.cars)) c.cars = 100;
     if (!Number.isFinite(c.props)) c.props = 100;
   }
@@ -97,7 +101,7 @@ export class WorldSettings {
   apply(rebuild) {
     const c = this.cfg, g = this.game;
     if (g.urban && g.urban.applyWorldGen) {
-      g.urban.applyWorldGen({ radius: c.radius, cars: c.cars / 100, props: c.props / 100, seed: c.seed, rebuild: !!rebuild });
+      g.urban.applyWorldGen({ radius: c.radius, cars: c.cars / 100, props: c.props / 100, seed: c.seed, structs: c.structs ?? 1, detail: c.detail ?? 6, rebuild: !!rebuild });
     }
     if (g.fx) g.fx.quality = FIRE_Q[c.fire] ?? 1;
     try { localStorage.setItem(K_WORLD, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ }
@@ -123,6 +127,14 @@ export class WorldSettings {
     const onChange = () => { this.read(); this.schedule(); };
     Object.values(this.els).forEach((el) => el && el.addEventListener('change', onChange));
     const $ = (id) => document.getElementById(id);
+    const labs = () => {
+      const sv = $('opt-world-structs-val'), dv = $('opt-world-detail-val');
+      if (sv) sv.textContent = '×' + this.cfg.structs;
+      if (dv) dv.textContent = this.cfg.detail + '/13';
+    };
+    labs();
+    this.els.structs?.addEventListener('input', () => { this.cfg.structs = parseInt(this.els.structs.value, 10) || 1; labs(); });
+    this.els.detail?.addEventListener('input', () => { this.cfg.detail = parseInt(this.els.detail.value, 10) || 0; labs(); });
 
     this.style?.addEventListener('change', () => {
       const s = WORLD_STYLES[this.style.value];
@@ -200,7 +212,7 @@ export class WorldSettings {
       <div class="fav-row">
         <div class="fav-info"><b>${esc(f.name)}</b><small>Semilla ${f.seed} · autos ${f.cars}% · restos ${f.props}% · fuego ${esc(f.fire)}</small></div>
         <button class="btn" data-use="${i}" type="button">USAR</button>
-        <button class="btn danger" data-del="${i}" type="button" aria-label="Borrar">✕</button>
+        <button class="btn danger" data-del="${i}" type="button" aria-label="Borrar"></button>
       </div>`).join('');
   }
 }

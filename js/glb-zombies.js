@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createZombie } from './characters.js';
+import { addRealism } from './realism.js';
 
 const FILES = { caminante: './models/zombie_caminante.glb', corredor: './models/zombie_corredor.glb' };
 // tipo de zombi del juego -> modelo que usa
@@ -14,7 +15,7 @@ export function preloadZombieModels() {
   if (loading) return loading;
   const loader = new GLTFLoader();
   loading = Promise.all(Object.entries(FILES).map(([key, url]) => new Promise((resolve) => {
-    loader.load(url, (gltf) => { templates[key] = gltf.scene; resolve(); },
+    loader.load(url, (gltf) => { templates[key] = addRealism(gltf.scene, 0.5); resolve(); },
       undefined, (err) => { console.warn('Modelo de zombi no cargado:', key, err && err.message); resolve(); });
   })));
   return loading;

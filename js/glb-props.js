@@ -1,6 +1,7 @@
 // Modelos GLB de la calle (carga única y clonado barato para cada celda de la ciudad).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { addRealism } from './realism.js';
 
 // Solo objetos estáticos: los zombis, el perro y el cuervo tienen animación propia.
 export const STREET_PROPS = [
@@ -21,6 +22,7 @@ export function preloadGlbProps() {
     loader.load(`./models/${name}.glb`, (gltf) => {
       const scene = gltf.scene;
       scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      addRealism(scene, 0.6);
       const box = new THREE.Box3().setFromObject(scene);
       const size = box.getSize(new THREE.Vector3());
       templates.set(name, { scene, w: size.x, d: size.z });

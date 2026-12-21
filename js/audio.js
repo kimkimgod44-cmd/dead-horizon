@@ -50,6 +50,68 @@ export class AudioSystem {
     this.windGain = gain;
     this.startCrickets();
     this.startWaterAmbience();
+    this.startRain();
+  }
+
+  // ------------------------------------------------------------ lluvia
+  // Tres capas: manto de agua ("shhh"), gotas sueltas y retumbo grave en tormenta.
+  startRain() {
+    const ctx = this.ctx;
+    const sr = ctx.sampleRate;
+    const loop = (buffer, type, freq, q) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(f).connect(g).connect(this.master);
+      src.start();
+      return { f, g };
+    };
+
+    // 1) Manto: ruido estéreo (canales distintos para dar amplitud)
+    const bed = ctx.createBuffer(2, sr * 3, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = bed.getChannelData(c);
+      let lp = 0;
+      for (let i = 0; i < d.length; i++) { lp += 0.6 * ((Math.random() * 2 - 1) - lp); d[i] = lp; }
+    }
+    this.rainBed = loop(bed, 'lowpass', 6500, 0.4);
+
+    // 2) Gotas: impactos cortos y aleatorios sobre el suelo y los techos
+    const drops = ctx.createBuffer(2, sr * 2, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = drops.getChannelData(c);
+      const n = 150;
+      for (let k = 0; k < n; k++) {
+        const start = Math.floor(Math.random() * (d.length - 400));
+        const amp = 0.25 + Math.random() * 0.75;
+        const len = 80 + Math.floor(Math.random() * 260);
+        for (let i = 0; i < len; i++) d[start + i] += (Math.random() * 2 - 1) * amp * Math.exp(-5 * i / len);
+      }
+    }
+    this.rainDrops = loop(drops, 'bandpass', 3400, 0.7);
+
+    // 3) Retumbo grave de lluvia fuerte
+    const rumble = ctx.createBuffer(1, sr * 3, sr);
+    const rd = rumble.getChannelData(0);
+    let b = 0;
+    for (let i = 0; i < rd.length; i++) { b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03; rd[i] = b * 4; }
+    this.rainRumble = loop(rumble, 'lowpass', 260, 0.5);
+  }
+
+  updateRain(now, rain, indoor, active) {
+    if (!this.rainBed) return;
+    const r = active ? Math.max(0, Math.min(1, rain)) : 0;
+    const inside = Math.max(0, Math.min(1, indoor));
+    const heavy = Math.max(0, r - 0.5) * 2;
+    const muffle = 1 - inside * 0.62;
+    this.rainBed.g.gain.setTargetAtTime(r * 0.1 * muffle, now, 0.9);
+    this.rainBed.f.frequency.setTargetAtTime(6500 - inside * 5400, now, 0.4);
+    this.rainDrops.g.gain.setTargetAtTime(r * (0.07 + heavy * 0.04) * (1 - inside * 0.8), now, 0.9);
+    this.rainRumble.g.gain.setTargetAtTime(heavy * 0.14 * (1 - inside * 0.35), now, 1.2);
   }
 
   startCrickets() {
@@ -98,6 +160,7 @@ export class AudioSystem {
     this.windFilter.frequency.setTargetAtTime(260 + wind * 170 + gust * 220, now, 0.6);
     const crickets = active ? night * (1 - Math.min(1, rain * 1.4)) * 0.035 : 0;
     this.cricketGain.gain.setTargetAtTime(crickets, now, 1.5);
+    this.updateRain(now, rain, env.indoor ?? 0, active);
 
     this.ambTimer -= dt;
     if (this.ambTimer > 0 || !active) return;
@@ -459,7 +522,7 @@ export class AudioSystem {
     const pan = this._foot ? 0.18 : -0.18;
     const rnd = 0.88 + Math.random() * 0.24;
     const out = ctx.createGain();
-    out.gain.value = sprint * (opts.soft ? 0.45 : 1);
+    out.gain.value = sprint * (opts.soft ? 0.45 : 1) * (opts.land ? 1.5 : 1);
     if (ctx.createStereoPanner) {
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
@@ -520,6 +583,17 @@ export class AudioSystem {
         noise(0.05, 'bandpass', 650, 1.6, 0.14);
         thump(95, 0.06, 0.12, 0.02);
         break;
+      case 'tile':
+        noise(0.03, 'bandpass', 2400, 1.8, 0.2);
+        thump(140, 0.1, 0.07);
+        noise(0.05, 'highpass', 4200, 0.9, 0.05, 0.012);
+        thump(1250, 0.02, 0.16, 0.01);
+        break;
+      case 'mud':
+        noise(0.16, 'lowpass', 420, 0.7, 0.2, 0, 200);
+        thump(60, 0.12, 0.12);
+        noise(0.07, 'bandpass', 900, 1.4, 0.08, 0.05, 500);
+        break;
       case 'metal':
         noise(0.04, 'bandpass', 2000, 2, 0.16);
         thump(160, 0.09, 0.08);
@@ -529,6 +603,10 @@ export class AudioSystem {
         noise(0.09, 'lowpass', 520, 0.8, 0.17);
         thump(70, 0.1, 0.1);
         noise(0.03, 'bandpass', 1700, 1.2, 0.04, 0.01);
+    }
+    if (opts.land) {
+      thump(58, 0.2, 0.16);
+      noise(0.1, 'lowpass', 700, 0.8, 0.12, 0.01, 260);
     }
     if (wet > 0.3 && surface !== 'wood') {
       noise(0.12 + wet * 0.08, 'bandpass', 2100, 1.1, 0.07 + wet * 0.1, 0.01, 750);
@@ -826,6 +904,91 @@ export class AudioSystem {
       osc.start(now + index * 0.09);
       osc.stop(now + index * 0.09 + 0.36);
     });
+  }
+
+  // Caja de munición: cerrojo metálico y balas cayendo
+  supplyAmmo() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    this.noiseBurst(0.05, 2600, 1.6, 0.14);
+    const clink = (freq, delay, vol) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t + delay);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.82, t + delay + 0.09);
+      g.gain.setValueAtTime(0.0001, t + delay);
+      g.gain.linearRampToValueAtTime(vol, t + delay + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.16);
+      osc.connect(g).connect(this.master);
+      osc.start(t + delay); osc.stop(t + delay + 0.18);
+    };
+    clink(1180, 0.02, 0.09);
+    clink(1560, 0.09, 0.06);
+    clink(920, 0.16, 0.05);
+    this.noiseBurst(0.08, 1800, 0.9, 0.05);
+  }
+
+  // Caja de vida: chispa suave y venda que se desenrolla
+  supplyHealth() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    [523, 659, 784].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t + i * 0.07);
+      g.gain.linearRampToValueAtTime(0.055, t + i * 0.07 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.32);
+      osc.connect(g).connect(this.master);
+      osc.start(t + i * 0.07); osc.stop(t + i * 0.07 + 0.36);
+    });
+    this.noiseBurst(0.22, 900, 0.7, 0.05);
+  }
+
+  // Caja mixta: las dos cosas en secuencia
+  supplyMixed() {
+    this.supplyAmmo();
+    setTimeout(() => this.supplyHealth(), 180);
+  }
+
+  // Subida de nivel del dúo: arpegio ascendente brillante
+  duoLevelUp() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t + i * 0.09);
+      g.gain.setValueAtTime(0.0001, t + i * 0.09);
+      g.gain.linearRampToValueAtTime(0.09, t + i * 0.09 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.28);
+      osc.connect(g).connect(this.master);
+      osc.start(t + i * 0.09); osc.stop(t + i * 0.09 + 0.32);
+    });
+  }
+
+  // Alerta de dúo: el compañero se alejó demasiado
+  duoAlert(urgent = false) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const beep = (freq, delay, vol, dur) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t + delay);
+      g.gain.setValueAtTime(0.0001, t + delay);
+      g.gain.linearRampToValueAtTime(vol, t + delay + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + delay + dur);
+      osc.connect(g).connect(this.master);
+      osc.start(t + delay); osc.stop(t + delay + dur + 0.02);
+    };
+    beep(880, 0, 0.07, 0.16);
+    beep(660, 0.17, 0.06, 0.2);
+    if (urgent) beep(520, 0.34, 0.05, 0.24);
   }
 
   heal() {

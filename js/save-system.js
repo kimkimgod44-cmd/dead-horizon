@@ -29,8 +29,10 @@ export class SaveSystem {
       equipment: game.equipment.exportData(),
       vehicles: game.vehicles.exportData(),
       world: game.environment.exportData(),
+      worldGen: game.worldSettings ? { ...game.worldSettings.cfg } : null,
       stats: {
         kills: game.zombies.kills,
+        deaths: game.deathCount || 0,
         distance: game.distanceTravelled
       },
       loot: {

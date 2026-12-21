@@ -138,6 +138,7 @@ export class DynamicWeatherFx {
   }
 
   update(dt) {
+    if (this.enabled === false) return;
     const env = this.game.environment;
     const rain = env ? (env.rainAmount || 0) : 0;
     const player = this.game.player ? this.game.player.position : null;
@@ -180,56 +181,134 @@ export class DynamicWeatherFx {
       }
     }
 
-    // Actualizar gotas condensadas y deslizándose en la lente de la cámara
+    // Gotas que salpican la pantalla: impacto, gota que se queda pegada y gotas que resbalan dejando rastro
     if (!this.ctx || !this.canvas) return;
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    if (rain < 0.05) {
-      if (this.drops.length > 0) this.drops = [];
-      return;
-    }
+    const g = this.game;
+    const outside = (g._indoorAmt || 0) < 0.5 && !(g.player && g.player.inWater);
+    const active = g.state === 'playing' && !g.isCinematic;
+    const enabled = rain >= 0.05 && active;
+    if (!enabled && this.drops.length === 0) return;
+    if (!this._bead) this._bead = this._makeBeadSprite();
 
-    // Generar nuevas gotas según intensidad de lluvia
-    const maxDrops = Math.floor(18 + rain * 45);
-    if (this.drops.length < maxDrops && Math.random() < rain * 0.85) {
-      this.drops.push({
-        x: Math.random() * this.canvas.width,
-        y: Math.random() * this.canvas.height * 0.85,
-        r: 2.2 + Math.random() * 4.2,
-        vy: 12 + Math.random() * 32,
-        life: 1.0
-      });
-    }
-
-    // Vector de viento para desvío lateral de gotas en lente
+    const W = this.canvas.width;
+    const H = this.canvas.height;
     const windX = env && env.windVector ? env.windVector.x * 2.5 : 0;
 
-    // Dibujar y animar gotas
-    for (let i = this.drops.length - 1; i >= 0; i--) {
-      const d = this.drops[i];
-      d.y += d.vy * dt;
-      d.x += windX * dt * 8.0; // Desvío diagonal por viento extremo
-      d.life -= dt * (0.12 + (1 - rain) * 0.2);
-
-      ctx.save();
-      ctx.fillStyle = `rgba(220, 238, 255, ${Math.min(0.42, d.life * 0.45)})`;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Rastro sutil de deslizamiento hacia abajo
-      ctx.strokeStyle = `rgba(200, 225, 245, ${Math.min(0.25, d.life * 0.25)})`;
-      ctx.lineWidth = d.r * 0.6;
-      ctx.beginPath();
-      ctx.moveTo(d.x - windX * 0.4, d.y - d.r * 1.6);
-      ctx.lineTo(d.x, d.y);
-      ctx.stroke();
-      ctx.restore();
-
-      if (d.y > this.canvas.height + 10 || d.life <= 0) {
-        this.drops.splice(i, 1);
+    // Nuevos impactos según la intensidad (solo a la intemperie)
+    if (enabled && outside) {
+      const maxDrops = Math.floor(30 + rain * 60);
+      let spawns = (2 + rain * 20) * dt;
+      while (spawns > 0 && this.drops.length < maxDrops) {
+        if (Math.random() < spawns) this._spawnDrop(W, H, rain);
+        spawns -= 1;
       }
     }
+    const dry = (enabled && outside) ? 1 + (1 - rain) * 1.5 : 4;
+
+    ctx.lineCap = 'round';
+    // Primero los rastros, después las gotas y los impactos
+    for (const d of this.drops) {
+      if (d.trail > 1) {
+        const a = Math.min(0.22, d.life * 0.22);
+        const grad = ctx.createLinearGradient(d.x0, d.y0, d.x, d.y);
+        grad.addColorStop(0, 'rgba(210,230,245,0)');
+        grad.addColorStop(1, `rgba(210,230,245,${a})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = Math.max(1, d.r * 0.55);
+        ctx.beginPath();
+        ctx.moveTo(d.x0, d.y0);
+        ctx.lineTo(d.x, d.y);
+        ctx.stroke();
+      }
+    }
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i];
+      d.age += dt;
+      d.life -= dt * 0.11 * dry;
+
+      // Impacto: anillo de salpicadura que se expande y se desvanece
+      if (d.age < 0.22) {
+        const t = d.age / 0.22;
+        ctx.strokeStyle = `rgba(230,242,255,${(1 - t) * 0.5})`;
+        ctx.lineWidth = Math.max(1, d.r * 0.35 * (1 - t));
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r * (1 + 2.2 * t), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Resbalar: las gotas grandes ganan velocidad a tirones y pierden agua
+      if (!d.sliding && d.canSlide && d.age > d.slideAt) {
+        d.sliding = true;
+        d.x0 = d.x; d.y0 = d.y; d.trail = 1;
+      }
+      if (d.sliding) {
+        d.stall -= dt;
+        if (d.stall <= 0) { d.stall = 0.15 + Math.random() * 0.5; d.stop = !d.stop; }
+        if (!d.stop) d.vy = Math.min(260, d.vy + (40 + d.r * 22) * dt);
+        else d.vy *= Math.max(0, 1 - 6 * dt);
+        d.y += d.vy * dt;
+        d.x += windX * dt * 4 + (Math.random() - 0.5) * 6 * dt;
+        d.r = Math.max(1.8, d.r - dt * 0.35);
+        d.trail += d.vy * dt;
+        if (d.r <= 2.2 && d.vy < 8) { d.sliding = false; d.canSlide = false; }
+      }
+
+      const fade = Math.min(1, d.life * 1.8);
+      if (d.y > H + 20 || d.life <= 0) { this.drops.splice(i, 1); continue; }
+      const grow = d.age < 0.18 ? 0.45 + 0.55 * (d.age / 0.18) : 1;
+      const size = d.r * 2.6 * grow;
+      ctx.globalAlpha = Math.max(0, fade) * d.alpha;
+      ctx.drawImage(this._bead, d.x - size / 2, d.y - size / 2, size, size * (d.sliding ? 1.18 : 1));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  _spawnDrop(W, H, rain) {
+    const big = Math.random() < 0.28 + rain * 0.25;
+    const r = big ? 3.6 + Math.random() * 4.6 : 1.4 + Math.random() * 2.2;
+    const x = Math.random() * W;
+    const y = Math.random() * H * 0.92;
+    this.drops.push({
+      x, y, r, age: 0, life: 0.7 + Math.random() * 0.9, vy: 0, alpha: 0.75 + Math.random() * 0.25,
+      canSlide: big && Math.random() < 0.7, slideAt: 0.6 + Math.random() * 2.6,
+      sliding: false, stop: false, stall: 0.1, x0: x, y0: y, trail: 0
+    });
+    // Gotitas que saltan alrededor del impacto
+    if (big) {
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < n && this.drops.length < 140; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const dist = r * (1.6 + Math.random() * 2.4);
+        this.drops.push({
+          x: x + Math.cos(a) * dist, y: y + Math.sin(a) * dist, r: 0.8 + Math.random() * 1.1, age: 0.1,
+          life: 0.5 + Math.random() * 0.6, vy: 0, alpha: 0.6, canSlide: false, slideAt: 99,
+          sliding: false, stop: false, stall: 0, x0: 0, y0: 0, trail: 0
+        });
+      }
+    }
+  }
+
+  // Gota de agua pre-dibujada: borde oscuro, interior que refracta, brillo y reflejo inferior
+  _makeBeadSprite() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const body = x.createRadialGradient(32, 34, 4, 32, 32, 28);
+    body.addColorStop(0, 'rgba(190,215,235,0.10)');
+    body.addColorStop(0.75, 'rgba(170,200,225,0.22)');
+    body.addColorStop(1, 'rgba(20,35,50,0.55)');
+    x.fillStyle = body;
+    x.beginPath(); x.arc(32, 32, 28, 0, Math.PI * 2); x.fill();
+    const low = x.createRadialGradient(32, 46, 2, 32, 44, 16);
+    low.addColorStop(0, 'rgba(235,248,255,0.55)');
+    low.addColorStop(1, 'rgba(235,248,255,0)');
+    x.fillStyle = low;
+    x.beginPath(); x.arc(32, 32, 27, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,255,255,0.85)';
+    x.beginPath(); x.ellipse(23, 21, 6, 4, -0.6, 0, Math.PI * 2); x.fill();
+    return c;
   }
 }

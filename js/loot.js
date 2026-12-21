@@ -173,20 +173,37 @@ export class LootManager {
     const id = crate.userData.id;
     const type = crate.userData.lootType || 'industrial';
     const rand = rngFrom(hash(Math.floor(crate.position.x), Math.floor(crate.position.z)));
-    const table = LOOT_TABLES[type];
     const received = [];
-    const rolls = 3 + (rand() > 0.6 ? 1 : 0);
-    for (let i = 0; i < rolls; i++) {
-      const row = table[Math.floor(rand() * table.length)];
-      const qty = Math.floor(row[1] + rand() * (row[2] - row[1] + 1));
-      const added = this.inventory.addItem(row[0], qty);
-      if (added > 0) received.push(`${ITEMS[row[0]].name} ×${added}`);
+    const give = (id, qty) => {
+      const added = this.inventory.addItem(id, qty);
+      if (added > 0) received.push(`${ITEMS[id].name} ×${added}`);
+    };
+    const supply = crate.userData.supply;
+    if (supply) {
+      // Cajas de suministro periódicas: siempre munición, vida o ambas
+      if (supply === 'ammo' || supply === 'mixed') {
+        give('ammo_pistol', 18 + Math.floor(rand() * 24));
+        give('ammo_rifle', 20 + Math.floor(rand() * 30));
+        give('ammo_shotgun', 6 + Math.floor(rand() * 8));
+      }
+      if (supply === 'health' || supply === 'mixed') {
+        give('medkit', 1 + Math.floor(rand() * 2));
+        give('bandage', 2 + Math.floor(rand() * 3));
+      }
+    } else {
+      const table = LOOT_TABLES[type];
+      const rolls = 3 + (rand() > 0.6 ? 1 : 0);
+      for (let i = 0; i < rolls; i++) {
+        const row = table[Math.floor(rand() * table.length)];
+        const qty = Math.floor(row[1] + rand() * (row[2] - row[1] + 1));
+        give(row[0], qty);
+      }
     }
     crate.parent.remove(crate);
     this.opened.add(id);
     this.saveOpened();
     this.nearest = null;
-    if (this.onLoot) this.onLoot(received, type);
+    if (this.onLoot) this.onLoot(received, type, supply || null);
     if (this.onToast && received.length) this.onToast(`SUMINISTROS: ${received.join(' · ')}`);
     return true;
   }

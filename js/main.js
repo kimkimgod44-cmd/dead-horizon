@@ -1,10 +1,17 @@
 import { FireSystem } from './fx-fire.js';
+import { startTutorial, isTutorialDone } from './tutorial.js';
+import { fillChatLine } from './avatars.js';
+import { initUiAnimations } from './ui-anim.js';
+import { initRealism } from './realism.js';
+import { hashWord } from './world-settings.js';
 import { LobbySystem } from './lobby-system.js';
 import { GraphicsGate } from './graphics-gate.js';
 import { WorldSettings } from './world-settings.js';
+import { SupplyDrops } from './supply-drops.js';
 import { DynamicWeatherFx } from './weather-fx.js';
 import * as THREE from 'three';
-import { CONFIG, CHARACTERS } from './config.js';
+import { CONFIG, CHARACTERS, ZOMBIE_TYPES } from './config.js';
+import { Spectator } from './spectator.js';
 import { buildWorld } from './world.js';
 import { Player } from './player.js';
 import { ZombieManager } from './zombie.js';
@@ -61,6 +68,8 @@ class DeadHorizon {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.graphics = GRAPHICS_PRESETS.standard;
+    this.resolutionScale = 100;
+    try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
     this.quality = 'standard';
     this.displayBrightness = 1;
@@ -80,7 +89,12 @@ class DeadHorizon {
     this.clock = new THREE.Clock();
     this.state = 'boot';
     this.selectedCharacter = CHARACTERS[0];
-    this.sensitivity = 1.2;
+    this.duoAlertSound = true;
+    this.duoAlertDist = 60;
+    try { const dd = parseInt(localStorage.getItem('deadHorizon.duoAlertDist'), 10); if (dd >= 10 && dd <= 300) this.duoAlertDist = dd; } catch (e) { /* sin almacenamiento */ }
+    try { this.duoAlertSound = localStorage.getItem('deadHorizon.duoAlertSound') !== '0'; } catch (e) { /* sin almacenamiento */ }
+    this.sensitivity = 2.0;
+    try { const sv = parseFloat(localStorage.getItem('cloneXit.sensitivity')); if (sv >= 0.4 && sv <= 5) this.sensitivity = sv; } catch (e) { /* sin almacenamiento */ }
     this.shakeIntensity = 1.2;
     this.panelOpacity = 0.55;
     this.fpsThreshold = 20;
@@ -119,6 +133,7 @@ class DeadHorizon {
       if (!this.multiplayer) {
         this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
         this.multiplayer.on('room_started', () => this.onRoomStarted());
+        this.spectator?.bind(this.multiplayer);
         if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
       }
       if (this.saveSystem) this.saveSystem.syncFromCloud();
@@ -128,6 +143,7 @@ class DeadHorizon {
     });
     this.heartbeatTimer = 0;
     this.lastMissionCompleted = 0;
+    this.deathCount = 0;
     this.screens = {};
     ['boot', 'menu', 'character', 'settings', 'inventory', 'map', 'saves', 'missions', 'loading', 'gameover', 'pause', 'victory', 'lobby', 'profile', 'leaderboard', 'friends', 'stats', 'rank', 'weapons', 'gfxgate'].forEach((name) => {
       this.screens[name] = document.getElementById(`screen-${name}`);
@@ -150,7 +166,10 @@ class DeadHorizon {
     this.zombies = new ZombieManager(this.scene, this.player, this.world.zombieSpawns, this.world.colliders);
     this.urban = new UrbanSystems(this);
     this.lobby = new LobbySystem(this);
+    this.spectator = new Spectator(this);
+    if (this.multiplayer) this.spectator.bind(this.multiplayer);
     this.worldSettings = new WorldSettings(this);
+    this.supplyDrops = new SupplyDrops(this);
     this.gfxGate = new GraphicsGate(this);
     this.weatherFx = new DynamicWeatherFx(this);
     this.turrets = (this.world.landmarks?.turrets || []).map((t) => ({ ...t, shots: 0 }));
@@ -252,7 +271,11 @@ class DeadHorizon {
         this.inventoryUI.showToast(`Fabricaste ${ITEMS[recipe.output.id].name} ×${recipe.output.qty}`);
       }
     });
-    this.loot = new LootManager(this.scene, this.inventory, this.player, this.world.chunkSize, null, (message) => this.inventoryUI.showToast(message));
+    this.loot = new LootManager(this.scene, this.inventory, this.player, this.world.chunkSize, (received, type, supply) => {
+      if (supply === 'ammo') this.audio.supplyAmmo();
+      else if (supply === 'health') this.audio.supplyHealth();
+      else if (supply === 'mixed') this.audio.supplyMixed();
+    }, (message) => this.inventoryUI.showToast(message));
     this.floating = new FloatingSystem(this.scene, this.world, this.loot, this.audio);
     this.missions = new MissionManager(
       this.inventory,
@@ -382,6 +405,44 @@ class DeadHorizon {
     setTimeout(tick, 280);
   }
 
+  // Cada partida nueva: empieza de día y con una semilla de mundo distinta
+  prepareNewMatch() {
+    this.deathCount = 0;
+    this.updateDeathHud();
+    this.supplyDrops?.reset();
+    this.mpHadOthers = false;
+    this._lastStandingShown = false;
+    if (this.environment) this.environment.time = 8 + Math.random() * 4;
+    const ws = this.worldSettings;
+    if (!ws) return;
+    const room = this.multiplayer && this.multiplayer.currentRoom;
+    const inRoom = this.lobby && this.lobby.mode === 'multiplayer' && this.lobby.activeRoom && room;
+    // En una sala todos deben ver el mismo mundo: la semilla sale del código de la sala
+    const seed = inRoom ? hashWord(String(room)) : 1 + Math.floor(Math.random() * 999998);
+    ws.cfg.seed = seed;
+    ws.pull();
+    ws.apply(true);
+    ws.toast('Semilla de esta partida: ' + seed, 3000);
+  }
+
+  // Superficie bajo los pies: define el sonido de los pasos
+  footSurface() {
+    const pos = this.player.position;
+    const shelter = this.bases.currentShelter;
+    let surface = shelter ? 'wood' : this.world.getSurface(pos.x, pos.z);
+    const indoorKind = this.urban ? this.urban.indoorAt(pos.x, pos.z) : null;
+    if (indoorKind) {
+      surface = indoorKind === 'factory' ? 'metal' : (indoorKind === 'mall' || indoorKind === 'hospital' || indoorKind === 'station') ? 'tile' : 'concrete';
+    }
+    const rain = this.environment?.rainAmount || 0;
+    const wet = (shelter || indoorKind) ? 0 : rain;
+    if (wet > 0.5 && (surface === 'dirt' || surface === 'grass')) surface = 'mud';
+    this.currentSurface = surface;
+    return { surface, wet };
+  }
+
+  camK() { return (this.camBobLevel ?? 60) / 100 * 1.6; }
+
   showScreen(name) {
     Object.values(this.screens).forEach((s) => s.classList.remove('active'));
     if (this.screens[name]) this.screens[name].classList.add('active');
@@ -391,6 +452,20 @@ class DeadHorizon {
   }
 
   bindUI() {
+    initUiAnimations();
+    initRealism();
+    try { const s = localStorage.getItem('cloneXit.camBob'); this.camBobLevel = s === null ? 60 : Math.max(0, Math.min(100, parseInt(s, 10) || 0)); } catch (e) { this.camBobLevel = 60; }
+    const camSlider = document.getElementById('opt-cam-bob');
+    const camLabel = document.getElementById('opt-cam-bob-val');
+    if (camSlider) {
+      camSlider.value = String(this.camBobLevel);
+      if (camLabel) camLabel.textContent = this.camBobLevel + '%';
+      camSlider.addEventListener('input', () => {
+        this.camBobLevel = parseInt(camSlider.value, 10) || 0;
+        if (camLabel) camLabel.textContent = this.camBobLevel + '%';
+        try { localStorage.setItem('cloneXit.camBob', String(this.camBobLevel)); } catch (e) { /* sin almacenamiento */ }
+      });
+    }
     document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
     document.getElementById('btn-match-chat-toggle')?.addEventListener('click', () => {
       const body = document.getElementById('match-chat-body');
@@ -404,6 +479,18 @@ class DeadHorizon {
     this.hudEditor = new HudEditor(() => this.onHudEditorClosed());
     this.hudEditor.applySaved();
     document.getElementById('btn-hud-editor')?.addEventListener('click', () => this.openHudEditor());
+    const refreshTutorialBadge = () => {
+      const btn = document.getElementById('btn-show-tutorial');
+      if (!btn) return;
+      const done = isTutorialDone();
+      btn.classList.toggle('done', done);
+      btn.innerHTML = done
+        ? 'Tutorial <span class="tut-badge tut-done">Completado</span>'
+        : 'Tutorial <span class="tut-badge tut-pending">Nuevo</span>';
+    };
+    document.getElementById('btn-show-tutorial')?.addEventListener('click', () => startTutorial(true));
+    window.addEventListener('tutorial:done', refreshTutorialBadge);
+    refreshTutorialBadge();
     document.getElementById('btn-pause-hud-editor')?.addEventListener('click', () => this.openHudEditor());
     document.getElementById('btn-character').addEventListener('click', () => this.showScreen('character'));
     document.getElementById('btn-settings').addEventListener('click', () => this.showScreen('settings'));
@@ -502,26 +589,39 @@ class DeadHorizon {
       const viewBtn = document.createElement('button');
       viewBtn.id = 'btn-view-toggle';
       viewBtn.className = 'btn';
-      viewBtn.textContent = '👁 3ª PERSONA';
+      viewBtn.textContent = ' 3ª PERSONA';
       viewBtn.style.cssText = 'position:absolute;top:96px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       viewBtn.addEventListener('click', () => this.toggleView());
       this.hud.appendChild(viewBtn);
       const lightBtn = document.createElement('button');
       lightBtn.id = 'btn-flashlight';
       lightBtn.className = 'btn';
-      lightBtn.textContent = '🔦 LINTERNA OFF';
+      lightBtn.textContent = ' LINTERNA OFF';
       lightBtn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       lightBtn.addEventListener('click', () => this.toggleFlashlight());
       this.hud.appendChild(lightBtn);
       const crouchBtn = document.createElement('button');
       crouchBtn.id = 'btn-crouch';
       crouchBtn.className = 'btn';
-      crouchBtn.textContent = '⬇ AGACHARSE [X]';
+      crouchBtn.textContent = ' AGACHARSE [X]';
       crouchBtn.style.cssText = 'position:absolute;top:168px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       crouchBtn.addEventListener('click', () => this.toggleCrouch());
       this.hud.appendChild(crouchBtn);
     }
     document.getElementById('btn-victory-restart')?.addEventListener('click', () => this.startGame());
+    document.getElementById('btn-last-stand-continue')?.addEventListener('click', () => {
+      this._lastStandingShown = false;
+      document.getElementById('screen-last-standing')?.classList.remove('active');
+      this.state = 'playing';
+      this.input.enabled = true;
+      this.hud.classList.add('active');
+    });
+    document.getElementById('btn-last-stand-menu')?.addEventListener('click', () => {
+      this._lastStandingShown = false;
+      document.getElementById('screen-last-standing')?.classList.remove('active');
+      this.showScreen('menu');
+      this.state = 'menu';
+    });
     document.getElementById('btn-skip-cinematic')?.addEventListener('click', () => this.stopCinematic());
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
@@ -580,14 +680,79 @@ class DeadHorizon {
       if (optReflMode) optReflMode.value = 'wet';
       if (optReflInt) optReflInt.value = '50';
     });
-    document.getElementById('opt-sensitivity').addEventListener('input', (e) => {
+    const resSlider = document.getElementById('opt-res-scale');
+    const resVal = document.getElementById('opt-res-scale-val');
+    if (resSlider) {
+      resSlider.value = String(this.resolutionScale);
+      if (resVal) resVal.textContent = this.resolutionScale + ' %';
+      resSlider.addEventListener('input', () => {
+        this.resolutionScale = Math.max(35, Math.min(100, parseInt(resSlider.value, 10) || 100));
+        if (resVal) resVal.textContent = this.resolutionScale + ' %';
+        this.applyRenderResolution();
+        try { localStorage.setItem('deadHorizon.resScale', String(this.resolutionScale)); } catch (err) { /* sin almacenamiento */ }
+      });
+    }
+    const duoAlertBox = document.getElementById('opt-duo-alert');
+    if (duoAlertBox) {
+      duoAlertBox.checked = this.duoAlertSound;
+      duoAlertBox.addEventListener('change', () => {
+        this.duoAlertSound = duoAlertBox.checked;
+        try { localStorage.setItem('deadHorizon.duoAlertSound', duoAlertBox.checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+        if (this.duoAlertSound) this.audio.duoAlert();
+        const dbadge = document.getElementById('duo-muted-badge');
+        if (dbadge) dbadge.classList.toggle('show', !this.duoAlertSound);
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest?.('#duo-mute-btn')) return;
+      this.duoAlertSound = !this.duoAlertSound;
+      try { localStorage.setItem('deadHorizon.duoAlertSound', this.duoAlertSound ? '1' : '0'); } catch (err) { /* sin almacenamiento */ }
+      const box = document.getElementById('opt-duo-alert');
+      if (box) box.checked = this.duoAlertSound;
+      const btn = document.getElementById('duo-mute-btn');
+      if (btn) btn.textContent = this.duoAlertSound ? 'SONIDO' : 'MUTE';
+      const badge = document.getElementById('duo-muted-badge');
+      if (badge) badge.classList.toggle('show', !this.duoAlertSound);
+      if (this.duoAlertSound) this.audio.duoAlert();
+      this.depth3?.showToast(this.duoAlertSound ? 'Alerta de dúo activada.' : 'Alerta de dúo silenciada.', 2200);
+    });
+    const startBadge = document.getElementById('duo-muted-badge');
+    if (startBadge) startBadge.classList.toggle('show', !this.duoAlertSound);
+    const duoDist = document.getElementById('opt-duo-dist');
+    const duoDistVal = document.getElementById('opt-duo-dist-val');
+    if (duoDist) {
+      duoDist.value = String(this.duoAlertDist);
+      if (duoDistVal) duoDistVal.textContent = this.duoAlertDist + ' m';
+      duoDist.addEventListener('input', () => {
+        this.duoAlertDist = Math.max(10, Math.min(300, parseInt(duoDist.value, 10) || 60));
+        if (duoDistVal) duoDistVal.textContent = this.duoAlertDist + ' m';
+        try { localStorage.setItem('deadHorizon.duoAlertDist', String(this.duoAlertDist)); } catch (e) { /* sin almacenamiento */ }
+      });
+    }
+    const hum = document.getElementById('opt-machine-hum');
+    if (hum) {
+      let on = true;
+      try { on = localStorage.getItem('deadHorizon.machineHum') !== '0'; } catch (e) { /* sin almacenamiento */ }
+      hum.checked = on;
+      if (this.machineAudio) { if (on) this.machineAudio.unmuteHum(); else this.machineAudio.muteHum(); }
+      hum.addEventListener('change', () => {
+        if (this.machineAudio) { if (hum.checked) this.machineAudio.unmuteHum(); else this.machineAudio.muteHum(); }
+        try { localStorage.setItem('deadHorizon.machineHum', hum.checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+      });
+    }
+    document.getElementById('btn-perf-mode')?.addEventListener('click', () => this.enablePerformanceMode());
+    document.getElementById('btn-perf-mode-pause')?.addEventListener('click', () => this.enablePerformanceMode());
+    const optSens = document.getElementById('opt-sensitivity');
+    optSens.value = String(this.sensitivity);
+    optSens.addEventListener('input', (e) => {
       this.sensitivity = parseFloat(e.target.value);
+      try { localStorage.setItem('cloneXit.sensitivity', String(this.sensitivity)); } catch (err) { /* sin almacenamiento */ }
     });
     const bind = (id, fn) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', (e) => fn(parseFloat(e.target.value)));
     };
-    bind('pause-sensitivity', (v) => { this.sensitivity = v; const e = document.getElementById('opt-sensitivity'); if (e) e.value = String(v); });
+    bind('pause-sensitivity', (v) => { this.sensitivity = v; try { localStorage.setItem('cloneXit.sensitivity', String(v)); } catch (err) { /* sin almacenamiento */ } const e = document.getElementById('opt-sensitivity'); if (e) e.value = String(v); });
     bind('pause-shake', (v) => {
       this.shakeIntensity = v;
       const e = document.getElementById('opt-shake'); if (e) e.value = String(v);
@@ -671,7 +836,8 @@ class DeadHorizon {
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
       if (e.code === 'Escape') {
-        if (this.bases.buildMode) this.exitBuildMode();
+        if (this.hudEditor && this.hudEditor.editing) this.hudEditor.close();
+        else if (this.bases.buildMode) this.exitBuildMode();
         else if (this.state === 'inventory') this.closeInventory();
         else if (this.state === 'map') this.closeMap();
         else if (this.state === 'saves') this.closeSaves();
@@ -774,6 +940,34 @@ class DeadHorizon {
   }
 
 
+  // Botón de máximo rendimiento: apaga todo lo caro y baja la resolución
+  enablePerformanceMode() {
+    this.applyGraphicsQuality('low');
+    this.renderer.shadowMap.enabled = false;
+    if (this.world?.moon) this.world.moon.castShadow = false;
+    this.renderer.shadowMap.autoUpdate = false;
+    if (this.reflections) {
+      this.reflections.setMode('off');
+      this.reflections.setIntensity(0);
+    }
+    if (this.fx) this.fx.quality = 0;
+    if (this.machineAudio) this.machineAudio.muteHum();
+    if (this.weatherFx) {
+      this.weatherFx.enabled = false;
+      this.weatherFx.drops = [];
+      if (this.weatherFx.ctx && this.weatherFx.canvas) this.weatherFx.ctx.clearRect(0, 0, this.weatherFx.canvas.width, this.weatherFx.canvas.height);
+    }
+    if (this.environment) { this.environment.rain.visible = false; }
+    this.resolutionScale = 55;
+    this.graphics.targetH = Math.min(this.graphics.targetH || 360, 360);
+    this.applyRenderResolution();
+    try { localStorage.setItem('deadHorizon.resScale', '55'); } catch (e) { /* sin almacenamiento */ }
+    const rs = document.getElementById('opt-res-scale'); const rv = document.getElementById('opt-res-scale-val');
+    if (rs) rs.value = '55';
+    if (rv) rv.textContent = '55 %';
+    if (this.depth3?.showToast) this.depth3.showToast('RENDIMIENTO: sombras, reflejos, fuego y lluvia apagados · resolución 55 %', 4200);
+  }
+
   optimizePerformance() {
     // 1. Forzar perfil de sombras y calidad a modo estable sin tirones
     this.applyGraphicsQuality('low');
@@ -793,7 +987,7 @@ class DeadHorizon {
 
     // 5. Notificar al jugador
     if (this.depth3?.showToast) {
-      this.depth3.showToast('🚀 MODO FLUIDO: Sombras OFF, resolución adaptada y shaders optimizados', 4000);
+      this.depth3.showToast(' MODO FLUIDO: Sombras OFF, resolución adaptada y shaders optimizados', 4000);
     }
   }
 
@@ -884,7 +1078,8 @@ class DeadHorizon {
     if (pixels > this.graphics.maxPixels) {
       ratio = Math.sqrt(this.graphics.maxPixels / (width * height));
     }
-    ratio = Math.max(0.45, Math.min(ratio, 2.5));
+    ratio = Math.max(0.45, Math.min(ratio, 2.5)) * ((this.resolutionScale ?? 100) / 100);
+    ratio = Math.max(0.2, ratio);
     this.graphicsRatio = ratio;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height);
@@ -978,8 +1173,40 @@ class DeadHorizon {
     this.startGame();
   }
 
+  renderLoadDuoPerks() {
+    const box = document.getElementById('load-duo-perks');
+    if (!box) return;
+    const duo = this.lobby?.profileExtra?.duo;
+    if (!duo) { box.innerHTML = ''; box.classList.remove('show'); return; }
+    const lvl = this.lobby?.duoPerks?.().level || 1;
+    box.innerHTML = `<span class="ldp-head">DÚO CON ${String(duo.nick).toUpperCase()} · NIVEL ${lvl}/6</span>
+      <span class="ldp-body">${this.lobby.duoPerkText(lvl)}</span>`;
+    box.classList.add('show');
+  }
+
+  applyDuoPerks() {
+    const p = this.lobby?.duoPerks?.() || { health: 0, stamina: 0, resist: 0 };
+    if (!this.player) return;
+    this.player.bonusHealth = p.health || 0;
+    this.player.bonusStamina = p.stamina || 0;
+    this.player.damageResist = p.resist || 0;
+    this.player.health = Math.min(this.player.health, 100 + (p.health || 0));
+    if (p.kit && this.inventory) {
+      this.inventory.addItem('medkit', 1);
+      this.inventory.addItem('bandage', 2);
+    }
+    if (p.ammo && this.inventory) {
+      this.inventory.addItem('ammo_pistol', 30);
+      this.inventory.addItem('ammo_rifle', 30);
+    }
+  }
+
   startGame() {
     this.audio.init();
+    this.lobby?.resetRun();
+    this.applyDuoPerks();
+    this.renderLoadDuoPerks();
+    this._profileTimer = 0;
     this.fade.classList.add('on');
     this.showScreen('loading');
     document.getElementById('screen-loading').classList.add('active');
@@ -1023,6 +1250,7 @@ class DeadHorizon {
         clearInterval(tipTimer);
         setTimeout(() => {
           try {
+          this.prepareNewMatch();
           this.player.reset();
           if (this.drivingVehicle) this.exitVehicle();
           this.zombies.reset();
@@ -1061,6 +1289,7 @@ class DeadHorizon {
           Object.values(this.screens).forEach((s) => s.classList.remove('active'));
           this.state = 'playing';
           this.startCinematic();
+          setTimeout(() => startTutorial(), 1500);
           this.audio.init();
           this.music.start();
           this.music.setIntensity(0.18);
@@ -1267,6 +1496,9 @@ class DeadHorizon {
       if (zombie.state === 'chase' || zombie.state === 'attack') chasing++;
     }
     let threat = 1 - Math.exp(-sum * 0.7);
+    // Tensión de supervivientes: cuando quedan pocos jugadores en la sala
+    const few = this.fewPlayersLevel || 0;
+    if (few > 0) threat = Math.max(threat, 0.35 + few * 0.35);
     if (this.zombies.hordeActive) threat = Math.max(threat, 0.9);
     if (this.player.health < 35) threat = Math.min(1, threat + 0.1);
     if (this.drivingVehicle) threat *= 0.75;
@@ -1275,6 +1507,7 @@ class DeadHorizon {
     if (closest < 9) intensity += 0.08;
     if (this.zombies.hordeActive) intensity = 0.95;
     if (this.player.health < 35) intensity += 0.1;
+    if (few > 0) intensity = Math.max(intensity, 0.32 + few * 0.3);
     this.music.setIntensity(Math.max(0.08, Math.min(1, intensity)));
     this.music.update(dt, true);
 
@@ -1289,6 +1522,8 @@ class DeadHorizon {
     if (this.zombies.kills > this.lastZombieKills) {
       const delta = this.zombies.kills - this.lastZombieKills;
       this.lastZombieKills = this.zombies.kills;
+    this.deathCount = Number(data.stats?.deaths) || 0;
+    this.updateDeathHud();
       this.audio.zombieDeath();
       this.missions.notifyKill(delta);
     }
@@ -1367,6 +1602,11 @@ class DeadHorizon {
     this.melee.importData(data.melee);
     this.hud.classList.toggle('melee', this.melee.active);
     this.vehicles.importData(data.vehicles);
+    if (data.worldGen && this.worldSettings) {
+      Object.assign(this.worldSettings.cfg, data.worldGen);
+      this.worldSettings.pull();
+      this.worldSettings.apply(true);
+    }
     this.environment.importData(data.world);
     this.loot.importOpened(data.loot?.opened || []);
     this.zombies.reset();
@@ -1390,6 +1630,7 @@ class DeadHorizon {
     this.autoSaveTimer = 90;
     this.lastTravelPos.copy(this.player.position);
     this.hud.classList.remove('driving');
+    document.body.classList.remove('driving');
     this.updateHUD();
     this.updateMinimap();
     this.environment.updateHUD();
@@ -1422,6 +1663,7 @@ class DeadHorizon {
     if (!this.vehicles.enterNearest()) return;
     this.drivingVehicle = this.vehicles.active;
     this.hud.classList.add('driving');
+    document.body.classList.add('driving');
     document.getElementById('vehicle-name').textContent = this.drivingVehicle.data.name;
     document.getElementById('vehicle-type').textContent = this.drivingVehicle.data.type;
     this.input.actions.fire = false;
@@ -1574,6 +1816,8 @@ class DeadHorizon {
     ctx.beginPath();
     ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
     ctx.stroke();
+
+    this.drawDuoMarker(ctx, toMap, size);
 
     document.getElementById('map-coords').textContent = `X ${Math.round(this.player.position.x)} · Z ${Math.round(this.player.position.z)}`;
     document.getElementById('map-zone').textContent = this.world.getZone(this.player.position.x, this.player.position.z);
@@ -2051,6 +2295,134 @@ class DeadHorizon {
     }
   }
 
+  // Compañero de dúo (si está en la sala y cerca)
+  duoPartner() {
+    const duo = this.lobby?.profileExtra?.duo;
+    const mp = this.multiplayer;
+    if (!duo || !mp || !mp.remotePlayers) return null;
+    for (const [, rp] of mp.remotePlayers) {
+      if (rp?.data?.username && rp.data.username.toLowerCase() === String(duo.nick).toLowerCase()) return rp;
+    }
+    return null;
+  }
+
+  // Icono flotante sobre el compañero de dúo
+  makeDuoIcon() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const x = c.getContext('2d');
+    // Rombo cian con dos siluetas enlazadas
+    x.save();
+    x.translate(64, 64);
+    x.rotate(Math.PI / 4);
+    const g = x.createLinearGradient(-40, -40, 40, 40);
+    g.addColorStop(0, 'rgba(74,216,255,0.95)');
+    g.addColorStop(1, 'rgba(20,90,130,0.9)');
+    x.fillStyle = g;
+    x.beginPath(); x.roundRect(-38, -38, 76, 76, 12); x.fill();
+    x.strokeStyle = 'rgba(220,250,255,0.9)'; x.lineWidth = 4; x.stroke();
+    x.restore();
+    // Dos figuras simples unidas
+    x.strokeStyle = '#06202b';
+    x.lineWidth = 5;
+    x.beginPath(); x.arc(50, 54, 9, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.arc(78, 54, 9, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.moveTo(50, 66); x.lineTo(50, 88); x.stroke();
+    x.beginPath(); x.moveTo(78, 66); x.lineTo(78, 88); x.stroke();
+    x.beginPath(); x.moveTo(56, 72); x.lineTo(72, 72); x.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+    sprite.scale.set(0.7, 0.7, 1);
+    sprite.position.set(0, 2.85, 0);
+    return sprite;
+  }
+
+  updateDuoIcon() {
+    const rp = this.duoPartner();
+    const current = rp && rp.mesh ? rp.mesh : null;
+    if (this._duoIconOwner && this._duoIconOwner !== current) {
+      this._duoIconOwner.remove(this._duoIconSprite);
+      this._duoIconOwner = null;
+      this._duoIconSprite = null;
+    }
+    const distEl = document.getElementById('duo-distance');
+    if (distEl) {
+      const show = !!current && this.state === 'playing';
+      distEl.classList.toggle('show', show);
+      if (show) {
+        const p = this.player.position;
+        const dx = current.position.x - p.x;
+        const dz = current.position.z - p.z;
+        const d = Math.hypot(dx, dz);
+        let rel = Math.atan2(dx, dz) - (this.yaw + Math.PI);
+        while (rel > Math.PI) rel -= Math.PI * 2;
+        while (rel < -Math.PI) rel += Math.PI * 2;
+        const name = String(this.lobby?.profileExtra?.duo?.nick || 'DÚO').slice(0, 12);
+        distEl.innerHTML = `<span class="duo-arrow" style="transform:rotate(${(rel * 180 / Math.PI).toFixed(1)}deg)">↑</span><b>${name}</b><strong>${d < 10 ? d.toFixed(1) : Math.round(d)} m</strong><button type="button" class="duo-mute" id="duo-mute-btn" aria-label="${this.duoAlertSound ? 'Silenciar alerta' : 'Activar alerta'}">${this.duoAlertSound ? 'SONIDO' : 'MUTE'}</button>`;
+        distEl.classList.toggle('close', d < 8);
+        // Alerta sonora si el dúo se separa demasiado
+        const far = d > (this.duoAlertDist || 60);
+        this._duoFar = far;
+        this._duoAlertTimer = (this._duoAlertTimer || 0) - 0.15;
+        if (far && this._duoAlertTimer <= 0) {
+          this._duoAlertTimer = d > (this.duoAlertDist || 60) * 1.8 ? 6 : 11;
+          if (this.duoAlertSound) this.audio.duoAlert(d > (this.duoAlertDist || 60) * 1.8);
+          distEl.classList.add('far');
+        const badge = document.getElementById('duo-muted-badge');
+        if (badge) badge.classList.toggle('show', !this.duoAlertSound);
+        if (!this._duoFarNotified) {
+            this._duoFarNotified = true;
+            this.depth3?.showToast('TU COMPAÑERO DE DÚO SE ALEJÓ: vuelve hacia él antes de perderlo de vista.', 4200);
+          }
+        } else if (!far) {
+          distEl.classList.remove('far');
+          this._duoFarNotified = false;
+          this._duoAlertTimer = Math.min(this._duoAlertTimer || 0, 3);
+        }
+      }
+    }
+    if (!current) return;
+    if (this._duoIconOwner === current && this._duoIconSprite) {
+      this._duoIconSprite.position.y = 2.85 + Math.sin(performance.now() * 0.002) * 0.06;
+      return;
+    }
+    this._duoIconSprite = this.makeDuoIcon();
+    current.add(this._duoIconSprite);
+    this._duoIconOwner = current;
+  }
+
+  drawDuoMarker(ctx, toMap, size, small = false) {
+    const rp = this.duoPartner();
+    if (!rp || !rp.mesh) return;
+    const p = toMap(rp.mesh.position.x, rp.mesh.position.z);
+    const r = small ? 3.4 : 6;
+    ctx.save();
+    ctx.strokeStyle = '#4ad8ff';
+    ctx.fillStyle = '#4ad8ff';
+    ctx.lineWidth = small ? 1.6 : 2.2;
+    // Rombo giratorio para distinguirlo del punto propio
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - r);
+    ctx.lineTo(p.x + r, p.y);
+    ctx.lineTo(p.x, p.y + r);
+    ctx.lineTo(p.x - r, p.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(74,216,255,.55)';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r * 2, 0, Math.PI * 2);
+    ctx.stroke();
+    // Nombre en el mapa grande
+    if (!small) {
+      ctx.fillStyle = '#bfefff';
+      ctx.font = '600 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(rp.data.username).toUpperCase(), p.x, p.y - r * 2 - 6);
+    }
+    ctx.restore();
+  }
+
   updateMinimap() {
     if (!this.mapCtx) return;
     const ctx = this.mapCtx;
@@ -2097,6 +2469,8 @@ class DeadHorizon {
     ctx.beginPath();
     ctx.arc(playerPos.x, playerPos.y, 7, 0, Math.PI * 2);
     ctx.stroke();
+
+    this.drawDuoMarker(ctx, toMap, size, true);
 
     const haze = Math.min(0.45, (1 - (this.environment.sightFactor ?? 1)) * 0.6);
     if (haze > 0.02) {
@@ -2616,7 +2990,7 @@ class DeadHorizon {
     this.initFlashlight();
     this.flashlightOn = !this.flashlightOn;
     const btn = document.getElementById('btn-flashlight');
-    if (btn) btn.textContent = this.flashlightOn ? '🔦 LINTERNA ON' : '🔦 LINTERNA OFF';
+    if (btn) btn.textContent = this.flashlightOn ? ' LINTERNA ON' : ' LINTERNA OFF';
     this.audio.init();
     this.audio.flashlightClick(this.flashlightOn);
     if (!this.flashlightOn) this.zombies.onFlashlightOff();
@@ -2708,7 +3082,7 @@ class DeadHorizon {
       this.updateJets(dt);
       const crouched = this.player.crouching;
       const hidden = (darkness > 0.5 && !this.flashlightOn) || crouched;
-      const label = crouched ? (darkness > 0.5 && !this.flashlightOn ? '🕶 SIGILO MÁXIMO' : '🕶 AGACHADO') : '🕶 SIGILO';
+      const label = crouched ? (darkness > 0.5 && !this.flashlightOn ? ' SIGILO MÁXIMO' : ' AGACHADO') : ' SIGILO';
       if (this._hidden !== hidden || this._hiddenLabel !== label) {
         this._hidden = hidden;
         this._hiddenLabel = label;
@@ -2931,7 +3305,7 @@ class DeadHorizon {
     }
     document.body.classList.toggle('first-person', fp);
     const btn = document.getElementById('btn-view-toggle');
-    if (btn) btn.textContent = fp ? '👁 1ª PERSONA' : '👁 3ª PERSONA';
+    if (btn) btn.textContent = fp ? ' 1ª PERSONA' : ' 3ª PERSONA';
   }
 
   toggleView() {
@@ -2962,16 +3336,27 @@ class DeadHorizon {
     if (fp) {
       this.pitch = THREE.MathUtils.clamp(this.pitch, -1.1, 1.35);
       this.player.group.rotation.y = this.yaw + Math.PI;
-      const bob = Math.sin(this.player.walkTime) * 0.018;
+      const cm = this.input.getMove();
+      const moving = Math.hypot(cm.x, cm.y) > 0.08 && this.player.grounded && !this.player.inWater;
+      const sprinting = moving && this.input.sprinting;
+      const bobTarget = moving ? (sprinting ? 1 : 0.55) * (this.player.crouching ? 0.6 : 1) : 0.12;
+      this._bobAmp = (this._bobAmp || 0) + (bobTarget - (this._bobAmp || 0)) * Math.min(1, dt * 8);
+      const kb = this.camK();
+      const ph = this.player.walkTime;
+      const bob = Math.sin(ph * 2) * 0.034 * this._bobAmp * kb;
+      const sway = Math.sin(ph) * 0.028 * this._bobAmp * kb;
+      const roll = Math.sin(ph) * 0.014 * this._bobAmp * kb;
+      this._landDip = (this._landDip || 0) * Math.exp(-dt * 7);
+      const dip = this._landDip * kb;
       const downLook = THREE.MathUtils.clamp((this.pitch - 0.18) / 1.0, 0, 1);
       const fwd = 0.1 + downLook * 0.14;
       this.camera.rotation.order = 'YXZ';
       this.camera.position.set(
-        this.player.position.x - Math.sin(this.yaw) * fwd,
-        this.player.position.y + 1.64 - 0.5 * this.player.crouchAmt + bob,
-        this.player.position.z - Math.cos(this.yaw) * fwd
+        this.player.position.x - Math.sin(this.yaw) * fwd + Math.cos(this.yaw) * sway,
+        this.player.position.y + 1.64 - 0.5 * this.player.crouchAmt + bob - dip,
+        this.player.position.z - Math.cos(this.yaw) * fwd - Math.sin(this.yaw) * sway
       );
-      this.camera.rotation.set(-(this.pitch - 0.18), this.yaw, 0);
+      this.camera.rotation.set(-(this.pitch - 0.18) - dip * 0.6, this.yaw, roll);
       if (this.shakeTime > 0) {
         this.shakeTime -= dt;
         this.camera.rotation.z += (Math.random() - 0.5) * 0.01;
@@ -2996,9 +3381,11 @@ class DeadHorizon {
     const breathBob = Math.sin(this.menuTime * pulseRate * 2.2) * 0.022;
     const stepBob = isMoving ? Math.sin(this.player.walkTime * (isSprinting ? 1.4 : 1.0)) * (isSprinting ? 0.065 : 0.035) : 0;
     const stepSway = isMoving ? Math.cos(this.player.walkTime * 0.5) * (isSprinting ? 0.045 : 0.02) : 0;
-    desired.y += breathBob + stepBob;
-    desired.x += Math.cos(this.yaw) * stepSway;
-    desired.z -= Math.sin(this.yaw) * stepSway;
+    const kb3 = this.camK();
+    this._landDip = (this._landDip || 0) * Math.exp(-dt * 7);
+    desired.y += breathBob + stepBob * kb3 - this._landDip * kb3;
+    desired.x += Math.cos(this.yaw) * stepSway * kb3;
+    desired.z -= Math.sin(this.yaw) * stepSway * kb3;
 
     this.camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
     const lookAt = new THREE.Vector3(target.x, target.y + 1.42 - 0.4 * this.player.crouchAmt + breathBob * 0.5, target.z);
@@ -3207,13 +3594,28 @@ class DeadHorizon {
     this.depth5.update(dt);
     if (this.urban) this.urban.update(dt);
     if (this.machineAudio) this.machineAudio.update(dt);
+    if (this.multiplayer) {
+      this._compassTimer = (this._compassTimer || 0) - dt;
+      if (this._compassTimer <= 0) { this._compassTimer = 0.15; this.updatePlayerCompass(); this.updateDuoIcon(); }
+      this._fewTimer = (this._fewTimer || 0) - dt;
+      if (this._fewTimer <= 0) { this._fewTimer = 0.3; this.updateFewPlayersTension(0.3); }
+    }
+    if (this.supplyDrops) this.supplyDrops.update(dt);
     if (this.lobby) this.lobby.tick(dt);
     if (this.fx) this.fx.update(dt);
     if (this.weatherFx) this.weatherFx.update(dt);
     {
       const h = this.environment.time;
       const night = h >= 20 || h < 5 ? 1 : h >= 18 ? (h - 18) / 2 : h < 7 ? (7 - h) / 2 : 0;
+      this._indoorTimer = (this._indoorTimer || 0) - dt;
+      if (this._indoorTimer <= 0) {
+        this._indoorTimer = 0.3;
+        const pp = this.player.position;
+        const inside = !!(this.bases.currentShelter || (this.urban && this.urban.indoorAt(pp.x, pp.z)));
+        this._indoorAmt = inside ? 1 : (this.drivingVehicle ? 0.55 : 0);
+      }
       this.audio.updateAmbience(dt, {
+        indoor: this._indoorAmt || 0,
         wind: this.environment.wind,
         gust: this.environment.gust,
         night,
@@ -3228,6 +3630,7 @@ class DeadHorizon {
       this.updateExtraction(dt);
       return;
     }
+    if (this.spectator && this.spectator.active) this.spectator.update(dt);
     this.world.update(this.player.position, dt);
     if (this.state === 'menu') {
       const prompt = document.getElementById('interact-prompt');
@@ -3255,6 +3658,32 @@ class DeadHorizon {
     if (travel < 5) this.distanceTravelled += travel;
     this.lastTravelPos.copy(this.player.position);
 
+    // Guardado continuo del progreso en el perfil (cada 20 s)
+    this.updateMpPlayerList(dt);
+    this._profileTimer = (this._profileTimer || 0) + dt;
+    if (this._profileTimer >= 20) {
+      this._profileTimer = 0;
+      this.lobby?.recordMatchResult(
+        this.zombies?.kills || 0,
+        this.environment?.day || 1,
+        Math.round(this.playTime || 0),
+        { distance: this.distanceTravelled }
+      );
+      // Puntos de dúo por sobrevivir cerca del compañero
+      const duo = this.lobby?.profileExtra?.duo;
+      const mpd = this.multiplayer;
+      if (duo && mpd?.remotePlayers) {
+        let near = false;
+        mpd.remotePlayers.forEach((rp) => {
+          const nick = rp.data?.username;
+          if (!nick || nick.toLowerCase() !== duo.nick.toLowerCase()) return;
+          const rpPos = rp.group ? rp.group.position : rp.position;
+          if (rpPos && rpPos.distanceTo(this.player.position) < 30) near = true;
+        });
+        if (near) this.lobby.addDuoPoints(6);
+      }
+    }
+
     this.weapons.update(dt);
     this.vehicles.updateNearby(this.player.position);
     this.vehicles.update(dt);
@@ -3272,6 +3701,12 @@ class DeadHorizon {
       this.melee.update(dt, false);
       this.vehicles.updateActive(dt, this.input);
       if (this.multiplayer) this.multiplayer.update(dt);
+    if (this.multiplayer && !this._mpBound) {
+      this._mpBound = true;
+      this.multiplayer.on?.('supply_taken', (msg) => {
+        this.depth3?.showToast(`${msg.name || 'Un jugador'} recogió ${msg.taken > 1 ? msg.taken + ' cajas' : 'una caja'} de suministro`, 4200);
+      });
+    }
     this.zombies.update(dt, this.audio);
       this.updateCombatAudio(dt);
       this.effects.update(dt);
@@ -3332,15 +3767,9 @@ class DeadHorizon {
     const healthBefore = this.player.health;
     this.player.update(dt, this.input, this.yaw, () => {
       const pos = this.player.position;
-      const shelter = this.bases.currentShelter;
-      let surface = shelter ? 'wood' : this.world.getSurface(pos.x, pos.z);
-      const indoorKind = this.urban ? this.urban.indoorAt(pos.x, pos.z) : null;
-      if (indoorKind) {
-        surface = indoorKind === 'factory' ? 'metal' : indoorKind === 'mall' ? 'concrete' : indoorKind === 'hospital' ? 'concrete' : 'concrete';
-      }
-      const rain = this.environment?.rainAmount || 0;
-      const wet = shelter ? 0 : rain;
-      this.currentSurface = surface;
+      const foot = this.footSurface();
+      let surface = foot.surface;
+      const wet = foot.wet;
       if (this.player.riding && this.player.ridingSound) surface = this.player.ridingSound;
       if (this.player.inWater) this.audio.waterStep(this.input.sprinting);
       else this.audio.stepSurface(surface === 'water' ? 'dirt' : surface, { sprint: this.input.sprinting, wet, soft: this.player.crouching });
@@ -3350,6 +3779,14 @@ class DeadHorizon {
       const noiseRadius = sprint ? 24 : (this.player.crouching ? 4 : 12);
       this.zombies?.emitNoise(pos, noiseRadius, sprint ? 1.5 : 0.8, 'step');
     });
+    if (this.player.landImpact) {
+      const imp = this.player.landImpact;
+      this.player.landImpact = 0;
+      const fs = this.footSurface();
+      this.audio.stepSurface(fs.surface === 'water' ? 'dirt' : fs.surface, { land: true, wet: fs.wet });
+      this._landDip = Math.min(0.2, 0.05 + imp * 0.012);
+      this.zombies?.emitNoise(this.player.position, 14, 1, 'step');
+    }
     this.noiseTimer -= dt;
     if (this.noiseTimer <= 0) {
       const move = this.input.getMove();
@@ -3394,17 +3831,191 @@ class DeadHorizon {
     }
     if (!this.player.alive && this.state === 'playing') {
       this.state = 'dying';
-      setTimeout(() => {
-        this.hud.classList.remove('active');
-        const prompt = document.getElementById('interact-prompt');
-        if (prompt) prompt.classList.remove('show');
-        this.screens.gameover.classList.add('active');
-        this.depth5.fillDeathSummary();
-        this.lobby?.recordMatchResult(this.zombies?.kills || 0, this.environment?.day || 1, Math.round(this.playTime || 0), { victory: false, distance: this.distanceTravelled });
-        this.state = 'gameover';
-        this.input.enabled = false;
-      }, 900);
+      this.deathCount = (this.deathCount || 0) + 1;
+      this.lobby?.recordMatchResult(
+        this.zombies?.kills || 0,
+        this.environment?.day || 1,
+        Math.round(this.playTime || 0),
+        { distance: this.distanceTravelled, death: true }
+      );
+      this.updateDeathHud();
+      // en una sala con compañeros vivos: observarlos hasta reaparecer
+      if (!(this.spectator && this.spectator.startDead())) {
+        this.showRespawnNotice();
+        setTimeout(() => this.respawnAtBase(), 2400);
+      }
     }
+  }
+
+  // Barra con flechas hacia cada jugador de la sala
+  // Pantalla de victoria al quedar como último superviviente de la sala
+  showLastStandingScreen() {
+    if (this.state === 'victory' || this.state === 'gameover') return;
+    this.state = 'victory';
+    this.input.enabled = false;
+    this.hud.classList.remove('active');
+    this.music.combatSting();
+    Object.values(this.screens).forEach((s) => s.classList.remove('active'));
+    document.getElementById('screen-last-standing')?.classList.add('active');
+    const mins = Math.floor((this.playTime || 0) / 60);
+    const secs = Math.floor((this.playTime || 0) % 60);
+    const el = document.getElementById('last-standing-stats');
+    if (el) {
+      el.innerHTML = `
+        <span>Infectados eliminados<b>${this.zombies?.kills || 0}</b></span>
+        <span>Muertes<b>${this.deathCount || 0}</b></span>
+        <span>Tiempo en la sala<b>${mins}:${String(secs).padStart(2, '0')}</b></span>
+        <span>Día alcanzado<b>${this.environment?.day || 1}</b></span>`;
+    }
+    this.lobby?.recordMatchResult(this.zombies?.kills || 0, this.environment?.day || 1, Math.round(this.playTime || 0), { victory: true, distance: this.distanceTravelled });
+  }
+
+  updateMpPlayerList(dt) {
+    const box = document.getElementById('mp-player-list');
+    if (!box) return;
+    this._mpListTimer = (this._mpListTimer || 0) - (dt || 0.016);
+    if (this._mpListTimer > 0) return;
+    this._mpListTimer = 0.6;
+    const mp = this.multiplayer;
+    const inRoom = !!(mp && mp.isConnected && mp.currentRoom);
+    if (!inRoom) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    const me = this.lobby?.identity?.nick || 'TÚ';
+    const duoLvl = (nick) => {
+      const prog = this.lobby?.duoProgress?.[String(nick || '').toLowerCase()];
+      if (!prog) return 0;
+      return this.lobby.duoLevelInfo(prog.points).level;
+    };
+    const myDuo = this.lobby?.profileExtra?.duo;
+    const myLvl = myDuo ? duoLvl(myDuo.nick) : 0;
+    const rows = [`<li class="self"><i></i><span>${String(me).slice(0, 14)}</span>${myLvl ? `<em>DÚO ${myLvl}</em>` : '<b>TÚ</b>'}</li>`];
+    const remotes = mp.remotePlayers ? [...mp.remotePlayers.values()] : [];
+    for (const rp of remotes) {
+      const name = rp.data?.username || 'Jugador';
+      const lvl = duoLvl(name);
+      rows.push(`<li><i></i><span>${String(name).slice(0, 14)}</span>${lvl ? `<em>DÚO ${lvl}</em>` : ''}</li>`);
+    }
+    box.innerHTML = `<div class="mpl-head">SALA · ${rows.length} ${rows.length === 1 ? 'JUGADOR' : 'JUGADORES'}</div><ul>${rows.join('')}</ul>`;
+    box.classList.add('show');
+  }
+
+  // Música de tensión cuando quedan pocos jugadores en la sala
+  updateFewPlayersTension(dt) {
+    const mp = this.multiplayer;
+    const inRoom = !!(mp && mp.isConnected && mp.currentRoom);
+    const count = inRoom ? (mp.remotePlayers ? mp.remotePlayers.size + 1 : 1) : 0;
+    const lonely = inRoom && count <= 2;
+    // Estuviste con alguien y ya no queda nadie: último en pie
+    if (inRoom && mp.remotePlayers && mp.remotePlayers.size > 1) this.mpHadOthers = true;
+    if (inRoom && this.mpHadOthers && mp.remotePlayers && mp.remotePlayers.size === 0 && !this._lastStandingShown) {
+      this._lastStandingShown = true;
+      this.mpHadOthers = false;
+      this.showLastStandingScreen();
+      return;
+    }
+    const target = lonely ? 1 : 0;
+    const wasActive = this.fewPlayersLevel > 0.05;
+    this.fewPlayersLevel = (this.fewPlayersLevel || 0) + (target - (this.fewPlayersLevel || 0)) * Math.min(1, dt * 0.6);
+    if (this.fewPlayersLevel < 0.02) this.fewPlayersLevel = 0;
+    const active = this.fewPlayersLevel > 0.05;
+    if (active && !wasActive) {
+      this.depth3?.showToast('QUEDAN POCOS SUPERVIVIENTES: la tensión sube', 4800);
+      this.music.setIntensity(Math.max(0.45, this.music.target || 0));
+    }
+    if (active) {
+      this._tensionPingTimer = (this._tensionPingTimer || 0) - dt;
+      if (this._tensionPingTimer <= 0) {
+        this._tensionPingTimer = 5.5 + Math.random() * 3;
+        this.music.stringStab();
+      }
+    } else this._tensionPingTimer = 0;
+    const el = document.getElementById('few-players');
+    if (el) {
+      const show = active && this.state === 'playing';
+      el.classList.toggle('show', show);
+      if (show) el.innerHTML = `<b>${count}</b><small>SUPERVIVIENTE${count === 1 ? '' : 'S'} EN LA SALA</small>`;
+    }
+  }
+
+  updatePlayerCompass() {
+    const bar = document.getElementById('mp-compass');
+    if (!bar) return;
+    const mp = this.multiplayer;
+    const inRoom = !!(mp && mp.isConnected && mp.currentRoom && mp.remotePlayers && mp.remotePlayers.size);
+    bar.classList.toggle('show', inRoom);
+    if (!inRoom) { if (bar.childElementCount) bar.innerHTML = ''; return; }
+    const p = this.player.position;
+    const camYaw = this.yaw;
+    const players = [];
+    for (const [, rp] of mp.remotePlayers) {
+      if (!rp.mesh) continue;
+      const dx = rp.mesh.position.x - p.x;
+      const dz = rp.mesh.position.z - p.z;
+      const dist = Math.hypot(dx, dz);
+      // Ángulo relativo a hacia dónde mira la cámara
+      let rel = Math.atan2(dx, dz) - (camYaw + Math.PI);
+      while (rel > Math.PI) rel -= Math.PI * 2;
+      while (rel < -Math.PI) rel += Math.PI * 2;
+      players.push({ name: rp.data?.username || 'Jugador', rel, dist });
+    }
+    if (!players.length) { bar.innerHTML = ''; return; }
+    bar.innerHTML = players.map((pl) => `
+      <div class="mp-chip">
+        <span class="mp-arrow" style="transform: rotate(${(pl.rel * 180 / Math.PI).toFixed(1)}deg)">↑</span>
+        <b>${String(pl.name).slice(0, 10)}</b>
+        <small>${Math.round(pl.dist)} m</small>
+      </div>`).join('');
+  }
+
+  // Infectados cercanos (para quien nos ve en vivo o nos observa tras caer)
+  zombieSnapshot() {
+    const out = [];
+    const pp = this.player.position;
+    const keys = Object.keys(ZOMBIE_TYPES);
+    for (const z of this.zombies.zombies) {
+      if (z.state === 'dead') continue;
+      const p = z.model.position;
+      const dx = p.x - pp.x; const dz = p.z - pp.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > 70 * 70) continue;
+      out.push([d2, Math.max(0, keys.indexOf(z.type)), +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), +z.model.rotation.y.toFixed(2)]);
+    }
+    out.sort((a, b) => a[0] - b[0]);
+    return out.slice(0, 40).map((a) => a.slice(1));
+  }
+
+  updateDeathHud() {
+    const el = document.getElementById('death-count');
+    if (el) el.textContent = String(this.deathCount || 0);
+  }
+
+  showRespawnNotice() {
+    const el = document.getElementById('respawn-notice');
+    if (!el) return;
+    el.innerHTML = `<b>HAS CAÍDO</b><small>Muertes: ${this.deathCount}</small><span>Volviendo a la Base Central…</span>`;
+    el.classList.add('show');
+    clearTimeout(this._respawnTimer);
+    this._respawnTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // Reaparecer en la Base Central sin perder el progreso de la partida
+  respawnAtBase() {
+    if (this.state === 'gameover' || this.state === 'victory') return;
+    const shelter = this.bases.shelters.find((s) => s.id === 'spawn') || { x: 0, z: 16 };
+    this.player.reset();
+    this.player.position.set(shelter.x, 0, shelter.z + 2);
+    this.player.group.position.copy(this.player.position);
+    this.player.health = 100;
+    this.player.stamina = 100;
+    this.player.alive = true;
+    this.yaw = Math.PI;
+    this.pitch = 0.2;
+    this.state = 'playing';
+    this.input.enabled = true;
+    this.hud.classList.add('active');
+    this.screens.gameover.classList.remove('active');
+    const notice = document.getElementById('respawn-notice');
+    if (notice) notice.classList.remove('show');
+    this.depth3?.showToast('Reapareciste en la Base Central. Muertes: ' + this.deathCount, 3200);
   }
 
   animate() {
@@ -3598,7 +4209,7 @@ class DeadHorizon {
     const critical = fps < 10;
     alert.classList.toggle('crit', critical);
     const title = alert.querySelector('b');
-    if (title) title.textContent = critical ? '⚠ RENDIMIENTO CRÍTICO' : '⚠ RENDIMIENTO BAJO';
+    if (title) title.textContent = critical ? ' RENDIMIENTO CRÍTICO' : ' RENDIMIENTO BAJO';
     if ((this._goodFps || 0) >= 3) alert.classList.remove('on');
     const txt = document.getElementById('fps-alert-text');
     if (txt && fps < th) txt.textContent = fps < 10 ? `${fps} FPS · cierre apps o baja a calidad Baja` : `${fps} FPS · umbral ${th} · baja la calidad en Pausa`;

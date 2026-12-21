@@ -44,6 +44,7 @@ export class MultiplayerClient {
           yaw: (pl && pl.group && pl.group.rotation && pl.group.rotation.y) || 0
         }));
         this.emit('status', { connected: true });
+        this.syncFriends();
       });
 
       this.socket.addEventListener('message', (event) => {
@@ -61,6 +62,8 @@ export class MultiplayerClient {
         this.isConnected = false;
         this.currentRoom = null;
         this.selfId = null;
+        this.streamZombies = false;
+        if (this.spectating) { this.spectating = null; this.emit('spectate_ended', { reason: 'disconnect' }); }
         this.clearRemotePlayers();
         if (hadRoom) this.emit('room_left', { reason: 'disconnect' });
         if (wasConnected) this.emit('status', { connected: false });
@@ -106,6 +109,19 @@ export class MultiplayerClient {
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
   leaveRoom() { this.send({ type: 'room_leave' }); }
   listRooms() { this.send({ type: 'room_list' }); }
+  // Manda al servidor los nombres de tus amigos (para decidir quién puede ver tu partida)
+  syncFriends() {
+    let names = [];
+    try {
+      const list = JSON.parse(localStorage.getItem('cloneXit.friends.v1')) || [];
+      names = list.map((f) => f && f.nick).filter(Boolean);
+    } catch (e) { /* sin lista */ }
+    this.send({ type: 'set_friends', names });
+  }
+
+  spectateFriend(name) { this.send({ type: 'spectate_friend', target: String(name || '').trim() }); }
+  stopSpectate() { this.send({ type: 'spectate_stop' }); }
+  watchZombies(on) { this.send({ type: 'spec_watch', on: !!on }); }
   sendChat(text) {
     const t = String(text || '').trim();
     if (t) this.send({ type: 'chat', text: t });
@@ -120,6 +136,7 @@ export class MultiplayerClient {
     }
     if (msg.type === 'room_left') {
       this.currentRoom = null;
+      this.streamZombies = false;
       this.clearRemotePlayers();
       this.emit('room_left', msg);
       return;
@@ -147,10 +164,38 @@ export class MultiplayerClient {
       return;
     }
 
+    if (msg.type === 'spectate_started') {
+      this.spectating = { code: msg.code, target: msg.target, targetId: msg.targetId };
+      this.currentRoom = null;
+      this.clearRemotePlayers();
+      for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
+        this.spawnRemotePlayer(p);
+        const rp = this.remotePlayers.get(p.id);
+        if (rp && typeof p.health === 'number') rp.health = p.health;
+      }
+      this.emit('spectate_started', msg);
+      return;
+    }
+    if (msg.type === 'spectate_error') { this.emit('spectate_error', msg); return; }
+    if (msg.type === 'spectate_ended') {
+      this.spectating = null;
+      this.clearRemotePlayers();
+      this.emit('spectate_ended', msg);
+      return;
+    }
+    if (msg.type === 'spectated_by') { this.emit('spectated_by', msg); return; }
+    if (msg.type === 'spec_stream') { this.streamZombies = !!msg.on; return; }
+    if (msg.type === 'spec_zombies') { this.emit('spec_zombies', msg); return; }
+
+    if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
+    if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
+    if (msg.type === 'duo_invite') { this.emit('duo_invite', msg); return; }
+
     if (msg.type === 'player_moved') {
       const rp = this.remotePlayers.get(msg.id);
       if (rp) {
         rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
+        if (typeof msg.health === 'number') rp.health = msg.health;
         if (!rp.placed) { rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z); rp.mesh.rotation.y = rp.target.yaw; rp.placed = true; }
       }
       return;
@@ -222,8 +267,8 @@ export class MultiplayerClient {
     this.remotePlayers.clear();
   }
 
-  update(dt) {
-    // suaviza el movimiento de los demás jugadores (llegan 20 veces por segundo)
+  // suaviza el movimiento de los demás jugadores (llegan 20 veces por segundo)
+  smoothRemotes(dt) {
     const k = 1 - Math.pow(0.0005, dt);
     for (const rp of this.remotePlayers.values()) {
       const t = rp.target;
@@ -236,9 +281,23 @@ export class MultiplayerClient {
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       rp.mesh.rotation.y += dy * k;
     }
+  }
+
+  update(dt) {
+    this.smoothRemotes(dt);
+    if (this.spectating) return; // quien mira desde fuera no envía su posición
     if (!this.isConnected || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     const p = this.getPlayer();
     if (!p || !p.position || !p.group) return; // el jugador aún no está listo
+
+    // Infectados cercanos para quien nos esté viendo (4 veces por segundo)
+    if (this.streamZombies && this.getZombieSnapshot) {
+      this._zTimer = (this._zTimer || 0) + dt;
+      if (this._zTimer >= 0.25) {
+        this._zTimer = 0;
+        try { this.send({ type: 'spec_zombies', z: this.getZombieSnapshot() }); } catch (e) { /* sin datos */ }
+      }
+    }
 
     this.sendTimer += dt;
     if (this.sendTimer >= this.sendInterval) {

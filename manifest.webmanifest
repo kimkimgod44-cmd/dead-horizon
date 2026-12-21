@@ -1,18 +1,12 @@
 {
-  "name": "CLONE XIT - Apocalypse Zero",
-  "short_name": "CLONE XIT",
-  "description": "Videojuego 3D de supervivencia zombi con mundo abierto, veh\u00edculos y clima din\u00e1mico.",
-  "start_url": "./index.html",
+  "name": "Clone Xit — Dead Horizon",
+  "short_name": "Clone Xit",
+  "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "any",
-  "background_color": "#070b0c",
-  "theme_color": "#070b0c",
-  "lang": "es",
-  "categories": [
-    "games",
-    "entertainment"
-  ],
+  "orientation": "landscape",
+  "background_color": "#080e12",
+  "theme_color": "#080e12",
   "icons": [
     {
       "src": "icons/icon-192.png",
