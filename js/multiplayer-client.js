@@ -158,6 +158,7 @@ export class MultiplayerClient {
     }
     if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
     if (msg.type === 'room_update') { this.emit('room_update', msg); return; }
+    if (msg.type === 'rtc_signal') { this.emit('rtc_signal', msg); return; }
     if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
     if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }

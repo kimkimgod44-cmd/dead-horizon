@@ -64,6 +64,12 @@ import { Sights } from './sights.js';
 import { TacticalSystem } from './tactical.js';
 import { NightCrate } from './night-crate.js';
 import { MultiplayerExpansion } from './multiplayer-expansion.js';
+import { FireModes } from './fire-modes.js';
+import { Achievements } from './achievements.js';
+import { Bosses } from './bosses.js';
+import { QuickUse } from './quickuse.js';
+import { QuickChat } from './quickchat.js';
+import { VoiceChat } from './voice-chat.js';
 import { preloadZombieModels } from './glb-zombies.js';
 import { MultiplayerClient } from './multiplayer-client.js';
 import { isTypingTarget } from './chat-ui.js';
@@ -151,6 +157,8 @@ class DeadHorizon {
         this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
         this.multiplayer.on('room_started', () => this.onRoomStarted());
         if (!this.mpExp) this.mpExp = new MultiplayerExpansion(this, this.multiplayer);
+        if (!this.quickChat) this.quickChat = new QuickChat(this);
+        if (!this.voice) this.voice = new VoiceChat(this, this.lobby);
         this.spectator?.bind(this.multiplayer);
         this.revive?.bind(this.multiplayer);
         if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
@@ -500,6 +508,10 @@ class DeadHorizon {
     this.sights = new Sights(this); // miras y zoom
     this.tactical = new TacticalSystem(this); // marcas y trampas
     this.nightCrate = new NightCrate(this); // caja de miras nocturnas (refugio inicial)
+    this.fireModes = new FireModes(this); // modos de fuego (supresor, ráfaga)
+    this.bosses = new Bosses(this); // jefes
+    this.achievements = new Achievements(this); // logros
+    this.quickUse = new QuickUse(this); // uso rápido de objetos
     preloadZombieModels(); // modelos de zombis (si no cargan, se usan los de siempre)
     this.hudEditor = new HudEditor(() => this.onHudEditorClosed());
     this.hudEditor.applySaved();
@@ -1568,6 +1580,7 @@ class DeadHorizon {
   syncMissionProgress(dt) {
     if (this.zombies.kills > this.lastZombieKills) {
       const delta = this.zombies.kills - this.lastZombieKills;
+      if (this.quickUse) this.quickUse.onKills(delta);
       this.lastZombieKills = this.zombies.kills;
     this.deathCount = Number(data.stats?.deaths) || 0;
     this.updateDeathHud();
@@ -2069,7 +2082,7 @@ class DeadHorizon {
     const wallImpacts = [];
 
     for (let i = 0; i < stats.pellets; i++) {
-      const spread = stats.spread * (this.sights ? this.sights.spreadMult : 1);
+      const spread = stats.spread * (this.sights ? this.sights.spreadMult : 1) * (this.fireModes ? this.fireModes.spreadMult : 1);
       const ndc = new THREE.Vector2(
         (Math.random() - 0.5) * spread * 2,
         (Math.random() - 0.5) * spread * 2
@@ -2091,7 +2104,7 @@ class DeadHorizon {
         const headMultiplier = isHead && entity.config?.headshot
           ? Math.min(stats.headshot, entity.config.headshot)
           : zoneMultipliers[zone];
-        let damage = stats.damage * (headMultiplier || 1);
+        let damage = stats.damage * (headMultiplier || 1) * (this.fireModes ? this.fireModes.damageMult : 1);
         if (weapon.id === 'shotgun' && hit.distance < 14) damage *= stats.closeBonus;
         const result = this.zombies.damage(entity, damage, {
           zone,
@@ -3665,6 +3678,10 @@ class DeadHorizon {
     if (this.sights) this.sights.update(dt);
     if (this.tactical) this.tactical.update(dt);
     if (this.mpExp) this.mpExp.update(dt);
+    if (this.achievements) this.achievements.update(dt);
+    if (this.bosses) this.bosses.update(dt);
+    if (this.quickUse) this.quickUse.update(dt);
+    if (this.voice) this.voice.tick();
     if (this.nightDark) this.nightDark.update(dt);
     if (this.dailyMissions) this.dailyMissions.update(dt);
     if (this.revive) this.revive.update(dt);
@@ -3887,7 +3904,7 @@ class DeadHorizon {
       }
       if (this.input.actions.fire && !this.melee.blocking) this.meleeAttack(false);
     } else {
-      if (this.input.actions.fire) this.shoot();
+      if (this.fireModes ? this.fireModes.pull(dt, !!this.input.actions.fire) : this.input.actions.fire) this.shoot();
       if (this.input.actions.reload) {
         this.input.actions.reload = false;
         this.reload();
