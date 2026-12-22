@@ -1,3 +1,4 @@
+import './account-scope.js'; // datos separados por cuenta: debe cargarse primero
 import { PerfLite } from './perf-lite.js';
 import { NightDark } from './night-dark.js';
 import { DailyMissions } from './daily-missions.js';
