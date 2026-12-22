@@ -22,7 +22,7 @@ export function setAvatarId(id) {
 }
 
 // Cuentas con insignia desde el inicio (solo cosmético: el servidor puede añadir más con /api/verified)
-const BUILTIN_VERIFIED_NICKS = ['yumi-creador'];
+const BUILTIN_VERIFIED_NICKS = ['kary305'];
 
 // Foto dentro del hueco del marco + insignia pequeña en la esquina
 export function avatarMarkup(id, verified = false) {
