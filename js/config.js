@@ -1,9 +1,9 @@
 export const CONFIG = {
   worldSize: 1920,
   playerRadius: 0.45,
-  walkSpeed: 4.4,
-  sprintSpeed: 7.4,
-  jumpSpeed: 5.2,
+  walkSpeed: 5.4,
+  sprintSpeed: 9.2,
+  jumpSpeed: 6.8,
   maxHealth: 100,
   maxStamina: 100,
   magazine: 12,

@@ -4,6 +4,27 @@ import { WEAPONS } from './config.js';
 import { ITEMS } from './items.js';
 
 const MOD_SAVE_KEY = 'deadHorizon.weaponmods.v1';
+const K_LOADOUT = 'cloneXit.loadout.v1';
+const K_LEVELS = 'cloneXit.weaponLevels.v1';
+const DEFAULT_LOADOUT = ['m1911', 'ar_15', 'm870'];
+
+// Tipo de munición y de accesorios según la clase del arma
+export function weaponKind(w) {
+  const c = w && (w.class || w.cls);
+  if (c === 'Escopeta') return 'shotgun';
+  if (c === 'Fusil' || c === 'Ametralladora' || c === 'Francotirador') return 'rifle';
+  return 'pistol';
+}
+export function modFits(def, weapon) {
+  const list = (def && def.compatible) || [];
+  return list.includes(weapon.id) || list.includes(weaponKind(weapon));
+}
+
+// Nivel de arma: 10 bajas el primero y cada nivel pide 10 más que el anterior (máx. 10)
+export const MAX_WEAPON_LEVEL = 10;
+export function killsForLevel(l) { return 5 * l * (l + 1); }
+export function levelFromKills(k) { let l = 0; while (l < MAX_WEAPON_LEVEL && k >= killsForLevel(l + 1)) l++; return l; }
+export function levelBonus(l) { return { damage: 1 + 0.02 * l, magazine: 1 + 0.02 * l, spread: 1 - 0.02 * l, recoil: 1 - 0.02 * l }; }
 const MOD_SLOTS = ['optic', 'magazine', 'muzzle', 'grip'];
 
 export class WeaponSystem {
@@ -16,12 +37,48 @@ export class WeaponSystem {
       reserveAmmo: weapon.reserve,
       mods: { optic: null, magazine: null, muzzle: null, grip: null }
     }));
-    this.currentIndex = 0;
+    this.loadout = this.readLoadout();
+    this.levels = this.readLevels();
+    this.currentIndex = Math.max(0, this.weapons.findIndex((x) => x.id === this.loadout[0]));
     this.cooldown = 0;
     this.reloadTimer = 0;
     this.models = {};
     this.loadMods();
     this.loading = this.loadModels();
+  }
+
+  // ------------------------------------------------------------ ranuras (1, 2 y 3) y niveles
+  readLoadout() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(K_LOADOUT) || 'null'); } catch (e) { /* sin datos */ }
+    const ok = (id) => this.weapons.some((x) => x.id === id);
+    return DEFAULT_LOADOUT.map((d, i) => (saved && ok(saved[i]) ? saved[i] : d));
+  }
+  saveLoadout() { try { localStorage.setItem(K_LOADOUT, JSON.stringify(this.loadout)); } catch (e) { /* sin almacenamiento */ } }
+  slotIndex(slot) {
+    const id = this.loadout[slot];
+    const i = this.weapons.findIndex((x) => x.id === id);
+    return i >= 0 ? i : slot;
+  }
+  setLoadout(slot, id) {
+    if (slot < 0 || slot > 2 || !this.weapons.some((x) => x.id === id)) return false;
+    this.loadout = this.loadout.map((x, i) => (i === slot ? id : (x === id ? this.loadout[slot] : x)));
+    this.saveLoadout();
+    return true;
+  }
+  readLevels() {
+    try { return JSON.parse(localStorage.getItem(K_LEVELS) || '{}') || {}; } catch (e) { return {}; }
+  }
+  killsOf(id) { return (this.levels[id] && this.levels[id].kills) || 0; }
+  levelOf(id) { return levelFromKills(this.killsOf(id)); }
+  addKills(id, n) {
+    if (!id || !n) return null;
+    const before = this.levelOf(id);
+    const e = this.levels[id] || (this.levels[id] = { kills: 0 });
+    e.kills += n;
+    try { localStorage.setItem(K_LEVELS, JSON.stringify(this.levels)); } catch (err) { /* sin almacenamiento */ }
+    const after = this.levelOf(id);
+    return after > before ? after : null;
   }
 
   loadMods() {
@@ -33,7 +90,7 @@ export class WeaponSystem {
         for (const slot of MOD_SLOTS) {
           const id = saved[slot];
           const def = ITEMS[id];
-          if (def && def.type === 'weapon_mod' && def.modSlot === slot && def.compatible.includes(weapon.id)) {
+          if (def && def.type === 'weapon_mod' && def.modSlot === slot && modFits(def, weapon)) {
             weapon.mods[slot] = id;
           }
         }
@@ -62,6 +119,8 @@ export class WeaponSystem {
       bleed: weapon.bleed,
       closeBonus: weapon.closeBonus
     };
+    const lv = levelBonus(this.levelOf(weapon.id));
+    stats.damage *= lv.damage; stats.magazine *= lv.magazine; stats.spread *= lv.spread; stats.recoil *= lv.recoil;
     for (const modId of Object.values(weapon.mods)) {
       const modifiers = ITEMS[modId]?.modifiers || {};
       for (const [key, value] of Object.entries(modifiers)) {
@@ -181,7 +240,7 @@ export class WeaponSystem {
     const weapon = this.weapons[weaponIndex];
     const def = ITEMS[modId];
     if (!weapon || !def || def.type !== 'weapon_mod') return { ok: false };
-    if (def.modSlot !== slot || !def.compatible.includes(weapon.id)) return { ok: false };
+    if (def.modSlot !== slot || !modFits(def, weapon)) return { ok: false };
     const previous = weapon.mods[slot];
     weapon.mods[slot] = modId;
     const stats = this.getStats(weapon);
@@ -223,9 +282,12 @@ export class WeaponSystem {
 
   addReserve(type, amount) {
     const map = { ammo_pistol: 'pistol', ammo_rifle: 'rifle', ammo_shotgun: 'shotgun' };
-    const weapon = this.weapons.find((w) => w.id === map[type]);
-    if (!weapon) return 0;
-    weapon.reserveAmmo += amount;
+    const kind = map[type];
+    if (!kind) return 0;
+    // La munición va a las armas de tu equipo que la usan
+    const targets = this.weapons.filter((w) => this.loadout.includes(w.id) && weaponKind(w) === kind);
+    if (!targets.length) return 0;
+    targets.forEach((w) => { w.reserveAmmo += amount; });
     return amount;
   }
 
@@ -233,8 +295,10 @@ export class WeaponSystem {
     const weapon = this.current;
     const stats = this.currentStats;
     if (this.reloadTimer > 0 || weapon.ammo >= stats.magazine || weapon.reserveAmmo <= 0 || !this.player.alive) return false;
-    this.reloadTimer = stats.reloadTime;
-    this.reloadTotal = stats.reloadTime;
+    const rt = stats.reloadTime * ((this.player && this.player.reloadMult) || 1);
+    this.reloadTimer = rt;
+    this.reloadTotal = rt;
+    if (this.player && this.player.game && this.player.game.skills) this.player.game.skills.onReload();
     return true;
   }
 
@@ -270,7 +334,7 @@ export class WeaponSystem {
   }
 
   reset() {
-    this.currentIndex = 0;
+    this.currentIndex = this.slotIndex(0);
     this.cooldown = 0;
     this.reloadTimer = 0;
     for (const weapon of this.weapons) {

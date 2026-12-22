@@ -104,8 +104,9 @@ export class DepthSystems {
     const targetBreath = 12 + exertion * 26 + b.fear * 0.2;
     b.breath += (targetBreath - b.breath) * Math.min(1, dt * 0.7);
     b.stamina = Math.max(0, Math.min(100, b.stamina + (exertion > 0.4 ? -dt * 6 : dt * 4)));
-    b.thirst = Math.min(100, b.thirst + dt * (0.06 + exertion * 0.08));
-    b.hunger = Math.min(100, b.hunger + dt * 0.035);
+    const metab = (p && p.metabolismMult) || 1;
+    b.thirst = Math.min(100, b.thirst + dt * (0.06 + exertion * 0.08) * metab);
+    b.hunger = Math.min(100, b.hunger + dt * 0.035 * metab);
     b.sleep = Math.min(100, b.sleep + dt * 0.025);
     b.backPain = Math.min(100, Math.max(0, b.backPain + (b.weight > 85 ? dt * 0.4 : -dt * 0.3)));
     b.headTrauma = Math.max(0, b.headTrauma - dt * 12);

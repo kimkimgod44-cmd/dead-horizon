@@ -312,7 +312,7 @@ export function createSurvivor(colors = {}) {
     for (const s of [-1, 1]) {
       const lat = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), skinMat);
       lat.scale.set(0.95, 1.5, 0.55);
-      lat.position.set(s * 0.25, 1.28, -0.1);
+      lat.position.set(s * 0.18, 1.28, -0.1);
       lat.rotation.z = s * 0.28;
       torso.add(lat);
       const trap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), skinMat);
@@ -391,10 +391,10 @@ export function createSurvivor(colors = {}) {
     // Brazos musculosos con deltoides, bíceps y vendas de boxeo blancas en los puños
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(side * 0.43, 1.48, 0);
+      pivot.position.set(side * 0.32, 1.46, 0);
 
       // Deltoides
-      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), skinMat);
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 14), skinMat);
       pivot.add(shoulder);
 
       // Bíceps

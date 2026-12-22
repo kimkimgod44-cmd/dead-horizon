@@ -1,10 +1,12 @@
+const PerfRoomTTL = 15 * 60 * 1000;
 // Dead Horizon - Cliente de Red Multijugador (WebSockets + Render + Neon)
 import * as THREE from 'three';
 import { createSurvivor } from './characters.js';
-import { getAvatarId, rememberAvatar, isVerified } from './avatars.js';
+import { getAvatarId, rememberAvatar } from './avatars.js';
 
 export class MultiplayerClient {
-  constructor(scene, player, getAuthUser) {
+  constructor(scene, player, getAuthUser, offline = false) {
+    this.offline = offline;
     this.scene = scene;
     this.getPlayer = typeof player === 'function' ? player : () => player;
     this.getAuthUser = getAuthUser;
@@ -18,10 +20,11 @@ export class MultiplayerClient {
     this.currentRoom = null;
     this.listeners = {};
 
-    this.connect();
+    if (!this.offline) this.connect();
   }
 
   connect() {
+    if (this.offline) return;
     // una sola conexión a la vez: si ya hay una abierta o conectándose, no abrir otra
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) return;
     try {
@@ -45,8 +48,14 @@ export class MultiplayerClient {
           z: (pl && pl.position && pl.position.z) || 0,
           yaw: (pl && pl.group && pl.group.rotation && pl.group.rotation.y) || 0
         }));
+        this.startKeepAlive();
         this.emit('status', { connected: true });
         this.syncFriends();
+        // Si había una sala guardada, volver a entrar automáticamente tras reconectar
+        const saved = this.savedRoom();
+        if (saved && !this.currentRoom) {
+          setTimeout(() => { try { this.joinRoom(saved); } catch (e) { /* sin sala */ } }, 900);
+        }
       });
 
       this.socket.addEventListener('message', (event) => {
@@ -107,6 +116,90 @@ export class MultiplayerClient {
   }
   dmHistory(withName) { this.send({ type: 'dm_history', with: withName }); }
   startRoom() { this.send({ type: 'room_start' }); }
+  // Mantiene viva la conexión y la sala aunque no haya nadie jugando
+  startKeepAlive() {
+    if (this._keepAliveTimer) return;
+    this._keepAliveTimer = setInterval(() => {
+      try {
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+          this.socket.send(JSON.stringify({ type: 'ping', t: Date.now() }));
+        }
+      } catch (e) { /* socket cerrado */ }
+      try { fetch(this.serverUrl.replace(/^ws/, 'http').replace(/\/ws.*$/, '/'), { method: 'HEAD', cache: 'no-store' }).catch(() => {}); } catch (e) { /* sin red */ }
+    }, 90000);
+  }
+
+  // La sala guardada caduca a los 15 minutos
+  static get ROOM_TTL() { return 15 * 60 * 1000; }
+
+  savedRoomStamp() {
+    try { return parseInt(localStorage.getItem('cloneXit.savedRoomAt.v1') || '0', 10); } catch (e) { return 0; }
+  }
+
+  roomRemaining() {
+    // Si la sala está congelada porque hay una partida en curso, el tiempo no corre
+    try {
+      if (localStorage.getItem('cloneXit.savedRoomFrozen.v1') === '1') {
+        const frozen = parseInt(localStorage.getItem('cloneXit.savedRoomRemain.v1') || '0', 10);
+        return Math.max(0, frozen);
+      }
+    } catch (e) { /* sin almacenamiento */ }
+    const stamp = this.savedRoomStamp();
+    if (!stamp) return 0;
+    return Math.max(0, PerfRoomTTL - (Date.now() - stamp));
+  }
+
+  // Detiene el contador de 15 minutos mientras se juega
+  freezeRoomTimer() {
+    try {
+      if (localStorage.getItem('cloneXit.savedRoomFrozen.v1') === '1') return;
+      const rem = this.roomRemaining();
+      localStorage.setItem('cloneXit.savedRoomRemain.v1', String(rem));
+      localStorage.setItem('cloneXit.savedRoomFrozen.v1', '1');
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  // Reanuda el contador al terminar la partida, con el tiempo que quedaba
+  resumeRoomTimer() {
+    try {
+      if (localStorage.getItem('cloneXit.savedRoomFrozen.v1') !== '1') return;
+      const rem = parseInt(localStorage.getItem('cloneXit.savedRoomRemain.v1') || String(PerfRoomTTL), 10);
+      localStorage.setItem('cloneXit.savedRoomAt.v1', String(Date.now() - (PerfRoomTTL - rem)));
+      localStorage.removeItem('cloneXit.savedRoomFrozen.v1');
+      localStorage.removeItem('cloneXit.savedRoomRemain.v1');
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  isRoomTimerFrozen() {
+    try { return localStorage.getItem('cloneXit.savedRoomFrozen.v1') === '1'; } catch (e) { return false; }
+  }
+
+  savedRoom() {
+    let code = '';
+    try { code = localStorage.getItem('cloneXit.savedRoom.v1') || ''; } catch (e) { return ''; }
+    if (!code) return '';
+    if (this.savedRoomStamp() && this.roomRemaining() <= 0) {
+      this.clearSavedRoom();
+      return '';
+    }
+    return code;
+  }
+
+  clearSavedRoom() {
+    try {
+      localStorage.removeItem('cloneXit.savedRoom.v1');
+      localStorage.removeItem('cloneXit.savedRoomAt.v1');
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  rejoinSavedRoom() {
+    const code = this.savedRoom();
+    if (!code) return false;
+    if (this.currentRoom === code) return true;
+    this.joinRoom(code);
+    return true;
+  }
+
   createRoom() { this.send({ type: 'room_create' }); }
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
   leaveRoom() { this.send({ type: 'room_leave' }); }
@@ -124,6 +217,18 @@ export class MultiplayerClient {
     this.send({ type: 'set_friends', names });
   }
 
+  // Estado de un jugador: 'playing' (se mueve en partida), 'online' (conectado) o 'offline'
+  presenceOf(nick) {
+    const n = String(nick || '').toLowerCase();
+    if (!n || !this.isConnected) return 'offline';
+    for (const rp of this.remotePlayers.values()) {
+      if (rp && rp.data && String(rp.data.username || '').toLowerCase() === n) {
+        return rp.lastMove && Date.now() - rp.lastMove < 6000 ? 'playing' : 'online';
+      }
+    }
+    return 'offline';
+  }
+
   spectateFriend(name) { this.send({ type: 'spectate_friend', target: String(name || '').trim() }); }
   stopSpectate() { this.send({ type: 'spectate_stop' }); }
   watchZombies(on) { this.send({ type: 'spec_watch', on: !!on }); }
@@ -138,19 +243,20 @@ export class MultiplayerClient {
     if (msg.player && msg.player.avatar) rememberAvatar(msg.player.username, msg.player.avatar);
     if (Array.isArray(msg.players)) msg.players.forEach((p) => { if (p && p.avatar) rememberAvatar(p.username, p.avatar); });
     if (msg.avatars) for (const [n, a] of Object.entries(msg.avatars)) rememberAvatar(n, a);
-    // Mensajes de equipo: se entregan a quien esté escuchando (multijugador extendido)
-    if (['ammo_gift','beacon_flare','heal_gift','radar_ping','tactical_ping','team_emote','vehicle_horn','zombie_eliminated'].includes(msg.type)) {
-      this.emit(msg.type, msg);
-      return;
-    }
     if (msg.type === 'room_joined') {
       this.currentRoom = msg.code;
       this.clearRemotePlayers();
+      try {
+        localStorage.setItem('cloneXit.savedRoom.v1', msg.code);
+        localStorage.setItem('cloneXit.savedRoomAt.v1', String(Date.now()));
+      } catch (e) { /* sin almacenamiento */ }
       this.emit('room_joined', msg);
       return;
     }
     if (msg.type === 'room_left') {
+      const leaving = this.currentRoom;
       this.currentRoom = null;
+      if (leaving) { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } }
       this.streamZombies = false;
       this.clearRemotePlayers();
       this.emit('room_left', msg);
@@ -158,7 +264,6 @@ export class MultiplayerClient {
     }
     if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
     if (msg.type === 'room_update') { this.emit('room_update', msg); return; }
-    if (msg.type === 'rtc_signal') { this.emit('rtc_signal', msg); return; }
     if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
     if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
@@ -213,6 +318,7 @@ export class MultiplayerClient {
       if (rp) {
         rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
         if (typeof msg.health === 'number') rp.health = msg.health;
+        rp.lastMove = Date.now();
         if (!rp.placed) { rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z); rp.mesh.rotation.y = rp.target.yaw; rp.placed = true; }
       }
       return;
@@ -251,7 +357,7 @@ export class MultiplayerClient {
     ctx.fillStyle = '#ffd453';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText((isVerified({ nick: data.username }) ? '✔ ' : '') + String(data.username || '?').slice(0, 14), 128, 32);
+    ctx.fillText(String(data.username || '?').slice(0, 14), 128, 32);
 
     const texture = new THREE.CanvasTexture(canvas);
     const spriteMat = new THREE.SpriteMaterial({ map: texture, depthWrite: false });

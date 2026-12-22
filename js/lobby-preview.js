@@ -84,7 +84,7 @@ export class LobbyPreview {
       this.t += dt;
       if (this.model) {
         const parts = this.model.userData && this.model.userData.parts;
-        this.pivot.rotation.y = Math.sin(this.t * 0.55) * 0.55 - 0.18;
+        this.pivot.rotation.y = Math.PI + Math.sin(this.t * 0.55) * 0.42;
         this.model.position.y = Math.sin(this.t * 1.6) * 0.012;
         if (parts && parts.torso) parts.torso.rotation.x = Math.sin(this.t * 1.6) * 0.015;
       }

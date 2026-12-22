@@ -57,6 +57,7 @@ export class GraphicsGate {
     document.getElementById('gate-high')?.addEventListener('click', () => this.chooseHigh());
     document.getElementById('gate-low')?.addEventListener('click', () => this.chooseLow());
     document.getElementById('gate-custom')?.addEventListener('click', () => this.openCustom());
+    document.getElementById('gate-mx')?.addEventListener('click', () => this.chooseMx());
     document.getElementById('gfx-back')?.addEventListener('click', () => this.closeCustom());
     document.getElementById('gfx-apply')?.addEventListener('click', () => { this.closeCustom(); this.finish('custom'); });
   }
@@ -80,6 +81,40 @@ export class GraphicsGate {
   chooseLow() {
     try { this.game.optimizePerformance(); } catch (error) { console.warn('Preset bajo:', error); }
     this.finish('low');
+  }
+
+  // MX-Rendimiento: apaga los 13 efectos uno por uno con una barra en tiempo real
+  async chooseMx() {
+    if (this._mxBusy) return;
+    const perf = this.game.perfLite;
+    if (!perf) { this.chooseLow(); return; }
+    this._mxBusy = true;
+    const box = document.getElementById('gate-mx-progress');
+    const bar = document.getElementById('gate-mx-bar');
+    const label = document.getElementById('gate-mx-label');
+    const count = document.getElementById('gate-mx-count');
+    const btn = document.getElementById('gate-mx');
+    if (box) box.hidden = false;
+    if (btn) btn.disabled = true;
+    const list = perf.labels;
+    let done = 0;
+    for (const [k, name] of list) {
+      if (label) label.textContent = `Desactivando: ${name}…`;
+      perf.state[k] = false;
+      perf.run(k, false);
+      done++;
+      if (bar) bar.style.width = `${Math.round((done / list.length) * 100)}%`;
+      if (count) count.textContent = `${done}/${list.length}`;
+      await new Promise((res) => setTimeout(res, 170));
+    }
+    perf.save();
+    perf.paint();
+    if (label) label.textContent = `✓ ${list.length} de ${list.length} efectos apagados`;
+    await new Promise((res) => setTimeout(res, 700));
+    if (btn) btn.disabled = false;
+    if (box) { box.hidden = true; if (bar) bar.style.width = '0%'; }
+    this._mxBusy = false;
+    this.finish('mx');
   }
 
   finish(choice) {

@@ -175,7 +175,7 @@ export class EnvironmentSystem {
     const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.16, 0.22);
     const dusk = Math.max(0, 1 - Math.abs(sunHeight) / 0.32) * (1 - this.cloudAmount * 0.65);
     // Noche oscura: de noche solo se ve lo que da luz (fuego, linternas, faros)
-    const nightK = (this.nightDark ?? 0.8) * (1 - daylight);
+    const nightK = (this.nightDark ?? 0.88) * (1 - daylight);
     this.nightK = nightK;
     this.daylight = daylight;
 
@@ -183,14 +183,14 @@ export class EnvironmentSystem {
     this.colorA.lerp(this.tempDusk, dusk * 0.75);
     this.colorB.copy(this.tempStorm);
     this.colorA.lerp(this.colorB, this.cloudAmount * 0.7);
-    this.scene.background.copy(this.colorA).multiplyScalar(1 - 0.9 * nightK);
+    this.scene.background.copy(this.colorA).multiplyScalar(1 - 0.95 * nightK);
 
     const stormDarken = 1 - this.cloudAmount * 0.34;
     const sunIntensity = (0.035 + daylight * 2.05) * stormDarken;
     const lightColor = new THREE.Color('#dce7dc');
     lightColor.lerp(new THREE.Color('#ffb27b'), dusk * 0.85);
     lightColor.lerp(new THREE.Color('#8ea5b8'), 1 - daylight);
-    this.world.moon.intensity = sunIntensity * (1 - 0.9 * nightK);
+    this.world.moon.intensity = sunIntensity * (1 - 0.95 * nightK);
     this.world.moon.color.copy(lightColor);
     const angle = ((this.time - 6) / 24) * Math.PI * 2;
     this.world.moon.position.set(
@@ -199,7 +199,7 @@ export class EnvironmentSystem {
       playerPosition.z + 28
     );
     this.world.moon.target.position.set(playerPosition.x, 0, playerPosition.z);
-    this.world.hemi.intensity = (0.16 + daylight * 0.95) * (1 - this.cloudAmount * 0.3) * (1 - 0.92 * nightK);
+    this.world.hemi.intensity = Math.max(0.012, (0.16 + daylight * 0.95) * (1 - this.cloudAmount * 0.3) * (1 - 0.97 * nightK));
 
     const fogDensity = 0.0048 + (1 - daylight) * 0.0018 + this.fogAmount * 0.04 + this.rainAmount * 0.0035;
     this.scene.fog.density = fogDensity * (this.perfFogMul ?? 1);
@@ -207,7 +207,7 @@ export class EnvironmentSystem {
     this.visibility = Math.max(18, Math.min(600, 1.73 / fogDensity));
     this.sightFactor = Math.max(0.3, Math.min(1, 1 - this.fogAmount * 0.65 - this.rainAmount * 0.1));
     this.fogColor.copy(this.colorA).lerp(new THREE.Color('#5d6665'), this.cloudAmount * 0.35);
-    this.scene.fog.color.copy(this.fogColor).multiplyScalar(1 - 0.9 * nightK);
+    this.scene.fog.color.copy(this.fogColor).multiplyScalar(1 - 0.95 * nightK);
 
     this.starMaterial.opacity = Math.max(0, (1 - daylight) * (1 - this.cloudAmount) * 0.9);
     this.stars.position.set(playerPosition.x, 0, playerPosition.z);

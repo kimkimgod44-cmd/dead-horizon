@@ -32,6 +32,18 @@ export const RECIPES = [
     desc: 'Doce cartuchos de pistola ensamblados a mano.'
   },
   {
+    id: 'suppressor_kit', name: 'Silenciador universal', tier: 1, station: 'workbench', xp: 30,
+    output: { id: 'suppressor_kit', qty: 1 }, time: 4,
+    requirements: [{ id: 'scrap', qty: 6 }, { id: 'electronics', qty: 1 }, { id: 'cloth', qty: 2 }],
+    desc: 'Tubo con cámaras de expansión y relleno de tela. Se instala al usarlo.'
+  },
+  {
+    id: 'nv_scope', name: 'Mira nocturna', tier: 1, station: 'workbench', xp: 40,
+    output: { id: 'nv_scope', qty: 1 }, time: 5,
+    requirements: [{ id: 'electronics', qty: 4 }, { id: 'scrap', qty: 5 }, { id: 'chemicals', qty: 2 }, { id: 'cloth', qty: 1 }],
+    desc: 'Óptica de visión nocturna con intensificador casero. Se instala al usarla.'
+  },
+  {
     id: 'ammo_rifle', name: 'Munición 5.56', tier: 1, station: 'workbench', xp: 12,
     output: { id: 'ammo_rifle', qty: 30 }, time: 2.4,
     requirements: [{ id: 'scrap', qty: 3 }, { id: 'chemicals', qty: 2 }],

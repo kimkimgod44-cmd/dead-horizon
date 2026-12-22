@@ -22,6 +22,7 @@
 </head>
 <body>
 <canvas id="game-canvas"></canvas>
+<div id="build-tag">Versión 113 · armería y niveles de arma</div>
 <canvas id="rain-lens"></canvas>
 
 
@@ -57,6 +58,11 @@
 <!-- PANTALLA FORZADA DE IDENTIFICACIÓN / LOGIN (NEON + GITHUB + GMAIL) -->
 <div id="modal-auth" class="auth-overlay">
   <div class="auth-card">
+    <button type="button" id="btn-auth-test" class="auth-test-btn" aria-label="Modo de prueba local">(test)</button>
+    <div id="auth-test-box" class="auth-test-box">
+      <input id="auth-test-pass" type="password" placeholder="Contraseña de prueba" autocomplete="off">
+      <button type="button" id="auth-test-go" class="btn primary">ENTRAR</button>
+    </div>
     <div class="auth-header">
       <span class="auth-badge">PROTOCOLO DE ACCESO · ZONA 07</span>
       <h2>IDENTIFICACIÓN REQUERIDA</h2>
@@ -89,15 +95,17 @@
 
       <button type="submit" id="btn-auth-submit" class="btn primary block">INGRESAR AL SISTEMA</button>
     </form>
-
-    <div class="auth-divider"><span>O CONECTA CON</span></div>
-
     <div class="auth-social">
       <button id="btn-auth-github" class="btn block github-btn">
         <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
         ACCEDER CON GITHUB
       </button>
     </div>
+
+    <div class="auth-footer-status">
+      <small id="auth-status-label">Base de datos: <b style="color: #00e699;">Neon PostgreSQL (Online)</b></small>
+    </div>
+  </div>
 
     <div class="auth-footer-status">
       <small id="auth-status-label">Base de datos: <b style="color: #00e699;">Neon PostgreSQL (Online)</b></small>
@@ -134,6 +142,17 @@
       <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
     </button>
   </div>
+  <div class="gate-mx">
+    <button id="gate-mx" class="gate-card gate-card-mx" data-choice="mx" type="button">
+      <span class="gate-ico">🟢</span>
+      <span class="gate-mx-text"><b>MX-RENDIMIENTO</b><small>Apaga los 13 efectos, uno por uno, para el máximo de FPS.</small></span>
+      <em class="gate-last" hidden>ÚLTIMA ELECCIÓN</em>
+    </button>
+    <div id="gate-mx-progress" class="gate-mx-progress" hidden>
+      <div class="gmx-track"><div id="gate-mx-bar"></div></div>
+      <div class="gmx-row"><span id="gate-mx-label">Preparando…</span><b id="gate-mx-count">0/13</b></div>
+    </div>
+  </div>
 </section>
 
 <section id="screen-menu" class="screen menu-screen lobby-screen">
@@ -149,11 +168,22 @@
     </div>
   </header>
 
+  <div class="lb-quick-strip">
+    <span id="lb-ping-pill" class="lb-quick-pill">📶 Ping: -- ms</span>
+    <span id="lb-streak-pill" class="lb-quick-pill">🔥 Racha: 0 días</span>
+    <span id="lb-clock-pill" class="lb-quick-pill">🕒 --:--</span>
+    <span id="lb-tip-ticker" class="lb-quick-tip">Cargando consejo…</span>
+  </div>
+
   <main class="lb-main">
     <nav class="lb-col lb-left" aria-label="Social y progreso">
       <button id="btn-friends" class="lb-btn"><i>👥</i><span>Amigos</span><em id="friends-badge" hidden>0</em></button>
+      <button id="btn-clans" class="lb-btn"><i>🛡️</i><span>Clanes</span></button>
+      <button id="btn-shop" class="lb-btn"><i>🛒</i><span>Tienda</span></button>
       <button id="btn-profile" class="lb-btn"><i>🪪</i><span>Perfil</span></button>
       <button id="btn-stats" class="lb-btn"><i>📊</i><span>Estadísticas</span></button>
+      <button id="btn-skills" class="lb-btn"><i>🧠</i><span>Habilidades</span></button>
+      <button id="btn-achievements" class="lb-btn"><i>🏆</i><span>Logros</span></button>
     </nav>
 
     <section class="lb-center" aria-label="Tu personaje">
@@ -192,6 +222,10 @@
       <button id="btn-show-tutorial" class="lb-chip" type="button">Tutorial</button>
       <button id="btn-open-daily" class="lb-chip" type="button">📅 Misiones</button>
       <button id="btn-open-chat" class="lb-chip" type="button">💬 Chat <span id="chat-chip-badge" class="cx-badge" hidden></span></button>
+      <button id="btn-training" class="lb-chip" type="button">🎯 Entrenamiento</button>
+      <button id="btn-copy-id" class="lb-chip" type="button">📋 Copiar ID</button>
+      <button id="btn-quick-mute" class="lb-chip" type="button">🔊 Sonido</button>
+      <button id="btn-quick-theme" class="lb-chip" type="button">🎨 Temas</button>
       <button id="btn-install" class="lb-chip install-btn" hidden>Instalar</button>
     </div>
     <button id="btn-play" class="btn primary lb-play"><span>▶</span> INICIAR PARTIDA</button>
@@ -228,12 +262,15 @@
         <div><small>CÓDIGO DE SALA</small><strong id="lobby-room-code">SIN SALA</strong></div>
         <div><small>LÍDER</small><b id="lobby-room-leader">—</b></div>
         <div><small>ESTADO</small><b id="lobby-room-state">Desconectado</b></div>
+        <div><small>TIEMPO DE SALA</small><b id="lobby-room-ttl">—</b></div>
       </div>
       <div class="room-cols">
         <div class="room-col">
           <div class="room-actions">
             <button id="btn-create-room" class="btn primary" type="button">CREAR NUEVA SALA</button>
             <button id="btn-room-copy" class="btn" type="button" disabled>COPIAR CÓDIGO</button>
+            <button id="btn-room-share" class="btn" type="button" disabled>COMPARTIR SALA</button>
+            <button id="btn-room-rejoin" class="btn" type="button" hidden>VOLVER A ENTRAR</button>
             <button id="btn-room-leave" class="btn danger" type="button" disabled>SALIR</button>
           </div>
           <div class="room-join">
@@ -243,6 +280,20 @@
           <button id="btn-room-start" class="btn primary block" type="button" disabled>▶ INICIAR PARTIDA CON LA SALA</button>
           <p class="eyebrow">SUPERVIVIENTES EN LA SALA</p>
           <div id="lobby-players-list" class="lobby-players-list"></div>
+          <div id="voice-box" class="voice-box">
+            <div class="voice-head"><b>🎙 CHAT DE VOZ</b><span id="voice-status">Desactivada</span></div>
+            <div class="voice-actions">
+              <button id="voice-join" class="btn primary" type="button">ACTIVAR VOZ</button>
+              <button id="voice-mute" class="btn" type="button" disabled>🎤 SILENCIARME</button>
+              <button id="voice-mode" class="btn" type="button" disabled>MODO: MICRÓFONO ABIERTO</button>
+            </div>
+            <button id="voice-talk" class="btn primary block voice-talk" type="button" hidden>MANTÉN PULSADO PARA HABLAR</button>
+            <div class="voice-fx-head"><small>EFECTOS DE VOZ</small><button id="voice-monitor" class="btn" type="button" disabled>👂 ESCUCHARME</button></div>
+            <div id="voice-fx" class="voice-fx"></div>
+            <div class="voice-meter"><span>MIC</span><div class="voice-meter-track"><div id="voice-meter-bar"></div></div></div>
+            <label class="voice-vol"><span>Volumen de los demás</span><input id="voice-vol" type="range" min="0" max="100" value="100"></label>
+            <div id="voice-list" class="voice-list"></div>
+          </div>
           <p class="eyebrow">SALAS-MUNDO</p>
           <div id="lobby-worlds" class="fr-list"></div>
           <button id="btn-refresh-worlds" class="btn block" type="button">ACTUALIZAR SALAS</button>
@@ -329,6 +380,96 @@
   </div>
 </section>
 
+<!-- TIENDA DE SUPERVIVENCIA Y PERSONALIZACIÓN DE PERFIL -->
+<section id="screen-shop" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">SUMINISTROS Y ESTILO</p><h2>TIENDA DEL REFUGIO</h2></div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,212,83,0.12);padding:6px 14px;border-radius:12px;border:1px solid rgba(255,212,83,0.4);">
+      <span style="font-size:18px;">🪙</span>
+      <b id="shop-coins-val" style="color:#ffd453;font-size:15px;letter-spacing:1px;">0 MONEDAS</b>
+    </div>
+  </div>
+  <div class="fr-wrap" style="max-width:1100px;">
+    <!-- Banner de monedas -->
+    <div class="leaderboard-card" style="border-color:rgba(255,212,83,0.4);background:radial-gradient(ellipse at 50% 20%, rgba(35,30,12,0.8), rgba(12,18,14,0.95));padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong style="color:#ffd453;font-size:14px;display:block;">RECOMPENSAS DE MONEDAS POR COMBATE</strong>
+          <small style="color:#cfded2;">Gana monedas al eliminar infectados (+2 🪙), completar misiones (+50 🪙) o sobrevivir días (+20 🪙).</small>
+        </div>
+        <button id="btn-shop-daily-claim" class="btn primary" type="button" style="padding:6px 16px;font-size:11px;">RECLAMAR 100 🪙 GRATIS</button>
+      </div>
+    </div>
+
+    <!-- Tienda con la misma interfaz que Armas: vista previa a la izquierda y catálogo a la derecha -->
+    <div id="shop-view" class="wp-layout" style="margin-top:12px;">
+      <aside class="wp-stage" id="shop-stage">
+        <div id="shop-stage-art" class="shop-art">🛒</div>
+        <div class="wp-stage-info"><b id="shop-stage-name">—</b><small id="shop-stage-desc"></small></div>
+        <div class="shop-stage-buy"><span id="shop-stage-price" class="shop-price"></span><button id="shop-stage-btn" class="btn primary" type="button">—</button></div>
+      </aside>
+      <div class="wp-side">
+        <div class="tabs" id="shop-tabs" role="tablist"></div>
+        <div id="shop-grid" class="wp-grid"></div>
+      </div>
+    </div>
+    <div id="shop-legacy" style="display:none">
+    <!-- CAJAS DE BOTÍN SORPRESA Y COFRES MILITARES -->
+    <div class="leaderboard-card" style="margin-top:14px;border-color:rgba(199,255,61,0.45);background:radial-gradient(ellipse at 50% 15%, rgba(20,38,28,0.85), rgba(10,16,14,0.98));">
+      <div class="lead-filter-bar" style="border-bottom:1px solid rgba(199,255,61,0.25);">
+        <span style="color:#c7ff3d;font-weight:700;">📦 COFRES Y CAJAS DE BOTÍN SORPRESA</span>
+        <span style="margin-left:auto;font-size:11px;color:#ffd453;">RECOMPENSAS ALEATORIAS</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:12px;padding:12px;">
+        <!-- Cofre de Supervivencia -->
+        <div style="background:#131c18;border:1px solid rgba(127,224,192,0.3);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center;">
+          <div style="font-size:42px;">🧰</div>
+          <strong style="color:#7fe0c0;font-size:14px;">Caja de Suministros</strong>
+          <small style="color:#8c9d8c;font-size:10px;">Contiene vendajes, munición común y piezas de chatarra.</small>
+          <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:#ffd453;font-weight:700;font-size:12px;">🪙 120</span>
+            <button class="btn primary btn-open-crate" data-crate="common" data-price="120" type="button" style="font-size:10px;padding:5px 14px;">ABRIR</button>
+          </div>
+        </div>
+
+        <!-- Cofre Militar Blindado -->
+        <div style="background:#131c18;border:1px solid rgba(199,255,61,0.4);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center;">
+          <div style="font-size:42px;">🎖️</div>
+          <strong style="color:#c7ff3d;font-size:14px;">Cofre Militar Élite</strong>
+          <small style="color:#8c9d8c;font-size:10px;">Posibilidad alta de munición 5.56, botiquines de trauma y planos raros.</small>
+          <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:#ffd453;font-weight:700;font-size:12px;">🪙 280</span>
+            <button class="btn primary btn-open-crate" data-crate="military" data-price="280" type="button" style="font-size:10px;padding:5px 14px;">ABRIR</button>
+          </div>
+        </div>
+
+        <!-- Caja Legendaria Zona Cero -->
+        <div style="background:#131c18;border:1px solid rgba(255,212,83,0.5);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center;">
+          <div style="font-size:42px;">👑</div>
+          <strong style="color:#ffd453;font-size:14px;">Cofre Legendario Secreto</strong>
+          <small style="color:#8c9d8c;font-size:10px;">Lote masivo de recursos, banners míticos y granadas especiales.</small>
+          <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:#ffd453;font-weight:700;font-size:12px;">🪙 500</span>
+            <button class="btn primary btn-open-crate" data-crate="legendary" data-price="500" type="button" style="font-size:10px;padding:5px 14px;">ABRIR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Catálogo de personalización de perfil -->
+    <div class="leaderboard-card" style="margin-top:14px;">
+      <div class="lead-filter-bar"><span>🎨 PERSONALIZACIÓN DE PERFIL (BANNERS Y FONDOS EXCLUSIVOS)</span></div>
+      <div id="shop-items-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:12px;padding:12px;"></div>
+    </div>
+    <div class="leaderboard-card" style="margin-top:14px;">
+      <div class="lead-filter-bar"><span>🔭 EQUIPO TÁCTICO</span></div>
+      <div id="shop-gear-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:12px;padding:12px;"></div>
+    </div>
+    </div>
+  </div>
+</section>
+
 <!-- AMIGOS -->
 <section id="screen-friends" class="screen panel-screen">
   <div class="panel-head">
@@ -336,17 +477,106 @@
     <div><p class="eyebrow">SOCIAL</p><h2>AMIGOS</h2></div>
     <div class="panel-spacer"></div>
   </div>
+  <div class="fr-wrap fr-split">
+    <aside class="fr-side">
+      <div class="fr-card">
+        <h3 class="fr-h">AÑADIR AMIGO</h3>
+        <div class="fr-add">
+          <label><span>ID o apodo</span>
+            <input id="fr-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CX-XXXX-XXXX o apodo">
+          </label>
+          <button id="btn-fr-add" class="btn primary" type="button">AÑADIR</button>
+        </div>
+        <p id="fr-msg" class="pf-msg"></p>
+        <div class="fr-mine">Tu ID: <code id="fr-my-id" class="id-code">CX-0000-0000</code> <button id="btn-fr-copy" class="btn" type="button">COPIAR</button></div>
+      </div>
+      <div class="fr-card">
+        <h3 class="fr-h">CUENTAS NUEVAS</h3>
+        <div id="fr-recent" class="fr-list"></div>
+      </div>
+    </aside>
+    <section class="fr-main">
+      <h3 class="fr-h">MIS AMIGOS <span class="fr-legend">🟢 conectado · 🎮 jugando · 🔴 desconectado</span></h3>
+      <div id="fr-list" class="fr-list"></div>
+    </section>
+  </div>
+</section>
+
+<!-- CLANES / HERMANDADES -->
+<section id="screen-clans" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">HERMANDAD</p><h2>CLANES DE SUPERVIVIENTES</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
   <div class="fr-wrap">
-    <div class="fr-add">
-      <label><span>Añadir por ID o apodo</span>
-        <input id="fr-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CX-XXXX-XXXX o apodo">
-      </label>
-      <button id="btn-fr-add" class="btn primary" type="button">AÑADIR</button>
+    <!-- Estado de mi clan -->
+    <div id="clan-status-card" class="leaderboard-card" style="border-color:rgba(199,255,61,0.5);">
+      <div class="lead-filter-bar"><span id="clan-my-name">TU CLAN: NINGUNO</span><span id="clan-my-tag" style="margin-left:auto;color:#c7ff3d;">[---]</span></div>
+      <div style="padding:10px 14px;font-size:12px;color:#a8baa5;">
+        <p id="clan-my-desc" style="margin:0 0 8px;">Únete a una hermandad existente o funda la tuya para compartir botín y desbloquear ventajas de escuadrón.</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <span id="clan-my-level">NIVEL 1</span> · <span id="clan-my-members">Miembros: 1/15</span> · <span id="clan-my-buff" style="color:#9fe870;">+5% EXP en equipo</span>
+          <button id="btn-clan-leave" class="btn" type="button" style="margin-left:auto;padding:4px 10px;font-size:10px;display:none;">ABANDONAR</button>
+        </div>
+      </div>
     </div>
-    <p id="fr-msg" class="pf-msg"></p>
-    <div class="fr-mine">Tu ID: <code id="fr-my-id" class="id-code">CX-0000-0000</code> <button id="btn-fr-copy" class="btn" type="button">COPIAR</button></div>
-    <div id="fr-list" class="fr-list"></div>
-    <div id="fr-recent" class="fr-list"></div>
+
+    <!-- Fundar clan -->
+    <div class="fr-add" style="margin-top:12px;">
+      <label><span>Fundar nueva hermandad</span>
+        <input id="clan-input-name" type="text" maxlength="20" placeholder="Nombre del Clan">
+      </label>
+      <label style="max-width:100px;"><span>Etiqueta</span>
+        <input id="clan-input-tag" type="text" maxlength="5" placeholder="TAG">
+      </label>
+      <button id="btn-clan-create" class="btn primary" type="button">FUNDAR (100 Chatarra)</button>
+    </div>
+
+    <!-- Lista de clanes disponibles -->
+    <div class="leaderboard-card" style="margin-top:14px;">
+      <div class="lead-filter-bar"><span>CLANES ACTIVOS</span></div>
+      <div id="clan-list-rows" class="lead-list-container"></div>
+    </div>
+
+    <!-- Módulo de Guerras de Clanes / Disputa Territorial -->
+    <div class="leaderboard-card" style="margin-top:14px;border-color:rgba(255,77,77,0.55);background:radial-gradient(ellipse at 50% 10%, rgba(45,15,15,0.8), rgba(12,18,15,0.95));">
+      <div class="lead-filter-bar" style="border-bottom:1px solid rgba(255,77,77,0.3);">
+        <span style="color:#ff6b6b;font-weight:700;">⚔️ GUERRA DE CLANES · DISPUTA DE SECTOR</span>
+        <span id="clan-war-timer" style="margin-left:auto;font-size:11px;color:#ffd453;">TEMPORADA ACTIVA</span>
+      </div>
+      <div style="padding:12px;font-size:12px;color:#cfded2;">
+        <p style="margin:0 0 10px;">Desafía a una hermandad rival por el control del <strong>Sector de Suministros Cero</strong>. El clan ganador se lleva el 100% del botín arancelario semanal y el estandarte de guerra.</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <select id="clan-war-rival-select" style="background:#111814;border:1px solid rgba(255,77,77,0.4);color:#f1f5ee;padding:6px 10px;border-radius:8px;font-size:11px;">
+              <option value="oxd">Hermanos del Óxido [OXD]</option>
+              <option value="alfa">Refugio Alfa [ALFA]</option>
+              <option value="lgc">Legión Crepúsculo [LGC]</option>
+            </select>
+            <button id="btn-start-clan-war" class="btn" type="button" style="background:rgba(220,38,38,0.75);border-color:#ff6b6b;color:#fff;padding:6px 14px;font-size:11px;font-weight:700;">⚔️ DECLARAR GUERRA</button>
+          </div>
+          <div id="clan-war-status" style="font-size:11px;color:#ffd453;font-weight:600;">Estado: Sin escaramuzas pendientes</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT PRIVADO EXCLUSIVO DEL CLAN -->
+    <div class="leaderboard-card" style="margin-top:14px;border-color:rgba(127,224,192,0.45);">
+      <div class="lead-filter-bar" style="border-bottom:1px solid rgba(127,224,192,0.25);">
+        <span style="color:#7fe0c0;font-weight:700;">📡 CANAL SEGURO · CHAT DE LA HERMANDAD</span>
+        <span id="clan-chat-online" style="margin-left:auto;font-size:11px;color:#9fe870;">ENCRIPTADO</span>
+      </div>
+      <div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+        <div id="clan-chat-messages" style="height:140px;overflow-y:auto;background:rgba(10,16,14,0.75);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:11px;">
+          <div style="color:#8c9d8c;font-style:italic;">Canal de comunicación seguro para miembros del clan. Solo tus hermanos de clan pueden leer estos mensajes.</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="clan-chat-input" type="text" maxlength="80" placeholder="Escribe un mensaje para tu clan…" style="flex:1;background:#111814;border:1px solid rgba(127,224,192,0.4);color:#f1f5ee;padding:6px 10px;border-radius:8px;font-size:11px;">
+          <button id="btn-clan-chat-send" class="btn primary" type="button" style="padding:6px 16px;font-size:11px;font-weight:700;">ENVIAR</button>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -390,8 +620,41 @@
     <div class="panel-spacer"></div>
   </div>
   <div class="wp-summary"><span id="wp-count">0 / 0 conseguidas</span><span id="wp-equipped">Equipada: —</span></div>
-  <div class="tabs" id="wp-tabs" role="tablist"></div>
-  <div id="wp-grid" class="wp-grid"></div>
+  <div class="wp-layout">
+    <aside class="wp-stage">
+      <canvas id="wp-inline-canvas"></canvas>
+      <div class="wp-stage-info"><b id="wp-stage-name">—</b><small id="wp-stage-stats"></small></div>
+      <div id="wp-armory" class="wp-armory"></div>
+      <div class="wp-stage-optics" id="wp-stage-optics"></div>
+      <p class="wp-preview-hint">Arrastra para girar · Pellizca o rueda para acercar</p>
+    </aside>
+    <div class="wp-side">
+      <div class="tabs" id="wp-tabs" role="tablist"></div>
+      <div id="wp-grid" class="wp-grid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PANTALLA DE LOGROS -->
+<section id="screen-achievements" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">RECOMPENSAS</p><h2>LOGROS</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="wp-summary"><span id="ach-total">0 / 0 logros</span><span id="ach-coins">🪙 0</span></div>
+  <div id="ach-list" class="sk-grid"></div>
+</section>
+
+<!-- PANTALLA DE HABILIDADES -->
+<section id="screen-skills" class="screen panel-screen">
+  <div class="panel-head">
+    <button class="back-btn" data-back="menu">← VOLVER</button>
+    <div><p class="eyebrow">PROGRESO</p><h2>HABILIDADES</h2></div>
+    <div class="panel-spacer"></div>
+  </div>
+  <div class="wp-summary"><span id="skills-total">Nivel total 0</span><span>Suben al usarlas en partida</span></div>
+  <div id="skills-list" class="sk-grid"></div>
 </section>
 
 <!-- PANTALLA DE TABLA DE TOP / CLASIFICACIÓN -->
@@ -413,6 +676,24 @@
     </div>
     <div id="leaderboard-rows" class="lead-list-container"></div>
   </div>
+  <div class="leaderboard-card" style="margin-top:14px;border-color:rgba(199,255,61,0.45);">
+    <div class="lead-filter-bar">
+      <span>🎖️ TOP ESCUADRONES GLOBALES (CO-OP)</span>
+      <span style="margin-left:auto;font-size:11px;color:#c7ff3d;">SALAS MULTIJUGADOR</span>
+    </div>
+    <div class="lead-header-row">
+      <span>RANGO</span><span>ESCUADRÓN</span><span>MIEMBROS</span><span>BAJAS EQUIPO</span><span>SECTOR / TIEMPO</span>
+    </div>
+    <div id="squad-leaderboard-rows" class="lead-list-container"></div>
+    <div class="squad-weekly-box" style="margin-top:12px;padding:12px;background:rgba(20,32,24,0.7);border-radius:10px;border:1px dashed rgba(199,255,61,0.4);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <strong style="color:#ffd453;display:block;font-size:13px;letter-spacing:0.8px;">🎁 RECOMPENSA SEMANAL DE ESCUADRÓN (TOP 1-3)</strong>
+        <small style="color:#a8baa5;font-size:11px;">Premio: 250 Chatarra militar + 2 Botiquines de Trauma + Skin de Arma Dorada</small>
+      </div>
+      <button id="btn-claim-squad-reward" class="btn primary" type="button" style="padding:6px 14px;font-size:11px;letter-spacing:1px;">RECLAMAR RECOMPENSA</button>
+    </div>
+  </div>
+
   <div class="leaderboard-card" style="margin-top:14px;">
     <div class="lead-filter-bar"><span>MEJORES RACHAS DE VICTORIA</span></div>
     <div class="lead-header-row">
@@ -572,7 +853,6 @@
 
 <section id="screen-settings" class="screen panel-screen">
   <button id="btn-hud-editor" class="btn primary block" type="button" style="margin:10px 0;width:100%;">🛠 EDITAR HUD (mover, tamaño, transparencia)</button>
-  <button id="btn-adopt-legacy" class="btn block" type="button" style="margin:6px 0;width:100%;">COPIAR MIS DATOS ANTIGUOS A ESTA CUENTA</button>
   <div class="panel-head">
     <button class="back-btn" data-back="menu">← VOLVER</button>
     <div><p class="eyebrow">SISTEMA</p><h2>AJUSTES</h2></div>
@@ -584,6 +864,7 @@
     <button class="tab" data-tab="audio" role="tab">🔊 Audio</button>
     <button class="tab" data-tab="ctrl" role="tab">🎮 Controles</button>
     <button class="tab" data-tab="ui" role="tab">🧩 Interfaz</button>
+    <button class="tab" data-tab="anim" role="tab">✨ Animaciones</button>
     <button class="tab" data-tab="acc" role="tab">👤 Cuenta</button>
   </div>
   <div class="settings-list">
@@ -648,8 +929,12 @@
       <input id="opt-shader" type="range" min="0" max="200" step="5" value="100">
     </label>
     <label class="setting">
-      <div><strong>Noche oscura <span id="opt-night-dark-val">80 %</span></strong><small>De noche todo queda a oscuras y solo se ve lo que da luz: fuego, linterna, faros. En 0 % la noche es como antes</small></div>
-      <input id="opt-night-dark" type="range" min="0" max="100" step="5" value="80">
+      <div><strong>Noche oscura <span id="opt-night-dark-val">90 %</span></strong><small>De noche todo queda a oscuras y solo se ve lo que da luz: fuego, linterna, faros. En 0 % la noche es como antes</small></div>
+      <input id="opt-night-dark" type="range" min="0" max="100" step="5" value="90">
+    </label>
+    <label class="setting">
+      <div><strong>Brillo de los infectados <span id="opt-zombie-bright-val">55 %</span></strong><small>Si los zombis se ven demasiado claros o brillantes, baja este valor. Oscurece el color de su piel y ropa sin tocar el resto del mundo</small></div>
+      <input id="opt-zombie-bright" type="range" min="20" max="100" step="5" value="55">
     </label>
     <label class="setting">
       <div><strong>Realismo cinematográfico <span id="opt-realism-val"></span></strong><small>Viñeta y grano de película. En 0 % se desactiva</small></div>
@@ -672,8 +957,87 @@
       <input id="opt-res-scale" type="range" min="35" max="100" step="5" value="100">
     </label>
     <label class="setting">
-      <div><strong>Modo rendimiento máximo</strong><small>Apaga sombras, reflejos, fuego, humo, lluvia en pantalla y baja la resolución a 55 %. No cambia la hora, el clima ni el mundo</small></div>
-      <button type="button" id="btn-perf-mode" class="pill">Activar ahora</button>
+      <div><strong>Desactivar los 13 efectos (manual)</strong><small>Aplica uno por uno, sin congelar el juego: gráficos completos, sombras, reflejos, filtro, viñeta, lluvia, niebla, fuego, autos, detalle de edificios, cámara, resolución y efectos de interfaz. Tú decides después cuál volver a activar.</small></div>
+      <button type="button" id="btn-perf-mode" class="pill">APAGAR LOS 13</button>
+    </label>
+    <div id="perf-advanced-host"></div>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:6px;">
+      <div>
+        <strong>AJUSTES INDIVIDUALES (PERSONALIZADO)</strong>
+        <small>Activa o apaga cada efecto por separado. Puedes dejar encendidos los que quieras y apagar solo los demás: tu combinación se guarda tal cual.</small>
+      </div>
+      <span id="plc-summary" class="lb-quick-pill" style="align-self:flex-start;">Personalizado: 0/13 apagados</span>
+    </div>
+    <label class="setting">
+      <div><strong>Gráficos completos</strong><small>Resolución, distancia y calidad general</small></div>
+      <input id="plc-gfx" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Sombras en tiempo real</strong><small>Lo que más pesa en la GPU</small></div>
+      <input id="plc-shadows" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Reflejos y rayos de luz</strong><small>Reflejos del suelo y haces de luz</small></div>
+      <input id="plc-reflect" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Filtro de brillo y gamma</strong><small>Filtro de pantalla completa</small></div>
+      <input id="plc-filter" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Viñeta, grano y desenfoque</strong><small>Efectos de post-procesado</small></div>
+      <input id="plc-post" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Lluvia y partículas</strong><small>Gotas y salpicaduras</small></div>
+      <input id="plc-rain" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Niebla densa</strong><small>Niebla volumétrica del ambiente</small></div>
+      <input id="plc-fog" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Fuego y columnas de humo</strong><small>Partículas de fuego y humo</small></div>
+      <input id="plc-fire" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Densidad de autos y restos</strong><small>Objetos y vehículos del mapa</small></div>
+      <input id="plc-world" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Detalle pesado de edificios</strong><small>Geometría extra de estructuras</small></div>
+      <input id="plc-detail" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Movimiento y temblor de cámara</strong><small>Balanceo y sacudida al disparar</small></div>
+      <input id="plc-camera" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Resolución completa</strong><small>Si se apaga, escala suave al 55 %</small></div>
+      <input id="plc-res" type="checkbox" checked>
+    </label>
+    <label class="setting">
+      <div><strong>Efectos pesados de interfaz</strong><small>Desenfoques y sombras de la UI</small></div>
+      <input id="plc-ui" type="checkbox" checked>
+    </label>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div>
+        <strong>NIVEL DE OPTIMIZACIÓN</strong>
+        <small>Elige cuántos efectos apagar de golpe. Cada nivel es acumulativo y afecta solo lo visual, nunca el mundo ni el clima.</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input id="opt-perf-level" type="range" min="1" max="4" step="1" value="2" style="flex:1;">
+        <span id="opt-perf-level-val" style="font-weight:700;color:#c7ff3d;min-width:96px;text-align:right;font-size:12px;">Equilibrado</span>
+      </div>
+      <div id="opt-perf-level-desc" style="font-size:10px;color:#8c9d8c;">Apaga sombras, lluvia y resolución completa. Mantiene reflejos y detalle.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+        <button type="button" id="btn-perf-level-apply" class="pill">APLICAR NIVEL</button>
+        <button type="button" id="btn-perf-level-restore" class="pill">RESTAURAR TODO</button>
+      </div>
+    </div>
+    <label class="setting">
+      <div><strong>Cambios automáticos de calidad</strong><small>Si está apagado, el juego nunca bajará efectos por su cuenta: solo se aplica lo que tú actives o desactives.</small></div>
+      <input id="opt-perf-auto" type="checkbox">
     </label>
     <label class="setting">
       <div><strong>Movimiento de cámara <span id="opt-cam-bob-val"></span></strong><small>Balanceo al caminar y correr, y golpe al aterrizar. En 0 % la cámara queda fija</small></div>
@@ -683,8 +1047,23 @@
       <div><strong>MODO JUEGO SIMPLE</strong><small id="pl-count">Todo activado</small><small>Apaga los efectos que quieras, uno por uno, o todos de golpe para que el juego se vea simple y corra más fluido.</small></div>
     </div>
     <div class="setting setting-static">
-      <div><strong>Atajos</strong></div>
-      <span><button id="pl-simple" class="btn primary" type="button">APAGAR TODO</button> <button id="pl-restore" class="btn" type="button">RESTAURAR</button></span>
+      <div>
+        <strong>Atajos y Rendimiento</strong>
+        <div id="pl-progress-wrap" style="display:none;margin-top:6px;">
+          <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:#c7ff3d;">
+            <span id="pl-progress-label">DESACTIVANDO OPTIMIZACIONES…</span>
+            <span id="pl-progress-count">0/13</span>
+          </div>
+          <div style="height:5px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;margin-top:3px;">
+            <div id="pl-progress-bar" style="height:100%;width:0%;background:#c7ff3d;transition:width 0.15s ease;"></div>
+          </div>
+          <div id="pl-summary-box" style="display:none;margin-top:8px;padding:8px 10px;background:rgba(12,22,16,0.85);border:1px solid rgba(199,255,61,0.35);border-radius:8px;font-size:10px;color:#cfded2;">
+            <div style="font-weight:700;color:#c7ff3d;margin-bottom:4px;">📋 RESUMEN DE OPTIMIZACIÓN APLICADA:</div>
+            <div id="pl-summary-list" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:3px;color:#a8baa5;"></div>
+          </div>
+        </div>
+      </div>
+      <span><button id="pl-simple" class="btn primary" type="button">DESACTIVAR TODO</button> <button id="pl-restore" class="btn" type="button">RESTAURAR</button></span>
     </div>
     <label class="setting">
       <div><strong>Gráficos completos</strong><small>Resolución, distancia de visión y calidad general. Apagado = calidad mínima</small></div>
@@ -817,12 +1196,24 @@
     </div>
     <div class="tab-pane" data-pane="audio">
     <label class="setting">
-      <div><strong>Volumen general</strong><small>Ambiente, pasos, motores y disparos</small></div>
+      <div><strong>Volumen general</strong><small>Nivel maestro de todo el audio</small></div>
       <input id="opt-volume" type="range" min="0" max="1" step="0.05" value="0.7">
     </label>
     <label class="setting">
-      <div><strong>Volumen de música</strong><small>Ambiente, tensión y percusión de combate</small></div>
-      <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.48">
+      <div><strong>Música ambiental</strong><small>Sintetizador atmosférico y tensión postapocalíptica</small></div>
+      <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.5">
+    </label>
+    <label class="setting">
+      <div><strong>Efectos de sonido (SFX)</strong><small>Disparos, golpes, vehículos y recargas</small></div>
+      <input id="opt-sfx-volume" type="range" min="0" max="1" step="0.05" value="0.8">
+    </label>
+    <label class="setting">
+      <div><strong>Pasos y saltos</strong><small>Calzado sobre asfalto, tierra, agua y aterrizajes</small></div>
+      <input id="opt-steps-volume" type="range" min="0" max="1" step="0.05" value="0.85">
+    </label>
+    <label class="setting">
+      <div><strong>Infectados / Zombis</strong><small>Gruñidos, quejidos de alerta, mordiscos y ácido</small></div>
+      <input id="opt-zombies-volume" type="range" min="0" max="1" step="0.05" value="0.9">
     </label>
     <label class="setting">
       <div><strong>Volumen de la radio</strong><small>Canciones del reproductor (Walkman)</small></div>
@@ -830,6 +1221,49 @@
     </label>
     </div>
     <div class="tab-pane" data-pane="ctrl">
+    <label class="setting">
+      <div><strong>Tamaño de botones táctiles <span id="opt-touch-size-val">100 %</span></strong><small>Agranda o reduce los botones de acción y los del vehículo</small></div>
+      <input id="opt-touch-size" type="range" min="70" max="150" step="5" value="100">
+    </label>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div><strong>🔭 MIRAS (ÓPTICAS)</strong><small>Apunta con el botón 🎯 en partida (o la tecla Z). Cambia de mira con el botón de zoom (o X). Cuanto más zoom, más lejos y más preciso.</small></div>
+      <div class="sight-grid">
+<button type="button" class="sight-card" data-optic-pick="iron"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><line x1="4" y1="20" x2="15" y2="20" stroke="#ff4d3d" stroke-width="2"/><line x1="25" y1="20" x2="36" y2="20" stroke="#ff4d3d" stroke-width="2"/><line x1="20" y1="4" x2="20" y2="15" stroke="#ff4d3d" stroke-width="2"/><line x1="20" y1="25" x2="20" y2="36" stroke="#ff4d3d" stroke-width="2"/></svg></span><b>Mira de hierro</b><small>1.35×</small></button>
+<button type="button" class="sight-card" data-optic-pick="reddot"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="3.4" fill="#ff4d3d"/></svg></span><b>Punto rojo</b><small>1.8×</small></button>
+<button type="button" class="sight-card" data-optic-pick="holo"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="13" fill="none" stroke="#ff4d3d" stroke-width="1.8"/><circle cx="20" cy="20" r="1.8" fill="#ff4d3d"/></svg></span><b>Holográfica</b><small>2.4×</small></button>
+<button type="button" class="sight-card" data-optic-pick="scope4"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><path d="M10 28 L20 16 L30 28" fill="none" stroke="#ff4d3d" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="20" r="1.2" fill="#ff4d3d"/></svg></span><b>Telescópica</b><small>4×</small></button>
+<button type="button" class="sight-card" data-optic-pick="scope8"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><line x1="2" y1="20" x2="38" y2="20" stroke="#ff4d3d" stroke-width="0.9"/><line x1="20" y1="2" x2="20" y2="38" stroke="#ff4d3d" stroke-width="0.9"/><circle cx="20" cy="20" r="1" fill="#ff4d3d"/><line x1="16" y1="26" x2="24" y2="26" stroke="#ff4d3d" stroke-width="0.9"/><line x1="17.5" y1="31" x2="22.5" y2="31" stroke="#ff4d3d" stroke-width="0.9"/></svg></span><b>Francotirador</b><small>8×</small></button>
+<button type="button" class="sight-card" data-optic-pick="night"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="14" fill="none" stroke="#39ff6b" stroke-width="1.6"/><line x1="4" y1="20" x2="36" y2="20" stroke="#39ff6b" stroke-width="0.8"/><line x1="20" y1="4" x2="20" y2="36" stroke="#39ff6b" stroke-width="0.8"/><circle cx="20" cy="20" r="1.5" fill="#39ff6b"/></svg></span><b>Nocturna 🔒</b><small>3×</small></button>
+      </div>
+    </div>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div><strong>✛ DISEÑO DE LA RETÍCULA</strong><small>Forma del punto de mira que ves en pantalla.</small></div>
+      <div class="sight-grid">
+<button type="button" class="sight-card" data-reticle-pick="auto"><span class="sight-draw" style="font-size:11px;color:#c7ff3d;">AUTO</span><b>Según mira</b></button>
+<button type="button" class="sight-card" data-reticle-pick="classic"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><line x1="4" y1="20" x2="15" y2="20" stroke="#c7ff3d" stroke-width="2"/><line x1="25" y1="20" x2="36" y2="20" stroke="#c7ff3d" stroke-width="2"/><line x1="20" y1="4" x2="20" y2="15" stroke="#c7ff3d" stroke-width="2"/><line x1="20" y1="25" x2="20" y2="36" stroke="#c7ff3d" stroke-width="2"/></svg></span><b>Clásica</b></button>
+<button type="button" class="sight-card" data-reticle-pick="dot"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="3.4" fill="#c7ff3d"/></svg></span><b>Punto</b></button>
+<button type="button" class="sight-card" data-reticle-pick="circle"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="13" fill="none" stroke="#c7ff3d" stroke-width="1.8"/><circle cx="20" cy="20" r="1.8" fill="#c7ff3d"/></svg></span><b>Círculo</b></button>
+<button type="button" class="sight-card" data-reticle-pick="chevron"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><path d="M10 28 L20 16 L30 28" fill="none" stroke="#c7ff3d" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="20" r="1.2" fill="#c7ff3d"/></svg></span><b>Chevron</b></button>
+<button type="button" class="sight-card" data-reticle-pick="sniper"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><line x1="2" y1="20" x2="38" y2="20" stroke="#c7ff3d" stroke-width="0.9"/><line x1="20" y1="2" x2="20" y2="38" stroke="#c7ff3d" stroke-width="0.9"/><circle cx="20" cy="20" r="1" fill="#c7ff3d"/><line x1="16" y1="26" x2="24" y2="26" stroke="#c7ff3d" stroke-width="0.9"/><line x1="17.5" y1="31" x2="22.5" y2="31" stroke="#c7ff3d" stroke-width="0.9"/></svg></span><b>Fina</b></button>
+      </div>
+    </div>
+    <label class="setting">
+      <div><strong>🔭 Zoom telescópica</strong><small>Aumento de la óptica 4× (2× a 8×). También con rueda, + / − o los botones ＋ － al apuntar.</small></div>
+      <div style="display:flex;align-items:center;gap:8px;"><input id="opt-zoom-scope4" type="range" min="2" max="8" step="0.5" value="4"><b id="opt-zoom-scope4-v" style="min-width:34px;">4×</b></div>
+    </label>
+    <label class="setting">
+      <div><strong>🔭 Zoom francotirador</strong><small>Aumento de la óptica 8× (4× a 14×).</small></div>
+      <div style="display:flex;align-items:center;gap:8px;"><input id="opt-zoom-scope8" type="range" min="4" max="14" step="0.5" value="8"><b id="opt-zoom-scope8-v" style="min-width:34px;">8×</b></div>
+    </label>
+    <label class="setting">
+      <div><strong>🎯 Asistencia de puntería</strong><small>Acerca el disparo al infectado más cercano a tu mira, frena el giro al pasar por encima y marca el objetivo. Solo ayuda con los que se ven.</small></div>
+      <select id="opt-aim-assist">
+        <option value="off">Apagada</option>
+        <option value="low">Baja</option>
+        <option value="mid" selected>Media</option>
+        <option value="high">Alta</option>
+      </select>
+    </label>
     <div class="setting prof-block">
       <div><strong>Oficio</strong><small>La ventaja con la que empiezas cada partida. Se puede cambiar cuando quieras.</small></div>
       <div id="prof-list" class="prof-list"></div>
@@ -868,10 +1302,140 @@
       <div><strong>Umbral de alerta FPS</strong><small>Por debajo de este valor aparece el aviso de rendimiento</small></div>
       <input id="opt-fps-threshold" type="range" min="10" max="60" step="1" value="20">
     </label>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div>
+        <strong>TEMA DE COLOR DEL LOBBY</strong>
+        <small>Cambia el color de acento de los botones, marcos y luces del lobby.</small>
+      </div>
+      <div id="lobby-theme-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px;">
+        <button class="lb-theme-swatch" data-lb-theme="acid" type="button" style="--sw:#c7ff3d;"><span style="background:#c7ff3d;"></span>Ácido</button>
+        <button class="lb-theme-swatch" data-lb-theme="cyan" type="button" style="--sw:#3dd6ff;"><span style="background:#3dd6ff;"></span>Cian</button>
+        <button class="lb-theme-swatch" data-lb-theme="crimson" type="button" style="--sw:#ff4d5e;"><span style="background:#ff4d5e;"></span>Carmesí</button>
+        <button class="lb-theme-swatch" data-lb-theme="amber" type="button" style="--sw:#ffb020;"><span style="background:#ffb020;"></span>Ámbar</button>
+        <button class="lb-theme-swatch" data-lb-theme="violet" type="button" style="--sw:#b06bff;"><span style="background:#b06bff;"></span>Violeta</button>
+        <button class="lb-theme-swatch" data-lb-theme="ice" type="button" style="--sw:#e8f6ff;"><span style="background:#e8f6ff;"></span>Glaciar</button>
+      </div>
+    </div>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:10px;">
+      <div>
+        <strong>CREAR TEMA PERSONALIZADO</strong>
+        <small>Elige tu propio color de acento y guárdalo para usarlo cuando quieras.</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <input id="lb-custom-color" type="color" value="#00e5a0" style="width:52px;height:38px;border:1px solid rgba(255,255,255,0.18);background:#0b1411;border-radius:9px;padding:2px;cursor:pointer;">
+        <input id="lb-custom-name" type="text" maxlength="16" placeholder="Nombre del tema" style="flex:1;min-width:130px;padding:9px 11px;background:#0b1411;border:1px solid rgba(255,255,255,0.16);border-radius:9px;color:#e6efe2;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;font-size:13px;">
+        <button id="lb-custom-save" class="btn primary" type="button" style="padding:9px 16px;font-size:12px;">GUARDAR</button>
+      </div>
+      <div id="lb-custom-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;"></div>
+      <small id="lb-custom-empty" style="color:#7e8e7e;font-size:10px;">Aún no has creado temas personalizados.</small>
+    </div>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div>
+        <strong>INDICADOR DE RENDIMIENTO EN VIVO</strong>
+        <small>Color y transparencia de la pastilla que muestra FPS, CPU y RAM durante la partida.</small>
+      </div>
+      <div id="plv-color-grid" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="plv-color-dot" data-plv-color="#c7ff3d" type="button" style="background:#c7ff3d;" aria-label="Verde"></button>
+        <button class="plv-color-dot" data-plv-color="#3dd6ff" type="button" style="background:#3dd6ff;" aria-label="Cian"></button>
+        <button class="plv-color-dot" data-plv-color="#ffb020" type="button" style="background:#ffb020;" aria-label="Ámbar"></button>
+        <button class="plv-color-dot" data-plv-color="#ff4d5e" type="button" style="background:#ff4d5e;" aria-label="Rojo"></button>
+        <button class="plv-color-dot" data-plv-color="#b06bff" type="button" style="background:#b06bff;" aria-label="Violeta"></button>
+        <button class="plv-color-dot" data-plv-color="#e8f6ff" type="button" style="background:#e8f6ff;" aria-label="Blanco"></button>
+        <input id="plv-color-custom" type="color" value="#c7ff3d" title="Color personalizado" style="width:36px;height:26px;border:1px solid rgba(255,255,255,0.2);background:#0b1411;border-radius:7px;padding:1px;cursor:pointer;">
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:10px;color:#8c9d8c;min-width:70px;">Transparencia</span>
+        <input id="plv-opacity" type="range" min="20" max="100" step="5" value="82" style="flex:1;">
+        <span id="plv-opacity-val" style="font-size:11px;font-weight:700;color:#c7ff3d;min-width:38px;text-align:right;">82 %</span>
+      </div>
+    </div>
+    <label class="setting">
+      <div><strong>Ocultar automáticamente</strong><small>El indicador se esconde solo y reaparece si el rendimiento baja.</small></div>
+      <select id="plv-autohide">
+        <option value="off">Nunca (siempre visible)</option>
+        <option value="smooth">Cuando vaya fluido</option>
+        <option value="timer">Después de 8 segundos</option>
+      </select>
+    </label>
     <label class="setting">
       <div><strong>Mostrar contador de FPS</strong><small>Activa o desactiva el panel de rendimiento en partida</small></div>
       <input id="opt-show-fps" type="checkbox" checked>
     </label>
+    </div>
+        <div class="tab-pane" data-pane="anim">
+    <div class="setting setting-static">
+      <div>
+        <strong>ESTILO DE ANIMACIÓN AL ABRIR PANELES</strong>
+        <small>Elige cómo se desplegará la interfaz (perfil, amigos, tienda, inventario, etc.) al tocar cualquier botón.</small>
+      </div>
+    </div>
+    <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div>
+        <strong>VELOCIDAD DE LA ANIMACIÓN</strong>
+        <small>Ajusta qué tan rápido se despliegan las ventanas antes de mostrarse.</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input id="opt-anim-speed" type="range" min="60" max="200" step="5" value="100" style="flex:1;">
+        <span id="opt-anim-speed-val" style="font-weight:700;color:#c7ff3d;min-width:52px;text-align:right;font-size:12px;">100 %</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:#7e8e7e;margin-top:-2px;">
+        <span>⚡ Rápida</span><span>Normal</span><span>🐌 Suave</span>
+      </div>
+    </div>
+
+    <!-- Tarjetas de selección con dibujo y animación interactiva -->
+    <div id="anim-selector-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:12px;padding:8px 0;">
+      <!-- 1. Zoom Pop -->
+      <div class="anim-style-card" data-anim-style="zoom" style="background:#131c18;border:2px solid #c7ff3d;border-radius:12px;padding:12px;cursor:pointer;text-align:center;">
+        <div style="height:70px;background:rgba(0,0,0,0.4);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px;">
+          <svg width="60" height="44" viewBox="0 0 60 44" class="anim-draw-zoom">
+            <rect x="5" y="5" width="50" height="34" rx="6" fill="#1b2a22" stroke="#c7ff3d" stroke-width="2"/>
+            <line x1="12" y1="14" x2="35" y2="14" stroke="#c7ff3d" stroke-width="2"/>
+            <line x1="12" y1="22" x2="48" y2="22" stroke="#7fe0c0" stroke-width="1.5"/>
+            <line x1="12" y1="28" x2="38" y2="28" stroke="#7fe0c0" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <strong style="color:#c7ff3d;font-size:13px;display:block;">1. Impacto Zoom (Pop)</strong>
+        <small style="color:#8c9d8c;font-size:10px;">Aparece desde el centro con un suave rebote elástico.</small>
+      </div>
+
+      <!-- 2. Slide Up -->
+      <div class="anim-style-card" data-anim-style="slide" style="background:#131c18;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;cursor:pointer;text-align:center;">
+        <div style="height:70px;background:rgba(0,0,0,0.4);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px;">
+          <svg width="60" height="44" viewBox="0 0 60 44" class="anim-draw-slide">
+            <rect x="5" y="5" width="50" height="34" rx="6" fill="#1b2a22" stroke="#ffd453" stroke-width="2"/>
+            <path d="M30 32 L30 18 M24 24 L30 18 L36 24" fill="none" stroke="#ffd453" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <strong style="color:#ffd453;font-size:13px;display:block;">2. Deslizamiento (Slide Up)</strong>
+        <small style="color:#8c9d8c;font-size:10px;">Emerge suavemente desde abajo hacia arriba.</small>
+      </div>
+
+      <!-- 3. Cyber Glitch / Fade -->
+      <div class="anim-style-card" data-anim-style="glitch" style="background:#131c18;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;cursor:pointer;text-align:center;">
+        <div style="height:70px;background:rgba(0,0,0,0.4);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px;">
+          <svg width="60" height="44" viewBox="0 0 60 44" class="anim-draw-glitch">
+            <rect x="5" y="5" width="50" height="34" rx="6" fill="#1b2a22" stroke="#7fe0c0" stroke-width="2"/>
+            <rect x="10" y="10" width="20" height="8" fill="rgba(127,224,192,0.4)"/>
+            <rect x="25" y="24" width="25" height="8" fill="rgba(255,107,107,0.4)"/>
+          </svg>
+        </div>
+        <strong style="color:#7fe0c0;font-size:13px;display:block;">3. Holograma Táctico (Fade)</strong>
+        <small style="color:#8c9d8c;font-size:10px;">Despliegue holográfico instantáneo con desenfoque de radar.</small>
+      </div>
+
+      <!-- 4. Flip 3D -->
+      <div class="anim-style-card" data-anim-style="flip" style="background:#131c18;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;cursor:pointer;text-align:center;">
+        <div style="height:70px;background:rgba(0,0,0,0.4);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px;">
+          <svg width="60" height="44" viewBox="0 0 60 44" class="anim-draw-flip">
+            <polygon points="12,4 48,10 48,34 12,40" fill="#1b2a22" stroke="#ff7675" stroke-width="2"/>
+            <ellipse cx="30" cy="22" rx="12" ry="4" fill="none" stroke="#ff7675" stroke-width="1.5" stroke-dasharray="2,2"/>
+          </svg>
+        </div>
+        <strong style="color:#ff7675;font-size:13px;display:block;">4. Giro 3D (Flip Card)</strong>
+        <small style="color:#8c9d8c;font-size:10px;">Rotación de perspectiva en el eje Y al abrir la ventana.</small>
+      </div>
+    </div>
     </div>
     <div class="tab-pane" data-pane="acc">
     <div class="setting setting-static">
@@ -881,6 +1445,10 @@
     <div class="setting setting-static">
       <div><strong>ID permanente</strong><small>No se puede cambiar</small></div>
       <code id="settings-id" class="id-code">CX-0000-0000</code>
+    </div>
+    <div class="setting setting-static">
+      <div><strong>Recuperar datos de este dispositivo</strong><small>Si al entrar en tu cuenta principal faltan tu perfil, amigos o progreso, copia aquí los datos antiguos</small></div>
+      <button id="btn-adopt-legacy" class="btn" type="button">RECUPERAR</button>
     </div>
     <div class="setting setting-static">
       <div><strong>Cerrar sesión</strong><small>Vuelve a pedir usuario y contraseña al reiniciar</small></div>
@@ -1020,8 +1588,8 @@
 </section>
 
 <div id="fps-alert"><b>⚠ RENDIMIENTO BAJO</b><span id="fps-alert-text">20 FPS · baja la calidad en Pausa</span></div>
-<div id="season-chip" style="position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:40;padding:3px 10px;border-radius:8px;background:rgba(0,0,0,.45);font:700 11px system-ui,sans-serif;letter-spacing:1px;pointer-events:none"></div>
-    <div id="fps-counter" title="Arrastra para mover · clic para minimizar"><span class="fps-grip">⠿</span> FPS <b>60</b><canvas id="fps-graph" class="min-hide" width="120" height="38"></canvas><span id="fps-mem" class="min-hide">MEM --</span></div>
+    <div id="season-chip" style="position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:40;padding:3px 10px;border-radius:8px;background:rgba(0,0,0,.45);font:700 11px system-ui,sans-serif;letter-spacing:1px;pointer-events:none"></div>
+<div id="fps-counter" title="Arrastra para mover · clic para minimizar"><span class="fps-grip">⠿</span> FPS <b>60</b><canvas id="fps-graph" class="min-hide" width="120" height="38"></canvas><span id="fps-mem" class="min-hide">MEM --</span></div>
 <div id="match-chat" class="mchat" hidden>
   <button id="btn-match-chat-toggle" class="mchat-toggle" type="button" aria-label="Chat de la sala">💬<span id="match-chat-count" class="cx-badge" hidden></span></button>
   <div id="match-chat-peek" class="mchat-peek" hidden></div>
@@ -1034,8 +1602,21 @@
   <div class="hud-top">
     <div class="hud-brand">CLONE XIT <span id="zone-text">CENTRO URBANO</span></div>
     <div class="objective"><small>OBJETIVO ACTUAL</small><strong id="objective-text">Elimina infectados y sobrevive</strong></div>
+    <div id="perf-live" class="perf-live" title="Arrastra para mover · toca para minimizar">
+      <span class="perf-dot"></span>
+      <b id="plv-fps">60</b><span class="perf-unit">FPS</span>
+      <span class="perf-sep">·</span>
+      <span id="plv-ms">16.7</span><span class="perf-unit">ms</span>
+      <span class="perf-sep">·</span>
+      <span id="plv-effects">13/13 ON</span>
+      <span class="perf-sep">·</span>
+      <span class="perf-unit">CPU</span> <span id="plv-cpu">--%</span>
+      <span class="perf-sep">·</span>
+      <span class="perf-unit">RAM</span> <span id="plv-ram">-- MB</span>
+    </div>
     <div class="hud-actions">
       <button id="btn-radio-hud" class="icon-btn" aria-label="Radio / Música" title="Radio del superviviente">📻</button>
+      <button id="btn-perf-hud" class="icon-btn" aria-label="Apagar los 13 efectos" title="Apagar los 13 efectos de rendimiento">⚡</button>
       <button id="btn-missions-hud" class="icon-btn" aria-label="Misiones">!</button>
       <button id="btn-map-hud" class="icon-btn" aria-label="Mapa">M</button>
       <button id="btn-inventory-hud" class="icon-btn" aria-label="Inventario">▦</button>
@@ -1268,5 +1849,68 @@
 </div>
 
 <div id="respawn-notice"></div>
+
+<!-- MODAL DE ASCENSO DE RANGO / NIVEL DE XP -->
+<div id="rankup-modal" class="rankup-modal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);align-items:center;justify-content:center;flex-direction:column;pointer-events:auto;">
+  <div class="rankup-box" style="text-align:center;padding:24px 32px;background:radial-gradient(circle at 50% 30%, #1e2e24, #0a110d);border:2px solid #c7ff3d;border-radius:20px;box-shadow:0 0 60px rgba(199,255,61,0.5);max-width:340px;animation:rankPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+    <div id="rkup-icon" style="font-size:64px;margin-bottom:10px;filter:drop-shadow(0 0 20px #ffd453);">🎖️</div>
+    <div style="font-size:12px;letter-spacing:3px;color:#c7ff3d;font-weight:700;">¡NUEVO RANGO ALCANZADO!</div>
+    <h2 id="rkup-title" style="margin:6px 0;font-size:26px;color:#fff;font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">SUPERVIVIENTE</h2>
+    <div id="rkup-level" style="font-size:14px;color:#ffd453;font-weight:700;margin-bottom:14px;">NIVEL 10</div>
+    <p id="rkup-desc" style="font-size:11px;color:#a8baa5;margin:0 0 18px;">Has demostrado temple en el apocalipsis. Desbloqueadas nuevas recompensas de supervivencia.</p>
+    <button id="btn-rkup-close" class="btn primary" type="button" style="padding:8px 24px;font-size:12px;font-weight:700;letter-spacing:1px;">CONTINUAR</button>
+  </div>
+</div>
+
+
+<!-- MODAL DE INSPECCIÓN DE PERFIL Y ESTADÍSTICAS DE OTRO JUGADOR -->
+<div id="player-inspect-modal" class="modal-backdrop" style="display:none;position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:14px;">
+  <div class="leaderboard-card" style="width:min(94vw, 480px);background:#101714;border:1px solid rgba(199,255,61,0.4);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);overflow:hidden;">
+    <div class="lead-filter-bar" style="padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;">
+      <div><p class="eyebrow" style="margin:0;font-size:10px;color:#c7ff3d;">EXPEDIENTE DE SUPERVIVIENTE</p><h2 id="insp-nick" style="margin:0;font-size:20px;color:#fff;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;">PERFIL</h2></div>
+      <button id="btn-insp-close" type="button" class="btn" style="padding:4px 10px;font-size:14px;">✕</button>
+    </div>
+    <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:center;gap:14px;background:rgba(255,255,255,0.03);padding:10px;border-radius:12px;">
+        <div id="insp-avatar" style="font-size:36px;">👤</div>
+        <div>
+          <b id="insp-fullname" style="font-size:15px;color:#f1f5ee;display:block;">Jugador</b>
+          <small id="insp-rank" style="color:#ffd453;font-weight:700;">🎖️ NV. 1 · NOVATO</small>
+          <small id="insp-id" style="color:#8c9d8c;display:block;margin-top:2px;">ID: CX-0000-0000</small>
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin:0 0 6px;font-size:11px;color:#9fe870;">ESTADÍSTICAS DEL OPERADOR</p>
+        <div id="insp-stats-grid" class="stats-grid" style="grid-template-columns:repeat(2, 1fr);gap:8px;"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button id="btn-insp-add-friend" class="btn primary" type="button" style="flex:1;">AÑADIR AMIGO</button>
+        <button id="btn-insp-invite-duo" class="btn" type="button" style="flex:1;">INVITAR A DÚO</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE APERTURA DE COFRE DE BOTÍN -->
+<div id="crate-reward-modal" class="modal-backdrop" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.92);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:14px;">
+  <div class="leaderboard-card crate-card" style="width:min(92vw, 380px);background:radial-gradient(circle at 50% 25%, #1d2e24, #0b110e);border:2px solid #c7ff3d;border-radius:18px;text-align:center;padding:24px;box-shadow:0 0 50px rgba(199,255,61,0.4);position:relative;overflow:hidden;">
+    <div id="crate-rays" class="crate-burst-rays" style="display:none;"></div>
+    <div id="crate-anim-icon" class="crate-chest" style="font-size:78px;margin-bottom:12px;display:inline-block;transition:transform 0.2s;">📦</div>
+    <div id="crate-phase-label" style="font-size:11px;letter-spacing:2px;color:#c7ff3d;font-weight:700;">ABRIENDO COFRE…</div>
+    <h3 id="crate-reward-title" style="color:#fff;font-size:22px;margin:6px 0;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;">COFRE DE SUMINISTROS</h3>
+    <p id="crate-reward-desc" style="font-size:12px;color:#a8baa5;margin:0 0 16px;">Desbloqueando cerraduras de seguridad…</p>
+    <div id="crate-reward-items" style="display:none;flex-direction:column;gap:6px;background:rgba(0,0,0,0.4);padding:10px;border-radius:10px;margin-bottom:18px;font-size:12px;color:#ffd453;font-weight:700;"></div>
+    <button id="btn-crate-claim" class="btn primary" type="button" style="display:none;padding:8px 24px;font-size:12px;font-weight:700;margin:0 auto;">RECOGER BOTÍN</button>
+  </div>
+</div>
+
+
+<div id="rotate-notice" role="status" aria-live="polite">
+  <div class="rotate-icon">📱↻</div>
+  <strong>GIRA EL TELÉFONO</strong>
+  <small>Dead Horizon se juega en horizontal</small>
+</div>
+
 </body>
 </html>

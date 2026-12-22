@@ -63,7 +63,7 @@ export class SaveSystem {
     return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
   }
   token() {
-    try { return localStorage.getItem('deadHorizon.authToken'); } catch (e) { return null; }
+    try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
   }
   async uploadCloud(data) {
     const token = this.token();

@@ -1,4 +1,5 @@
 import { ITEMS } from './items.js';
+import { modFits } from './weapons.js';
 import { RECIPES, STATIONS } from './crafting.js';
 
 export class InventoryUI {
@@ -162,7 +163,8 @@ export class InventoryUI {
       payload,
       element,
       shift: event.shiftKey,
-      pointerId: event.pointerId
+      pointerId: event.pointerId,
+      pointerType: event.pointerType
     };
   }
 
@@ -184,7 +186,8 @@ export class InventoryUI {
     this.pendingDrag.x = event.clientX;
     this.pendingDrag.y = event.clientY;
     const distance = Math.hypot(event.clientX - this.pendingDrag.startX, event.clientY - this.pendingDrag.startY);
-    if (!this.dragGhost && distance < 8) return;
+    const threshold = this.pendingDrag.pointerType === 'touch' ? 16 : 8;
+    if (!this.dragGhost && distance < threshold) return;
     if (!this.dragGhost) {
       const def = this.dragItemDef(this.pendingDrag.payload);
       if (!def) return this.cancelDrag();
@@ -226,6 +229,14 @@ export class InventoryUI {
     if (!this.pendingDrag) return;
     if (!this.dragGhost) {
       this.pendingDrag = null;
+      return;
+    }
+    // Un toque con un pequeño temblor del dedo cuenta como toque, no como arrastre: selecciona el objeto
+    const moved = Math.hypot(event.clientX - this.pendingDrag.startX, event.clientY - this.pendingDrag.startY);
+    if (moved < 24 && this.pendingDrag.payload.type === 'bag') {
+      const idx = this.pendingDrag.payload.index;
+      this.cancelDrag();
+      if (this.inventory.slots[idx]) { this.selectedSlot = idx; this.renderBag(); }
       return;
     }
     const { slotEl, equipEl, modEl } = this.getDropTargets(event.clientX, event.clientY);
@@ -324,7 +335,8 @@ export class InventoryUI {
       const def = slot ? ITEMS[slot.id] : null;
       if (def && this.filter !== 'all' && def.type !== this.filter) return;
       const button = document.createElement('button');
-      button.className = 'inv-slot' + (!def ? ' empty' : '') + (this.selectedSlot === index ? ' selected' : '');
+      const rar = def?.rarity || 'common';
+      button.className = 'inv-slot' + (!def ? ' empty' : '') + (this.selectedSlot === index ? ' selected' : '') + ' item-rarity-' + rar;
       button.dataset.slot = index;
       if (def) {
         button.dataset.itemId = slot.id;
@@ -350,9 +362,15 @@ export class InventoryUI {
     const usable = def.type === 'consumable' || def.type === 'ammo';
     const equipment = def.type === 'equipment';
     const weaponMod = def.type === 'weapon_mod';
+    const rarLabels = { common: 'COMÚN', rare: 'RARO', epic: 'ÉPICO', legendary: 'LEGENDARIO' };
+    const rarColors = { common: '#a9b4aa', rare: '#6fc1a3', epic: '#a855f7', legendary: '#ffd453' };
+    const rKey = def.rarity || 'common';
     this.detail.innerHTML = `
       <div class="detail-icon" style="color:${def.color}">${def.icon}</div>
-      <div class="detail-type">${def.type.replace('_', ' ')} · ${def.weight} kg / unidad</div>
+      <div class="detail-type" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>${def.type.replace('_', ' ')} · ${def.weight} kg</span>
+        <span style="color:${rarColors[rKey]};font-weight:700;letter-spacing:1px;border:1px solid ${rarColors[rKey]};padding:2px 6px;border-radius:4px;font-size:8px;">★ ${rarLabels[rKey]}</span>
+      </div>
       <h3 class="detail-name">${def.name}</h3>
       <div class="detail-meta">Cantidad: ${slot.qty} · Peso total: ${(def.weight * slot.qty).toFixed(1)} kg</div>
       <p class="detail-desc">${def.desc}</p>
@@ -386,12 +404,17 @@ export class InventoryUI {
   renderArsenal() {
     if (!this.weaponList || !this.weapons) return;
     this.weaponList.innerHTML = '';
+    const lo = this.weapons.loadout || [];
+    const selW = this.weapons.weapons[this.selectedWeaponIndex];
+    if (!selW || !lo.includes(selW.id)) this.selectedWeaponIndex = this.weapons.slotIndex(0);
     this.weapons.weapons.forEach((weapon, index) => {
+      if (!lo.includes(weapon.id)) return;
+      const lvl = this.weapons.levelOf(weapon.id);
       const installed = Object.values(weapon.mods).filter(Boolean).length;
       const card = document.createElement('button');
       card.className = 'weapon-card' + (index === this.selectedWeaponIndex ? ' selected' : '');
       card.dataset.weaponIndex = index;
-      card.innerHTML = `<small>${weapon.class}</small><strong>${weapon.name}</strong><span class="mod-count">${installed} / 4 modificaciones</span>`;
+      card.innerHTML = `<small>${weapon.class}</small><strong>${weapon.name}${lvl ? ' · Nv ' + lvl : ''}</strong><span class="mod-count">${installed} / 4 modificaciones</span>`;
       this.weaponList.appendChild(card);
     });
 
@@ -425,7 +448,7 @@ export class InventoryUI {
     this.availableMods.innerHTML = '';
     for (const [id, qty] of owned) {
       const def = ITEMS[id];
-      if (!def.compatible.includes(weapon.id)) continue;
+      if (!modFits(def, weapon)) continue;
       const card = document.createElement('button');
       card.className = 'mod-card draggable-item';
       card.dataset.installMod = id;

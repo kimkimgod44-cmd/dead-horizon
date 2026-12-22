@@ -304,8 +304,9 @@ export class ReflectionSystem {
     const set = new Set();
     this.game.scene.traverse((o) => {
       if (!o.isMesh || o === this.reflector) return;
+      if (o.userData && o.userData.noReflect) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of mats) if (m && m.isMeshStandardMaterial) set.add(m);
+      for (const m of mats) if (m && m.isMeshStandardMaterial && !(m.userData && m.userData.noReflect)) set.add(m);
     });
     for (const m of set) {
       if (!this._matCache.has(m)) this._matCache.set(m, { rough: m.roughness, hadEnv: !!m.envMap, envInt: m.envMapIntensity });

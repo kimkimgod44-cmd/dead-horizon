@@ -30,7 +30,7 @@ export const BUILD_TYPES = {
 const woodMat = () => new THREE.MeshStandardMaterial({ color: '#6f5334', roughness: 0.92 });
 const metalMat = () => new THREE.MeshStandardMaterial({ color: '#3d4640', roughness: 0.48, metalness: 0.72 });
 
-function buildStructureMesh(type) {
+export function buildStructureMesh(type) {
   const group = new THREE.Group();
   if (type === 'wall') {
     const wood = woodMat();
@@ -225,6 +225,7 @@ export class BaseManager {
     const dark = new THREE.MeshStandardMaterial({ color: '#3a403c', roughness: 0.7, metalness: 0.35 });
     const rust = new THREE.MeshStandardMaterial({ color: '#7a4c33', roughness: 0.9 });
     const sand = new THREE.MeshStandardMaterial({ color: '#8a7f63', roughness: 0.95 });
+    const wood = () => new THREE.MeshStandardMaterial({ color: '#6f5334', roughness: 0.92 });
     const box = (mat, sx, sy, sz, x, y, z, ry = 0, parent = group) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
       m.position.set(x, y, z); m.rotation.y = ry;
@@ -233,23 +234,23 @@ export class BaseManager {
     };
 
     // Losa de concreto más amplia bajo toda la base
-    const slab = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 0.22, 32), concrete);
+    const slab = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 0.22, 40), concrete);
     slab.position.y = 0.11; slab.receiveShadow = true; group.add(slab);
 
     // Muro perimetral con dos portones abiertos al norte y al sur
     for (let i = 0; i < 40; i++) {
       const a = (i / 40) * Math.PI * 2;
       if (Math.abs(a) < 0.22 || Math.abs(a - Math.PI) < 0.22) continue;
-      const x = Math.cos(a) * 18.5, z = Math.sin(a) * 18.5;
+      const x = Math.cos(a) * 26.5, z = Math.sin(a) * 26.5;
       const wall = box(dark, 3.1, 2.6, 0.45, x, 1.3, z, -a + Math.PI / 2);
       wall.material = i % 3 === 0 ? rust : dark;
       if (i % 2 === 0) box(concrete, 0.55, 3.4, 0.55, x, 1.7, z);
     }
     // Marco de los portones
     for (const side of [-1, 1]) {
-      box(concrete, 0.7, 4, 0.7, -1.9, 2, side * 18.5);
-      box(concrete, 0.7, 4, 0.7, 1.9, 2, side * 18.5);
-      box(rust, 4.6, 0.5, 0.6, 0, 4.1, side * 18.5);
+      box(concrete, 0.7, 4, 0.7, -1.9, 2, side * 26.5);
+      box(concrete, 0.7, 4, 0.7, 1.9, 2, side * 26.5);
+      box(rust, 4.6, 0.5, 0.6, 0, 4.1, side * 26.5);
     }
 
     // Torres de vigilancia en dos esquinas
@@ -270,8 +271,10 @@ export class BaseManager {
       spot.position.set(0, 8, 0); g.add(spot);
       group.add(g);
     };
-    tower(-13, -13);
-    tower(13, -13);
+    tower(-20, -20);
+    tower(20, -20);
+    tower(-20, 20);
+    tower(20, 20);
 
     // Contenedores de suministros y barracones
     box(rust, 6.2, 2.6, 2.5, -11, 1.4, 6, 0.05);
@@ -347,6 +350,123 @@ export class BaseManager {
     solid(6.5, -9, 2.8, 2.2);
 
     shelter.bigBase = true;
+    // ===== Mobiliario y servicios para los jugadores =====
+    // Mesa de trabajo y banco de crafteo
+    box(rust, 4.6, 0.16, 1.5, -9, 1.02, -2);
+    for (const lx of [-11, -7]) box(dark, 0.16, 1.0, 1.3, lx, 0.5, -2);
+    box(dark, 0.5, 0.35, 0.4, -10.6, 1.3, -2);   // yunque
+    box(rust, 1.2, 0.12, 0.6, -8.2, 1.16, -2);   // caja de herramientas
+
+    // Puesto médico: camilla, botiquín y luz
+    box(sand, 2.4, 0.18, 0.9, 9, 0.9, -3);
+    for (const lx of [8, 10]) box(dark, 0.12, 0.9, 0.8, lx, 0.45, -3);
+    box(new THREE.MeshStandardMaterial({ color: '#e8e8e0', roughness: 0.8 }), 1.0, 0.35, 0.55, 9, 1.15, -3.6);
+    const medLight = new THREE.PointLight('#bfe6ff', 1.1, 12, 2);
+    medLight.position.set(9, 2.6, -3); group.add(medLight);
+
+    // Depósito de agua elevado con tubería
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 4.2, 18), dark);
+    tank.position.set(-16, 2.4, 8); tank.castShadow = true; group.add(tank);
+    for (const [lx, lz] of [[-17.6, 6.4], [-14.4, 6.4], [-17.6, 9.6], [-14.4, 9.6]]) box(concrete, 0.3, 4.4, 0.3, lx, 2.2, lz);
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 5.2, 10), metalMat());
+    pipe.position.set(-13.2, 1.2, 8); pipe.rotation.z = Math.PI / 2.4; group.add(pipe);
+
+    // Generador eléctrico con cableado y luz parpadeante
+    box(rust, 2.4, 1.5, 1.3, 14, 0.85, 10);
+    box(dark, 0.9, 0.7, 0.1, 14, 1.1, 9.3);
+    const genLight = new THREE.PointLight('#ffb45c', 1.3, 10, 2);
+    genLight.position.set(14, 2.2, 10); group.add(genLight);
+
+    // Literas y zona de descanso bajo una lona
+    for (let i = 0; i < 3; i++) {
+      box(dark, 2.0, 0.14, 0.9, -18 + i * 2.3, 0.72, -9);
+      box(dark, 2.0, 0.14, 0.9, -18 + i * 2.3, 1.74, -9);
+      for (const lx of [-19, -17]) box(metalMat(), 0.1, 1.8, 0.1, -18 + i * 2.3 + (lx + 18), 0.9, -9);
+      box(concrete, 2.0, 0.1, 0.9, -18 + i * 2.3, 0.9, -9);
+    }
+    box(rust, 8.2, 0.14, 5.2, -15, 2.95, -9);
+
+    // Puesto de munición y armero
+    box(dark, 3.0, 1.15, 1.0, 17, 0.68, -10);
+    box(rust, 2.6, 0.1, 0.85, 17, 1.3, -10);
+    for (const lx of [15.6, 18.4]) box(metalMat(), 0.14, 1.3, 0.9, lx, 0.65, -10);
+
+    // Puesto de guardia con sacos de arena
+    for (let i = 0; i < 6; i++) {
+      const sx = -6 + (i % 3) * 1.5;
+      const sy = 0.25 + Math.floor(i / 3) * 0.5;
+      box(sand, 1.4, 0.5, 0.7, sx, sy, 22.5);
+    }
+
+    // Faroles del perímetro para iluminar de noche
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const lx = Math.cos(a) * 23, lz = Math.sin(a) * 23;
+      box(dark, 0.16, 3.2, 0.16, lx, 1.6, lz);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffe6a8' }));
+      bulb.position.set(lx, 3.3, lz); group.add(bulb);
+      if (i % 2 === 0) {
+        const pl = new THREE.PointLight('#ffd79a', 0.9, 14, 2);
+        pl.position.set(lx, 3.3, lz); group.add(pl);
+      }
+    }
+
+    // Radio de comunicación con antena
+    box(dark, 0.2, 9, 0.2, 14, 4.5, -17);
+    for (let i = 0; i < 3; i++) box(metalMat(), 2.2 - i * 0.5, 0.08, 0.08, 14, 6 + i * 1.1, -17);
+    box(rust, 1.4, 1.2, 0.9, 13, 0.7, -17);
+
+    // Caja de equipo nocturno: 5 miras de visión nocturna disponibles por defecto (se toman con E)
+    {
+      const crateMat = new THREE.MeshStandardMaterial({ color: '#2f4a3a', roughness: 0.7, metalness: 0.3 });
+      box(crateMat, 1.5, 0.9, 0.9, 12, 0.67, -10.2);
+      box(dark, 1.56, 0.1, 0.96, 12, 1.16, -10.2);
+      const glowMat = new THREE.MeshBasicMaterial({ color: '#39ff6b' });
+      box(glowMat, 0.5, 0.12, 0.02, 12, 0.75, -9.73);
+      const nvLight = new THREE.PointLight('#39ff6b', 1.1, 8, 2);
+      nvLight.position.set(12, 2.0, -10.2); group.add(nvLight);
+    }
+
+    // Hoguera central con bancos y tiendas de campaña
+    {
+      const stone = new THREE.MeshStandardMaterial({ color: '#4e4c43', roughness: 1 });
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22), stone);
+        rock.position.set(Math.cos(a) * 1.0, 0.2, 6 + Math.sin(a) * 1.0); group.add(rock);
+      }
+      const logM = new THREE.MeshStandardMaterial({ color: '#3b2b1c', roughness: 1 });
+      for (let i = 0; i < 5; i++) {
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.0, 7), logM);
+        lg.position.set(0, 0.3, 6); lg.rotation.z = Math.PI / 2; lg.rotation.y = (i / 5) * Math.PI; group.add(lg);
+      }
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.3, 8), new THREE.MeshBasicMaterial({ color: '#ff8a2b', transparent: true, opacity: 0.85 }));
+      flame.position.set(0, 0.95, 6); group.add(flame);
+      const flame2 = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.9, 8), new THREE.MeshBasicMaterial({ color: '#ffe27a' }));
+      flame2.position.set(0, 0.8, 6); group.add(flame2);
+      const fireLight = new THREE.PointLight('#ff9a3c', 2.2, 16, 2);
+      fireLight.position.set(0, 1.6, 6); group.add(fireLight);
+      for (const a of [0.6, 2.2, 3.8, 5.4]) box(wood(), 2.2, 0.22, 0.5, Math.cos(a) * 3.4, 0.45, 6 + Math.sin(a) * 3.4, -a + Math.PI / 2);
+      for (const tz of [-1.5, 3.5]) {
+        const tent = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.2, 4), new THREE.MeshStandardMaterial({ color: '#5d6b4a', roughness: 0.95 }));
+        tent.position.set(-22, 1.1, tz); tent.rotation.y = Math.PI / 4; tent.castShadow = true; group.add(tent);
+      }
+      // banderas en las torres
+      for (const [fx, fz] of [[-20, -20], [20, -20], [-20, 20], [20, 20]]) {
+        box(dark, 0.08, 3.2, 0.08, fx + 2.6, 9.8, fz);
+        box(new THREE.MeshStandardMaterial({ color: '#8a1616', roughness: 0.8, side: THREE.DoubleSide }), 1.4, 0.8, 0.04, fx + 3.3, 11.0, fz);
+      }
+    }
+
+    // Almacén (cofre compartido) y mástil de radio ya existente
+    box(new THREE.MeshStandardMaterial({ color: '#4c3b24', roughness: 0.8 }), 1.8, 1.1, 1.0, -13.5, 0.7, -2);
+    box(metalMat(), 1.9, 0.1, 1.1, -13.5, 1.28, -2);
+    box(new THREE.MeshBasicMaterial({ color: '#ffd453' }), 0.4, 0.1, 0.02, -13.5, 0.85, -1.47);
+
+    // Zona de vehículos con marcas pintadas
+    box(concrete, 7, 0.06, 4.2, 18, 0.24, 14);
+    for (let i = 0; i < 3; i++) box(sand, 0.15, 0.08, 3.8, 16 + i * 2, 0.26, 14);
+
   }
 
   reset() {

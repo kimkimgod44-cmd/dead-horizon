@@ -286,6 +286,7 @@ export class ZombieManager {
     if (state === 'chase' && !wasHunting && this.onDetect && this.player?.alive) {
       const d = zombie.model.position.distanceTo(this.player.position);
       this.onDetect(zombie, d);
+      if (this.audio && d < 22 && this.audio.zombieNotice) this.audio.zombieNotice();
     }
     zombie.stateAge = 0;
     zombie.alertTimer = state === 'alert' ? 0.9 + Math.random() * 0.5 : 0;
@@ -512,6 +513,7 @@ export class ZombieManager {
   }
 
   update(dt, audio) {
+    this.audio = audio;
     if (this.paused) return; // dentro de una casa no hay infectados
     if (!this.hordeActive) {
       this.hordeTimer -= dt;
@@ -555,7 +557,8 @@ export class ZombieManager {
       if (z.hitFlash > 0) {
         z.hitFlash -= dt;
         const flash = z.hitFlash > 0 ? 0.55 : 0;
-        model.userData.parts.torso.material.emissive = new THREE.Color(flash, 0, 0);
+        const tm = model.userData.parts.torso.material;
+        if (tm && tm.emissive) { tm.emissive.setRGB(flash, 0, 0); if ('emissiveIntensity' in tm) tm.emissiveIntensity = flash > 0 ? 1 : 0; }
       }
 
       const dx = this.player.position.x - model.position.x;
@@ -597,7 +600,7 @@ export class ZombieManager {
       if (z.growlTimer <= 0 && (seePlayer || z.state === 'alert' || z.state === 'investigate')) {
         z.growlTimer = seePlayer ? 4 + Math.random() * 7 : 6 + Math.random() * 8;
         if (this.spatialAudio) this.spatialAudio.playZombieGrowl(z);
-        else if (audio && distance < 18) audio.growl();
+        else if (audio && distance < 22) { if (audio.zombieGrowlType) audio.zombieGrowlType(z.type); else audio.growl(); }
       }
 
       if (z.type === 'spitter' && seePlayer && (z.state === 'chase' || z.state === 'attack') && distance > 7 && distance < 24) {
@@ -605,6 +608,7 @@ export class ZombieManager {
         if (z.spitTimer <= 0) {
           z.spitTimer = 3.2 + Math.random() * 1.8;
           this.fireAcid(z);
+          if (audio && distance < 24 && audio.zombieSpit) audio.zombieSpit();
         }
       }
 
@@ -673,6 +677,7 @@ export class ZombieManager {
             z.attackTimer = z.type === 'brute' ? 1.5 : 1.15;
             z.attackAnim = 0.34;
             this.player.damage(z.damage, model.position);
+            if (audio && audio.zombieBite) audio.zombieBite();
           }
         }
       } else if (z.state === 'return') {

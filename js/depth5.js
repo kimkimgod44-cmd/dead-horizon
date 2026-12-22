@@ -81,7 +81,7 @@ export class Depth5Systems {
       this._summaryDone = false;
     }
     if (g.depth) this.stats.peakFear = Math.max(this.stats.peakFear, g.depth.body.fear);
-    const drain = g.flashlightOn ? 0.012 : 0.004;
+    const drain = 0.004; // la linterna es infinita: ya no gasta la batería del teléfono
     this.battery = Math.max(0, this.battery - dt * drain * (this.phoneOn ? 3 : 1));
     if (this.phoneOn) this._paintPhone();
     if (this.soundCues) this._paintCues();

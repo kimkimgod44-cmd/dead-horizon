@@ -1,5 +1,7 @@
 // Dead Horizon - Cliente de autenticación (Render + Neon + Gmail + GitHub)
 // Las cuentas nuevas deben verificarse por correo antes de poder iniciar sesión.
+import { scopeOf } from './account-scope.js';
+
 export class AuthClient {
   constructor(onAuthenticated) {
     this.onAuthenticated = onAuthenticated;
@@ -37,6 +39,21 @@ export class AuthClient {
 
     this.overlay.classList.remove('hidden');
 
+    // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
+    const testBtn = document.getElementById('btn-auth-test');
+    const testBox = document.getElementById('auth-test-box');
+    testBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (testBox) { testBox.classList.toggle('open'); document.getElementById('auth-test-pass')?.focus(); }
+    });
+    const goTest = () => {
+      const pass = (document.getElementById('auth-test-pass')?.value || '');
+      if (pass !== 'Yk') { this.showMessage('Contraseña de prueba incorrecta.'); return; }
+      this.startTestMode();
+    };
+    document.getElementById('auth-test-go')?.addEventListener('click', (e) => { e.preventDefault(); goTest(); });
+    document.getElementById('auth-test-pass')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goTest(); } });
+
     this.tabLogin?.addEventListener('click', (e) => {
       e.preventDefault();
       this.setMode(false);
@@ -63,6 +80,16 @@ export class AuthClient {
     if (ghCode) {
       this.exchangeGithubCode(ghCode);
     }
+  }
+
+  // Cuenta local de pruebas: sin servidor, sin sincronización en la nube
+  startTestMode() {
+    const user = { id: 'test', username: 'test-prueba', handle: 'test', email: 'test@local', isTest: true };
+    const changed = scopeOf(user) !== scopeOf(this.user);
+    this.saveSession('test-local', user);
+    if (changed) return; // la página se recarga y entra directo con la sesión guardada
+    this.overlay.classList.add('hidden');
+    if (this.onAuthenticated) this.onAuthenticated(user);
   }
 
   showMessage(text, isError = true) {
@@ -147,7 +174,7 @@ export class AuthClient {
         throw new Error(data.error || 'Fallo en la autenticación');
       }
 
-      this.saveSession(data.token, data.user);
+      this.saveSession(data.token, data.user, this.isRegisterMode);
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (err) {
@@ -208,19 +235,16 @@ export class AuthClient {
     }
   }
 
-  saveSession(token, user) {
+  saveSession(token, user, fresh = false) {
+    const changed = scopeOf(user) !== scopeOf(this.user);
     this.token = token;
     this.user = user;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
-    // El ID de jugador oficial es el de la cuenta (guardado en el servidor)
-    const pid = user && user.playerId;
-    if (pid && /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(pid)) {
-      try {
-        const idn = JSON.parse(localStorage.getItem('cloneXit.identity.v1')) || {};
-        idn.id = pid;
-        localStorage.setItem('cloneXit.identity.v1', JSON.stringify(idn));
-      } catch (e) { /* sin almacenamiento */ }
+    // Cada cuenta tiene sus datos propios: al cambiar de cuenta se reinicia el juego para cargarlos limpios
+    if (changed) {
+      try { if (fresh) sessionStorage.setItem('cx.freshScope', scopeOf(user)); } catch (e) { /* sin sesión */ }
+      location.reload();
     }
   }
 

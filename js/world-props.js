@@ -589,6 +589,7 @@ function trashCans(ctx) {
   }
   for (let i = 0; i < 6; i++) bag.box('dust', rr(ctx.rng, 0.15, 0.4), 0.05, rr(ctx.rng, 0.15, 0.4), rr(ctx.rng, -1, 1), 0.03, rr(ctx.rng, 0.4, 1), 0, ctx.rng() * 6, 0);
   commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, 1.4, 0.9, 0.9);
   return true;
 }
 
@@ -627,6 +628,7 @@ function mailbox(ctx) {
   bag.box('mailbox', 0.62, 0.42, 0.45, 0, 1.1, 0);
   bag.cyl('mailbox', 0.22, 0.22, 0.45, 10, 0, 1.31, 0, Math.PI / 2, 0, 0);
   commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, 0.65, 0.5, 1.5);
   return true;
 }
 
@@ -654,6 +656,7 @@ function stopSign(ctx) {
   bag.cyl('sign', 0.38, 0.38, 0.04, 8, 0, 2.5, 0.05, Math.PI / 2, 0, 0);
   bag.box('white', 0.45, 0.07, 0.045, 0, 2.5, 0.07);
   commit(ctx, bag, s.x, s.z, s.rot, true);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, 0.35, 0.35, 2.6);
   return true;
 }
 
@@ -744,6 +747,7 @@ function glbStreetProp(ctx) {
   ctx.cell.group.add(item.group);
   ctx.cell.wrecks = ctx.cell.wrecks || [];
   ctx.cell.wrecks.push(item.group);
+  ctx.urban.addCollider(ctx.cell, s.x, s.z, Math.max(0.6, item.w * 0.85), Math.max(0.6, item.d * 0.85), 2.2);
 }
 
 // ------------------------------------------------------------------ API pública

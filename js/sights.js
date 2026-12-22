@@ -49,6 +49,7 @@ export class Sights {
     this.nvActive = false;
     this.timer = 0;
     this.spreadMult = 1;
+    this.initTouchScale();
     this.buildUI();
     this.bindSettings();
     this.paint();
@@ -59,6 +60,25 @@ export class Sights {
       if (e.code === 'Minus' || e.code === 'NumpadSubtract') this.stepZoom(-1);
     });
     window.addEventListener('wheel', (e) => { if (this.aiming && ZOOM_RANGE[this.optic]) { this.stepZoom(e.deltaY < 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
+  }
+
+  initTouchScale() {
+    let v = 100;
+    try { const s = parseInt(localStorage.getItem('cloneXit.touchScale.v1'), 10); if (s >= 70 && s <= 150) v = s; } catch (e) { /* sin datos */ }
+    const apply = (n) => {
+      document.documentElement.style.setProperty('--ts', (n / 100).toFixed(2));
+      const l = $('opt-touch-size-val'); if (l) l.textContent = n + ' %';
+    };
+    apply(v);
+    const sl = $('opt-touch-size');
+    if (sl) {
+      sl.value = String(v);
+      sl.addEventListener('input', () => {
+        const n = parseInt(sl.value, 10) || 100;
+        apply(n);
+        try { localStorage.setItem('cloneXit.touchScale.v1', String(n)); } catch (e) { /* sin almacenamiento */ }
+      });
+    }
   }
 
   load(key, def, table) {
@@ -151,6 +171,13 @@ export class Sights {
         </g>
       </svg>`;
     document.body.appendChild(ov);
+
+    // Botón visible para salir de la mira
+    const ex = document.createElement('button');
+    ex.id = 'scope-exit'; ex.type = 'button'; ex.textContent = '✕ SALIR DE LA MIRA';
+    ex.addEventListener('pointerdown', (e) => e.stopPropagation());
+    ex.addEventListener('click', (e) => { e.stopPropagation(); this.toggleAim(false); });
+    document.body.appendChild(ex);
 
     // Marca de objetivo (asistencia de puntería)
     const lock = document.createElement('div');

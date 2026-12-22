@@ -4,6 +4,9 @@ export class AudioSystem {
     this.ctx = null;
     this.master = null;
     this.volume = 0.7;
+    this.stepsVol = 0.85;
+    this.zombiesVol = 0.9;
+    this.sfxVol = 0.8;
     this.started = false;
   }
 
@@ -19,11 +22,26 @@ export class AudioSystem {
     this.reverb = new ReverbBus(this.ctx, this.master, this.muffle.input);
     this.started = true;
     this.startWind();
+    this.startDarkAmbientMusic();
   }
 
   setVolume(v) {
     this.volume = v;
     if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
+  }
+
+  setMusicVolume(v) {
+    if (this.musicGain && this.ctx) {
+      this.musicGain.gain.setTargetAtTime(v * 0.35, this.ctx.currentTime, 0.1);
+    }
+  }
+
+  setStepsVolume(v) {
+    this.stepsVol = Math.max(0, Math.min(1, v));
+  }
+
+  setZombiesVolume(v) {
+    this.zombiesVol = Math.max(0, Math.min(1, v));
   }
 
   startWind() {
@@ -507,8 +525,98 @@ export class AudioSystem {
     osc.stop(ctx.currentTime + 0.72);
   }
 
+
+  // ------------------------------------------------------------ BANDA SONORA / MÚSICA AMBIENTAL
+  // Sintetizador procedural cinemático postapocalíptico: drones oscuros, acordes menores y arpegios
+  startDarkAmbientMusic() {
+    if (this._musicStarted || !this.ctx) return;
+    this._musicStarted = true;
+    const ctx = this.ctx;
+
+    this.musicGain = ctx.createGain();
+    this.musicGain.gain.value = 0.22; // Nivel ambiental perfecto para no tapar efectos
+    this.musicGain.connect(this.master);
+
+    // 1. Dron grave continuo (Bass Drone en C menor / D menor con filtro cálido)
+    const baseFreqs = [65.41, 77.78, 87.31, 98.00]; // C2, D#2, F2, G2
+    this._droneOscs = [];
+    baseFreqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.value = f;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 140 + idx * 30;
+
+      // LFO sutil para respiración del dron
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.08 + idx * 0.03;
+      const lfoG = ctx.createGain();
+      lfoG.gain.value = 40;
+      lfo.connect(lfoG).connect(filter.frequency);
+
+      const g = ctx.createGain();
+      g.gain.value = 0.12 / (idx + 1);
+
+      osc.connect(filter).connect(g).connect(this.musicGain);
+      osc.start();
+      lfo.start();
+      this._droneOscs.push({ osc, filter, baseF: f });
+    });
+
+    // 2. Progresión procedural de notas melancólicas y acordes suspendidos
+    const scale = [130.81, 155.56, 174.61, 196.00, 233.08, 261.63, 311.13, 349.23, 392.00]; // C3 menor pentatónica / blues
+    this._nextNoteTime = ctx.currentTime + 1.0;
+
+    const playAmbientNote = () => {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const freq = scale[Math.floor(Math.random() * scale.length)];
+      const dur = 4.5 + Math.random() * 3.5;
+
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      // Leve vibrato
+      osc.frequency.exponentialRampToValueAtTime(freq * (1 + (Math.random() - 0.5) * 0.008), t + dur);
+
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.Q.value = 2.4;
+      filt.frequency.value = freq * 1.5;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.065, t + dur * 0.35); // Ataque suave
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur); // Fade out lento
+
+      osc.connect(filt).connect(gain).connect(this.musicGain);
+      osc.start(t);
+      osc.stop(t + dur);
+
+      // Reverb si está disponible
+      if (this.reverb && this.reverb.input) {
+        gain.connect(this.reverb.input);
+      }
+
+      // Programar siguiente frase musical
+      const nextDelay = 3.0 + Math.random() * 4.5;
+      setTimeout(playAmbientNote, nextDelay * 1000);
+    };
+
+    playAmbientNote();
+  }
+
   step() {
     this.noiseBurst(0.045, 230, 1.5, 0.06);
+  }
+
+  jumpTakeoff(surface = 'dirt') {
+    if (!this.ctx) return;
+    // Impulso de salto: golpe de suela contra la superficie con aire
+    this.stepSurface(surface, { sprint: true, soft: false });
+    this.noiseBurst(0.09, 320, 1.8, 0.14);
   }
 
 
@@ -522,7 +630,7 @@ export class AudioSystem {
     const pan = this._foot ? 0.18 : -0.18;
     const rnd = 0.88 + Math.random() * 0.24;
     const out = ctx.createGain();
-    out.gain.value = sprint * (opts.soft ? 0.45 : 1) * (opts.land ? 1.5 : 1);
+    out.gain.value = sprint * (opts.soft ? 0.45 : 1) * (opts.land ? 1.5 : 1) * (this.stepsVol ?? 1);
     if (ctx.createStereoPanner) {
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
@@ -840,6 +948,119 @@ export class AudioSystem {
     if (dismembered) {
       setTimeout(() => this.noiseBurst(0.22, 380, 0.5, 0.25), 25);
     }
+  }
+
+  
+  
+  playSuccessChime() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    // Campana armónica ascendente satisfactoria (C5, E5, G5, C6)
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(freq * 3, now + idx * 0.07);
+
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.07);
+      gain.gain.linearRampToValueAtTime(0.18 / (idx + 1), now + idx * 0.07 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.95);
+
+      osc.connect(filter).connect(gain).connect(this.master);
+      if (this.reverb && this.reverb.input) gain.connect(this.reverb.input);
+
+      osc.start(now + idx * 0.07);
+      osc.stop(now + idx * 0.07 + 1.0);
+    });
+  }
+
+  zombieNotice() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(110, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(190, ctx.currentTime + 0.18);
+    filter.type = 'lowpass';
+    filter.frequency.value = 520;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.12 * (this.zombiesVol ?? 1), ctx.currentTime + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.28);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  }
+
+  zombieBite() {
+    if (!this.ctx) return;
+    // Zarpazo / desgarre visceral
+    this.noiseBurst(0.14, 580, 1.4, 0.22 * (this.zombiesVol ?? 1));
+    this.noiseBurst(0.08, 1200, 2.0, 0.18);
+  }
+
+  zombieSpit() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    // Silbido de ácido a presión
+    this.noiseBurst(0.24, 1800, 2.2, 0.18);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.22);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
+    osc.connect(gain).connect(this.master);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.24);
+  }
+
+  zombieGrowlType(type = 'walker') {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    osc.type = 'sawtooth';
+    let baseF = 60;
+    let endF = 40;
+    let dur = 0.65;
+    let vol = 0.11;
+    if (type === 'runner') {
+      baseF = 120 + Math.random() * 30;
+      endF = 85;
+      dur = 0.45;
+      vol = 0.13;
+      filter.frequency.value = 480;
+    } else if (type === 'brute') {
+      baseF = 42 + Math.random() * 10;
+      endF = 28;
+      dur = 0.95;
+      vol = 0.18;
+      filter.frequency.value = 210;
+    } else {
+      baseF = 68 + Math.random() * 20;
+      endF = 44;
+      filter.frequency.value = 320;
+    }
+    osc.frequency.setValueAtTime(baseF, ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(endF, ctx.currentTime + dur * 0.85);
+    filter.type = 'lowpass';
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(vol * (this.zombiesVol ?? 1), ctx.currentTime + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start();
+    osc.stop(ctx.currentTime + dur + 0.02);
   }
 
   zombieDeath() {

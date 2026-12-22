@@ -20,14 +20,14 @@ function rngFrom(seed) {
 const LOOT_TABLES = {
   industrial: [
     ['scrap', 2, 5], ['electronics', 1, 2], ['chemicals', 1, 2], ['wood', 1, 3], ['cloth', 1, 2],
-    ['red_dot', 1, 1], ['foregrip', 1, 1], ['backpack_expedition', 1, 1], ['fuel_can', 1, 1]
+    ['red_dot', 1, 1], ['foregrip', 1, 1], ['backpack_expedition', 1, 1], ['fuel_can', 1, 1], ['nv_scope', 1, 1], ['suppressor_kit', 1, 1]
   ],
   medical: [
     ['bandage', 1, 2], ['herbs', 1, 3], ['medkit', 1, 1], ['cloth', 1, 3], ['water', 1, 1]
   ],
   military: [
     ['ammo_pistol', 8, 24], ['ammo_rifle', 10, 30], ['ammo_shotgun', 2, 8], ['bandage', 1, 2], ['scrap', 1, 4],
-    ['helmet_riot', 1, 1], ['vest_tactical', 1, 1], ['extended_mag', 1, 1], ['scope_4x', 1, 1], ['heavy_barrel', 1, 1]
+    ['helmet_riot', 1, 1], ['vest_tactical', 1, 1], ['extended_mag', 1, 1], ['scope_4x', 1, 1], ['heavy_barrel', 1, 1], ['nv_scope', 1, 1], ['suppressor_kit', 1, 1]
   ],
   residential: [
     ['food', 1, 2], ['water', 1, 2], ['cloth', 1, 3], ['wood', 1, 2], ['scrap', 1, 3]
@@ -198,6 +198,15 @@ export class LootManager {
         const row = table[Math.floor(rand() * table.length)];
         const qty = Math.floor(row[1] + rand() * (row[2] - row[1] + 1));
         give(row[0], qty);
+      }
+    }
+    {
+      const g = this.player && this.player.game;
+      if (g && g.skills) g.skills.onLoot();
+      if (!supply && this.player && Math.random() < (this.player.lootBonus || 0)) {
+        const table = LOOT_TABLES[type];
+        const row = table[Math.floor(Math.random() * table.length)];
+        give(row[0], Math.floor(row[1] + Math.random() * (row[2] - row[1] + 1)));
       }
     }
     crate.parent.remove(crate);

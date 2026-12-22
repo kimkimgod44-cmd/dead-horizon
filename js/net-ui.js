@@ -1,6 +1,6 @@
 // CLONE XIT - Interfaz de red: chat global y de amigos, salas-mundo, sala y chat dentro de la partida
 import { ChatPanel, isTypingTarget } from './chat-ui.js';
-import { avatarChip, verifiedName } from './avatars.js';
+import { avatarChip } from './avatars.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -84,6 +84,84 @@ export class NetUI {
       if (e.target.closest('[data-go-friends]')) { this.closeChat(); this.game.showScreen('friends'); }
     });
     on('btn-create-room', 'click', () => { if (this._need()) { this.lobby.setGameMode('multiplayer'); this.mp.createRoom(); } });
+
+    // Compartir el código de sala por mensaje (WhatsApp, etc.)
+    on('btn-room-share', 'click', async () => {
+      const code = (this.mp.currentRoom || this.mp.savedRoom() || '').toString();
+      if (!code) return this.toast('Todavía no tienes una sala.');
+      const text = `¡Únete a mi partida de Dead Horizon! Código de sala: ${code}`;
+      try {
+        if (navigator.share) { await navigator.share({ title: 'Dead Horizon', text }); }
+        else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); this.toast('Código copiado para enviar por mensaje.'); }
+        else this.toast(`Código de sala: ${code}`);
+      } catch (e) { /* el usuario canceló */ }
+    });
+
+    // Volver a la sala guardada sin escribir el código
+    on('btn-room-rejoin', 'click', () => {
+      const code = this.mp.savedRoom();
+      if (!code) return this.toast('No hay sala guardada.');
+      if (!this._need()) return;
+      this.lobby.setGameMode('multiplayer');
+      this.mp.joinRoom(code);
+      this.toast(`Volviendo a la sala ${code}…`);
+    });
+    const paintRejoin = () => {
+      if (!this.mp) return;
+      const b = this.$('btn-room-rejoin');
+      const saved = this.mp.savedRoom ? this.mp.savedRoom() : '';
+      if (b) { b.hidden = !saved; if (saved) b.textContent = `VOLVER A ${saved}`; }
+    };
+    paintRejoin();
+    setInterval(paintRejoin, 4000);
+
+    // Cuenta atrás de 15 minutos de vida de la sala
+    const paintTtl = () => {
+      const el = this.$('lobby-room-ttl');
+      if (!el) return;
+      if (!this.mp) { el.textContent = '—'; return; }
+      if (this.mp.isRoomTimerFrozen && this.mp.isRoomTimerFrozen()) {
+        el.textContent = 'EN PARTIDA';
+        el.style.color = '#3dd6ff';
+        el.classList.remove('ttl-warning');
+        return;
+      }
+      const rem = this.mp.roomRemaining ? this.mp.roomRemaining() : 0;
+      if (!this.mp.currentRoom && !this.mp.savedRoom()) { el.textContent = '—'; el.style.color = ''; return; }
+      if (rem <= 0) { el.textContent = 'CADUCADA'; el.style.color = '#ff4d5e'; return; }
+      const m = Math.floor(rem / 60000);
+      const s = Math.floor((rem % 60000) / 1000);
+      el.textContent = `${m}:${String(s).padStart(2, '0')}`;
+      el.style.color = rem < 120000 ? '#ff4d5e' : (rem < 300000 ? '#ffb020' : '#c7ff3d');
+
+      // Advertencia 1 minuto antes de expirar
+      const roomKey = this.mp.currentRoom || this.mp.savedRoom() || '';
+      if (rem <= 60000 && rem > 0) {
+        if (this._ttlWarnedFor !== roomKey + ':' + Math.ceil(rem / 60000)) {
+          el.classList.add('ttl-warning');
+          if (this._ttlWarnedFor !== roomKey + ':final') {
+            this._ttlWarnedFor = roomKey + ':final';
+            this.toast('⚠️ La sala caduca en 1 minuto. Comparte el código o crea otra.');
+            if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 420, 1.4, 0.2);
+          }
+        }
+      } else {
+        el.classList.remove('ttl-warning');
+      }
+      if (rem <= 0 && this.mp.currentRoom) {
+        this.mp.leaveRoom?.();
+        this.toast('La sala caducó tras 15 minutos. Crea una nueva.');
+      }
+    };
+    paintTtl();
+    setInterval(paintTtl, 1000);
+    // Al volver a la app, si la sala caducó se descarta
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        if (this.mp && this.mp.savedRoom && !this.mp.savedRoom() && this.mp.clearSavedRoom) this.mp.clearSavedRoom();
+        paintTtl();
+      }
+    });
     const join = () => {
       const input = this.$('room-code-input');
       const code = (input ? input.value : '').trim().toUpperCase();
@@ -366,7 +444,7 @@ export class NetUI {
         list.innerHTML = room.players.map((p) => {
           const host = room.host && p.toLowerCase() === String(room.host).toLowerCase();
           const you = p.toLowerCase() === me;
-          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${verifiedName(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}</div>`;
+          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${esc(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}</div>`;
         }).join('');
       }
     }

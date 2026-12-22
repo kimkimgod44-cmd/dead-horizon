@@ -195,7 +195,7 @@ export class UrbanSystems {
     optBtn.className = 'wide opt-highlight';
     optBtn.textContent = '⚡ Optimizar (Evitar tirones)';
     optBtn.addEventListener('click', () => {
-      if (this.game && typeof this.game.optimizePerformance === 'function') {
+      if (this.game && this.game.perfAuto === true && typeof this.game.optimizePerformance === 'function') {
         this.game.optimizePerformance();
       }
       tray.classList.remove('on');

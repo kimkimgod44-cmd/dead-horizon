@@ -188,7 +188,7 @@ export class MeleeSystem {
     const results = [];
     for (const target of targets.slice(0, limit)) {
       const durabilityPenalty = this.durabilityPercent <= 0 ? 0.38 : this.durabilityPercent < 0.25 ? 0.72 : 1;
-      const base = (heavy ? weapon.heavy : weapon.damage) * comboMultiplier * durabilityPenalty;
+      const base = (heavy ? weapon.heavy : weapon.damage) * comboMultiplier * durabilityPenalty * ((this.player && this.player.meleeMult) || 1);
       const direction = new THREE.Vector3(target.dx, 0, target.dz).normalize();
       const hit = zombies.damage(target.zombie, base, {
         zone: 'torso',

@@ -4,14 +4,19 @@ import { LobbyPreview } from './lobby-preview.js';
 import { MELEE_WEAPONS } from './melee.js';
 import { NetUI } from './net-ui.js';
 import { ITEMS } from './items.js';
-import { openWeaponPreview } from './weapon-preview.js';
-import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, syncVerified, avatarChip, setSelfNames, verifiedName } from './avatars.js';
+import { openWeaponPreview, mountWeaponViewer } from './weapon-preview.js';
+import { OPTICS } from './sights.js';
+import { weaponKind, killsForLevel, levelFromKills, levelBonus, MAX_WEAPON_LEVEL } from './weapons.js';
+import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, syncVerified, avatarChip, setSelfNames } from './avatars.js';
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
 const K_WEAPONS = 'cloneXit.weaponsSeen.v1';
+const K_ARMORY = 'cloneXit.armory.v1';
+const STARTER_WEAPONS = ['m1911', 'ar_15', 'm870'];
 const K_FRIENDS = 'cloneXit.friends.v1';
 const K_LEADER = 'cloneXit.leaderboard.v2';
+const K_SQUAD_LEADER = 'cloneXit.squadLeader.v1';
 const K_STREAKS = 'cloneXit.streaks.v1';
 const K_ACH = 'cloneXit.achievements.v1';
 const K_PEERS = 'cloneXit.peerAchievements.v1';
@@ -93,7 +98,10 @@ export class LobbySystem {
     this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
     this.identity = this._loadIdentity();
     this.stats = this._loadStats();
+    this._bindStatsPersistence();
     this.weaponsSeen = readJSON(K_WEAPONS, {});
+    this.armory = readJSON(K_ARMORY, { owned: {} }) || { owned: {} };
+    if (!this.armory.owned) this.armory.owned = {};
     this.friends = readJSON(K_FRIENDS, []);
     this.leaderboard = this._loadLeaderboard();
     this.streaks = readJSON(K_STREAKS, []) || [];
@@ -109,6 +117,13 @@ export class LobbySystem {
     });
     const mp0 = this._mp && this._mp();
     if (mp0 && !this._peerBound) {
+      mp0.on('player_joined', (msg) => {
+        const u = msg.player?.username;
+        if (u && this.friends.some((f) => f.nick && f.nick.toLowerCase() === u.toLowerCase())) {
+          this.game.depth3?.showToast(`🟢 ¡Tu amigo ${u} se ha conectado!`, 4500);
+          if (this.game.audio?.noiseBurst) this.game.audio.noiseBurst(0.12, 1200, 1.8, 0.15);
+        }
+      });
       this._peerBound = true;
       mp0.on('peer_achievements', (msg) => this.receiveAchievements(msg));
       mp0.on('duo_invite', (msg) => {
@@ -190,7 +205,34 @@ export class LobbySystem {
       };
       writeJSON(K_IDENTITY, data);
     }
+    // El servidor manda: el ID de jugador de la cuenta es el que dice el servidor, nunca uno suelto del dispositivo
+    try {
+      const u = JSON.parse(localStorage.getItem('deadHorizon.authUser')) || null;
+      if (u) {
+        let changed = false;
+        if (u.playerId && ID_ANY_RE.test(u.playerId) && data.id !== u.playerId) { data.id = u.playerId; changed = true; }
+        if (data.pending && data.pending.nick && u.username && NAME_RE.test(u.username)) { data.nick = u.username; data.pending.nick = false; changed = true; }
+        if (data.pending && data.pending.name && u.handle && NAME_RE.test(u.handle)) { data.name = u.handle; data.pending.name = false; changed = true; }
+        if (changed) writeJSON(K_IDENTITY, data);
+      }
+    } catch (e) { /* sin sesión */ }
     return data;
+  }
+
+
+  // Guardado blindado de estadísticas: al salir, al ocultar la app y cada 20 s
+  _bindStatsPersistence() {
+    if (this._statsBound) return;
+    this._statsBound = true;
+    const flush = () => { try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ } };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+    setInterval(flush, 20000);
+  }
+
+  flushStats() {
+    try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ }
   }
 
   _loadStats() {
@@ -225,6 +267,49 @@ export class LobbySystem {
     return Math.floor(s.kills * 10 + s.days * 100 + Math.floor(s.timeTotal / 60) * 5 + s.victories * 500 + bonus);
   }
 
+
+  // Nivel de XP 1 a 100 (curva progresiva como en Free Fire)
+  get levelInfo() {
+    const totalXp = this.xp;
+    // Nivel 1 arranca en 0 XP; cada nivel pide progresivamente más: xpNeed(L) = floor(120 * L^1.45)
+    let lvl = 1;
+    let acc = 0;
+    while (lvl < 100) {
+      const need = Math.floor(120 * Math.pow(lvl, 1.45));
+      if (totalXp < acc + need) {
+        const cur = totalXp - acc;
+        return { level: lvl, cur, need, pct: Math.min(100, (cur / need) * 100) };
+      }
+      acc += need;
+      lvl++;
+    }
+    return { level: 100, cur: totalXp - acc, need: 0, pct: 100, isMax: true };
+  }
+
+  checkRankUp() {
+    const K_LAST_RANK = 'cloneXit.lastRankSeen';
+    const curRank = this.rank.id;
+    const last = localStorage.getItem(K_LAST_RANK);
+    if (last && last !== curRank) {
+      this.showRankUpModal(this.rank);
+    }
+    localStorage.setItem(K_LAST_RANK, curRank);
+  }
+
+  showRankUpModal(rank) {
+    const modal = document.getElementById('rankup-modal');
+    if (!modal) return;
+    document.getElementById('rkup-icon').textContent = rank.icon || '🎖️';
+    document.getElementById('rkup-title').textContent = (rank.name || 'SUPERVIVIENTE').toUpperCase();
+    document.getElementById('rkup-level').textContent = `NIVEL DE CUENTA: ${this.levelInfo.level}`;
+    modal.style.display = 'flex';
+    if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 880, 2.2, 0.35);
+
+    document.getElementById('btn-rkup-close').onclick = () => {
+      modal.style.display = 'none';
+    };
+  }
+
   get rank() {
     let current = RANKS[0], index = 0;
     RANKS.forEach((r, i) => { if (this.xp >= r.xp) { current = r; index = i; } });
@@ -257,14 +342,30 @@ export class LobbySystem {
     else if (name === 'stats') { this.renderStats(); this.syncStatsCloud(); }
     else if (name === 'rank') this.renderRank();
     else if (name === 'weapons') this.renderWeapons();
-    else if (name === 'leaderboard') { this._renderLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
+    else if (name === 'leaderboard') { this._renderLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
+    else if (name === 'clans') this.renderClans();
+    else if (name === 'shop') this.renderShop();
   }
 
   _bindEvents() {
     const open = (btn, screen) => document.getElementById(btn)?.addEventListener('click', () => this.game.showScreen(screen));
     open('btn-friends', 'friends');
+    // Al pulsar el nombre de un jugador en tablas de clasificación, amigos o escuadrones, abrir su perfil
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('.lead-name, .fr-info, [data-inspect-nick]');
+      if (!target) return;
+      const b = target.querySelector('b, strong');
+      const nick = target.dataset.inspectNick || (b ? b.textContent.replace(/^[⚔️🛡️👥\s]+/, '').split(' ')[0] : null);
+      if (nick && !nick.includes(this.identity.nick)) {
+        this.inspectPlayer(nick);
+      }
+    });
+
+    open('btn-clans', 'clans');
+    open('btn-shop', 'shop');
+    this._bindClanChat();
     open('btn-profile', 'profile');
     open('btn-stats', 'stats');
     open('btn-rank', 'rank');
@@ -319,14 +420,77 @@ export class LobbySystem {
     document.getElementById('fr-list')?.addEventListener('click', (e) => {
       const watch = e.target.closest('[data-watch]');
       if (watch) { this.game.spectator?.watchFriend(watch.dataset.watch); return; }
+      const acc = e.target.closest('[data-accept]');
+      if (acc) {
+        const k = acc.dataset.accept;
+        const fr = this.friends.find((x) => x.key === k);
+        if (fr) { fr.status = 'aceptada'; writeJSON(K_FRIENDS, this.friends); this.renderFriends(); }
+        return;
+      }
       const btn = e.target.closest('[data-remove]');
       if (btn) this.removeFriend(btn.dataset.remove);
     });
+    document.getElementById('wp-grid')?.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-wp-id]');
+      if (card && !e.target.closest('[data-preview]')) { this._wpSelected = card.dataset.wpId; this._wpStage(); this._markWpSelected(); return; }
+      const btn = e.target.closest('[data-preview]');
+      if (!btn) return;
+      const id = btn.dataset.preview;
+      const all = [...WEAPONS, ...MELEE_WEAPONS];
+      const w = all.find((x) => x.id === id);
+      if (w) openWeaponPreview(w);
+    });
+
     document.getElementById('wp-tabs')?.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-class]');
       if (!tab) return;
       this._wpFilter = tab.dataset.class;
       this.renderWeapons();
+    });
+
+    document.getElementById('btn-claim-squad-reward')?.addEventListener('click', () => {
+      const claimedKey = 'cloneXit.squadRewardWeek.v1';
+      const thisWeek = Math.floor(Date.now() / (7 * 24 * 3600 * 1000));
+      const lastClaimed = parseInt(localStorage.getItem(claimedKey) || '0', 10);
+      const btn = document.getElementById('btn-claim-squad-reward');
+      if (lastClaimed >= thisWeek) {
+        if (this.game?.depth3?.showToast) this.game.depth3.showToast('Ya reclamaste la recompensa de tu escuadrón para esta semana.', 3200);
+        else alert('Ya reclamaste la recompensa de tu escuadrón para esta semana.');
+        return;
+      }
+      localStorage.setItem(claimedKey, String(thisWeek));
+      if (btn) { btn.textContent = 'RECLAMADO ✓'; btn.disabled = true; btn.style.opacity = '0.6'; }
+      // Otorgar suministros a la cuenta
+      const inv = this.game?.inventory;
+      if (inv) {
+        inv.addItem('scrap', 250);
+        inv.addItem('medkit', 2);
+      }
+      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.22, 1200, 1.8, 0.25);
+      if (this.game?.depth3?.showToast) this.game.depth3.showToast('🎖️ ¡Recompensa de Escuadrón reclamada! (+250 Chatarra, +2 Botiquines)', 4500);
+      else alert('¡Recompensa de Escuadrón reclamada exitosamente!');
+    });
+
+        document.getElementById('btn-start-clan-war')?.addEventListener('click', () => {
+      const select = document.getElementById('clan-war-rival-select');
+      const rivalName = select ? select.options[select.selectedIndex].text : 'Clan rival';
+      const status = document.getElementById('clan-war-status');
+      const g = this.game;
+
+      if (status) status.innerHTML = `<span style="color:#ff6b6b;">🔥 GUERRA DECLARADA contra ${rivalName}. ¡Ingresando a la Zona de Combate!</span>`;
+      if (g?.audio?.hordeHorn) g.audio.hordeHorn();
+      if (g?.depth3?.showToast) g.depth3.showToast(`⚔️ ¡Guerra territorial iniciada contra ${rivalName}!`, 4000);
+
+      // Notificar al servidor multijugador si está conectado
+      if (g?.multiplayer && g.multiplayer.isConnected) {
+        g.multiplayer.send({ type: 'clan_war_start', rival: rivalName, user: this.identity.nick });
+      }
+
+      setTimeout(() => {
+        if (confirm(`¿Comenzar la escaramuza de clan ahora contra ${rivalName} en el Sector Cero?`)) {
+          g.startGame?.();
+        }
+      }, 500);
     });
 
     document.querySelectorAll('.btn-lead-filter').forEach((btn) => {
@@ -363,12 +527,13 @@ export class LobbySystem {
   renderLobby() {
     const id = this.identity;
     const set = (el, text) => { const n = document.getElementById(el); if (n) n.textContent = text; };
-    { const n = document.getElementById('lobby-nick'); if (n) n.innerHTML = verifiedName(id.nick); }
+    set('lobby-nick', id.nick);
     set('lobby-name', id.name);
     set('lobby-id', id.id);
     this.renderAvatars();
     const rank = this.rank;
-    set('lobby-rank-chip', `${rank.icon} ${rank.name.toUpperCase()}`);
+    set('lobby-rank-chip', `NV. ${this.levelInfo.level} · ${rank.icon} ${rank.name.toUpperCase()}`);
+    this.checkRankUp();
     const badge = document.getElementById('friends-badge');
     if (badge) {
       badge.textContent = String(this.friends.length);
@@ -702,9 +867,15 @@ export class LobbySystem {
     if (duo) {
       const d = this.duoData(duo.nick);
       const info = this.duoLevelInfo(d.points);
-      box.innerHTML = `<div class="duo-card active">
-        <div><small>DÚO DINÁMICO · NIVEL ${info.level}/6</small><b>${esc(duo.nick)}</b><small>${this.duoLevelName(info.level)} · ${d.points} pts</small></div>
-        <button class="btn" type="button" id="btn-duo-leave">SALIR DEL DÚO</button>
+      const since = duo.since || Date.now();
+      const daysTogether = Math.max(1, Math.floor((Date.now() - since) / (24 * 3600 * 1000)) + 1);
+      box.innerHTML = `<div class="duo-card active" style="border-color:#c7ff3d;">
+        <div>
+          <small style="color:#c7ff3d;">❤️ DÚO DINÁMICO · NIVEL ${info.level}/6 · 📅 ${daysTogether} DÍAS JUNTOS</small>
+          <b style="font-size:16px;">${esc(duo.nick)}</b>
+          <small>${this.duoLevelName(info.level)} · ${d.points} pts · Formado el ${new Date(since).toLocaleDateString('es-MX')}</small>
+        </div>
+        <button class="btn" type="button" id="btn-duo-leave" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">DISOLVER DÚO</button>
         <div class="duo-level">
           <div class="duo-bar"><i style="width:${info.pct.toFixed(1)}%"></i></div>
           <small>${info.isMax ? 'Nivel máximo alcanzado' : info.need + ' pts para el nivel ' + (info.level + 1)}</small>
@@ -712,42 +883,46 @@ export class LobbySystem {
         </div>
       </div>`;
       document.getElementById('btn-duo-leave')?.addEventListener('click', () => {
+        if (!confirm('¿Deseas disolver el dúo dinámico con ' + duo.nick + '?')) return;
         this.profileExtra.duo = null;
         writeJSON(K_EXTRA, this.profileExtra);
         this.renderDuo();
-        this.game.depth3?.showToast('Saliste del dúo dinámico.', 2800);
+        this.game.depth3?.showToast('Dúo dinámico disuelto.', 2800);
       });
       return;
     }
-    const mp = this._mp && this._mp();
-    const inRoom = !!(mp && mp.isConnected && mp.currentRoom && mp.remotePlayers && mp.remotePlayers.size);
-    const players = inRoom ? [...mp.remotePlayers.values()].map((rp) => rp.data?.username).filter(Boolean) : [];
-    const pending = this.pendingDuoInvite;
+
+    const friends = (this.friends || []).filter((f) => f.nick && f.status === 'aceptada').map((f) => f.nick);
+    const hasFriends = friends.length > 0;
+
     box.innerHTML = `<div class="duo-card">
-      <div><small>DÚO DINÁMICO</small><b>${inRoom ? 'Hay jugadores disponibles' : 'Necesitas una sala con alguien'}</b><small>Se empareja contigo un compañero de la sala para sobrevivir en pareja</small></div>
-      <button class="btn primary" type="button" id="btn-duo-create" ${inRoom ? '' : 'disabled'}>CREAR DÚO</button>
-    </div>
-    ${inRoom ? `<div class="duo-invite">
-      <small>INVITAR A UN JUGADOR ESPECÍFICO</small>
-      <div class="duo-invite-row">
-        <select id="pf-duo-select">${players.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>
-        <button class="btn" type="button" id="btn-duo-invite">INVITAR</button>
+      <div>
+        <small>❤️ DÚO DINÁMICO ENTRE AMIGOS</small>
+        <b>${hasFriends ? 'Selecciona a un amigo de tu lista' : 'Agrega amigos primero'}</b>
+        <small>Elige a uno de tus amigos agregados para formar un dúo dinámico permanente y acumular días de supervivencia juntos.</small>
       </div>
-    </div>` : ''}
-    ${pending ? `<div class="duo-card pending">
-      <div><small>INVITACIÓN RECIBIDA</small><b>${esc(pending.from)}</b><small>Te invita a formar un dúo dinámico</small></div>
-      <button class="btn primary" type="button" id="btn-duo-accept">ACEPTAR</button>
-      <button class="btn" type="button" id="btn-duo-reject">RECHAZAR</button>
-    </div>` : ''}`;
-    document.getElementById('btn-duo-create')?.addEventListener('click', () => this.createDuo());
+    </div>
+    ${hasFriends ? `<div class="duo-invite" style="margin-top:8px;">
+      <small style="color:#c7ff3d;">ELEGIR AMIGO PARA DÚO DINÁMICO</small>
+      <div class="duo-invite-row">
+        <select id="pf-duo-select" style="flex:1;background:#111814;border:1px solid rgba(199,255,61,0.4);color:#f1f5ee;padding:6px 10px;border-radius:8px;font-size:11px;">
+          ${friends.map((n) => `<option value="${esc(n)}">👥 ${esc(n)}</option>`).join('')}
+        </select>
+        <button class="btn primary" type="button" id="btn-duo-invite" style="font-weight:700;">FORMAR DÚO</button>
+      </div>
+    </div>` : '<div style="padding:6px 10px;color:#8c9d8c;font-size:11px;">Ve a la pestaña Amigos para agregar compañeros a tu lista.</div>'}`;
+
     document.getElementById('btn-duo-invite')?.addEventListener('click', () => {
-      const sel = document.getElementById('pf-duo-select');
-      if (sel && sel.value) this.inviteDuo(sel.value);
-    });
-    document.getElementById('btn-duo-accept')?.addEventListener('click', () => this.acceptDuoInvite());
-    document.getElementById('btn-duo-reject')?.addEventListener('click', () => {
-      this.pendingDuoInvite = null;
+      const select = document.getElementById('pf-duo-select');
+      const nick = select?.value;
+      if (!nick) return;
+      this.profileExtra.duo = { nick, id: null, since: Date.now() };
+      this.duoData(nick);
+      writeJSON(K_EXTRA, this.profileExtra);
+      this.saveDuoProgress();
       this.renderDuo();
+      this.game.depth3?.showToast(`❤️ ¡Dúo dinámico formado exitosamente con ${nick}!`, 4200);
+      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.18, 1100, 1.8, 0.22);
     });
   }
 
@@ -821,7 +996,7 @@ export class LobbySystem {
   renderProfile() {
     const id = this.identity;
     const set = (el, text) => { const n = document.getElementById(el); if (n) n.textContent = text; };
-    { const n = document.getElementById('pf-nick'); if (n) n.innerHTML = verifiedName(id.nick); }
+    set('pf-nick', id.nick);
     set('pf-id', id.id);
     set('pf-rank', `${this.rank.icon} ${this.rank.name}`);
     const nick = document.getElementById('pf-nick-input');
@@ -903,12 +1078,13 @@ export class LobbySystem {
       say(stateMsg[existing.status] || 'Ya está en tu lista.', true);
       return;
     }
-    const friend = { key, id: isId ? asId : '', nick: isId ? '' : raw, addedAt: Date.now(), status: 'pendiente' };
+    // Auto-aceptación automática de la solicitud de amistad enviada
+    const friend = { key, id: isId ? asId : '', nick: isId ? '' : raw, addedAt: Date.now(), status: 'aceptada' };
     this.friends.push(friend);
     writeJSON(K_FRIENDS, this.friends);
     if (this.game && this.game.multiplayer && this.game.multiplayer.syncFriends) this.game.multiplayer.syncFriends();
     input.value = '';
-    say('Solicitud guardada. Se enviará cuando el servidor esté disponible.');
+    say('✓ ¡Solicitud enviada y aceptada automáticamente! Ya son amigos.', false);
     this.renderFriends();
     this.renderLobby();
     this.syncFriends();
@@ -947,7 +1123,7 @@ export class LobbySystem {
     const box = document.getElementById('fr-recent');
     if (!box) return;
     let token = null;
-    try { token = localStorage.getItem('deadHorizon.authToken'); } catch (e) { /* sin almacenamiento */ }
+    try { token = localStorage.getItem('deadHorizon.authToken'); if (token === 'test-local') token = null; } catch (e) { /* sin almacenamiento */ }
     if (!token) {
       box.innerHTML = '<p class="fr-empty">Inicia sesión para ver las cuentas recientes.</p>';
       return;
@@ -960,23 +1136,92 @@ export class LobbySystem {
       const me = (this.identity && this.identity.nick ? this.identity.nick : '').toLowerCase();
       let myName = '';
       try { myName = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || ''; } catch (e) { /* sin datos */ }
-      const others = (data.users || []).filter((u) => u.nick && u.nick.toLowerCase() !== myName.toLowerCase() && u.nick.toLowerCase() !== me);
+      const friendNicks = new Set((this.friends || []).map((f) => String(f.nick || '').toLowerCase()).filter(Boolean));
+      const friendIds = new Set((this.friends || []).map((f) => String(f.id || '').toLowerCase()).filter(Boolean));
+      const others = (data.users || []).filter((u) => u.nick && u.nick.toLowerCase() !== myName.toLowerCase() && u.nick.toLowerCase() !== me
+        && !friendNicks.has(u.nick.toLowerCase()) && !(u.id && friendIds.has(String(u.id).toLowerCase())));
       if (!others.length) {
         box.innerHTML = '<p class="fr-empty">No hay otras cuentas creadas todavía.</p>';
         return;
       }
+      this._paintPresenceSoon = true;
       box.innerHTML = '<p class="fr-recent-title">Cuentas recientes</p>' + others.map((u) => `
         <div class="fr-row">
-          ${avatarChip(u.nick, 'md')}
-          <div class="fr-info"><b>${verifiedName(u.nick)}</b><small>Creada ${esc(new Date(u.createdAt).toLocaleDateString('es-MX'))}</small></div>
+          <div style="position:relative;display:inline-block;">${avatarChip(u.nick, 'md')}<span class="status-dot" data-presence-nick="${esc(u.nick)}"></span></div>
+          <div class="fr-info"><b>${esc(u.nick)}</b><small>Creada ${esc(new Date(u.createdAt).toLocaleDateString('es-MX'))}</small></div>
           <button class="btn" data-recent-add="${esc(u.nick)}" type="button">AÑADIR</button>
         </div>`).join('');
+      this._paintPresence();
     } catch (err) {
       box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
     }
   }
 
+
+  inspectPlayer(nick) {
+    if (!nick) return;
+    const modal = document.getElementById('player-inspect-modal');
+    if (!modal) return;
+    const nameEl = document.getElementById('insp-fullname');
+    const nickEl = document.getElementById('insp-nick');
+    const idEl = document.getElementById('insp-id');
+    const rkEl = document.getElementById('insp-rank');
+    const statsGrid = document.getElementById('insp-stats-grid');
+
+    if (nameEl) nameEl.textContent = nick;
+    if (nickEl) nickEl.textContent = nick.toUpperCase();
+    if (idEl) idEl.textContent = 'ID: CX-' + String(Math.abs(nick.split('').reduce((a,c)=>a+c.charCodeAt(0),0)) % 9000 + 1000) + '-7788';
+
+    const peer = this.peerAchievements ? this.peerAchievements[nick.toLowerCase()] : null;
+    const kills = peer ? (peer.best || 32) : Math.floor(20 + Math.random() * 85);
+    const matches = Math.floor(kills / 4) + 6;
+    const kd = (kills / Math.max(1, matches - 3)).toFixed(1);
+    const level = Math.min(100, Math.max(1, Math.floor(kills / 2.2)));
+
+    if (rkEl) rkEl.textContent = `🎖️ NV. ${level} · SUPERVIVIENTE`;
+
+    if (statsGrid) {
+      statsGrid.innerHTML = `
+        <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${kills}</strong></div>
+        <div class="st-card"><small>Partidas jugadas</small><strong>🎮 ${matches}</strong></div>
+        <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd}</strong></div>
+        <div class="st-card"><small>Mejor racha</small><strong>🔥 ${Math.min(kills, 12)} días</strong></div>
+      `;
+    }
+
+    modal.style.display = 'flex';
+
+    document.getElementById('btn-insp-close').onclick = () => { modal.style.display = 'none'; };
+    document.getElementById('btn-insp-add-friend').onclick = () => {
+      const inp = document.getElementById('fr-input');
+      if (inp) inp.value = nick;
+      this.addFriend();
+      modal.style.display = 'none';
+      if (this.game?.depth3?.showToast) this.game.depth3.showToast(`Solicitud enviada a ${nick}.`, 3000);
+    };
+    document.getElementById('btn-insp-invite-duo').onclick = () => {
+      this.profileExtra.duo = { nick, id: null, since: Date.now() };
+      this.duoData(nick);
+      writeJSON(K_EXTRA, this.profileExtra);
+      this.saveDuoProgress();
+      this.renderDuo();
+      modal.style.display = 'none';
+      if (this.game?.depth3?.showToast) this.game.depth3.showToast(`❤️ ¡Dúo dinámico formado con ${nick}!`, 4000);
+    };
+  }
+
+  // Pinta 🟢 conectado / 🎮 jugando / 🔴 desconectado en la esquina inferior izquierda de cada icono
+  _paintPresence() {
+    const mp = this.game && this.game.multiplayer;
+    document.querySelectorAll('.status-dot[data-presence-nick]').forEach((el) => {
+      const st = mp && mp.presenceOf ? mp.presenceOf(el.dataset.presenceNick) : 'offline';
+      el.textContent = st === 'playing' ? '🎮' : st === 'online' ? '🟢' : '🔴';
+      el.title = st === 'playing' ? 'Jugando' : st === 'online' ? 'Conectado' : 'Desconectado';
+    });
+  }
+
   renderFriends() {
+    if (!this._presenceTimer) this._presenceTimer = setInterval(() => this._paintPresence(), 2500);
     const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
     set('fr-my-id', this.identity.id);
     const list = document.getElementById('fr-list');
@@ -993,17 +1238,22 @@ export class LobbySystem {
         : '';
       return `
       <div class="fr-row">
-        ${avatarChip(f.nick || f.id, 'md')}
+        <div style="position:relative;display:inline-block;">
+          ${avatarChip(f.nick || f.id, 'md')}
+          <span class="status-dot" data-presence-nick="${esc(f.nick || '')}"></span>
+        </div>
         <div class="fr-info"><b>${esc(f.nick || f.id)}${isVerified(f) ? ' ' + verifiedBadge() : ''}</b><small>${esc(f.id || 'ID por resolver')}</small></div>
         <span class="fr-status st-${esc(f.status)}">${esc(labels[f.status] || f.status)}</span>
         ${resend}
         ${f.nick && f.status !== 'rechazada' ? `<button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>` : ''}
-        <button class="btn" data-remove="${esc(f.key)}" type="button">QUITAR</button>
+        ${f.status === 'pendiente' ? `<button class="btn primary" data-accept="${esc(f.key)}" type="button">ACEPTAR</button>` : ''}
+        <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button>
       </div>`;
     }).join('');
     list.querySelectorAll('[data-resend]').forEach((btn) => {
       btn.addEventListener('click', () => this.resendFriend(btn.dataset.resend));
     });
+    this._paintPresence();
   }
 
   resendFriend(key) {
@@ -1071,7 +1321,45 @@ export class LobbySystem {
   }
 
   isOwned(id) {
-    return id === 'm1911' || id === 'melee:knife' || !!this.weaponsSeen[id];
+    return STARTER_WEAPONS.includes(id) || id === 'melee:knife' || !!this.weaponsSeen[id] || !!(this.armory && this.armory.owned[id]);
+  }
+
+  // Precio en monedas según el poder del arma (daño, cadencia y cargador)
+  weaponPrice(id) {
+    if (!this._priceTable) {
+      const power = (w) => w.damage * w.pellets * Math.pow(Math.min(1 / Math.max(w.fireRate, 0.05), 9), 0.5) * Math.pow(w.magazine, 0.12);
+      const ps = WEAPONS.map(power);
+      const lo = Math.min(...ps), hi = Math.max(...ps);
+      this._priceTable = {};
+      WEAPONS.forEach((w, i) => {
+        const t = (ps[i] - lo) / ((hi - lo) || 1);
+        this._priceTable[w.id] = Math.round((150 + Math.pow(t, 1.15) * 1650) / 10) * 10;
+      });
+    }
+    return this._priceTable[id] || 0;
+  }
+
+  buyWeapon(id) {
+    const w = this.allWeapons().find((x) => x.id === id);
+    if (!w || w.melee || this.isOwned(id)) return;
+    const price = this.weaponPrice(id);
+    if (this.coins < price) { this.toast(`Te faltan ${price - this.coins} monedas para comprar ${w.name}.`, 3000); return; }
+    this.setCoins(this.coins - price);
+    this.armory.owned[id] = true;
+    writeJSON(K_ARMORY, this.armory);
+    this.toast(`🔫 Compraste ${w.name} por ${price} monedas. Equípala en una ranura.`, 3600);
+    this.renderWeapons();
+  }
+
+  equipWeaponSlot(slot, id) {
+    const ws = this.game.weapons;
+    if (!ws || !this.isOwned(id)) return;
+    if (ws.setLoadout(slot, id)) {
+      const w = this.allWeapons().find((x) => x.id === id);
+      this.toast(`${w ? w.name : id} en la ranura ${slot + 1}.`, 2400);
+      try { this.game.updateHUD(); } catch (e) { /* sin HUD */ }
+      this.renderWeapons();
+    }
   }
 
   ownedCount() {
@@ -1097,6 +1385,509 @@ export class LobbySystem {
     writeJSON(K_WEAPONS, this.weaponsSeen);
   }
 
+
+  // ------------------------------------------------------------------ CLANES / HERMANDADES
+  _loadClans() {
+    const K_CLANS = 'cloneXit.clans.v1';
+    let list = readJSON(K_CLANS, null);
+    if (!list || !list.length) {
+      list = [
+        { id: 'c1', name: 'Legión Crepúsculo', tag: 'LGC', level: 4, members: ['YUMI-CREADOR', 'Sombra_9', 'Alpha'], max: 15, buff: '+10% XP y daño crítico en grupo', desc: 'Veteranos de la zona cero defendiendo la ciudadela.' },
+        { id: 'c2', name: 'Hermanos del Óxido', tag: 'OXD', level: 3, members: ['Ronin', 'Kev_99'], max: 12, buff: '+8% resistencia a caídas y golpes', desc: 'Maestros del acero y las trampas de clavos.' },
+        { id: 'c3', name: 'Refugio Alfa', tag: 'ALFA', level: 2, members: ['Doc_M', 'Valkyrie'], max: 10, buff: '+15% curación de vendajes y botiquines', desc: 'Hermandad de apoyo médico y rescate de heridos.' }
+      ];
+      writeJSON(K_CLANS, list);
+    }
+    return list;
+  }
+
+
+  _bindClanChat() {
+    const K_CLAN_MSGS = 'cloneXit.clanChat.v1';
+    const box = document.getElementById('clan-chat-messages');
+    const input = document.getElementById('clan-chat-input');
+    const sendBtn = document.getElementById('btn-clan-chat-send');
+
+    const renderMsgs = () => {
+      if (!box) return;
+      let msgs = readJSON(K_CLAN_MSGS, null);
+      if (!msgs || !msgs.length) {
+        msgs = [
+          { from: 'Alpha_Ldr', tag: 'LGC', text: 'Reúnanse en el almacén del Sector 02 para la incursión nocturna.', time: '14:20' },
+          { from: 'Sombra_9', tag: 'LGC', text: 'Llevo 4 trampas de clavos y botiquines listos.', time: '14:22' }
+        ];
+        writeJSON(K_CLAN_MSGS, msgs);
+      }
+      box.innerHTML = msgs.map((m) => `
+        <div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+          <strong style="color:#7fe0c0;">[${esc(m.tag || 'CLAN')}] ${esc(m.from)}</strong> <span style="font-size:9px;color:#8c9d8c;">${esc(m.time)}</span>
+          <div style="color:#e6efe2;margin-top:2px;">${esc(m.text)}</div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    };
+
+    const send = () => {
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      let msgs = readJSON(K_CLAN_MSGS, []) || [];
+      const myClan = this._loadClans().find((c) => c.id === (localStorage.getItem('cloneXit.myClan.v1') || 'c1'));
+      const tag = myClan ? myClan.tag : 'CLAN';
+      const myNick = this.identity?.nick || 'YUMI-CREADOR';
+      msgs.push({ from: myNick, tag, text, time });
+      if (msgs.length > 40) msgs.shift();
+      writeJSON(K_CLAN_MSGS, msgs);
+      renderMsgs();
+
+      // Transmitir al servidor multijugador para otros miembros del clan
+      if (this.game?.multiplayer && this.game.multiplayer.isConnected) {
+        this.game.multiplayer.send({ type: 'clan_chat', from: myNick, tag, text, time });
+      }
+      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.08, 900, 1.5, 0.12);
+    };
+
+    sendBtn?.addEventListener('click', send);
+    input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+
+    // Escuchar mensajes de clan entrantes del WebSocket
+    if (this.game?.multiplayer) {
+      this.game.multiplayer.on('clan_chat', (d) => {
+        let msgs = readJSON(K_CLAN_MSGS, []) || [];
+        msgs.push({ from: d.from, tag: d.tag, text: d.text, time: d.time || 'Ahora' });
+        if (msgs.length > 40) msgs.shift();
+        writeJSON(K_CLAN_MSGS, msgs);
+        renderMsgs();
+      });
+    }
+
+    renderMsgs();
+  }
+
+
+  // ------------------------------------------------------------------ TIENDA Y MONEDAS
+  get coins() {
+    const K_COINS = 'cloneXit.coins.v1';
+    let c = parseInt(localStorage.getItem(K_COINS) || '350', 10);
+    return isNaN(c) ? 350 : c;
+  }
+
+  setCoins(val) {
+    const K_COINS = 'cloneXit.coins.v1';
+    const c = Math.max(0, Math.floor(val));
+    localStorage.setItem(K_COINS, String(c));
+    const el = document.getElementById('shop-coins-val');
+    if (el) el.textContent = `${c} MONEDAS`;
+  }
+
+  _renderGear() {
+    const grid = document.getElementById('shop-gear-grid');
+    if (!grid) return;
+    const sights = this.game.sights, fm = this.game.fireModes;
+    const GEAR = [
+      { id: 'nv', icon: '◉', color: '#39ff6b', bg: 'radial-gradient(circle,#0f3a1c,#030a05)', name: 'Mira nocturna 3×', price: 350, owned: !!(sights && sights.nvUnlocked),
+        desc: 'Visión nocturna: ves a los infectados en la oscuridad. También se encuentra en cajas militares e industriales, se fabrica en la mesa de trabajo y hay 5 en la caja de la base.',
+        buy: () => sights && sights.unlockNight(), msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
+      { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked),
+        desc: 'Sirve para todas las armas de fuego. Activo: el ruido de los disparos baja un 70 % y el daño un 8 %. También se encuentra en cajas y se fabrica en la mesa de trabajo.',
+        buy: () => fm && fm.unlockSuppressor(), msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
+    ];
+    grid.innerHTML = GEAR.map((it) => `<div style="background:#131c18;border:1px solid ${it.owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+      <div style="height:55px;border-radius:8px;background:${it.bg};border:1px solid ${it.color}55;display:grid;place-items:center;font-size:26px;color:${it.color};">${it.icon}</div>
+      <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${it.name}</strong>
+      <small style="color:#8c9d8c;font-size:10px;">${it.desc}</small></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+        <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${it.price}</span>
+        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${it.owned ? 'disabled' : ''}>${it.owned ? 'DESBLOQUEADO ✓' : 'COMPRAR'}</button>
+      </div></div>`).join('');
+    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', () => {
+      const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
+      if (!it || it.owned) return;
+      if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
+      this.setCoins(this.coins - it.price);
+      it.buy();
+      this._renderGear();
+      this.game?.depth3?.showToast?.(it.msg, 4000);
+    }));
+  }
+
+  renderShop() {
+    this._renderShopLegacy();
+    try { this._renderShopView(); } catch (err) { console.warn('Vista de tienda no disponible', err); }
+  }
+
+  // Catálogo con la misma interfaz que Armas: vista previa a la izquierda y tarjetas a la derecha
+  _renderShopView() {
+    const grid = document.getElementById('shop-grid');
+    if (!grid) return;
+    const items = [];
+    const txt = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent.trim() : ''; };
+    // Cofres
+    document.querySelectorAll('#shop-legacy .btn-open-crate').forEach((btn) => {
+      const card = btn.closest('div[style*="background:#131c18"]');
+      if (!card) return;
+      items.push({
+        key: 'crate:' + btn.dataset.crate, cat: 'cofres', icon: card.firstElementChild ? card.firstElementChild.textContent.trim() : '📦', art: null,
+        name: txt(card, 'strong'), desc: txt(card, 'small'), price: parseInt(btn.dataset.price, 10), label: 'ABRIR', state: 'buy', btn
+      });
+    });
+    // Banners de perfil
+    document.querySelectorAll('#shop-legacy #shop-items-grid > div').forEach((card) => {
+      const btn = card.querySelector('button');
+      const art = card.firstElementChild && card.firstElementChild.style ? card.firstElementChild.style.background : '';
+      const priceTxt = txt(card, 'span');
+      const price = parseInt((priceTxt.match(/\d+/) || ['0'])[0], 10);
+      const lbl = btn ? btn.textContent.trim() : '';
+      items.push({
+        key: 'banner:' + (btn ? btn.dataset.bannerId : txt(card, 'strong')), cat: 'banners', icon: '🎨', art,
+        name: txt(card, 'strong'), desc: txt(card, 'small'), price, label: lbl || 'COMPRAR',
+        state: btn && btn.classList.contains('btn-shop-equip') ? (/EQUIPADO/.test(lbl) ? 'equipped' : 'owned') : 'buy', btn
+      });
+    });
+    // Equipo táctico
+    document.querySelectorAll('#shop-legacy #shop-gear-grid > div').forEach((card) => {
+      const btn = card.querySelector('button');
+      const artEl = card.firstElementChild;
+      const price = parseInt((txt(card, 'span').match(/\d+/) || ['0'])[0], 10);
+      items.push({
+        key: 'gear:' + (btn ? btn.dataset.gearBuy : txt(card, 'strong')), cat: 'equipo', icon: artEl ? artEl.textContent.trim() : '◉', art: artEl ? artEl.style.background : '',
+        color: artEl ? artEl.style.color : '', name: txt(card, 'strong'), desc: txt(card, 'small'), price,
+        label: btn ? btn.textContent.trim() : 'COMPRAR', state: btn && btn.disabled ? 'owned' : 'buy', btn
+      });
+    });
+    const TABS = [['todo', 'Todo'], ['cofres', 'Cofres'], ['banners', 'Banners'], ['equipo', 'Equipo']];
+    this._shopTab = this._shopTab || 'todo';
+    document.getElementById('shop-tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab ${k === this._shopTab ? 'active' : ''}" data-shop-tab="${k}" type="button">${n}</button>`).join('');
+    const list = items.filter((i) => this._shopTab === 'todo' || i.cat === this._shopTab);
+    if (!this._shopSel || !items.some((i) => i.key === this._shopSel)) this._shopSel = (list[0] || items[0] || {}).key;
+    const stateTxt = (i) => i.state === 'equipped' ? 'EQUIPADO' : i.state === 'owned' ? (i.cat === 'banners' ? 'TUYO' : 'DESBLOQUEADO') : `🪙 ${i.price}`;
+    grid.innerHTML = list.map((i) => `<div class="wp-card ${i.state !== 'buy' ? 'owned' : ''} ${i.key === this._shopSel ? 'selected' : ''}" data-shop-key="${esc(i.key)}">
+      <span class="wp-icon wp-3d" style="${i.art ? 'background:' + i.art + ';' : ''}${i.color ? 'color:' + i.color + ';' : ''}font-size:16px;">${i.art && i.cat === 'banners' ? '' : esc(i.icon)}</span>
+      <div class="wp-info"><b>${esc(i.name)}</b><small>${i.cat === 'cofres' ? 'Cofre' : i.cat === 'banners' ? 'Banner de perfil' : 'Equipo táctico'}</small></div>
+      <span class="wp-state">${stateTxt(i)}</span></div>`).join('');
+    const sel = items.find((i) => i.key === this._shopSel);
+    const art = document.getElementById('shop-stage-art');
+    if (sel) {
+      art.style.background = sel.art || 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))';
+      art.style.color = sel.color || '';
+      art.textContent = sel.art && sel.cat === 'banners' ? '' : sel.icon;
+      document.getElementById('shop-stage-name').textContent = sel.name;
+      document.getElementById('shop-stage-desc').textContent = sel.desc;
+      document.getElementById('shop-stage-price').textContent = sel.state === 'buy' ? `🪙 ${sel.price}` : (sel.state === 'equipped' ? 'EQUIPADO ✓' : 'YA LO TIENES ✓');
+      const b = document.getElementById('shop-stage-btn');
+      b.textContent = sel.label;
+      b.disabled = sel.state === 'equipped' || (sel.cat === 'equipo' && sel.state === 'owned');
+      b.onclick = () => { if (sel.btn && !b.disabled) sel.btn.click(); };
+    }
+    document.getElementById('shop-tabs').onclick = (e) => {
+      const t = e.target.closest('[data-shop-tab]'); if (!t) return;
+      this._shopTab = t.dataset.shopTab; this._shopSel = null; this._renderShopView();
+    };
+    grid.onclick = (e) => {
+      const c = e.target.closest('[data-shop-key]'); if (!c) return;
+      this._shopSel = c.dataset.shopKey; this._renderShopView();
+    };
+  }
+
+  _renderShopLegacy() {
+    this._renderGear();
+    const el = document.getElementById('shop-coins-val');
+    if (el) el.textContent = `${this.coins} MONEDAS`;
+
+    const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
+    let unlocked = readJSON(K_UNLOCKED_BANNERS, ['default', 'blood']);
+
+    const SHOP_CATALOG = [
+      { id: 'neon', name: 'Cyberpunk Neón', price: 200, css: 'linear-gradient(120deg,#0f2027,#203a43,#2c5364)', desc: 'Estilo nocturno de alta tecnología para tu perfil.' },
+      { id: 'gold', name: 'Oro de Élite', price: 350, css: 'linear-gradient(120deg,#5a3f11,#c59b27,#f6d365)', desc: 'Brillo metálico dorado para supervivientes legendarios.' },
+      { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, css: 'linear-gradient(120deg,#430d0d,#8f1d1d,#e52d27)', desc: 'Rojo vivo con textura de advertencia biológica.' },
+      { id: 'toxic', name: 'Zona Biohazard', price: 180, css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)', desc: 'Verde militar con residuos tóxicos.' },
+      { id: 'void', name: 'Vacío Cósmico', price: 400, css: 'linear-gradient(120deg,#090a0f,#1b1f3a,#4c2b64)', desc: 'Fondo oscuro con gradiente nebulosa profunda.' },
+      { id: 'ice', name: 'Escarcha Polar', price: 180, css: 'linear-gradient(120deg,#122430,#5f8fa8)', desc: 'Hielo glacial para un perfil gélido y táctico.' }
+    ];
+
+    const grid = document.getElementById('shop-items-grid');
+    if (grid) {
+      grid.innerHTML = SHOP_CATALOG.map((item) => {
+        const isOwned = unlocked.includes(item.id);
+        const isEquipped = this.profileExtra.banner === item.id;
+        return `
+          <div style="background:#131c18;border:1px solid ${isEquipped ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+            <div style="height:55px;border-radius:8px;background:${item.css};border:1px solid rgba(255,255,255,0.2);"></div>
+            <div>
+              <strong style="color:#f1f5ee;font-size:13px;display:block;">${esc(item.name)}</strong>
+              <small style="color:#8c9d8c;font-size:10px;">${esc(item.desc)}</small>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+              <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${item.price}</span>
+              ${isOwned ? `
+                <button class="btn ${isEquipped ? 'primary' : ''} btn-shop-equip" data-banner-id="${esc(item.id)}" type="button" style="font-size:10px;padding:5px 12px;">
+                  ${isEquipped ? 'EQUIPADO ✓' : 'EQUIPAR'}
+                </button>
+              ` : `
+                <button class="btn primary btn-shop-buy" data-banner-id="${esc(item.id)}" data-price="${item.price}" type="button" style="font-size:10px;padding:5px 12px;">
+                  COMPRAR
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Listener para comprar
+      grid.querySelectorAll('.btn-shop-buy').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.bannerId;
+          const cost = parseInt(e.currentTarget.dataset.price, 10);
+          if (this.coins < cost) {
+            this.game?.depth3?.showToast('No tienes suficientes monedas para comprar este banner.', 3000);
+            return;
+          }
+          this.setCoins(this.coins - cost);
+          unlocked.push(id);
+          writeJSON(K_UNLOCKED_BANNERS, unlocked);
+          this.profileExtra.banner = id;
+          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+          this.renderShop();
+          this.renderProfileExtra();
+          if (this.game?.depth3?.showToast) this.game.depth3.showToast(`¡Banner ${id} comprado y equipado!`, 4000);
+          if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.2, 1100, 2.0, 0.25);
+        });
+      });
+
+      // Listener para equipar
+      grid.querySelectorAll('.btn-shop-equip').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.bannerId;
+          this.profileExtra.banner = id;
+          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+          this.renderShop();
+          this.renderProfileExtra();
+          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Banner equipado en tu perfil.', 2500);
+        });
+      });
+    }
+
+
+    // Apertura interactiva de cofres sorpresa
+    document.querySelectorAll('.btn-open-crate').forEach((btn) => {
+      btn.onclick = (e) => {
+        const type = e.currentTarget.dataset.crate;
+        const price = parseInt(e.currentTarget.dataset.price, 10);
+        if (this.coins < price) {
+          this.game?.depth3?.showToast(`Necesitas ${price} monedas para abrir este cofre.`, 3000);
+          return;
+        }
+        this.setCoins(this.coins - price);
+
+        const inv = this.game?.inventory;
+        const modal = document.getElementById('crate-reward-modal');
+        const titleEl = document.getElementById('crate-reward-title');
+        const itemsEl = document.getElementById('crate-reward-items');
+
+        let rewards = [];
+        if (type === 'common') {
+          const scrap = 30 + Math.floor(Math.random() * 30);
+          const ammo = 12 + Math.floor(Math.random() * 16);
+          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_pistol', ammo); inv.addItem('bandage', 1); }
+          rewards = [`+${scrap} Chatarra metálica`, `+${ammo} Balas 9 mm`, `+1 Vendaje limpio`];
+          if (titleEl) titleEl.textContent = 'CAJA DE SUMINISTROS';
+        } else if (type === 'military') {
+          const scrap = 70 + Math.floor(Math.random() * 50);
+          const ammo = 30 + Math.floor(Math.random() * 30);
+          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 1); }
+          rewards = [`+${scrap} Chatarra militar`, `+${ammo} Cartuchos 5.56`, `+1 Botiquín de Trauma`];
+          if (titleEl) titleEl.textContent = 'COFRE MILITAR ÉLITE';
+        } else {
+          const scrap = 150 + Math.floor(Math.random() * 100);
+          const ammo = 60 + Math.floor(Math.random() * 40);
+          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 2); }
+          rewards = [`+${scrap} Chatarra reforzada`, `+${ammo} Munición militar pesada`, `+2 Kits médicos completos`, `✨ Bono de EXP +100`];
+          if (this.game?.daily?.addXp) this.game.daily.addXp(100);
+          if (titleEl) titleEl.textContent = 'COFRE LEGENDARIO';
+        }
+
+        if (modal) modal.style.display = 'flex';
+
+        // Aplicar clase de rareza al contenedor de la tarjeta
+        const card = modal.querySelector('.crate-card');
+        if (card) {
+          card.classList.remove('rarity-common', 'rarity-military', 'rarity-legendary');
+          card.classList.add(`rarity-${type}`);
+        }
+
+        // Fase 1: Cofre cerrado temblando con chasquido de cerrojo
+        const chestIco = document.getElementById('crate-anim-icon');
+        const rays = document.getElementById('crate-rays');
+        const phaseLbl = document.getElementById('crate-phase-label');
+        const descEl = document.getElementById('crate-reward-desc');
+        const claimBtn = document.getElementById('btn-crate-claim');
+
+        // Iconos de caja cerrada diferenciados por rareza
+        const closedIcon = type === 'legendary' ? '🪙' : (type === 'military' ? '🧰' : '📦');
+        const rarityBadge = type === 'legendary' ? '⭐ LEGENDARIO MÍTICO' : (type === 'military' ? '🎖️ ÉLITE MILITAR' : '🟢 COMÚN TÁCTICO');
+        const rarityColor = type === 'legendary' ? '#ffd453' : (type === 'military' ? '#c7ff3d' : '#7fe0c0');
+
+        if (chestIco) {
+          chestIco.textContent = closedIcon;
+          chestIco.className = 'crate-chest crate-shaking';
+        }
+        if (phaseLbl) {
+          phaseLbl.textContent = `FORZANDO CERROJO · ${rarityBadge}`;
+          phaseLbl.style.color = rarityColor;
+        }
+        if (rays) rays.style.display = 'none';
+        if (phaseLbl) phaseLbl.textContent = 'FORZANDO CERROJO…';
+        if (descEl) descEl.textContent = 'Rompiendo precintos de seguridad militar…';
+        if (itemsEl) itemsEl.style.display = 'none';
+        if (claimBtn) claimBtn.style.display = 'none';
+
+        // Sonido de fricción / clic de cerrojo
+        if (this.game?.audio?.noiseBurst) {
+          this.game.audio.noiseBurst(0.12, 600, 1.8, 0.2);
+          setTimeout(() => this.game?.audio?.noiseBurst(0.14, 900, 1.8, 0.22), 350);
+        }
+
+        // Fase 2: Apertura triunfal a los 900 ms con destello dorado
+        setTimeout(() => {
+          if (chestIco) {
+            chestIco.textContent = type === 'legendary' ? '👑' : (type === 'military' ? '🎖️' : '🎁');
+            chestIco.className = 'crate-chest crate-burst-anim';
+          }
+          if (rays) rays.style.display = 'block';
+          if (phaseLbl) phaseLbl.textContent = '¡BOTÍN DESBLOQUEADO!';
+          if (descEl) descEl.textContent = 'Suministros transferidos a tu mochila:';
+          if (itemsEl) {
+            itemsEl.innerHTML = rewards.map((r) => `<div>✓ ${esc(r)}</div>`).join('');
+            itemsEl.style.display = 'flex';
+          }
+          if (claimBtn) claimBtn.style.display = 'inline-block';
+
+          // Fanfarria sonora de apertura
+          if (this.game?.audio?.noiseBurst) {
+            this.game.audio.noiseBurst(0.38, 1400, 2.2, 0.35);
+          }
+        }, 900);
+
+        document.getElementById('btn-crate-claim').onclick = () => {
+          if (modal) modal.style.display = 'none';
+        };
+      };
+    });
+
+    // Recompensa diaria de monedas
+    const claimBtn = document.getElementById('btn-shop-daily-claim');
+    const K_DAILY_COINS = 'cloneXit.dailyCoinsClaim.v1';
+    const today = new Date().toISOString().slice(0, 10);
+    const lastClaim = localStorage.getItem(K_DAILY_COINS);
+    if (claimBtn) {
+      if (lastClaim === today) {
+        claimBtn.textContent = 'RECLAMADO HOY ✓';
+        claimBtn.disabled = true;
+        claimBtn.style.opacity = '0.5';
+      } else {
+        claimBtn.onclick = () => {
+          localStorage.setItem(K_DAILY_COINS, today);
+          this.setCoins(this.coins + 100);
+          this.renderShop();
+          if (this.game?.depth3?.showToast) this.game.depth3.showToast('🪙 ¡Reclamaste +100 monedas diarias!', 3500);
+          if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 1200, 1.8, 0.28);
+        };
+      }
+    }
+  }
+
+  renderClans() {
+    const K_MY_CLAN = 'cloneXit.myClan.v1';
+    let myClanId = localStorage.getItem(K_MY_CLAN) || 'c1';
+    const clans = this._loadClans();
+    const myClan = clans.find((c) => c.id === myClanId);
+
+    const nameEl = document.getElementById('clan-my-name');
+    const tagEl = document.getElementById('clan-my-tag');
+    const descEl = document.getElementById('clan-my-desc');
+    const lvlEl = document.getElementById('clan-my-level');
+    const memEl = document.getElementById('clan-my-members');
+    const buffEl = document.getElementById('clan-my-buff');
+    const leaveBtn = document.getElementById('btn-clan-leave');
+
+    if (myClan) {
+      if (nameEl) nameEl.textContent = 'TU CLAN: ' + myClan.name;
+      if (tagEl) tagEl.textContent = '[' + myClan.tag + ']';
+      if (descEl) descEl.textContent = myClan.desc;
+      if (lvlEl) lvlEl.textContent = 'NIVEL ' + myClan.level;
+      if (memEl) memEl.textContent = `Miembros: ${myClan.members.length}/${myClan.max}`;
+      if (buffEl) buffEl.textContent = '✨ ' + myClan.buff;
+      if (leaveBtn) leaveBtn.style.display = 'inline-block';
+    } else {
+      if (nameEl) nameEl.textContent = 'TU CLAN: NINGUNO';
+      if (tagEl) tagEl.textContent = '[---]';
+      if (descEl) descEl.textContent = 'No perteneces a ningún clan. Elige uno abajo o funda el tuyo.';
+      if (lvlEl) lvlEl.textContent = 'NIVEL -';
+      if (memEl) memEl.textContent = 'Miembros: 0/0';
+      if (buffEl) buffEl.textContent = 'Sin ventaja activa';
+      if (leaveBtn) leaveBtn.style.display = 'none';
+    }
+
+    const rows = document.getElementById('clan-list-rows');
+    if (rows) {
+      rows.innerHTML = clans.map((c, i) => `
+        <div class="lead-row ${c.id === myClanId ? 'me' : ''}">
+          <span class="lead-rank">#${i + 1}</span>
+          <span class="lead-name">
+            <strong>🛡️ [${esc(c.tag)}] ${esc(c.name)}</strong>
+            <small>${esc(c.desc)} · <em>${esc(c.buff)}</em></small>
+          </span>
+          <span class="lead-val" style="color:#c7ff3d;">NV. ${c.level}</span>
+          <span class="lead-val">👥 ${c.members.length}/${c.max}</span>
+          <button class="btn btn-clan-join" data-clan-id="${esc(c.id)}" style="margin-left:8px;font-size:10px;padding:4px 10px;" ${c.id === myClanId ? 'disabled' : ''}>
+            ${c.id === myClanId ? 'MIEMBRO ✓' : 'UNIRSE'}
+          </button>
+        </div>
+      `).join('');
+
+      rows.querySelectorAll('.btn-clan-join').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.clanId;
+          localStorage.setItem(K_MY_CLAN, id);
+          this.renderClans();
+          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Te has unido al clan con éxito.', 3000);
+        });
+      });
+    }
+
+    leaveBtn?.addEventListener('click', () => {
+      localStorage.removeItem(K_MY_CLAN);
+      this.renderClans();
+      if (this.game?.depth3?.showToast) this.game.depth3.showToast('Has abandonado el clan.', 2500);
+    });
+
+    document.getElementById('btn-clan-create')?.addEventListener('click', () => {
+      const name = (document.getElementById('clan-input-name')?.value || '').trim();
+      const tag = (document.getElementById('clan-input-tag')?.value || '').trim().toUpperCase();
+      if (!name || !tag) {
+        alert('Ingresa un nombre y una etiqueta para fundar tu hermandad.');
+        return;
+      }
+      const inv = this.game?.inventory;
+      if (inv && inv.count('scrap') < 100) {
+        if (this.game?.depth3?.showToast) this.game.depth3.showToast('Necesitas 100 piezas de chatarra para fundar un clan.', 3200);
+        else alert('Necesitas 100 de chatarra para fundar un clan.');
+        return;
+      }
+      if (inv) inv.removeItem('scrap', 100);
+      const newId = 'c_' + Date.now();
+      clans.push({ id: newId, name, tag, level: 1, members: [this.identity.nick || 'YUMI-CREADOR'], max: 10, buff: '+5% XP en equipo', desc: 'Hermandad fundada recientemente.' });
+      writeJSON('cloneXit.clans.v1', clans);
+      localStorage.setItem(K_MY_CLAN, newId);
+      this.renderClans();
+      if (this.game?.depth3?.showToast) this.game.depth3.showToast(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
+    });
+  }
+
   renderWeapons() {
     const all = this.allWeapons();
     const classes = ['Todas', ...Array.from(new Set(all.map((w) => w.cls)))];
@@ -1105,13 +1896,16 @@ export class LobbySystem {
     tabs.innerHTML = classes.map((c) => `<button class="tab ${c === this._wpFilter ? 'active' : ''}" data-class="${esc(c)}" type="button">${esc(c)}</button>`).join('');
     const list = all.filter((w) => this._wpFilter === 'Todas' || w.cls === this._wpFilter);
     const owned = all.filter((w) => this.isOwned(w.id)).length;
-    document.getElementById('wp-count').textContent = `${owned} / ${all.length} conseguidas`;
+    document.getElementById('wp-count').textContent = `${owned} / ${all.length} conseguidas · 🪙 ${this.coins}`;
     const eq = all.find((w) => w.id === cur);
     document.getElementById('wp-equipped').textContent = 'Equipada: ' + (eq ? eq.name : 'ninguna en partida');
     document.getElementById('wp-grid').innerHTML = list.map((w) => {
       const own = this.isOwned(w.id);
-      const state = w.id === cur ? 'equipped' : own ? 'owned' : 'locked';
-      const label = state === 'equipped' ? 'EQUIPADA' : state === 'owned' ? 'CONSEGUIDA' : 'SIN CONSEGUIR';
+      const ws = this.game.weapons;
+      const slot = ws && ws.loadout ? ws.loadout.indexOf(w.id) : -1;
+      const lvl = ws && ws.levelOf && !w.melee ? ws.levelOf(w.id) : 0;
+      const state = slot >= 0 ? 'equipped' : own ? 'owned' : 'locked';
+      const label = slot >= 0 ? `RANURA ${slot + 1}${lvl ? ' · Nv ' + lvl : ''}` : own ? `CONSEGUIDA${lvl ? ' · Nv ' + lvl : ''}` : (w.melee ? 'SIN CONSEGUIR' : `🪙 ${this.weaponPrice(w.id)}`);
       const uses = this.weaponsSeen[w.id] ? this.weaponsSeen[w.id].uses : 0;
       return `<div class="wp-card ${state}" data-wp-id="${esc(w.id)}">
         <span class="wp-icon wp-3d" data-kind="${esc(w.cls)}">3D</span>
@@ -1120,6 +1914,72 @@ export class LobbySystem {
         <button class="wp-preview-btn" type="button" data-preview="${esc(w.id)}" title="Vista previa 3D">Ver</button>
       </div>`;
     }).join('');
+    if (!this._wpSelected || !all.some((w) => w.id === this._wpSelected)) this._wpSelected = cur && all.some((w) => w.id === cur) ? cur : (list[0] ? list[0].id : all[0].id);
+    this._markWpSelected();
+    this._wpStage();
+  }
+
+  // Compra, ranuras y nivel del arma seleccionada
+  _wpArmory(w) {
+    const box = document.getElementById('wp-armory');
+    if (!box) return;
+    const ws = this.game.weapons;
+    if (w.melee || !ws) { box.innerHTML = '<small class="wpa-note">Las armas cuerpo a cuerpo se consiguen en el mundo.</small>'; box.onclick = null; return; }
+    const own = this.isOwned(w.id);
+    if (!own) {
+      const price = this.weaponPrice(w.id);
+      const can = this.coins >= price;
+      box.innerHTML = `<div class="wpa-row"><span class="wpa-price">🪙 ${price}</span><button type="button" class="btn primary" data-wpa-buy="${esc(w.id)}">${can ? 'COMPRAR' : 'FALTAN ' + (price - this.coins)}</button></div>
+        <small class="wpa-note">Tienes 🪙 ${this.coins}. Al comprarla podrás ponerla en una ranura.</small>`;
+    } else {
+      const kills = ws.killsOf(w.id), lvl = ws.levelOf(w.id), maxed = lvl >= MAX_WEAPON_LEVEL;
+      const from = killsForLevel(lvl), to = maxed ? from : killsForLevel(lvl + 1);
+      const pct = maxed ? 100 : Math.round(((kills - from) / Math.max(1, to - from)) * 100);
+      const b = levelBonus(lvl);
+      const slot = ws.loadout.indexOf(w.id);
+      box.innerHTML = `<div class="wpa-lvl"><b>NIVEL ${lvl}${maxed ? ' · MÁX' : ''}</b><span>${kills} bajas${maxed ? '' : ' · siguiente: ' + to}</span></div>
+        <div class="wpa-bar"><div style="width:${pct}%"></div></div>
+        <small class="wpa-note">+${Math.round((b.damage - 1) * 100)}% daño · +${Math.round((b.magazine - 1) * 100)}% cargador · −${Math.round((1 - b.spread) * 100)}% dispersión y retroceso</small>
+        <div class="wpa-slots">${[0, 1, 2].map((i) => `<button type="button" class="btn${slot === i ? ' primary' : ''}" data-wpa-slot="${i}" data-wpa-id="${esc(w.id)}">${slot === i ? '✓ ' : ''}RANURA ${i + 1}</button>`).join('')}</div>`;
+    }
+    box.onclick = (e) => {
+      const buy = e.target.closest('[data-wpa-buy]');
+      if (buy) { this.buyWeapon(buy.dataset.wpaBuy); return; }
+      const s = e.target.closest('[data-wpa-slot]');
+      if (s) this.equipWeaponSlot(Number(s.dataset.wpaSlot), s.dataset.wpaId);
+    };
+  }
+
+  _markWpSelected() {
+    document.querySelectorAll('#wp-grid .wp-card').forEach((c) => c.classList.toggle('selected', c.dataset.wpId === this._wpSelected));
+  }
+
+  // Visor 3D fijo en la pantalla de Armas: gira y cambia al tocar cada arma
+  _wpStage() {
+    const canvas = document.getElementById('wp-inline-canvas');
+    if (!canvas) return;
+    const all = this.allWeapons();
+    const w = all.find((x) => x.id === this._wpSelected) || all[0];
+    if (!w) return;
+    const sights = this.game.sights;
+    const optic = sights && !w.melee ? sights.optic : null;
+    if (!this._wpViewer) {
+      try { this._wpViewer = mountWeaponViewer(canvas, w.cls, optic); } catch (err) { console.warn('Visor 3D no disponible', err); return; }
+      document.addEventListener('cx-optic-changed', () => this._wpStage());
+    } else this._wpViewer.setWeapon(w.cls, optic);
+    const nm = document.getElementById('wp-stage-name'); if (nm) nm.textContent = w.name;
+    this._wpArmory(w);
+    const st = document.getElementById('wp-stage-stats');
+    if (st) st.textContent = [w.cls, w.damage ? 'Daño ' + w.damage : '', w.mag ? 'Cargador ' + w.mag : '', this.isOwned(w.id) ? 'Conseguida' : 'Sin conseguir'].filter(Boolean).join(' · ');
+    const box = document.getElementById('wp-stage-optics');
+    if (box) {
+      box.style.display = w.melee ? 'none' : '';
+      box.innerHTML = Object.entries(OPTICS).map(([id, o]) => `<button type="button" class="wp-optic ${sights && sights.optic === id ? 'active' : ''} ${sights && sights.isLocked(id) ? 'locked' : ''}" data-wp-optic="${id}">${sights && sights.isLocked(id) ? '🔒 ' : ''}${esc(o.name)}<small>${o.zoom}×</small></button>`).join('');
+      box.onclick = (e) => {
+        const b = e.target.closest('[data-wp-optic]');
+        if (b && sights) sights.setOptic(b.dataset.wpOptic);
+      };
+    }
   }
 
   // ------------------------------------------------------------------ ajustes
@@ -1138,7 +1998,7 @@ export class LobbySystem {
     if (radioVol && g.radio) {
       radioVol.value = String(g.radio.volume);
       radioVol.addEventListener('input', () => {
-        g.radio.setVolume(parseFloat(radioVol.value));
+        g.radio.setVolume(parseFloat(radioVol.value)); try { localStorage.setItem('deadHorizon.radioVolume', radioVol.value); } catch (_) {}
         const modalVol = document.getElementById('radio-volume');
         if (modalVol) modalVol.value = radioVol.value;
       });
@@ -1193,6 +2053,8 @@ export class LobbySystem {
   }
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
+    // Recompensar con XP de partida (con límite semanal de 5,000 XP)
+    this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !extra.death);
     if (!this._run) this.resetRun();
     const r = this._run;
     kills = Math.max(0, Math.floor(kills || 0));
@@ -1323,7 +2185,7 @@ export class LobbySystem {
 
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
   _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com'; }
-  _token() { try { return localStorage.getItem('deadHorizon.authToken'); } catch (e) { return null; } }
+  _token() { try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; } }
 
   _showConflict(cloud, cloudTime) {
     const box = document.getElementById('pf-sync-conflict');
@@ -1511,6 +2373,40 @@ export class LobbySystem {
         <span class="lead-val streak">🔥 ${r.best || 0}</span>
         <span class="lead-val">${r.current || 0}</span>
       </div>`).join('');
+  }
+
+
+  _loadSquadLeaderboard() {
+    let list = readJSON(K_SQUAD_LEADER, null);
+    if (!list || !list.length) {
+      list = [
+        { name: 'Alpha Wolfpack', members: ['YUMI-CREADOR', 'Ghost_99', 'Nova_K'], kills: 142, sector: 'Sector 09 · Zona Cero', time: '48m 20s', verified: true },
+        { name: 'Night Stalkers', members: ['Viper_X', 'Shadow_01'], kills: 118, sector: 'Sector 07 · Distrito Norte', time: '41m 15s', verified: false },
+        { name: 'Escuadrón Fénix', members: ['Ronin_7', 'Marauder', 'Talon'], kills: 96, sector: 'Sector 04 · Refugio', time: '35m 40s', verified: false },
+        { name: 'Last Stand Duo', members: ['Aoi_Blade', 'Ren_Fist'], kills: 84, sector: 'Sector 02 · Periferia', time: '29m 12s', verified: false },
+        { name: 'Biohazard Unit', members: ['Hazmat_4', 'Doc_Miller'], kills: 62, sector: 'Sector 01 · Hospital', time: '22m 50s', verified: false }
+      ];
+      writeJSON(K_SQUAD_LEADER, list);
+    }
+    return list;
+  }
+
+  _renderSquadLeaderboard() {
+    const list = this._loadSquadLeaderboard();
+    const container = document.getElementById('squad-leaderboard-rows');
+    if (!container) return;
+    container.innerHTML = list.map((sq, idx) => `
+      <div class="lead-row ${idx === 0 ? 'first' : ''}">
+        <span class="lead-rank">#${idx + 1}</span>
+        <span class="lead-name">
+          <strong style="color:${idx === 0 ? '#ffd453' : '#f1f5ee'}">⚔️ ${esc(sq.name)} ${sq.verified ? '⭐' : ''}</strong>
+          <small>Miembros: ${esc(sq.members.join(', '))}</small>
+        </span>
+        <span class="lead-val" style="font-size:11px;color:#9fe870;">👥 ${sq.members.length} jug.</span>
+        <span class="lead-val kills" style="font-weight:700;">💀 ${sq.kills} kills</span>
+        <span class="lead-val time" style="font-size:11px;">📍 ${esc(sq.sector)} · ⏱ ${esc(sq.time)}</span>
+      </div>
+    `).join('');
   }
 
   _renderLeaderboard(sortBy = 'kills') {

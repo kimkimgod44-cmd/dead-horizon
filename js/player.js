@@ -263,7 +263,11 @@ export class Player {
     if (this.crouching && input.sprinting && moving) this.crouching = false;
     const wantSprint = input.sprinting && moving && this.stamina > 1 && !this.crouching;
     const waterSlow = this.inWater ? 0.55 : 1;
-    const speed = (wantSprint ? CONFIG.sprintSpeed * this.sprintMultiplier : CONFIG.walkSpeed) * waterSlow * (this.speedMult || 1) * (this.crouching ? 0.5 : 1);
+    const invWeight = this.game?.inventory?.weight || 0;
+    const invMax = this.game?.inventory?.maxWeight || 35;
+    // Si la mochila va muy cargada (>70%), la velocidad se reduce gradualmente hasta un 18%
+    const weightPenalty = invWeight > (invMax * 0.7) ? Math.max(0.82, 1 - ((invWeight - invMax * 0.7) / (invMax * 0.3)) * 0.18) : 1;
+    const speed = (wantSprint ? CONFIG.sprintSpeed * this.sprintMultiplier : CONFIG.walkSpeed) * waterSlow * (this.speedMult || 1) * (this.skillSpeed || 1) * (this.crouching ? 0.5 : 1) * weightPenalty;
 
     if (wantSprint) this.stamina = Math.max(0, this.stamina - this.staminaDrain * dt);
     else this.stamina = Math.min(CONFIG.maxStamina + (this.bonusStamina || 0), this.stamina + 13 * (this.staminaRegenMult || 1) * dt);
@@ -287,7 +291,7 @@ export class Player {
       this.walkTime += dt * (wantSprint ? 13 : 8.5);
       this.stepTimer -= dt;
       if (this.stepTimer <= 0) {
-        this.stepTimer = wantSprint ? 0.27 : 0.42;
+        this.stepTimer = wantSprint ? 0.23 : 0.34;
         if (onStep) onStep();
       }
     } else {
@@ -296,8 +300,9 @@ export class Player {
 
     if (input.actions.jump && (this.grounded || this.inWater)) {
       this.crouching = false;
-      this.velocityY = this.inWater ? 4.2 : CONFIG.jumpSpeed;
+      this.velocityY = this.inWater ? 4.8 : (CONFIG.jumpSpeed * (wantSprint ? 1.08 : 1.0));
       this.grounded = false;
+      this.justJumped = true;
       input.actions.jump = false;
     }
     const floorY = this.groundHeightAt(this.position.x, this.position.z);
@@ -319,7 +324,7 @@ export class Player {
         this.velocityY -= 6 * dt;
         this.velocityY *= Math.max(0, 1 - 1.6 * dt);
       } else {
-        this.velocityY -= 15 * dt;
+        this.velocityY -= 18.5 * dt;
       }
       this.position.y += this.velocityY * dt;
       if (!this.inWater && this.windVec) {

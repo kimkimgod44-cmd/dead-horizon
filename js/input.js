@@ -111,30 +111,40 @@ export class InputManager {
       const action = btn.dataset.action;
       const press = (e) => {
         e.preventDefault();
-        if (action === 'reload' || action === 'interact') this.actions[action] = true;
-        else this.actions[action] = true;
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        this.actions[action] = true;
         btn.classList.add('pressed');
       };
       const release = (e) => {
         e.preventDefault();
+        try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
         if (action !== 'reload' && action !== 'interact') this.actions[action] = false;
         btn.classList.remove('pressed');
       };
       btn.addEventListener('pointerdown', press);
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
+      // No cortamos la acción en pointerleave: si dejas el dedo apretado y se desliza ligeramente, no se detiene
     });
   }
 
   bindCarControls() {
     const hold = (btn, onDown, onUp) => {
-      const down = (e) => { e.preventDefault(); btn.classList.add('pressed'); onDown(); };
-      const up = (e) => { if (e) e.preventDefault(); btn.classList.remove('pressed'); onUp(); };
+      const down = (e) => {
+        e.preventDefault();
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        btn.classList.add('pressed');
+        onDown();
+      };
+      const up = (e) => {
+        if (e) e.preventDefault();
+        try { if (e) btn.releasePointerCapture(e.pointerId); } catch (_) {}
+        btn.classList.remove('pressed');
+        onUp();
+      };
       btn.addEventListener('pointerdown', down);
       btn.addEventListener('pointerup', up);
       btn.addEventListener('pointercancel', up);
-      btn.addEventListener('pointerleave', up);
     };
     document.querySelectorAll('[data-car]').forEach((btn) => {
       const dir = btn.dataset.car;

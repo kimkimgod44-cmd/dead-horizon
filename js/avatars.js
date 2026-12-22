@@ -3,7 +3,41 @@
 // solo se muestra la insignia si el servidor incluye al jugador en su lista de verificados.
 export const AVATARS = [
   { id: 'icono-1', label: 'Ojos vendados', src: 'assets/avatars/icono-1.jpg' },
-  { id: 'icono-2', label: 'Pro League', src: 'assets/avatars/icono-2.jpg' }
+  { id: 'icono-2', label: 'Pro League', src: 'assets/avatars/icono-2.jpg' },
+  { id: 'icono-3', label: 'Perfil 3', src: 'assets/avatars/icono-3.jpg' },
+  { id: 'icono-4', label: 'Perfil 4', src: 'assets/avatars/icono-4.jpg' },
+  { id: 'icono-5', label: 'Perfil 5', src: 'assets/avatars/icono-5.jpg' },
+  { id: 'icono-6', label: 'Perfil 6', src: 'assets/avatars/icono-6.jpg' },
+  { id: 'icono-7', label: 'Perfil 7', src: 'assets/avatars/icono-7.jpg' },
+  { id: 'icono-8', label: 'Perfil 8', src: 'assets/avatars/icono-8.jpg' },
+  { id: 'icono-9', label: 'Perfil 9', src: 'assets/avatars/icono-9.jpg' },
+  { id: 'icono-10', label: 'Perfil 10', src: 'assets/avatars/icono-10.jpg' },
+  { id: 'icono-11', label: 'Perfil 11', src: 'assets/avatars/icono-11.jpg' },
+  { id: 'icono-12', label: 'Perfil 12', src: 'assets/avatars/icono-12.jpg' },
+  { id: 'icono-13', label: 'Perfil 13', src: 'assets/avatars/icono-13.jpg' },
+  { id: 'icono-14', label: 'Perfil 14', src: 'assets/avatars/icono-14.jpg' },
+  { id: 'icono-15', label: 'Perfil 15', src: 'assets/avatars/icono-15.jpg' },
+  { id: 'icono-16', label: 'Perfil 16', src: 'assets/avatars/icono-16.jpg' },
+  { id: 'icono-17', label: 'Perfil 17', src: 'assets/avatars/icono-17.jpg' },
+  { id: 'icono-18', label: 'Perfil 18', src: 'assets/avatars/icono-18.jpg' },
+  { id: 'icono-19', label: 'Perfil 19', src: 'assets/avatars/icono-19.jpg' },
+  { id: 'icono-20', label: 'Perfil 20', src: 'assets/avatars/icono-20.jpg' },
+  { id: 'icono-21', label: 'Perfil 21', src: 'assets/avatars/icono-21.jpg' },
+  { id: 'icono-22', label: 'Perfil 22', src: 'assets/avatars/icono-22.jpg' },
+  { id: 'icono-23', label: 'Perfil 23', src: 'assets/avatars/icono-23.jpg' },
+  { id: 'icono-24', label: 'Perfil 24', src: 'assets/avatars/icono-24.jpg' },
+  { id: 'icono-25', label: 'Perfil 25', src: 'assets/avatars/icono-25.jpg' },
+  { id: 'icono-26', label: 'Perfil 26', src: 'assets/avatars/icono-26.jpg' },
+  { id: 'icono-27', label: 'Perfil 27', src: 'assets/avatars/icono-27.jpg' },
+  { id: 'icono-28', label: 'Perfil 28', src: 'assets/avatars/icono-28.jpg' },
+  { id: 'icono-29', label: 'Perfil 29', src: 'assets/avatars/icono-29.jpg' },
+  { id: 'icono-30', label: 'Perfil 30', src: 'assets/avatars/icono-30.jpg' },
+  { id: 'icono-31', label: 'Perfil 31', src: 'assets/avatars/icono-31.jpg' },
+  { id: 'icono-32', label: 'Perfil 32', src: 'assets/avatars/icono-32.jpg' },
+  { id: 'icono-33', label: 'Perfil 33', src: 'assets/avatars/icono-33.jpg' },
+  { id: 'icono-34', label: 'Perfil 34', src: 'assets/avatars/icono-34.jpg' },
+  { id: 'icono-35', label: 'Perfil 35', src: 'assets/avatars/icono-35.jpg' },
+  { id: 'icono-36', label: 'Perfil 36', src: 'assets/avatars/icono-36.jpg' }
 ];
 export const FRAME_SRC = 'assets/avatars/marco-dorado.png';
 export const VERIFIED_SRC = 'assets/avatars/verificado.png';
@@ -22,7 +56,7 @@ export function setAvatarId(id) {
 }
 
 // Cuentas con insignia desde el inicio (solo cosmético: el servidor puede añadir más con /api/verified)
-const BUILTIN_VERIFIED_NICKS = ['kary305'];
+const BUILTIN_VERIFIED_NICKS = ['yumi-creador', 'yumitikt'];
 
 // Foto dentro del hueco del marco + insignia pequeña en la esquina
 export function avatarMarkup(id, verified = false) {
@@ -80,10 +114,13 @@ function readList() {
 export function isVerified(user) {
   if (!user) return false;
   if (user.verified === true) return true;
+  const fold = (s) => String(s || '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1');
+  const id = fold(user.id || user.username || '');
+  const nick = String(user.nick || user.username || user.name || '').toLowerCase();
+  // Tu cuenta oficial siempre verificada en cualquier contexto
+  if (nick.includes('yumi') || fold('CX-CAR0-LlNA') === id || fold('CX-CARO-L1NA') === id) return true;
   const list = readList();
-  const id = String(user.id || '').toUpperCase();
-  const nick = String(user.nick || '').toLowerCase();
-  return (!!id && list.ids.includes(id)) || (!!nick && (list.nicks.includes(nick) || BUILTIN_VERIFIED_NICKS.includes(nick)));
+  return (!!id && list.ids.some((x) => fold(x) === id)) || (!!nick && (list.nicks.includes(nick) || BUILTIN_VERIFIED_NICKS.includes(nick)));
 }
 
 export function verifiedBadge(title = 'Cuenta verificada') {

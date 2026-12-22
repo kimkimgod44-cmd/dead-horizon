@@ -169,82 +169,133 @@ export function openWeaponPreview(weapon) {
   initViewer(canvas, kind);
 }
 
-function initViewer(canvas, kind) {
-  if (_viewer) { _viewer.dispose(); _viewer = null; }
+// Óptica 3D que se monta sobre el arma en la vista previa
+function buildOptic3D(id) {
+  const g = new THREE.Group();
+  const glass = new THREE.MeshStandardMaterial({ color: 0x66aaff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.55 });
+  const red = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+  if (id === 'iron') {
+    g.add(box(0.012, 0.045, 0.02, MAT.darkSteel, 0, 0.255, 0.60));
+    g.add(box(0.05, 0.04, 0.02, MAT.darkSteel, 0, 0.245, 0.10));
+  } else if (id === 'reddot') {
+    g.add(box(0.07, 0.03, 0.12, MAT.darkSteel, 0, 0.255, 0.30));
+    g.add(box(0.05, 0.06, 0.012, glass, 0, 0.31, 0.34));
+    g.add(box(0.012, 0.012, 0.014, red, 0, 0.31, 0.347));
+  } else if (id === 'holo') {
+    g.add(box(0.08, 0.035, 0.16, MAT.darkSteel, 0, 0.255, 0.30));
+    g.add(box(0.012, 0.09, 0.16, MAT.darkSteel, -0.04, 0.31, 0.30));
+    g.add(box(0.012, 0.09, 0.16, MAT.darkSteel, 0.04, 0.31, 0.30));
+    g.add(box(0.07, 0.07, 0.01, glass, 0, 0.31, 0.36));
+    g.add(box(0.012, 0.012, 0.012, red, 0, 0.31, 0.368));
+  } else {
+    const len = id === 'scope8' ? 0.46 : 0.32;
+    const tube = cyl(0.036, 0.036, len, MAT.darkSteel, 0, 0.32, 0.28, 20); tube.rotation.x = Math.PI / 2; g.add(tube);
+    const frontMat = id === 'night' ? new THREE.MeshBasicMaterial({ color: 0x39ff6b }) : MAT.steel;
+    const front = cyl(0.05, 0.036, 0.09, frontMat, 0, 0.32, 0.28 + len / 2 + 0.03, 20); front.rotation.x = Math.PI / 2; g.add(front);
+    const back = cyl(0.044, 0.036, 0.07, MAT.steel, 0, 0.32, 0.28 - len / 2 - 0.02, 20); back.rotation.x = Math.PI / 2; g.add(back);
+    g.add(box(0.03, 0.05, 0.03, MAT.steel, 0, 0.275, 0.20)); g.add(box(0.03, 0.05, 0.03, MAT.steel, 0, 0.275, 0.38));
+  }
+  return g;
+}
 
+export function mountWeaponViewer(canvas, kind, optic = null) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
-
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-  camera.position.set(1.6, 1.1, 2.2);
-  camera.lookAt(0, 0, 0);
-
   scene.add(new THREE.AmbientLight(0xffffff, 0.7));
   const key = new THREE.DirectionalLight(0xfff2d1, 2.2); key.position.set(3, 5, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(0x88bbff, 1.1); rim.position.set(-4, 2, -3); scene.add(rim);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 40), new THREE.MeshBasicMaterial({ color: 0x1c2a22, transparent: true, opacity: 0.55 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.55; scene.add(floor);
 
-  const model = buildWeapon3D(kind);
-  model.scale.setScalar(1.6);
-  scene.add(model);
+  const holder = new THREE.Group(); scene.add(holder);
+  let model = null;
+  const state = { yaw: 0.6, pitch: 0.15, dist: 3.4, drag: false, lx: 0, ly: 0, pinch: 0, kind, optic };
 
-  const state = { yaw: 0.6, pitch: 0.2, dist: 3.4, drag: false, lx: 0, ly: 0 };
+  const rebuild = () => {
+    if (model) holder.remove(model);
+    model = new THREE.Group();
+    const weapon = buildWeapon3D(state.kind);
+    model.add(weapon);
+    if (state.optic && state.kind !== 'Cuerpo a cuerpo') model.add(buildOptic3D(state.optic));
+    model.scale.setScalar(1.6);
+    // centra el arma
+    const bb = new THREE.Box3().setFromObject(model);
+    const c = bb.getCenter(new THREE.Vector3());
+    model.position.sub(c);
+    holder.add(model);
+  };
+  rebuild();
 
   const resize = () => {
-    const w = canvas.clientWidth || 300;
-    const h = canvas.clientHeight || 220;
+    const w = canvas.clientWidth || 300, h = canvas.clientHeight || 220;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.updateProjectionMatrix();
   };
   resize();
 
-  const onDown = (e) => { state.drag = true; state.lx = e.touches ? e.touches[0].clientX : e.clientX; state.ly = e.touches ? e.touches[0].clientY : e.clientY; };
+  const pt = (e) => (e.touches ? e.touches[0] : e);
+  const onDown = (e) => { state.drag = true; state.lx = pt(e).clientX; state.ly = pt(e).clientY; };
   const onMove = (e) => {
+    if (e.touches && e.touches.length === 2) {
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      if (state.pinch) state.dist = Math.max(1.8, Math.min(6, state.dist - (d - state.pinch) * 0.012));
+      state.pinch = d; if (e.cancelable) e.preventDefault(); return;
+    }
     if (!state.drag) return;
-    const x = e.touches ? e.touches[0].clientX : e.clientX;
-    const y = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = pt(e).clientX, y = pt(e).clientY;
     state.yaw += (x - state.lx) * 0.01;
-    state.pitch += (y - state.ly) * 0.01;
-    state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch));
+    state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch + (y - state.ly) * 0.01));
     state.lx = x; state.ly = y;
     if (e.cancelable) e.preventDefault();
   };
-  const onUp = () => { state.drag = false; };
-
+  const onUp = () => { state.drag = false; state.pinch = 0; };
+  const onWheel = (e) => { state.dist = Math.max(1.8, Math.min(6, state.dist + e.deltaY * 0.003)); e.preventDefault(); };
   canvas.addEventListener('mousedown', onDown);
   canvas.addEventListener('mousemove', onMove);
   window.addEventListener('mouseup', onUp);
   canvas.addEventListener('touchstart', onDown, { passive: true });
   canvas.addEventListener('touchmove', onMove, { passive: false });
   canvas.addEventListener('touchend', onUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('resize', resize);
 
-  let raf;
+  let raf = 0, dead = false;
   const loop = () => {
+    if (dead) return;
     raf = requestAnimationFrame(loop);
+    if (!canvas.isConnected || canvas.clientWidth === 0) return;
+    if (canvas.clientWidth !== renderer.domElement.clientWidth || renderer.getSize(new THREE.Vector2()).x !== canvas.clientWidth) resize();
     if (!state.drag) state.yaw += 0.006;
-    model.rotation.y = state.yaw;
-    model.rotation.x = state.pitch;
-    const cy = Math.cos(state.pitch);
-    camera.position.set(Math.sin(state.yaw) * 0 + 1.8, 0.9 + state.pitch * 0.6, state.dist);
+    holder.rotation.y = state.yaw;
+    holder.rotation.x = state.pitch * 0.5;
+    camera.position.set(0, 0.5, state.dist);
     camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
   };
   loop();
 
-  _viewer = {
+  return {
+    setWeapon(k, o) { state.kind = k; if (o !== undefined) state.optic = o; rebuild(); },
+    setOptic(o) { state.optic = o; rebuild(); },
     dispose() {
-      cancelAnimationFrame(raf);
+      dead = true; cancelAnimationFrame(raf);
       canvas.removeEventListener('mousedown', onDown);
       canvas.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       canvas.removeEventListener('touchstart', onDown);
       canvas.removeEventListener('touchmove', onMove);
       canvas.removeEventListener('touchend', onUp);
+      canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', resize);
       renderer.dispose();
     }
   };
+}
+
+function initViewer(canvas, kind) {
+  if (_viewer) { _viewer.dispose(); _viewer = null; }
+  _viewer = mountWeaponViewer(canvas, kind, null);
 }

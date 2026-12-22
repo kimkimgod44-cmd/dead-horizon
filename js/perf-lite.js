@@ -51,14 +51,23 @@ export class PerfLite {
     setTimeout(() => this.applyAll(true), 1500);
   }
 
+  // Nombres de los efectos, en el orden en que se apagan
+  get labels() { return Object.keys(ITEMS).map((k) => [k, ITEMS[k].label]); }
+
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.state)); } catch (e) { /* sin almacenamiento */ } }
 
   toast(t) { const d3 = this.game.depth3; if (d3 && d3.showToast) d3.showToast(t, 3200); }
 
   paint() {
-    for (const k of Object.keys(ITEMS)) { const el = $('pl-' + k); if (el) el.checked = !!this.state[k]; }
+    const total = Object.keys(ITEMS).length;
+    for (const k of Object.keys(ITEMS)) {
+      const el = $('pl-' + k); if (el) el.checked = !!this.state[k];
+      const ind = $('plc-' + k); if (ind) ind.checked = !!this.state[k];
+    }
     const off = Object.values(this.state).filter((v) => !v).length;
-    const n = $('pl-count'); if (n) n.textContent = off ? `${off} de ${Object.keys(ITEMS).length} efectos apagados` : 'Todo activado';
+    const n = $('pl-count'); if (n) n.textContent = off ? `${off} de ${total} efectos apagados` : 'Todo activado';
+    const sum = $('plc-summary');
+    if (sum) sum.textContent = off === 0 ? 'Personalizado: todo activado' : (off === total ? 'Personalizado: los 13 apagados' : `Personalizado: ${off}/${total} apagados`);
   }
 
   run(k, on) {
@@ -79,11 +88,66 @@ export class PerfLite {
     this.paint();
   }
 
-  simple() {
-    for (const k of Object.keys(ITEMS)) this.state[k] = false;
-    this.applyAll(false);
+  async simple() {
+    if (this._inProgress) return;
+    this._inProgress = true;
+    const keys = Object.keys(ITEMS);
+    const total = keys.length;
+    let done = 0;
+
+    const wrap = $('pl-progress-wrap');
+    const bar = $('pl-progress-bar');
+    const countEl = $('pl-progress-count');
+    const labelEl = $('pl-progress-label');
+    const btn = $('pl-simple');
+
+    if (wrap) wrap.style.display = 'block';
+    if (btn) { btn.disabled = true; btn.textContent = 'DESACTIVANDO…'; }
+
+    for (const k of keys) {
+      this.state[k] = false;
+      this.run(k, false);
+      done++;
+
+      if (countEl) countEl.textContent = `${done}/${total}`;
+      if (bar) bar.style.width = `${Math.round((done / total) * 100)}%`;
+      if (labelEl) labelEl.textContent = `DESACTIVANDO: ${ITEMS[k].label.toUpperCase()}…`;
+
+      this.paint();
+      // Pequeño retardo asíncrono (45 ms) para ceder el hilo de ejecución al motor y evitar congelamientos
+      await new Promise((res) => setTimeout(res, 45));
+    }
+
     this.save();
-    this.toast('MODO JUEGO SIMPLE: todo apagado');
+    if (btn) { btn.disabled = false; btn.textContent = 'DESACTIVAR TODO'; }
+    if (labelEl) labelEl.textContent = '✓ 13 DE 13 EFECTOS APAGADOS';
+
+    // Mostrar resumen de todo lo desactivado
+    const summaryBox = $('pl-summary-box');
+    const summaryList = $('pl-summary-list');
+    if (summaryList) {
+      summaryList.innerHTML = keys.map((k) => `<div>✓ <span style="color:#f1f5ee;">${ITEMS[k].label}</span>: <strong style="color:#ff6b6b;">OFF</strong></div>`).join('');
+    }
+    if (summaryBox) summaryBox.style.display = 'block';
+
+    // Sonido armónico satisfactorio de confirmación
+    if (this.game?.audio?.playSuccessChime) {
+      this.game.audio.playSuccessChime();
+    } else if (this.game?.audio?.noiseBurst) {
+      this.game.audio.noiseBurst(0.25, 1200, 2.0, 0.28);
+    }
+    this.toast(`MODO SIMPLE: ${total}/${total} efectos desactivados para máximo rendimiento.`);
+    this._inProgress = false;
+    // Ocultar la barra pero mantener el resumen visible unos segundos adicionales
+    setTimeout(() => {
+      const barBox = bar?.parentElement;
+      if (barBox) barBox.style.display = 'none';
+      setTimeout(() => {
+        if (wrap) wrap.style.display = 'none';
+        if (barBox) barBox.style.display = 'block';
+        if (summaryBox) summaryBox.style.display = 'none';
+      }, 7000);
+    }, 1500);
   }
 
   restore() {
@@ -94,7 +158,10 @@ export class PerfLite {
   }
 
   bind() {
-    for (const k of Object.keys(ITEMS)) $('pl-' + k)?.addEventListener('change', (e) => this.set(k, e.target.checked));
+    for (const k of Object.keys(ITEMS)) {
+      $('pl-' + k)?.addEventListener('change', (e) => this.set(k, e.target.checked));
+      $('plc-' + k)?.addEventListener('change', (e) => this.set(k, e.target.checked, true));
+    }
     $('pl-simple')?.addEventListener('click', () => this.simple());
     $('pl-restore')?.addEventListener('click', () => this.restore());
     this.paint();
