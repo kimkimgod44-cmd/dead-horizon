@@ -58,6 +58,11 @@ import { MusicPlayer } from './music-player.js';
 import { AuthClient } from './auth-client.js';
 import { HudEditor } from './hud-editor.js';
 import { preloadGlbProps } from './glb-props.js';
+import { PerfAdvanced } from './perf-advanced.js';
+import { Sights } from './sights.js';
+import { TacticalSystem } from './tactical.js';
+import { NightCrate } from './night-crate.js';
+import { MultiplayerExpansion } from './multiplayer-expansion.js';
 import { preloadZombieModels } from './glb-zombies.js';
 import { MultiplayerClient } from './multiplayer-client.js';
 import { isTypingTarget } from './chat-ui.js';
@@ -144,6 +149,7 @@ class DeadHorizon {
       if (!this.multiplayer) {
         this.multiplayer = new MultiplayerClient(this.scene, () => this.player, () => this.auth.user);
         this.multiplayer.on('room_started', () => this.onRoomStarted());
+        if (!this.mpExp) this.mpExp = new MultiplayerExpansion(this, this.multiplayer);
         this.spectator?.bind(this.multiplayer);
         this.revive?.bind(this.multiplayer);
         if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
@@ -489,6 +495,10 @@ class DeadHorizon {
       if (c) c.textContent = '';
     });
     preloadGlbProps(); // carga los modelos GLB de la calle en segundo plano
+    this.perfAdvanced = new PerfAdvanced(this); // rendimiento avanzado (ajustes)
+    this.sights = new Sights(this); // miras y zoom
+    this.tactical = new TacticalSystem(this); // marcas y trampas
+    this.nightCrate = new NightCrate(this); // caja de miras nocturnas (refugio inicial)
     preloadZombieModels(); // modelos de zombis (si no cargan, se usan los de siempre)
     this.hudEditor = new HudEditor(() => this.onHudEditorClosed());
     this.hudEditor.applySaved();
@@ -1745,6 +1755,9 @@ class DeadHorizon {
     } else if (loot) {
       text = 'Recoger suministros';
       visible = true;
+    } else if (this.nightCrate && this.nightCrate.nearby()) {
+      text = this.nightCrate.label();
+      visible = true;
     }
     if (prompt) {
       prompt.classList.toggle('show', visible);
@@ -1759,6 +1772,7 @@ class DeadHorizon {
     else if (jet) this.enterJet();
     else if (vehicle) this.enterVehicle();
     else if (loot) this.loot.lootNearest();
+    else if (this.nightCrate && this.nightCrate.nearby()) this.nightCrate.take();
   }
 
   updateVehicleCamera(dt) {
@@ -1915,6 +1929,14 @@ class DeadHorizon {
       this.inventoryUI.showToast(conserved
         ? `Comiste comida conservada. +${heal} salud, +${stamina} resistencia.`
         : `Comiste una ración. +${heal} salud, +${stamina} resistencia.`);
+    } else if (id === 'nv_scope') {
+      if (this.sights && this.sights.unlockNight()) {
+        this.inventory.removeItem(id, 1);
+        this.sights.setOptic('night');
+        this.inventoryUI.showToast('Instalaste la mira nocturna. Apunta con 🎯 para usarla.');
+      } else {
+        this.inventoryUI.showToast('Ya tienes la mira nocturna instalada.');
+      }
     } else if (id === 'water') {
       this.player.stamina = Math.min(100, this.player.stamina + 50);
       this.inventory.removeItem(id, 1);
@@ -2046,7 +2068,7 @@ class DeadHorizon {
     const wallImpacts = [];
 
     for (let i = 0; i < stats.pellets; i++) {
-      const spread = stats.spread;
+      const spread = stats.spread * (this.sights ? this.sights.spreadMult : 1);
       const ndc = new THREE.Vector2(
         (Math.random() - 0.5) * spread * 2,
         (Math.random() - 0.5) * spread * 2
@@ -3639,6 +3661,9 @@ class DeadHorizon {
       }
     }
     this.environment.update(dt, this.player.position);
+    if (this.sights) this.sights.update(dt);
+    if (this.tactical) this.tactical.update(dt);
+    if (this.mpExp) this.mpExp.update(dt);
     if (this.nightDark) this.nightDark.update(dt);
     if (this.dailyMissions) this.dailyMissions.update(dt);
     if (this.revive) this.revive.update(dt);

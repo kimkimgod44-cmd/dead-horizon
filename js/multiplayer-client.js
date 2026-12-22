@@ -138,6 +138,11 @@ export class MultiplayerClient {
     if (msg.player && msg.player.avatar) rememberAvatar(msg.player.username, msg.player.avatar);
     if (Array.isArray(msg.players)) msg.players.forEach((p) => { if (p && p.avatar) rememberAvatar(p.username, p.avatar); });
     if (msg.avatars) for (const [n, a] of Object.entries(msg.avatars)) rememberAvatar(n, a);
+    // Mensajes de equipo: se entregan a quien esté escuchando (multijugador extendido)
+    if (['ammo_gift','beacon_flare','heal_gift','radar_ping','tactical_ping','team_emote','vehicle_horn','zombie_eliminated'].includes(msg.type)) {
+      this.emit(msg.type, msg);
+      return;
+    }
     if (msg.type === 'room_joined') {
       this.currentRoom = msg.code;
       this.clearRemotePlayers();

@@ -1,4 +1,5 @@
 export const ITEMS = {
+  nv_scope: { rarity: 'legendary', name: 'Mira nocturna', icon: '◉', type: 'consumable', weight: 0.5, stack: 5, color: '#39ff6b', desc: 'Óptica de visión nocturna 3×. Úsala para instalarla: desbloquea la mira nocturna.' },
   scrap: { name: 'Chatarra', icon: '⚙', type: 'material', weight: 0.5, stack: 30, color: '#9aa69b', desc: 'Piezas metálicas oxidadas. Base para armas, munición y reparaciones.' },
   cloth: { name: 'Tela', icon: '▧', type: 'material', weight: 0.2, stack: 40, color: '#c9c0a3', desc: 'Retales limpios para vendajes, correas y equipo médico.' },
   wood: { name: 'Madera', icon: '▤', type: 'material', weight: 0.7, stack: 30, color: '#9b7750', desc: 'Fragmentos secos de mobiliario y construcciones.' },
