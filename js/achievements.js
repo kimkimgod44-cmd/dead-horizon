@@ -32,10 +32,38 @@ export const ACHIEVEMENTS = [
 ];
 
 export class Achievements {
+
+  // ---- logros en la nube (cuenta con sesión) ----
+  _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com'; }
+  _token() { try { return localStorage.getItem('deadHorizon.authToken'); } catch (e) { return null; } }
+  async loadCloud() {
+    const t = this._token();
+    if (!t) return;
+    try {
+      const r = await fetch(`${this._apiBase()}/api/data/${encodeURIComponent(K)}`, { headers: { Authorization: `Bearer ${t}` } });
+      const j = await r.json();
+      if (j && j.value && typeof j.value === 'object') {
+        for (const k of Object.keys(j.value)) if (!this.done[k]) this.done[k] = j.value[k];
+        try { localStorage.setItem(K, JSON.stringify(this.done)); } catch (e) { /* sin almacenamiento */ }
+        this.render();
+      }
+    } catch (e) { /* sin conexión */ }
+  }
+  saveCloud() {
+    const t = this._token();
+    if (!t) return;
+    fetch(`${this._apiBase()}/api/data/${encodeURIComponent(K)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      body: JSON.stringify({ value: this.done })
+    }).catch(() => { /* sin conexión */ });
+  }
+
   constructor(game) {
     this.game = game;
     this.done = {};
     try { this.done = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { /* sin datos */ }
+    this.loadCloud();
     this.t = 4;
     const btn = $('btn-achievements');
     if (btn) btn.addEventListener('click', () => { this.check(false); this.render(); game.showScreen('achievements'); });
@@ -74,6 +102,7 @@ export class Achievements {
     if (gained > 0 && g.lobby && g.lobby.setCoins) {
       g.lobby.setCoins(g.lobby.coins + gained);
       try { localStorage.setItem(K, JSON.stringify(this.done)); } catch (e) { /* sin almacenamiento */ }
+      this.saveCloud();
       this.render();
     }
   }

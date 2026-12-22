@@ -345,7 +345,7 @@ export class LobbySystem {
     else if (name === 'leaderboard') { this._renderLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
-    else if (name === 'clans') this.renderClans();
+    else if (name === 'clans') this._syncClans();
     else if (name === 'shop') this.renderShop();
   }
 
@@ -1388,17 +1388,41 @@ export class LobbySystem {
 
   // ------------------------------------------------------------------ CLANES / HERMANDADES
   _loadClans() {
-    const K_CLANS = 'cloneXit.clans.v1';
-    let list = readJSON(K_CLANS, null);
-    if (!list || !list.length) {
-      list = [
-        { id: 'c1', name: 'Legión Crepúsculo', tag: 'LGC', level: 4, members: ['YUMI-CREADOR', 'Sombra_9', 'Alpha'], max: 15, buff: '+10% XP y daño crítico en grupo', desc: 'Veteranos de la zona cero defendiendo la ciudadela.' },
-        { id: 'c2', name: 'Hermanos del Óxido', tag: 'OXD', level: 3, members: ['Ronin', 'Kev_99'], max: 12, buff: '+8% resistencia a caídas y golpes', desc: 'Maestros del acero y las trampas de clavos.' },
-        { id: 'c3', name: 'Refugio Alfa', tag: 'ALFA', level: 2, members: ['Doc_M', 'Valkyrie'], max: 10, buff: '+15% curación de vendajes y botiquines', desc: 'Hermandad de apoyo médico y rescate de heridos.' }
-      ];
-      writeJSON(K_CLANS, list);
-    }
-    return list;
+    // La lista de clanes viene del servidor (ver _syncClans); aquí solo se lee la última copia
+    return readJSON('cloneXit.clans.v1', []) || [];
+  }
+
+  // ---------------- clanes en el servidor ----------------
+  _clanToken() { try { return localStorage.getItem('deadHorizon.authToken'); } catch (e) { return null; } }
+
+  async _clanApi(method, path, body) {
+    const token = this._clanToken();
+    if (!token) throw new Error('Inicia sesión para usar los clanes.');
+    const res = await fetch(`${this.apiBase}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Error del servidor.');
+    return data;
+  }
+
+  // Trae la lista de clanes y tu clan desde el servidor y vuelve a dibujar la pantalla
+  async _syncClans() {
+    try {
+      const all = await fetch(`${this.apiBase}/api/clans`).then((r) => r.json());
+      const list = (all.clans || []).map((c) => ({
+        id: String(c.id), name: c.name, tag: c.tag, level: c.level,
+        members: c.members || [], max: c.max, buff: c.buff, desc: c.desc
+      }));
+      writeJSON('cloneXit.clans.v1', list);
+      let mine = null;
+      if (this._clanToken()) mine = (await this._clanApi('GET', '/api/clans/mine')).clan;
+      if (mine) localStorage.setItem('cloneXit.myClan.v1', String(mine.id));
+      else localStorage.removeItem('cloneXit.myClan.v1');
+    } catch (e) { /* sin conexión: se queda la última copia */ }
+    this.renderClans();
   }
 
 
@@ -1802,7 +1826,7 @@ export class LobbySystem {
 
   renderClans() {
     const K_MY_CLAN = 'cloneXit.myClan.v1';
-    let myClanId = localStorage.getItem(K_MY_CLAN) || 'c1';
+    let myClanId = localStorage.getItem(K_MY_CLAN) || '';
     const clans = this._loadClans();
     const myClan = clans.find((c) => c.id === myClanId);
 
@@ -1852,17 +1876,17 @@ export class LobbySystem {
       rows.querySelectorAll('.btn-clan-join').forEach((b) => {
         b.addEventListener('click', (e) => {
           const id = e.currentTarget.dataset.clanId;
-          localStorage.setItem(K_MY_CLAN, id);
-          this.renderClans();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Te has unido al clan con éxito.', 3000);
+          this._clanApi('POST', '/api/clans/join', { clanId: Number(id) })
+            .then(() => { this._syncClans(); if (this.game?.depth3?.showToast) this.game.depth3.showToast('Te has unido al clan con éxito.', 3000); })
+            .catch((err) => { if (this.game?.depth3?.showToast) this.game.depth3.showToast(err.message, 3200); else alert(err.message); });
         });
       });
     }
 
     leaveBtn?.addEventListener('click', () => {
-      localStorage.removeItem(K_MY_CLAN);
-      this.renderClans();
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast('Has abandonado el clan.', 2500);
+      this._clanApi('POST', '/api/clans/leave')
+        .then(() => { this._syncClans(); if (this.game?.depth3?.showToast) this.game.depth3.showToast('Has abandonado el clan.', 2500); })
+        .catch((err) => { if (this.game?.depth3?.showToast) this.game.depth3.showToast(err.message, 3200); else alert(err.message); });
     });
 
     document.getElementById('btn-clan-create')?.addEventListener('click', () => {
@@ -1879,6 +1903,10 @@ export class LobbySystem {
         return;
       }
       if (inv) inv.removeItem('scrap', 100);
+      this._clanApi('POST', '/api/clans', { name, tag, desc: 'Hermandad de supervivientes.' })
+        .then(() => { this._syncClans(); if (this.game?.depth3?.showToast) this.game.depth3.showToast(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000); })
+        .catch((err) => { if (inv) inv.addItem?.('scrap', 100); alert(err.message); });
+      return;
       const newId = 'c_' + Date.now();
       clans.push({ id: newId, name, tag, level: 1, members: [this.identity.nick || 'YUMI-CREADOR'], max: 10, buff: '+5% XP en equipo', desc: 'Hermandad fundada recientemente.' });
       writeJSON('cloneXit.clans.v1', clans);
