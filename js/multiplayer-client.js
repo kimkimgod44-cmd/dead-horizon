@@ -214,7 +214,7 @@ export class MultiplayerClient {
     let names = [];
     try {
       const list = JSON.parse(localStorage.getItem('cloneXit.friends.v1')) || [];
-      names = list.map((f) => f && f.nick).filter(Boolean);
+      names = list.filter((f) => f && f.status === 'aceptada').map((f) => f.nick).filter(Boolean);
     } catch (e) { /* sin lista */ }
     this.send({ type: 'set_friends', names });
   }

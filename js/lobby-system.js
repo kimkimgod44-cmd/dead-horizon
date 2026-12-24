@@ -462,13 +462,6 @@ export class LobbySystem {
     document.getElementById('fr-list')?.addEventListener('click', (e) => {
       const watch = e.target.closest('[data-watch]');
       if (watch) { this.game.spectator?.watchFriend(watch.dataset.watch); return; }
-      const acc = e.target.closest('[data-accept]');
-      if (acc) {
-        const k = acc.dataset.accept;
-        const fr = this.friends.find((x) => x.key === k);
-        if (fr) { fr.status = 'aceptada'; writeJSON(K_FRIENDS, this.friends); this.renderFriends(); }
-        return;
-      }
       const btn = e.target.closest('[data-remove]');
       if (btn) this.removeFriend(btn.dataset.remove);
     });
@@ -578,8 +571,9 @@ export class LobbySystem {
     this.checkRankUp();
     const badge = document.getElementById('friends-badge');
     if (badge) {
-      badge.textContent = String(this.friends.length);
-      badge.hidden = this.friends.length === 0;
+      const total = this.friends.filter((f) => f.status === 'aceptada').length;
+      badge.textContent = String(total);
+      badge.hidden = total === 0;
     }
     this._renderModeState();
   }
@@ -1169,7 +1163,14 @@ export class LobbySystem {
     this.renderLobby();
   }
 
-  removeFriend(key) {
+  async removeFriend(key) {
+    const f = this.friends.find((x) => x.key === key);
+    const token = this._token();
+    if (!f || !token) { this.toast('Inicia sesión para eliminar.'); return; }
+    try {
+      const r = await fetch(`${this.apiBase}/api/friends/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ name: f.nick || f.key }) });
+      if (!r.ok) throw new Error('remove');
+    } catch (e) { this.toast('No se pudo eliminar. Inténtalo de nuevo.'); return; }
     this.friends = this.friends.filter((f) => f.key !== key);
     writeJSON(K_FRIENDS, this.friends);
     if (this.game && this.game.multiplayer && this.game.multiplayer.syncFriends) this.game.multiplayer.syncFriends();
@@ -1355,7 +1356,7 @@ export class LobbySystem {
     }
     const labels = { pendiente: 'Pendiente de envío', enviada: 'Solicitud enviada', aceptada: 'Amigos', rechazada: 'Rechazada' };
     this.loadRecentAccounts();
-    list.innerHTML = this.friends.map((f) => {
+    const row = (f) => {
       const resend = f.status === 'rechazada'
         ? `<button class="btn primary" data-resend="${esc(f.key)}" type="button">REINTENTAR</button>`
         : '';
@@ -1368,11 +1369,14 @@ export class LobbySystem {
         <div class="fr-info"><b>${esc(f.nick || f.id)}${isVerified(f) ? ' ' + verifiedBadge() : ''}</b><small>${esc(f.id || 'ID por resolver')}</small></div>
         <span class="fr-status st-${esc(f.status)}">${esc(labels[f.status] || f.status)}</span>
         ${resend}
-        ${f.nick && f.status !== 'rechazada' ? `<button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>` : ''}
-        ${f.status === 'pendiente' ? `<button class="btn primary" data-accept="${esc(f.key)}" type="button">ACEPTAR</button>` : ''}
+        ${f.nick && f.status === 'aceptada' ? `<button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>` : ''}
         <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button>
       </div>`;
-    }).join('');
+    };
+    const ok = this.friends.filter((f) => f.status === 'aceptada');
+    const rest = this.friends.filter((f) => f.status !== 'aceptada');
+    list.innerHTML = (ok.length ? ok.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados.</p>')
+      + (rest.length ? '<p class="fr-recent-title">Solicitudes enviadas</p>' + rest.map(row).join('') : '');
     list.querySelectorAll('[data-resend]').forEach((btn) => {
       btn.addEventListener('click', () => this.resendFriend(btn.dataset.resend));
     });
