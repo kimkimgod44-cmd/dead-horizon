@@ -1207,7 +1207,7 @@ export class LobbySystem {
         const other = mine ? to : from;
         const k = other.toLowerCase();
         if (!mine && row.status === 'enviada') incoming.push(other);
-        if (!latest.has(k)) latest.set(k, { nick: other, status: row.status });
+        if (!latest.has(k) || row.status === 'aceptada') latest.set(k, { nick: other, status: row.status });
       }
       // Solo si el dueño de la cuenta lo activó: acepta las solicitudes que le llegan
       if (this._autoAcceptOn()) {
