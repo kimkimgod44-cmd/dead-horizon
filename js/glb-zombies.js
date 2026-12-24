@@ -9,13 +9,32 @@ const FILES = { caminante: './models/zombie_caminante.glb', corredor: './models/
 // tipo de zombi del juego -> modelo que usa
 const MODEL_FOR_TYPE = { walker: 'caminante', brute: 'caminante', spitter: 'caminante', screamer: 'caminante', runner: 'corredor' };
 const templates = {};
+// Ajuste de brillo de los infectados (sube TINT si se ven muy oscuros, bájalo si se ven claros)
+const ZOMBIE_LIFT = 0.4;
+const ZOMBIE_TINT = 1.6;
+
+// Los GLB traian los colores de vertice en 0-255 (el estandar pide 0-1): salian blancos y "brillando".
+export function normalizeVertexColors(root, lift = 1) {
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry; const at = g && g.attributes && g.attributes.color;
+    if (!at || g.userData.uxColors) return;
+    g.userData.uxColors = true;
+    let max = 0; for (let i = 0; i < at.count * at.itemSize; i++) if (at.array[i] > max) max = at.array[i];
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    for (let i = 0; i < at.count; i++) for (let k = 0; k < Math.min(3, at.itemSize); k++) {
+      let v = at.array[i * at.itemSize + k]; if (max > 1.5) v = lin(v / 255);
+      at.array[i * at.itemSize + k] = lift === 1 ? v : Math.pow(v, lift);
+    }
+    at.needsUpdate = true;
+  });
+}
 let loading = null;
 
 export function preloadZombieModels() {
   if (loading) return loading;
   const loader = new GLTFLoader();
   loading = Promise.all(Object.entries(FILES).map(([key, url]) => new Promise((resolve) => {
-    loader.load(url, (gltf) => { templates[key] = addRealism(gltf.scene, 0.5); resolve(); },
+    loader.load(url, (gltf) => { normalizeVertexColors(gltf.scene, ZOMBIE_LIFT); templates[key] = addRealism(gltf.scene, 0.5); resolve(); },
       undefined, (err) => { console.warn('Modelo de zombi no cargado:', key, err && err.message); resolve(); });
   })));
   return loading;
@@ -28,6 +47,20 @@ function zoneFor(name) {
   if (name.startsWith('arm_')) return 'limb_arm';
   if (name.startsWith('leg_')) return 'limb_leg';
   return 'torso';
+}
+
+// Material solo difuso: sin brillo especular, sin reflejos de entorno ni relieve; los infectados no pueden "brillar"
+export function toLambert(m) {
+  if (!m || m.isMeshLambertMaterial || (m.userData && m.userData.isEye)) return m;
+  const l = new THREE.MeshLambertMaterial({
+    color: m.color ? m.color.clone() : new THREE.Color('#777777'), map: m.map || null, transparent: !!m.transparent,
+    opacity: m.opacity === undefined ? 1 : m.opacity, side: m.side, vertexColors: !!m.vertexColors, alphaTest: m.alphaTest || 0
+  });
+  const lum = 0.2126 * l.color.r + 0.7152 * l.color.g + 0.0722 * l.color.b;
+  if (lum > 1.7) l.color.multiplyScalar(1.7 / lum);
+  l.emissive.setRGB(0, 0, 0); l.name = m.name || '';
+  l.userData = { ...(m.userData || {}), noReflect: true, uxCalm: true };
+  return l;
 }
 
 function buildGlbZombie(type, config) {
@@ -44,7 +77,7 @@ function buildGlbZombie(type, config) {
     // material propio por zombi: el destello de daño no debe afectar a todos a la vez
     o.material = o.material.clone();
     // sin brillo propio y menos claros: antes se veían casi blancos y "brillaban" de noche
-    if (o.material.color) o.material.color.multiplyScalar(0.58);
+    if (o.material.color) o.material.color.multiplyScalar(ZOMBIE_TINT);
     if (o.material.emissive) o.material.emissive.set(0x000000);
     o.material.metalness = 0;
     o.material.roughness = 0.95;
@@ -70,11 +103,19 @@ function buildGlbZombie(type, config) {
 
 // Lo que usa zombie.js al crear un zombi: GLB si está listo, procedural si no
 // Los infectados no deben recibir reflejos de cielo ni brillo propio: de noche se verían brillando
-function sanitizeZombie(model) {
+function sanitizeZombie(model, config) {
   if (!model) return model;
   model.userData.isZombie = true;
+  const eyeSrc = model.userData.eyeMat;
+  const eyeBase = (model.userData.eyeBase && model.userData.eyeBase.clone()) || new THREE.Color((config && config.eye) || '#ff3b1f');
+  model.userData.eyeBase = eyeBase;
+  // Ojos rojos: material sin luz pero tenue (nunca supera el umbral del resplandor); se avivan al cazar
+  const eyeMat = new THREE.MeshBasicMaterial({ color: eyeBase.clone().multiplyScalar(0.3) });
+  eyeMat.userData = { noReflect: true, isEye: true, uxCalm: true };
+  let hasEyes = false;
   model.traverse((o) => {
     if (!o.isMesh || !o.material) return;
+    if (eyeSrc && o.material === eyeSrc) { o.material = eyeMat; o.userData.noReflect = true; o.userData.isEye = true; hasEyes = true; return; }
     const list = Array.isArray(o.material) ? o.material : [o.material];
     const fixed = list.map((m) => {
       let mat = m;
@@ -96,17 +137,36 @@ function sanitizeZombie(model) {
       if ('roughness' in mat) mat.roughness = Math.max(0.9, mat.roughness || 0.95);
       mat.userData = mat.userData || {};
       mat.userData.noReflect = true;
+      mat = toLambert(mat);
       mat.needsUpdate = true;
       return mat;
     });
     o.material = Array.isArray(o.material) ? fixed : fixed[0];
     o.userData.noReflect = true;
   });
+  if (!hasEyes) hasEyes = addGlbEyes(model, eyeMat);
+  model.userData.uxEyes = hasEyes ? eyeMat : null;
   return model;
+}
+
+// El modelo GLB no trae ojos: se ponen dos esferas pequenas en la cabeza segun su tamano real
+function addGlbEyes(model, eyeMat) {
+  try {
+    const head = model.userData.parts && model.userData.parts.head;
+    if (!head || !head.geometry) return false;
+    head.geometry.computeBoundingBox(); const bb = head.geometry.boundingBox;
+    const w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, r = Math.max(0.012, w * 0.075);
+    for (const s of [-1, 1]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), eyeMat);
+      e.position.set(s * w * 0.2, bb.min.y + h * 0.58, bb.max.z - r * 0.35);
+      e.userData.noReflect = true; e.userData.isEye = true; head.add(e);
+    }
+    return true;
+  } catch (e) { return false; }
 }
 
 export function createZombieModel(type = 'walker', config = null) {
   const glb = buildGlbZombie(type, config);
-  if (glb && glb.userData.parts.torso && glb.userData.parts.head) return sanitizeZombie(glb);
-  return sanitizeZombie(createZombie(type));
+  if (glb && glb.userData.parts.torso && glb.userData.parts.head) return sanitizeZombie(glb, config);
+  return sanitizeZombie(createZombie(type), config);
 }

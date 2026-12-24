@@ -11,6 +11,8 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>CLONE XIT — APOCALYPSE ZERO</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/ux-pack.css">
+<script src="js/boot-diag.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -22,7 +24,7 @@
 </head>
 <body>
 <canvas id="game-canvas"></canvas>
-<div id="build-tag">Versión 113 · armería y niveles de arma</div>
+<div id="build-tag">Versión 178 · correcciones y rotación libre</div>
 <canvas id="rain-lens"></canvas>
 
 
@@ -56,7 +58,7 @@
 
 
 <!-- PANTALLA FORZADA DE IDENTIFICACIÓN / LOGIN (NEON + GITHUB + GMAIL) -->
-<div id="modal-auth" class="auth-overlay">
+<div id="modal-auth" class="auth-overlay hidden">
   <div class="auth-card">
     <button type="button" id="btn-auth-test" class="auth-test-btn" aria-label="Modo de prueba local">(test)</button>
     <div id="auth-test-box" class="auth-test-box">
@@ -75,6 +77,10 @@
     </div>
 
     <form id="form-auth" class="auth-form">
+      <div id="field-gmail" class="auth-field" style="display: none;">
+        <label for="auth-gmail">Gmail (obligatorio para crear tu cuenta):</label>
+        <input id="auth-gmail" type="email" placeholder="tucorreo@gmail.com" maxlength="64" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
+      </div>
       <div id="field-username" class="auth-field" style="display: none;">
         <label for="auth-handle">User (para tu cuenta):</label>
         <input id="auth-handle" type="text" placeholder="Ej. cazador21" maxlength="16" autocomplete="off">
@@ -84,28 +90,21 @@
         <input id="auth-nick" type="text" placeholder="Ej. Ren_Striker" maxlength="16" autocomplete="off">
       </div>
       <div class="auth-field" id="field-email">
-        <label for="auth-email">User o correo:</label>
-        <input id="auth-email" type="text" placeholder="tu User o correo" autocomplete="username">
+        <label for="auth-email">User o Gmail:</label>
+        <input id="auth-email" type="text" placeholder="tu User o tu Gmail" autocomplete="username" autocapitalize="none" spellcheck="false">
       </div>
       <div class="auth-field">
         <label for="auth-password">Contraseña de acceso:</label>
-        <input id="auth-password" type="password" placeholder="••••••••" required minlength="4">
+        <input id="auth-password" type="password" placeholder="••••••••" required minlength="4" autocomplete="current-password">
+      </div>
+      <div id="field-pass2" class="auth-field" style="display: none;">
+        <label for="auth-password2">Repite la contraseña:</label>
+        <input id="auth-password2" type="password" placeholder="••••••••" autocomplete="new-password">
       </div>
       <div id="auth-error-msg" class="auth-error"></div>
 
       <button type="submit" id="btn-auth-submit" class="btn primary block">INGRESAR AL SISTEMA</button>
     </form>
-    <div class="auth-social">
-      <button id="btn-auth-github" class="btn block github-btn">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        ACCEDER CON GITHUB
-      </button>
-    </div>
-
-    <div class="auth-footer-status">
-      <small id="auth-status-label">Base de datos: <b style="color: #00e699;">Neon PostgreSQL (Online)</b></small>
-    </div>
-  </div>
 
     <div class="auth-footer-status">
       <small id="auth-status-label">Base de datos: <b style="color: #00e699;">Neon PostgreSQL (Online)</b></small>
@@ -261,6 +260,7 @@
       <div class="room-status-bar">
         <div><small>CÓDIGO DE SALA</small><strong id="lobby-room-code">SIN SALA</strong></div>
         <div><small>LÍDER</small><b id="lobby-room-leader">—</b></div>
+        <div><small>MAPA</small><b id="lobby-room-map">—</b></div>
         <div><small>ESTADO</small><b id="lobby-room-state">Desconectado</b></div>
         <div><small>TIEMPO DE SALA</small><b id="lobby-room-ttl">—</b></div>
       </div>
@@ -278,6 +278,10 @@
             <button id="btn-join-room" class="btn" type="button">UNIRSE</button>
           </div>
           <button id="btn-room-start" class="btn primary block" type="button" disabled>▶ INICIAR PARTIDA CON LA SALA</button>
+          <div id="lobby-room-mapcard" class="room-mapcard" hidden>
+            <div class="rmc-img"></div>
+            <div class="rmc-info"><small>MAPA DE LA SALA</small><b class="rmc-name">—</b><span class="rmc-note"></span><button type="button" class="btn rmc-change" hidden>CAMBIAR MAPA</button></div>
+          </div>
           <p class="eyebrow">SUPERVIVIENTES EN LA SALA</p>
           <div id="lobby-players-list" class="lobby-players-list"></div>
           <div id="voice-box" class="voice-box">
@@ -958,7 +962,7 @@
     </label>
     <label class="setting">
       <div><strong>Desactivar los 13 efectos (manual)</strong><small>Aplica uno por uno, sin congelar el juego: gráficos completos, sombras, reflejos, filtro, viñeta, lluvia, niebla, fuego, autos, detalle de edificios, cámara, resolución y efectos de interfaz. Tú decides después cuál volver a activar.</small></div>
-      <button type="button" id="btn-perf-mode" class="pill">APAGAR LOS 13</button>
+      <button type="button" id="btn-perf-mode" class="pill">✖️ APAGAR LOS 13</button>
     </label>
     <div id="perf-advanced-host"></div>
     <div class="setting setting-static" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -1031,8 +1035,8 @@
       </div>
       <div id="opt-perf-level-desc" style="font-size:10px;color:#8c9d8c;">Apaga sombras, lluvia y resolución completa. Mantiene reflejos y detalle.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
-        <button type="button" id="btn-perf-level-apply" class="pill">APLICAR NIVEL</button>
-        <button type="button" id="btn-perf-level-restore" class="pill">RESTAURAR TODO</button>
+        <button type="button" id="btn-perf-level-apply" class="pill">✔️ APLICAR NIVEL</button>
+        <button type="button" id="btn-perf-level-restore" class="pill">↩️ RESTAURAR TODO</button>
       </div>
     </div>
     <label class="setting">
@@ -1495,7 +1499,7 @@
 <section id="screen-victory" class="screen">
   <div class="victory-card">
     <p class="eyebrow victory-eyebrow">EXTRACCIÓN AÉREA EXITOSA · DÍA 1000</p>
-    <h1 class="victory-title">Sobreveviste</h1>
+    <div class="booyah-wrap"><img src="assets/booyah_victory.png" alt="BOOYAH!" class="booyah-banner-img"></div><h1 class="victory-title">VICTORIA</h1>
     <p class="victory-lead">El avión de rescate militar C-130 Hércules rompió el perímetro de cuarentena y aseguró tu evacuación.</p>
     <div class="victory-stats-box">
       <p id="victory-stats">Infectados eliminados: 0 · Días completados: 1000</p>
@@ -1510,7 +1514,7 @@
 <section id="screen-last-standing" class="screen">
   <div class="victory-card">
     <p class="eyebrow victory-eyebrow">SALA DESPEJADA · ÚLTIMO SUPERVIVIENTE</p>
-    <h1 class="victory-title">Último en pie</h1>
+    <div class="booyah-wrap"><img src="assets/booyah_victory.png" alt="BOOYAH!" class="booyah-banner-img"></div><h1 class="victory-title">ÚLTIMO EN PIE</h1>
     <p class="victory-lead">Todos los demás cayeron o abandonaron la sala. La ciudad es tuya, por ahora.</p>
     <div class="victory-stats-box"><div id="last-standing-stats" class="last-standing-stats"></div></div>
     <div class="victory-actions">
@@ -1588,8 +1592,7 @@
 </section>
 
 <div id="fps-alert"><b>⚠ RENDIMIENTO BAJO</b><span id="fps-alert-text">20 FPS · baja la calidad en Pausa</span></div>
-    <div id="season-chip" style="position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:40;padding:3px 10px;border-radius:8px;background:rgba(0,0,0,.45);font:700 11px system-ui,sans-serif;letter-spacing:1px;pointer-events:none"></div>
-<div id="fps-counter" title="Arrastra para mover · clic para minimizar"><span class="fps-grip">⠿</span> FPS <b>60</b><canvas id="fps-graph" class="min-hide" width="120" height="38"></canvas><span id="fps-mem" class="min-hide">MEM --</span></div>
+    <div id="fps-counter" title="Arrastra para mover · clic para minimizar"><span class="fps-grip">⠿</span> FPS <b>60</b><canvas id="fps-graph" class="min-hide" width="120" height="38"></canvas><span id="fps-mem" class="min-hide">MEM --</span></div>
 <div id="match-chat" class="mchat" hidden>
   <button id="btn-match-chat-toggle" class="mchat-toggle" type="button" aria-label="Chat de la sala">💬<span id="match-chat-count" class="cx-badge" hidden></span></button>
   <div id="match-chat-peek" class="mchat-peek" hidden></div>
@@ -1617,10 +1620,10 @@
     <div class="hud-actions">
       <button id="btn-radio-hud" class="icon-btn" aria-label="Radio / Música" title="Radio del superviviente">📻</button>
       <button id="btn-perf-hud" class="icon-btn" aria-label="Apagar los 13 efectos" title="Apagar los 13 efectos de rendimiento">⚡</button>
-      <button id="btn-missions-hud" class="icon-btn" aria-label="Misiones">!</button>
-      <button id="btn-map-hud" class="icon-btn" aria-label="Mapa">M</button>
-      <button id="btn-inventory-hud" class="icon-btn" aria-label="Inventario">▦</button>
-      <button id="btn-pause" class="icon-btn" aria-label="Pausa">Ⅱ</button>
+      <button id="btn-missions-hud" class="icon-btn" aria-label="Misiones">📋</button>
+      <button id="btn-map-hud" class="icon-btn" aria-label="Mapa">🗺️</button>
+      <button id="btn-inventory-hud" class="icon-btn" aria-label="Inventario">🎒</button>
+      <button id="btn-pause" class="icon-btn" aria-label="Pausa">⏸️</button>
     </div>
   </div>
   <div id="mission-hud">
@@ -1703,9 +1706,9 @@
   <div id="build-bar">
     <div id="build-pieces" class="build-pieces"></div>
     <div class="build-controls">
-      <button id="build-rotate">ROTAR R</button>
-      <button id="build-place">COLOCAR F</button>
-      <button id="build-exit">SALIR B</button>
+      <button id="build-rotate">🔄 ROTAR</button>
+      <button id="build-place">✅ COLOCAR</button>
+      <button id="build-exit">🚪 SALIR</button>
     </div>
   </div>
   <div class="weapon-panel">
@@ -1714,7 +1717,7 @@
       <button data-weapon="0" class="weapon-slot active"><b>1</b> M1911</button>
       <button data-weapon="1" class="weapon-slot"><b>2</b> AR-15</button>
       <button data-weapon="2" class="weapon-slot"><b>3</b> M870</button>
-      <button data-melee="1" class="weapon-slot melee-slot"><b>4</b> CUERPO A CUERPO</button>
+      <button data-melee="1" class="weapon-slot melee-slot"><b>4</b> 🗡️</button>
     </div>
   </div>
   <div id="melee-hud"><small id="melee-class">CUERPO A CUERPO</small><strong id="melee-name">Machete oxidado</strong><div class="melee-durability"><i id="melee-durability-bar"></i></div><span id="melee-durability-text">160 / 160</span><div id="melee-combo"></div></div>
@@ -1729,13 +1732,13 @@
 <div id="mobile-controls">
   <div id="joystick"><div id="joystick-knob"></div></div>
   <div class="touch-actions">
-    <button class="touch-btn small" data-action="sprint">RUN</button>
+    <button class="touch-btn small" data-action="sprint" aria-label="Correr">🏃</button>
     <button class="touch-btn" data-action="fire">🔥</button>
-    <button class="touch-btn small" data-action="jump">↑</button>
-    <button class="touch-btn small" data-action="reload">R</button>
-    <button class="touch-btn small melee-only" id="btn-melee-heavy">G</button>
-    <button class="touch-btn small melee-only" data-action="block">Q</button>
-    <button class="touch-btn small interact-touch" data-action="interact">E</button>
+    <button class="touch-btn small" data-action="jump" aria-label="Saltar">⬆️</button>
+    <button class="touch-btn small" data-action="reload" aria-label="Recargar">🔄</button>
+    <button class="touch-btn small melee-only" id="btn-melee-heavy" aria-label="Golpe fuerte">💥</button>
+    <button class="touch-btn small melee-only" data-action="block" aria-label="Bloquear">🛡️</button>
+    <button class="touch-btn small interact-touch" data-action="interact" aria-label="Interactuar">🤚</button>
   </div>
 
   <div id="car-steer" class="car-controls car-left" aria-label="Dirección del vehículo">
@@ -1749,7 +1752,7 @@
   </div>
 </div>
 
-<div id="interact-prompt"><b>E</b><span>Recoger suministros</span></div>
+<button id="interact-prompt" type="button" aria-label="Interactuar"><b>🤚</b><span>Recoger suministros</span></button>
 
 <audio id="radio-audio-element" preload="auto" playsinline webkit-playsinline></audio>
 <div id="modal-gfx" class="modal-backdrop">
@@ -1820,6 +1823,7 @@
 <div id="fade"></div>
 <script src="js/pwa.js" defer></script>
 <script type="module" src="js/main.js"></script>
+<script type="module" src="js/ux-pack.js"></script>
 <svg id="display-filters" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
     <filter id="gamma-adjust" color-interpolation-filters="sRGB">

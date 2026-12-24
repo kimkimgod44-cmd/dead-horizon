@@ -24,6 +24,8 @@ export class AuthClient {
     this.fieldUsername = document.getElementById('field-username');
     this.fieldNick = document.getElementById('field-nick');
     this.fieldEmail = document.getElementById('field-email');
+    this.fieldGmail = document.getElementById('field-gmail');
+    this.fieldPass2 = document.getElementById('field-pass2');
     this.errorMsg = document.getElementById('auth-error-msg');
     this.btnSubmit = document.getElementById('btn-auth-submit');
     this.btnGithub = document.getElementById('btn-auth-github');
@@ -37,6 +39,7 @@ export class AuthClient {
       return;
     }
 
+    // Sin sesión previa: mostrar ventana de acceso
     this.overlay.classList.remove('hidden');
 
     // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
@@ -106,6 +109,9 @@ export class AuthClient {
       this.fieldUsername.style.display = 'flex';
       this.fieldNick.style.display = 'flex';
       this.fieldEmail.style.display = 'none';
+      if (this.fieldGmail) this.fieldGmail.style.display = 'flex';
+      if (this.fieldPass2) this.fieldPass2.style.display = 'flex';
+      const pw = document.getElementById('auth-password'); if (pw) pw.autocomplete = 'new-password';
       this.btnSubmit.textContent = 'REGISTRAR CON GMAIL';
     } else {
       this.tabLogin.classList.add('active');
@@ -113,6 +119,9 @@ export class AuthClient {
       this.fieldUsername.style.display = 'none';
       this.fieldNick.style.display = 'none';
       this.fieldEmail.style.display = 'flex';
+      if (this.fieldGmail) this.fieldGmail.style.display = 'none';
+      if (this.fieldPass2) this.fieldPass2.style.display = 'none';
+      const pw = document.getElementById('auth-password'); if (pw) pw.autocomplete = 'current-password';
       this.btnSubmit.textContent = 'INGRESAR AL SISTEMA';
     }
   }
@@ -123,8 +132,19 @@ export class AuthClient {
     const handle = (document.getElementById('auth-handle')?.value || '').trim();
     const nick = (document.getElementById('auth-nick')?.value || '').trim();
     const NAME_OK = /^[A-Za-z0-9_.-]{3,16}$/;
+    const gmail = (document.getElementById('auth-gmail')?.value || '').trim().toLowerCase();
+    const password2 = document.getElementById('auth-password2')?.value || '';
+    const GMAIL_OK = /^[a-z0-9._%+-]{6,64}@(gmail|googlemail)\.com$/;
 
     if (this.isRegisterMode) {
+      if (!gmail) {
+        this.showMessage('Escribe tu Gmail para crear la cuenta.');
+        return;
+      }
+      if (!GMAIL_OK.test(gmail)) {
+        this.showMessage('Escribe un Gmail válido (ejemplo@gmail.com).');
+        return;
+      }
       if (!NAME_OK.test(handle)) {
         this.showMessage('El User debe tener de 3 a 16 caracteres (letras, números, _ . -).');
         return;
@@ -137,6 +157,10 @@ export class AuthClient {
         this.showMessage('La contraseña debe tener al menos 8 caracteres.');
         return;
       }
+      if (password !== password2) {
+        this.showMessage('Las contraseñas no coinciden.');
+        return;
+      }
     }
 
     this.showMessage('');
@@ -145,19 +169,39 @@ export class AuthClient {
 
     const endpoint = this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
     const payload = this.isRegisterMode
-      ? { handle, username: nick, password, playerId: this.localPlayerId() }
+      ? { email: gmail, handle, username: nick, password, playerId: this.localPlayerId() }
       : { identifier: ident, password };
 
     try {
-      let res;
-      try {
-        res = await fetch(this.apiBase + endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      } catch (networkErr) {
-        throw new Error('Sin conexión con el servidor. Si ya tienes sesión guardada, el juego la usará.');
+      // Render gratis se duerme: se reintenta solo (hasta 4 veces) para no pedir iniciar sesión de nuevo
+      let res = null;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        const ctl = new AbortController();
+        const to = setTimeout(() => ctl.abort(), 25000);
+        try {
+          res = await fetch(this.apiBase + endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: ctl.signal
+          });
+          clearTimeout(to);
+          if ([502, 503, 504].includes(res.status) && attempt < 4) {
+            this.showMessage(`El servidor está despertando… reintentando (${attempt}/4)`, false);
+            await wait(4000);
+            continue;
+          }
+          break;
+        } catch (networkErr) {
+          clearTimeout(to);
+          if (attempt < 4) {
+            this.showMessage(`El servidor está despertando… reintentando (${attempt}/4)`, false);
+            await wait(4000);
+            continue;
+          }
+          throw new Error('Sin conexión con el servidor. Si ya tienes sesión guardada, el juego la usará.');
+        }
       }
 
       const data = await res.json().catch(() => ({}));
@@ -166,6 +210,7 @@ export class AuthClient {
       if (res.ok && data.requiresVerification) {
         this.setMode(false);
         document.getElementById('auth-password').value = '';
+        const p2 = document.getElementById('auth-password2'); if (p2) p2.value = '';
         this.showMessage(data.message || 'Revisa tu correo para verificar la cuenta.', false);
         return;
       }
@@ -236,12 +281,13 @@ export class AuthClient {
   }
 
   saveSession(token, user, fresh = false) {
-    const changed = scopeOf(user) !== scopeOf(this.user);
+    const hadUser = !!this.user;
+    const changed = hadUser && scopeOf(user) !== scopeOf(this.user);
     this.token = token;
     this.user = user;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
-    // Cada cuenta tiene sus datos propios: al cambiar de cuenta se reinicia el juego para cargarlos limpios
+    // Solo si explícitamente se cambia de una cuenta a otra distinta se reinicia
     if (changed) {
       try { if (fresh) sessionStorage.setItem('cx.freshScope', scopeOf(user)); } catch (e) { /* sin sesión */ }
       location.reload();

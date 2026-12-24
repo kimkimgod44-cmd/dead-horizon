@@ -1,0 +1,391 @@
+// CLONE XIT - UX Pack: chat en partida, HUD sin choques, perfil nuevo, lobby interactivo, realismo
+import * as THREE from 'three';
+import { AVATARS, getAvatarId, setAvatarId, paintAvatar, isVerified, avatarIdFor } from './avatars.js';
+import { PROFILE_BANNERS } from './lobby-system.js';
+import { CHARACTERS, WEAPONS } from './config.js';
+import { PROFESSIONS } from './professions.js';
+import { LobbyPreview } from './lobby-preview.js';
+import { initFeatures } from './ux-features.js';
+import { WorldRealism } from './ux-world-realism.js';
+import { aimAssist } from './ux-aim-assist.js';
+import { initAnimations, ambientFx, gunSmoke, animOn } from './ux-anim.js';
+import { initDamageIndicator } from './ux-damage-indicator.js';
+import { initDistractions } from './ux-distractions.js';
+import { initGunSfx } from './ux-gun-sfx.js';
+import { initKillCounter } from './ux-killcounter.js';
+import { initMapSize } from './ux-map-size.js';
+import { initPlayersList } from './ux-players-list.js';
+import { initShotSfx } from './ux-shot-sfx.js';
+import { initSoundStealth } from './ux-sound-stealth.js';
+import { initStealth } from './ux-stealth.js';
+import { initTensionMusic } from './ux-tension-music.js';
+import { initVitals } from './ux-vitals.js';
+import { initWeatherAudio } from './ux-weather-audio.js';
+import { initWeatherZombies } from './ux-weather-zombies.js';
+import { initWeather } from './ux-weather.js';
+import { initWetFootsteps } from './ux-wet-footsteps.js';
+import { initEconomy } from './economy.js';
+import { initLobbyFF } from './ux-lobby-ff.js';
+import { initLobbyFx } from './ux-lobby-fx.js';
+import { initRoomMap } from './ux-room-map.js';
+import { initAchTrack } from './ach-track.js';
+import { initWarmup } from './ux-warmup.js';
+import { createLoader, runBootSteps, warmServer, preloadAssets, loginUI, garage, baseDefense, collisions, calmZombies, hudExtras } from './ux-extra.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+
+function whenReady(fn) {
+  const t = setInterval(() => {
+    const g = window.__cloneXit;
+    if (g && g.lobby && g.lobby.net && g.screens && g.camera) { clearInterval(t); try { fn(g); } catch (e) { console.warn('ux-pack', e); } }
+  }, 300);
+}
+
+// ---------------------------------------------------------------- 1. CHAT EN PARTIDA
+function fixChat(g) {
+  const net = g.lobby.net;
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (meta && !/interactive-widget/.test(meta.content)) meta.content += ', interactive-widget=overlays-content';
+  net._sendRoom = function (text) {
+    const mp = this.mp;
+    const t = String(text || '').trim().slice(0, 120);
+    if (!mp || !t) return false;
+    if (!(mp.currentRoom || this.lobby.activeRoom)) { this.toast('Únete a una sala para chatear.'); return false; }
+    const open = mp.socket && mp.socket.readyState === 1;
+    if (!open) { this.toast('Sin conexión con el servidor. Reconectando…'); try { if (typeof mp.connect === 'function') mp.connect(); } catch (e) { /* */ } return false; }
+    const ok = mp.send({ type: 'chat', text: t });
+    if (!ok) { this.toast('No se pudo enviar el mensaje.'); return false; }
+    const w = { t, done: false };
+    (this._ux = this._ux || []).push(w);
+    setTimeout(() => { if (!w.done) this.toast('El servidor no entregó el mensaje. Revisa que sigas en la sala.', 3800); }, 3500);
+    return true;
+  };
+  const bind = () => {
+    if (!net.mp || net.mp._uxChat) return;
+    net.mp._uxChat = true;
+    net.mp.on('chat', (m) => { for (const w of (net._ux || [])) if (!w.done && w.t === String(m.text || '').trim()) { w.done = true; break; } });
+  };
+  setInterval(bind, 1000);
+  const box = $('match-chat');
+  if (box) for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'mousedown', 'click', 'wheel']) box.addEventListener(ev, (e) => e.stopPropagation());
+}
+
+// ---------------------------------------------------------------- 2. HUD SIN CHOQUES
+function hudLayout(g) {
+  const MOV = ['#btn-view-toggle', '#btn-flashlight', '#btn-crouch', '#btn-firemode', '#btn-suppress', '#sight-controls', '#btn-radio-hud', '#hud .icon-btn', '.btn-mp-quick', '.btn-mp-emote', '#build-bar', '#ux-garage', '#ux-quick', '#ux-pills', '#ux-radar', '#ux-feed'];
+  const TEMP = ['#toast', '#dh-toast', '#match-chat-peek', '#combo-pill', '#scope-exit', '#boss-bar'];
+  const vis = (el) => { if (!el || el.hidden) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.05; };
+  let busy = false, last = 0, timer = 0;
+  const hits = (a, b, p = 3) => a.l < b.r + p && a.r > b.l - p && a.t < b.b + p && a.b > b.t - p;
+  const R = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+  function run() {
+    timer = 0; if (busy) return; busy = true; last = performance.now();
+    try {
+      const hud = $('hud'); const all = [];
+      const clear = (el) => { if (el && el.style.translate) el.style.translate = ''; };
+      MOV.forEach((s) => document.querySelectorAll(s).forEach((e) => all.push({ el: e, rect: e })));
+      const chat = $('match-chat'); if (chat) all.push({ el: chat, rect: chat.querySelector('.mchat-toggle') });
+      const temps = []; TEMP.forEach((s) => document.querySelectorAll(s).forEach((e) => temps.push(e)));
+      all.forEach((m) => clear(m.el)); temps.forEach(clear);
+      if (!hud || !hud.classList.contains('active') || (g.hudEditor && g.hudEditor.editing)) { busy = false; return; }
+      const W = innerWidth, H = innerHeight, movEls = new Set(all.map((m) => m.el).concat(temps));
+      const obst = [{ l: W / 2 - 46, t: H / 2 - 46, r: W / 2 + 46, b: H / 2 + 46 }];
+      const isMov = (e) => movEls.has(e) || all.some((m) => m.el.contains(e) || e.contains(m.el));
+      Array.from(hud.children).forEach((e) => { if (isMov(e) || !vis(e)) return; const r = R(e); if (r.w > W * 0.6 && r.h > H * 0.6) return; if (r.w > 4 && r.h > 4) obst.push(r); });
+      document.querySelectorAll('#joystick, .touch-actions, .car-controls, .weapon-panel, #mission-hud, #horde-hud, #hud-compass').forEach((e) => { if (vis(e) && !isMov(e)) { const r = R(e); if (r.w > 4) obst.push(r); } });
+      const place = (el, rectEl) => {
+        const r = R(rectEl || el); if (r.w < 2 || !vis(rectEl || el)) return;
+        if (!obst.some((o) => hits(r, o))) { obst.push(r); return; }
+        for (let d = 8; d <= 260; d += 8) {
+          for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]]) {
+            const c = { l: r.l + dx, t: r.t + dy, r: r.r + dx, b: r.b + dy };
+            if (c.l < 4 || c.t < 4 || c.r > W - 4 || c.b > H - 4) continue;
+            if (obst.some((o) => hits(c, o))) continue;
+            el.style.translate = `${dx}px ${dy}px`; obst.push(c); return;
+          }
+        }
+        obst.push(r);
+      };
+      all.forEach((m) => place(m.el, m.rect));
+      temps.forEach((e) => place(e));
+    } finally { busy = false; }
+  }
+  const sched = () => { if (timer) return; const wait = Math.max(120, 450 - (performance.now() - last)); timer = setTimeout(run, wait); };
+  new MutationObserver(sched).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  addEventListener('resize', sched); addEventListener('orientationchange', () => setTimeout(sched, 300));
+  setInterval(() => { if (!document.hidden && $('hud') && $('hud').classList.contains('active')) sched(); }, 1500);
+}
+
+// ---------------------------------------------------------------- 3. PERFIL NUEVO
+function profile(g) {
+  const lobby = g.lobby;
+  const sec = document.createElement('section');
+  sec.id = 'screen-profile2'; sec.className = 'screen p2-screen';
+  sec.innerHTML = `
+  <header class="p2-top">
+    <div class="p2-me"><span class="av-slot av-sm" id="p2-top-av"></span><div><b id="p2-top-nick">USER</b><div class="p2-xp"><i id="p2-top-xp"></i></div></div><em id="p2-top-lv">Nv. 1</em></div>
+    <div class="p2-coins"><span>🪙 <b id="p2-coins">0</b></span></div>
+    <h2>PERFIL</h2><button class="p2-x" id="p2-close" type="button" aria-label="Cerrar">✕</button>
+  </header>
+  <div class="p2-body">
+    <nav class="p2-tabs" id="p2-tabs">
+      <button data-t="galeria" class="on">GALERÍA</button><button data-t="resumen">RESUMEN <i>›</i></button><button data-t="historial">HISTORIAL <i>›</i></button>
+      <button data-t="insignias">INSIGNIAS</button><button data-t="marcos">MARCOS</button><button data-t="sellos">SELLOS</button>
+    </nav>
+    <div class="p2-stage"><canvas id="p2-canvas" width="360" height="420"></canvas><div class="p2-plat"></div>
+      <div class="p2-actions" id="p2-actions"></div></div>
+    <aside class="p2-card" id="p2-card"></aside>
+  </div>`;
+  const ref = $('screen-profile'); ref.parentNode.insertBefore(sec, ref.nextSibling);
+  g.screens.profile2 = sec;
+  let preview = null, tab = 'galeria', ctx = null;
+  const showSelfTop = () => {
+    paintAvatar($('p2-top-av'), getAvatarId(), { verified: isVerified(lobby.identity) });
+    $('p2-top-nick').textContent = lobby.identity.nick; const li = lobby.levelInfo;
+    $('p2-top-lv').textContent = 'Nv. ' + li.level; $('p2-top-xp').style.width = (li.pct || 0) + '%'; $('p2-coins').textContent = lobby.coins;
+  };
+  function dataSelf() {
+    const li = lobby.levelInfo, rk = lobby.rank, ex = lobby.profileExtra || {}, s = lobby.stats;
+    const ch = g.selectedCharacter || CHARACTERS[0]; const w = (g.weapons && g.weapons.weapons.find((x) => x.id === g.weapons.loadout[0])) || WEAPONS[0];
+    const prof = g.professions && g.professions.current && PROFESSIONS[g.professions.current];
+    return { self: true, nick: lobby.identity.nick, name: lobby.identity.name, id: lobby.identity.id, level: li.level, pct: li.pct || 0, rank: rk, streak: s.bestStreak || 0,
+      kills: s.kills, matches: s.matches, wins: s.victories, days: s.maxDays, time: s.timeTotal, bestKills: s.bestKills, ch, weapon: w && w.name,
+      ability: prof ? `${prof.icon} ${prof.name}` : 'Sin oficio', bio: ex.bio || '', banner: ex.banner || 'default', avatar: getAvatarId(), verified: isVerified(lobby.identity) };
+  }
+  function dataOther(nick) {
+    const key = nick.toLowerCase(); const peer = (lobby.peerAchievements || {})[key]; const h = hash(key);
+    const kills = peer ? (peer.best || 12) * 6 : 40 + (h % 260); const xp = kills * 10 + (h % 400);
+    const RK = [{ icon: '🪖', name: 'Novato', xp: 0 }, { icon: '🛡️', name: 'Superviviente', xp: 500 }, { icon: '⭐', name: 'Veterano', xp: 2000 }, { icon: '🎯', name: 'Cazador de Hordas', xp: 5000 }];
+    const rk = RK.reduce((a, r) => (xp >= r.xp ? r : a), RK[0]); const ch = CHARACTERS[h % CHARACTERS.length]; const wp = WEAPONS[h % WEAPONS.length];
+    return { self: false, nick, name: nick, id: 'CX-' + String(1000 + (h % 9000)) + '-' + String(1000 + ((h >> 5) % 9000)), level: Math.min(100, Math.max(1, Math.floor(kills / 5))), pct: h % 100, rank: rk,
+      streak: peer ? peer.best || 0 : h % 9, kills, matches: Math.floor(kills / 4) + 3, wins: Math.floor(kills / 30), days: 1 + (h % 40), time: kills * 40, bestKills: Math.floor(kills / 3), ch,
+      weapon: wp && wp.name, ability: ['Oficio: Médico', 'Oficio: Mecánico', 'Oficio: Explorador', 'Oficio: Carpintero'][h % 4], bio: '', banner: 'default', avatar: avatarIdFor ? avatarIdFor(nick) : null, verified: false };
+  }
+  const bannerCss = (id) => (PROFILE_BANNERS.find((b) => b.id === id) || PROFILE_BANNERS[0]).css;
+  const stat = (l, v) => `<div class="p2-stat"><small>${l}</small><b>${v}</b></div>`;
+  function render() {
+    const d = ctx; const card = $('p2-card');
+    const head = `<div class="p2-head" style="background:${bannerCss(d.banner)}"><span class="av-slot av-lg" id="p2-av"></span>
+      <div class="p2-id"><b>${esc(d.nick)}</b><span class="p2-tag">${esc(d.ch.name.split(' ')[0].toUpperCase())}</span><span class="p2-role">${d.verified ? 'VERIFICADO' : esc(d.ch.role.toUpperCase())}</span></div>
+      <div class="p2-lv"><span>Nv. ${d.level}</span><span class="p2-idc">ID ${esc(d.id)}${d.self ? ' <button id="p2-copy" type="button">⧉</button>' : ''}</span></div></div>`;
+    let body = '';
+    if (tab === 'galeria') {
+      const nx = d.rank.next ? `${d.rank.next.name}` : 'Rango máximo';
+      body = `<div class="p2-sec">CLASIFICACIÓN</div><div class="p2-rank"><span class="p2-medal">${d.rank.icon}</span><div><b>${esc(d.rank.name.toUpperCase())}</b>
+        <div class="p2-stars">${'★'.repeat(Math.min(5, 1 + Math.floor(d.level / 20)))}${'☆'.repeat(5 - Math.min(5, 1 + Math.floor(d.level / 20)))}</div></div><div class="p2-streak">RACHA <b>${d.streak}</b></div></div>
+        <div class="p2-row"><span>Mis héroes</span><b>${esc(d.ch.name)}</b></div>
+        <div class="p2-two"><div><small>HABILIDAD ACTIVA</small><b>${esc(d.ability)}</b></div><div><small>ARMA FAVORITA</small><b>${esc(d.weapon || '—')}</b></div></div>
+        <div class="p2-bio"><span>${esc(d.bio || (d.self ? 'Escribe tu lema…' : 'Sin descripción'))}</span>${d.self ? '<button id="p2-edit-bio" type="button">✎</button>' : ''}</div>`;
+    } else if (tab === 'resumen') {
+      body = `<div class="p2-sec">RESUMEN</div><div class="p2-grid">${stat('Partidas', d.matches)}${stat('Victorias', d.wins)}${stat('Bajas', d.kills)}${stat('Mejor racha', d.streak)}${stat('Días máx.', d.days)}${stat('Tiempo', Math.floor(d.time / 60) + ' min')}</div>`;
+    } else if (tab === 'historial') {
+      body = `<div class="p2-sec">RÉCORDS</div><div class="p2-list"><div><span>Más bajas en una partida</span><b>${d.bestKills}</b></div><div><span>Más días sobrevividos</span><b>${d.days}</b></div><div><span>Mejor racha de victorias</span><b>${d.streak}</b></div><div><span>Victorias totales</span><b>${d.wins}</b></div></div>`;
+    } else if (tab === 'insignias') {
+      if (d.self) lobby.renderProfileExtra && lobby.renderProfileExtra();
+      const u = $('pf-ach-unlocked'), p = $('pf-ach-pending');
+      body = `<div class="p2-sec">INSIGNIAS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Sin datos públicos todavía</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
+    } else if (tab === 'marcos') {
+      body = `<div class="p2-sec">MARCOS Y FOTOS</div><div class="p2-avs">${AVATARS.map((a) => `<button type="button" class="av-opt${a.id === d.avatar ? ' sel' : ''}" data-av="${a.id}" ${d.self ? '' : 'disabled'}><span class="av-slot av-md"></span></button>`).join('')}</div>`;
+    } else if (tab === 'sellos') {
+      body = `<div class="p2-sec">SELLOS (BANNERS)</div><div class="p2-bans">${PROFILE_BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === d.banner ? ' sel' : ''}" data-ban="${b.id}" style="background:${b.css}" title="${esc(b.name)}" ${d.self ? '' : 'disabled'}></button>`).join('')}</div>`;
+    }
+    card.innerHTML = head + `<div class="p2-cbody">${body}</div>`;
+    paintAvatar($('p2-av'), d.avatar || 'icono-1', { verified: d.verified });
+    card.querySelectorAll('[data-av]').forEach((b) => { paintAvatar(b.querySelector('.av-slot'), b.dataset.av); b.onclick = () => { setAvatarId(b.dataset.av); lobby.renderAvatars(); g.multiplayer && g.multiplayer.sendProfile && g.multiplayer.sendProfile(); open(dataSelf()); }; });
+    card.querySelectorAll('[data-ban]').forEach((b) => { b.onclick = () => { lobby.profileExtra.banner = b.dataset.ban; lobby.saveProfileExtra(); open(dataSelf(), 'sellos'); }; });
+    const cp = $('p2-copy'); if (cp) cp.onclick = () => lobby.copyId && lobby.copyId('pf-save-msg');
+    const eb = $('p2-edit-bio'); if (eb) eb.onclick = () => g.showScreen('profile');
+    const act = $('p2-actions');
+    act.innerHTML = d.self ? '<button id="p2-inv" type="button">INVENTARIO</button><button id="p2-edit" type="button" class="hi">EDITAR PERFIL</button>'
+      : '<button id="p2-add" type="button" class="hi">AGREGAR AMIGO</button><button id="p2-msg" type="button">MENSAJE</button>';
+    if (d.self) { $('p2-inv').onclick = () => g.showScreen('inventory'); $('p2-edit').onclick = () => { lobby.renderProfile(); g.showScreen('profile'); }; }
+    else {
+      $('p2-add').onclick = () => { const i = $('fr-input'); if (i) i.value = d.nick; lobby.addFriend && lobby.addFriend(); lobby.toast && lobby.toast(`Solicitud enviada a ${d.nick}.`); };
+      $('p2-msg').onclick = () => { g.showScreen('menu'); const n = lobby.net; if (n) { n.openChat(); n.pickFriend && n.pickFriend(d.nick); } };
+    }
+  }
+  function open(d, t) {
+    ctx = d; tab = t || tab; document.querySelectorAll('#p2-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+    showSelfTop(); render();
+    if (!g.screens.profile2.classList.contains('active')) g.showScreen('profile2');
+    if (!preview) { try { preview = new LobbyPreview(g, $('p2-canvas'), null); } catch (e) { /* sin 3D */ } }
+    if (preview) { preview.override = d.ch; preview.characterId = null; setTimeout(() => preview._resize && preview._resize(), 60); }
+  }
+  $('p2-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('#p2-tabs button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
+  $('p2-close').onclick = () => g.showScreen('menu');
+  const btn = $('btn-profile');
+  if (btn) btn.addEventListener('click', (e) => { e.stopImmediatePropagation(); e.preventDefault(); lobby.renderProfile && lobby.renderProfile(); tab = 'galeria'; open(dataSelf(), 'galeria'); }, true);
+  lobby.inspectPlayer = (nick) => { if (nick) { tab = 'galeria'; open(dataOther(String(nick)), 'galeria'); } };
+}
+
+// ---------------------------------------------------------------- 4. LOBBY INTERACTIVO
+function lobbyFx(g) {
+  const menu = $('screen-menu'); if (!menu) return;
+  const strip = menu.querySelector('.lb-quick-strip');
+  const slides = [
+    { img: 'assets/banners/img04.jpg', t: 'ZONA 07', s: 'Sobrevive hasta el día 1000', go: () => $('btn-play') && $('btn-play').click() },
+    { img: 'assets/banners/img09.jpg', t: 'MISIONES DIARIAS', s: 'Reclama tus recompensas', go: () => $('btn-open-daily') && $('btn-open-daily').click() },
+    { img: 'assets/banners/img03.jpg', t: 'TIENDA', s: 'Banners y equipo nuevos', go: () => $('btn-shop') && $('btn-shop').click() },
+    { img: 'assets/banners/img17.jpg', t: 'CLANES', s: 'Únete y sube de nivel en equipo', go: () => $('btn-clans') && $('btn-clans').click() },
+    { img: 'assets/banners/img05.jpg', t: 'ARSENAL', s: 'Cada arma tiene su propio estilo', go: () => $('btn-weapons') && $('btn-weapons').click() }
+  ];
+  const rail = document.createElement('div'); rail.id = 'ux-rail'; rail.className = 'ux-rail';
+  rail.innerHTML = slides.map((s, i) => `<div class="ux-slide${i ? '' : ' on'}" style="background-image:linear-gradient(90deg,rgba(4,7,8,.85),rgba(4,7,8,.15)),url('${s.img}')"><b>${s.t}</b><small>${s.s}</small></div>`).join('') + `<div class="ux-dots">${slides.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`;
+  if (strip) strip.after(rail); else menu.prepend(rail);
+  let cur = 0, tm = 0, sx = 0;
+  const go = (n) => { cur = (n + slides.length) % slides.length; rail.querySelectorAll('.ux-slide').forEach((e, i) => e.classList.toggle('on', i === cur)); rail.querySelectorAll('.ux-dots i').forEach((e, i) => e.classList.toggle('on', i === cur)); };
+  const auto = () => { clearInterval(tm); tm = setInterval(() => { if (menu.classList.contains('active') && animOn('lobbyfx')) go(cur + 1); }, 4500); };
+  rail.addEventListener('pointerdown', (e) => { sx = e.clientX; clearInterval(tm); });
+  rail.addEventListener('pointerup', (e) => { const dx = e.clientX - sx; if (Math.abs(dx) > 30) go(cur + (dx < 0 ? 1 : -1)); else slides[cur].go(); auto(); });
+  auto();
+  const cv = document.createElement('canvas'); cv.className = 'ux-embers'; menu.prepend(cv);
+  const c2 = cv.getContext('2d'); let P = [];
+  const size = () => { cv.width = menu.clientWidth || innerWidth; cv.height = menu.clientHeight || innerHeight; };
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < 26; i++) P.push({ x: Math.random(), y: Math.random(), v: 0.0002 + Math.random() * 0.0006, r: 1 + Math.random() * 2, a: Math.random() });
+  const tick = () => {
+    requestAnimationFrame(tick);
+    if (!menu.classList.contains('active') || document.hidden || !animOn('lobbyfx')) return;
+    c2.clearRect(0, 0, cv.width, cv.height);
+    for (const p of P) { p.y -= p.v * 16; p.x += Math.sin((p.y + p.a) * 9) * 0.0004; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+      c2.fillStyle = `rgba(199,255,61,${0.15 + 0.3 * Math.abs(Math.sin(p.y * 6 + p.a))})`; c2.beginPath(); c2.arc(p.x * cv.width, p.y * cv.height, p.r, 0, 6.3); c2.fill(); }
+  };
+  tick();
+  menu.addEventListener('pointermove', (e) => { const x = (e.clientX / innerWidth - 0.5) * 2, y = (e.clientY / innerHeight - 0.5) * 2; menu.style.setProperty('--px', x.toFixed(3)); menu.style.setProperty('--py', y.toFixed(3)); });
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('.lb-btn, .lb-chip, .lb-play'); if (!b) return;
+    const r = b.getBoundingClientRect(); const s = document.createElement('span'); s.className = 'ux-ripple';
+    s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px'; b.appendChild(s); setTimeout(() => s.remove(), 600);
+    if (navigator.vibrate) navigator.vibrate(8);
+  });
+  const chip = $('lobby-rank-chip'); if (chip) chip.addEventListener('click', () => $('btn-rank') && $('btn-rank').click());
+  const nick = $('lobby-nick'); if (nick) { nick.style.cursor = 'pointer'; nick.addEventListener('click', () => $('btn-profile') && $('btn-profile').click()); }
+  const stage = menu.querySelector('.lb-stage');
+  if (stage) { const h = document.createElement('div'); h.className = 'ux-hint'; h.textContent = '↔ Arrastra para girar · doble toque: giro'; stage.appendChild(h); setTimeout(() => h.classList.add('off'), 6000); }
+}
+
+// ---------------------------------------------------------------- 5. REALISMO
+function realism(g) {
+  try {
+    const r = g.renderer;
+    g.scene.traverse((o) => { if (o.isLight && o.castShadow && o.shadow) { o.shadow.bias = -0.0004; o.shadow.normalBias = 0.03; } });
+    const flash = new THREE.PointLight('#ffb35a', 0, 9, 2); flash.position.set(0, -50, 0); g.scene.add(flash);
+    const geo = new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6); const cm = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.9, roughness: 0.3 });
+    const pool = []; for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(geo, cm); m.visible = false; m.userData = { v: new THREE.Vector3(), life: 0 }; g.scene.add(m); pool.push(m); }
+    let pi = 0, fl = 0, lt = performance.now();
+    const dir = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3();
+    const orig = g.weapons.fire.bind(g.weapons);
+    g.weapons.fire = function () {
+      const w = orig();
+      if (w) {
+        g.camera.getWorldPosition(pos); g.camera.getWorldDirection(dir); right.crossVectors(dir, up).normalize();
+        if (!animOn('gunfx')) return w;
+        flash.position.copy(pos).addScaledVector(dir, 1.1).addScaledVector(right, 0.2).addScaledVector(up, -0.1); flash.intensity = 4; fl = 0.06;
+        const c = pool[pi++ % pool.length]; c.position.copy(pos).addScaledVector(dir, 0.6).addScaledVector(right, 0.22).addScaledVector(up, -0.14);
+        c.userData.v.set(0, 0, 0).addScaledVector(right, 1.6 + Math.random()).addScaledVector(up, 1.8 + Math.random()).addScaledVector(dir, -0.3); c.userData.life = 1.1; c.visible = true;
+      }
+      return w;
+    };
+    const loop = () => {
+      requestAnimationFrame(loop); const now = performance.now(), dt = Math.min(0.05, (now - lt) / 1000); lt = now;
+      if (fl > 0) { fl -= dt; if (fl <= 0) { flash.intensity = 0; flash.position.y = -50; } }
+      for (const c of pool) if (c.visible) { c.userData.life -= dt; c.userData.v.y -= 9.8 * dt; c.position.addScaledVector(c.userData.v, dt); c.rotation.x += dt * 14; c.rotation.z += dt * 9; if (c.userData.life <= 0 || c.position.y < 0) c.visible = false; }
+    };
+    loop();
+  } catch (e) { console.warn('realism', e); }
+}
+
+const loader = createLoader();
+try { loginUI(); } catch (e) { console.warn('login', e); }
+initMapSize();
+let G = null, baseXZ = null;
+const waitGame = (prog) => new Promise((res) => { const t0 = performance.now(); const t = setInterval(() => { const g = window.__cloneXit; prog(Math.min(0.95, (performance.now() - t0) / 12000)); if ((g && g.lobby && g.lobby.net && g.screens && g.camera && g.zombies && g.vehicles && g.bases) || performance.now() - t0 > 25000) { clearInterval(t); G = g; res(); } }, 200); });
+const feat = (label, fn) => ({ label, run: async () => { if (window.__diag) window.__diag.step(label); if (G) fn(G); } });
+const MODELS = ['assets/models/survivor.glb', 'assets/models/pistol.glb', 'assets/models/rifle.glb', 'assets/models/shotgun.glb', 'models/zombie_caminante.glb', 'models/zombie_corredor.glb', 'models/perro_callejero.glb', 'models/cuervo.glb', 'models/coche_abandonado.glb', 'models/contenedor_basura.glb', 'models/poste_luz.glb'];
+const IMGS = ['assets/banners/img04.jpg', 'assets/banners/img09.jpg', 'assets/banners/img03.jpg', 'assets/banners/img17.jpg', 'assets/banners/img05.jpg', 'assets/avatars/icono-1.jpg', 'assets/avatars/icono-2.jpg', 'assets/avatars/marco-dorado.png', 'assets/bienvenida.jpg'];
+// ---------------------------------------------------------------------------------------------
+// Carga por fases (lenta y suave): 1) arranque + login, 2) lobby (10 s tras elegir gráficos), 3) partida (solo el mapa elegido)
+const pause = (ms) => new Promise((res) => setTimeout(res, ms));
+const nextFrame = () => new Promise((res) => requestAnimationFrame(() => res()));
+
+// FASE 1 - arranque: solo lo necesario para iniciar sesión y elegir gráficos
+runBootSteps(loader, [
+  { label: 'Despertando el servidor…', weight: 1, run: async () => { await warmServer()(); }, gap: 160 },
+  { label: 'Preparando el motor del juego…', weight: 2, run: waitGame, gap: 160 },
+  feat('Vigilando el inicio de sesión…', (g) => initWarmup(g)),
+  { label: 'Listo', weight: 0.2, run: async () => { window.__ux = true; } }
+]).then(() => setTimeout(() => loader.hide(), 350));
+
+// FASE 2 - lobby: se carga poco a poco mientras corre el botón de 10 segundos
+const LOBBY_STEPS = [
+  feat('Preparando tu perfil…', profile), feat('Activando el chat…', fixChat), feat('Decorando el lobby…', lobbyFx),
+  feat('Clima dinámico…', (g) => initWeather(g)), feat('Panel de animaciones…', initAnimations), feat('Funciones extra…', initFeatures),
+  feat('Economía…', (g) => initEconomy(g)), feat('Lobby y mapas…', (g) => initLobbyFF(g)), feat('Efectos del lobby…', (g) => initLobbyFx(g)),
+  feat('Mapa de la sala…', (g) => initRoomMap(g)), feat('Seguimiento de logros…', (g) => initAchTrack(g)),
+  { label: 'Cargando imágenes del lobby…', run: preloadAssets(IMGS) }
+];
+
+// FASE 3 - partida: se ejecuta una sola vez, dentro de la pantalla de carga de la partida y solo para el mapa elegido
+const MATCH_STEPS = [
+  { label: 'Cargando modelos 3D (uno por uno)…', run: preloadAssets(MODELS) },
+  feat('Ordenando el HUD…', hudLayout), feat('Afinando el realismo…', realism),
+  feat('Construyendo el garaje…', (g) => { const r = garage(g); baseXZ = r; }), feat('Reforzando la base…', baseDefense), feat('Activando colisiones…', collisions), feat('Calmando a los infectados…', calmZombies),
+  feat('Activando utilidades…', (g) => hudExtras(g, baseXZ || { cx: 16.5, cz: 30 })),
+  feat('Efectos de ambiente…', (g) => { ambientFx(g); gunSmoke(g); }), feat('Realismo del mundo…', (g) => new WorldRealism(g)),
+  feat('Salud y munición…', (g) => initVitals(g)), feat('Contador de eliminados…', () => initKillCounter()), feat('Indicador de daño…', (g) => initDamageIndicator(g)),
+  feat('Lista de jugadores…', (g) => initPlayersList(g)), feat('Sonidos de recarga…', (g) => initGunSfx(g)), feat('Sonidos de disparo…', (g) => initShotSfx(g)),
+  feat('Música de tensión…', (g) => initTensionMusic(g)), feat('Audio del clima…', (g) => initWeatherAudio(g)), feat('Zombis y clima…', (g) => initWeatherZombies(g)),
+  feat('Pisadas mojadas…', (g) => initWetFootsteps(g)), feat('Oído de los zombis…', (g) => initSoundStealth(g)), feat('Distracciones…', (g) => initDistractions(g)), feat('Habilidad de sigilo…', (g) => initStealth(g))
+];
+
+async function runPhase(steps, onProgress, gap) {
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    onProgress(i / steps.length, s.label);
+    try { await s.run((f) => onProgress((i + f) / steps.length, s.label)); } catch (e) { console.warn('paso', s.label, e); }
+    await nextFrame(); await pause(gap);
+  }
+  onProgress(1, 'Listo');
+}
+
+let matchReady = null;
+window.__dhMatchInit = (onProgress) => {
+  if (!matchReady) matchReady = runPhase(MATCH_STEPS, onProgress || (() => {}), 70);
+  return matchReady;
+};
+
+window.__dhLobbyPrep = (go) => {
+  if (window.__dhPrepDone || !G) { window.__dhPrepDone = true; go(); return; }
+  window.__dhPrepDone = true;
+  const DUR = 10000;
+  const el = document.createElement('div'); el.id = 'dh-prep';
+  el.innerHTML = '<div class="dh-prep-card"><h2>PREPARANDO TU LOBBY</h2><p id="dh-prep-step">Iniciando…</p>'
+    + '<button id="dh-prep-btn" type="button" disabled><i id="dh-prep-fill"></i><span id="dh-prep-txt">CARGANDO LOBBY… 10 s</span></button>'
+    + '<small>Se carga poco a poco para que el teléfono no se trabe.</small></div>';
+  document.body.appendChild(el);
+  const fill = el.querySelector('#dh-prep-fill'), txt = el.querySelector('#dh-prep-txt'), stepEl = el.querySelector('#dh-prep-step'), btn = el.querySelector('#dh-prep-btn');
+  const t0 = performance.now(); let stepsDone = false, entered = false;
+  const enter = () => { if (entered) return; entered = true; el.classList.add('off'); setTimeout(() => el.remove(), 400); go(); };
+  btn.addEventListener('click', enter);
+  const tick = () => {
+    const el_ = performance.now() - t0, p = Math.min(1, el_ / DUR);
+    fill.style.width = (p * 100).toFixed(1) + '%';
+    if (p < 1) { txt.textContent = 'CARGANDO LOBBY… ' + Math.max(1, Math.ceil((DUR - el_) / 1000)) + ' s'; requestAnimationFrame(tick); return; }
+    if (!stepsDone) { txt.textContent = 'TERMINANDO…'; requestAnimationFrame(tick); return; }
+    txt.textContent = 'ENTRAR AL LOBBY'; btn.disabled = false; btn.classList.add('ready'); setTimeout(enter, 600);
+  };
+  requestAnimationFrame(tick);
+  (async () => {
+    const slot = DUR / (LOBBY_STEPS.length + 1);
+    for (let i = 0; i < LOBBY_STEPS.length; i++) {
+      const wait = t0 + i * slot - performance.now(); if (wait > 0) await pause(wait);
+      const s = LOBBY_STEPS[i]; stepEl.textContent = s.label;
+      try { await s.run(() => {}); } catch (e) { console.warn('paso', s.label, e); }
+      await nextFrame();
+    }
+    stepEl.textContent = 'Lobby listo';
+    stepsDone = true;
+  })();
+};

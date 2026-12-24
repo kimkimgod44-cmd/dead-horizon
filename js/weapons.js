@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WEAPONS } from './config.js';
 import { ITEMS } from './items.js';
+import { fixMaterials, decorateWeapon } from './detail-pack.js';
 
 const MOD_SAVE_KEY = 'deadHorizon.weaponmods.v1';
 const K_LOADOUT = 'cloneXit.loadout.v1';
@@ -143,9 +144,10 @@ export class WeaponSystem {
         gltf.scene.traverse((child) => {
           if (child.isMesh) {
             child.castShadow = true;
-            child.receiveShadow = true;
+            child.receiveShadow = false;
           }
         });
+        fixMaterials(gltf.scene, { noReceive: true });
         this.models[weapon.id] = gltf.scene;
       } catch (error) {
         console.warn(`No se pudo cargar ${weapon.model}`, error);
@@ -228,6 +230,7 @@ export class WeaponSystem {
     model.position.set(0, -0.02, 0.035);
     model.rotation.set(0, 0, 0);
     model.scale.setScalar(1);
+    decorateWeapon(model, this.current);
     holder.add(model);
     for (const slot of MOD_SLOTS) {
       const modId = this.current.mods[slot];

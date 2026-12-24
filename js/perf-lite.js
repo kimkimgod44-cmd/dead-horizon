@@ -12,7 +12,11 @@ const ITEMS = {
   filter: { label: 'Filtro de brillo y gamma', off: (g) => { g.perfNoFilter = true; if (g.canvas) g.canvas.style.filter = 'none'; },
     on: (g) => { g.perfNoFilter = false; g.applyDisplaySettings(g.displayBrightness ?? 1, g.displayGamma ?? 1); } },
   post: { label: 'Viñeta, grano y desenfoque', off: () => ctl('opt-realism', 0), on: () => ctl('opt-realism', 55) },
-  rain: { label: 'Lluvia y gotas', off: (g) => { if (g.environment) { g.environment.perfNoRain = true; g.environment.rain.visible = false; } if (g.weatherFx) { g.weatherFx.enabled = false; g.weatherFx.drops = []; } },
+  rain: { label: 'Lluvia, nieve y clima adverso', off: (g) => {
+    if (g.environment) { g.environment.perfNoRain = true; g.environment.rain.visible = false; }
+    if (g.weatherFx) { g.weatherFx.enabled = false; g.weatherFx.drops = []; }
+    if (g.depth3) { g.depth3.weather = { id: 'despejado', label: 'Despejado', fog: 0.0016, light: 1.0, wind: 2 }; }
+  },
     on: (g) => { if (g.environment) g.environment.perfNoRain = false; if (g.weatherFx) g.weatherFx.enabled = true; } },
   fog: { label: 'Niebla', off: (g) => { if (g.environment) g.environment.perfFogMul = 0.3; }, on: (g) => { if (g.environment) g.environment.perfFogMul = 1; } },
   fire: { label: 'Fuego y humo', off: () => ctl('opt-world-fire', 'off'), on: () => ctl('opt-world-fire', 'normal') },
@@ -44,7 +48,8 @@ export class PerfLite {
   constructor(game) {
     this.game = game;
     this.state = {};
-    for (const k of Object.keys(ITEMS)) this.state[k] = true;
+    // De fábrica: los efectos de rendimiento arrancan APAGADOS (el jugador los enciende al elegir sus gráficos); autos y objetos del mapa se quedan en lo normal
+    for (const k of Object.keys(ITEMS)) this.state[k] = (k === 'world');
     try { Object.assign(this.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin datos */ }
     this.bind();
     // Reaplicar lo guardado cuando el juego ya montó sus sistemas

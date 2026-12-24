@@ -43,7 +43,7 @@ export class EnvironmentSystem {
     this.hudTimer = 0;
     this.currentHour = -1;
     this.currentWeather = '';
-    this.tempDay = new THREE.Color('#9aa8ad');
+    this.tempDay = new THREE.Color('#9fcbea');
     this.tempNight = new THREE.Color('#070d12');
     this.tempDusk = new THREE.Color('#b06a43');
     this.tempStorm = new THREE.Color('#30393a');

@@ -8,6 +8,8 @@ export class PerfAdvanced {
     this.state = {};
     this.defs = this.buildDefs();
     for (const d of this.defs) this.state[d.id] = true;
+    // De fábrica: todo lo gráfico apagado; las optimizaciones siguen activas
+    for (const id of ['aa', 'shadows', 'shadowres', 'reflections', 'post', 'bloom', 'motion', 'vignette', 'grain', 'rain', 'fog', 'particles', 'decals', 'blood', 'lights', 'drawdist', 'lod', 'frustum', 'uiblur']) this.state[id] = false;
     try { Object.assign(this.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin datos */ }
     this.injectUI();
     this.paint();
@@ -156,8 +158,8 @@ export class PerfAdvanced {
         <div><strong>RENDIMIENTO AVANZADO (${this.defs.length} AJUSTES)</strong>
         <small id="pa-count">Todo activado</small></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="pa-all-off" class="pill">APAGAR TODO (SUAVE)</button>
-          <button type="button" id="pa-all-on" class="pill">RESTAURAR</button>
+          <button type="button" id="pa-all-off" class="pill">✖️ APAGAR TODO</button>
+          <button type="button" id="pa-all-on" class="pill">✔️ RESTAURAR</button>
         </div>
       </div>
       ${groupsHtml}${extraHtml}`;

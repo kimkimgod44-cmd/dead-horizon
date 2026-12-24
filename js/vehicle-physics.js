@@ -55,6 +55,7 @@ export class SuspensionBody {
     }
     const sub = Math.max(1, Math.ceil(dt / 0.008));
     const h = dt / sub;
+    const y0 = this.y, p0 = this.pitch, r0 = this.roll;
     for (let s = 0; s < sub; s++) {
       let accY = -G;
       let pAcc = 0, rAcc = 0;
@@ -97,6 +98,7 @@ export class SuspensionBody {
       if (this.roll < -lim) { this.roll = -lim; this.rollRate = Math.max(0, this.rollRate); }
       this.airborne = inContact === 0;
     }
+    this._quiet = Math.abs(this.y - y0) < 0.0006 && Math.abs(this.pitch - p0) < 0.0004 && Math.abs(this.roll - r0) < 0.0004;
     // posición vertical visual de cada buje relativa al origen del modelo
     for (const w of this.wheels) {
       const attach = this.y + w.lz * this.pitch + w.lx * this.roll;
@@ -105,8 +107,10 @@ export class SuspensionBody {
     }
   }
 
+  // Asentado = ya no se mueve. Antes se exigía ride, pitch y roll cercanos a 0, y en cualquier
+  // pendiente o terreno elevado nunca se cumplía: los coches no se dormían y gastaban CPU sin parar.
   settled() {
-    return Math.abs(this.vy) < 0.02 && Math.abs(this.pitchRate) < 0.02 && Math.abs(this.rollRate) < 0.02 && Math.abs(this.ride) < 0.01 && Math.abs(this.pitch) < 0.01 && Math.abs(this.roll) < 0.01;
+    return this._quiet === true && Math.abs(this.vy) < 0.02 && Math.abs(this.pitchRate) < 0.02 && Math.abs(this.rollRate) < 0.02;
   }
 }
 

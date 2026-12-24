@@ -200,7 +200,9 @@ export class MultiplayerClient {
     return true;
   }
 
-  createRoom() { this.send({ type: 'room_create' }); }
+  createRoom() { let map = 'original'; try { map = localStorage.getItem('cloneXit.map.v1') || 'original'; } catch (e) { /* sin almacenamiento */ } this.send({ type: 'room_create', map }); }
+  kickPlayer(name) { this.send({ type: 'room_kick', name: String(name || '') }); }
+  setRoomMap(map) { this.send({ type: 'room_map', map }); }
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
   leaveRoom() { this.send({ type: 'room_leave' }); }
   listRooms() { this.send({ type: 'room_list' }); }
@@ -265,6 +267,8 @@ export class MultiplayerClient {
     if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
     if (msg.type === 'room_update') { this.emit('room_update', msg); return; }
     if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
+    if (msg.type === 'room_map') { this.emit('room_map', msg); return; }
+    if (msg.type === 'room_kicked') { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } this.emit('room_kicked', msg); return; }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
     if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
     if (msg.type === 'global_history') { this.emit('global_history', msg); return; }

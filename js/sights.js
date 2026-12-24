@@ -11,6 +11,9 @@ export const OPTICS = {
   holo:   { name: 'Holográfica',       zoom: 2.4,  reticle: 'circle',  overlay: false, desc: 'Círculo con punto: precisa y cómoda.' },
   scope4: { name: 'Telescópica 4×',    zoom: 4,    reticle: 'chevron', overlay: true,  desc: 'Zoom 4×: ideal para disparar de lejos.' },
   scope8: { name: 'Francotirador 8×',  zoom: 8,    reticle: 'sniper',  overlay: true,  desc: 'Zoom 8×: largo alcance con retícula fina.' },
+  acog:   { name: 'Óptica Táctica ACOG', zoom: 4.5, reticle: 'acog',   overlay: true,  scopeImg: 'assets/scopes/scope_acog.png', desc: 'Mira militar ACOG de precisión con carcasa táctica.' },
+  grid:   { name: 'Balística Sniper Pro', zoom: 8.5, reticle: 'grid',  overlay: true,  scopeImg: 'assets/scopes/scope_sniper_grid.png', desc: 'Retícula balística profesional de largo alcance.' },
+  mildot: { name: 'Círculo Mil-Dot',   zoom: 6.0, reticle: 'mildot', overlay: true,  scopeImg: 'assets/scopes/scope_mil_dot.png', desc: 'Lente Mil-Dot clásico con viñeteado periférico.' },
   night:  { name: 'Mira nocturna',     zoom: 3,    reticle: 'circle',  overlay: true,  nv: true, locked: true, desc: 'Visión nocturna 3×: ves a los infectados en la oscuridad.' }
 };
 const K_NV = 'cloneXit.nvUnlocked.v1';
@@ -148,7 +151,7 @@ export class Sights {
     wrap.innerHTML = `
       <button id="btn-aim" class="touch-btn small" type="button" aria-label="Apuntar">🎯</button>
       <button id="btn-optic" class="touch-btn small" type="button" aria-label="Cambiar mira"><span id="optic-zoom">1×</span></button>
-      <div id="zoom-step"><button id="btn-zoom-in" class="touch-btn small" type="button">＋</button><button id="btn-zoom-out" class="touch-btn small" type="button">－</button></div>`;
+      <div id="zoom-step"><button id="btn-zoom-in" class="touch-btn small" type="button" aria-label="Acercar">➕</button><button id="btn-zoom-out" class="touch-btn small" type="button" aria-label="Alejar">➖</button></div>`;
     hud.appendChild(wrap);
     $('btn-aim').addEventListener('click', (e) => { e.stopPropagation(); this.toggleAim(); });
     $('btn-optic').addEventListener('click', (e) => { e.stopPropagation(); this.cycleOptic(); });
@@ -174,7 +177,7 @@ export class Sights {
 
     // Botón visible para salir de la mira
     const ex = document.createElement('button');
-    ex.id = 'scope-exit'; ex.type = 'button'; ex.textContent = '✕ SALIR DE LA MIRA';
+    ex.id = 'scope-exit'; ex.type = 'button'; ex.textContent = '✖️ MIRA';
     ex.addEventListener('pointerdown', (e) => e.stopPropagation());
     ex.addEventListener('click', (e) => { e.stopPropagation(); this.toggleAim(false); });
     document.body.appendChild(ex);
@@ -292,7 +295,21 @@ export class Sights {
     // Superposición del visor
     const ov = $('scope-overlay');
     const showScope = this.aiming && this.opt.overlay && this.zoom > this.opt.zoom * 0.8;
-    if (ov) ov.classList.toggle('on', !!showScope);
+    if (ov) {
+      ov.classList.toggle('on', !!showScope);
+      let img = ov.querySelector('.scope-custom-art');
+      if (this.opt.scopeImg) {
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'scope-custom-art';
+          ov.appendChild(img);
+        }
+        img.src = this.opt.scopeImg;
+        img.style.display = showScope ? 'block' : 'none';
+      } else if (img) {
+        img.style.display = 'none';
+      }
+    }
     document.body.classList.toggle('scope-on', !!showScope);
     this.nvActive = !!(this.aiming && this.opt.nv && this.zoom > 1.6);
     document.body.classList.toggle('nv-on', this.nvActive);

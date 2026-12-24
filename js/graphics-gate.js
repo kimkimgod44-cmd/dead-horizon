@@ -74,6 +74,9 @@ export class GraphicsGate {
   }
 
   chooseHigh() {
+    // Al elegir Altos se vuelve a encender todo lo que estaba apagado de fábrica
+    try { if (this.game.perfLite && this.game.perfLite.restore) { this.game.perfLite.restore(); this.game.perfLite.run('world', true); } } catch (error) { console.warn('Restaurar efectos:', error); }
+    try { this.game.perfAdvanced && this.game.perfAdvanced.allOn && this.game.perfAdvanced.allOn(); } catch (error) { console.warn('Restaurar ajustes:', error); }
     try { this.game.applyGraphicsQuality('high'); } catch (error) { console.warn('Preset alto:', error); }
     this.finish('high');
   }
@@ -120,7 +123,9 @@ export class GraphicsGate {
   finish(choice) {
     try { localStorage.setItem(K_CHOICE, choice); } catch (e) { /* sin almacenamiento */ }
     this.markLast();
-    this.game.showScreen('menu');
+    const go = () => this.game.showScreen('menu');
+    // Primero se prepara el lobby poco a poco (botón de 10 s) y luego se entra
+    if (typeof window.__dhLobbyPrep === 'function') window.__dhLobbyPrep(go); else go();
   }
 
   // ------------------------------------------------------------ ventana personalizada

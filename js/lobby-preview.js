@@ -38,10 +38,22 @@ export class LobbyPreview {
       this.canvas.style.display = 'none';
       return;
     }
+    this.userYaw = 0; this.yawVel = 0; this.dragging = false; this.override = null; this.zoom = 1;
+    this._bindDrag();
     this._resize();
     window.addEventListener('resize', () => this._resize());
     this._loop = this._loop.bind(this);
     this._raf = requestAnimationFrame(this._loop);
+  }
+
+  _bindDrag() {
+    const cv = this.canvas; let lastX = 0, id = null;
+    cv.style.touchAction = 'pan-y'; cv.style.cursor = 'grab';
+    cv.addEventListener('pointerdown', (e) => { id = e.pointerId; lastX = e.clientX; this.dragging = true; this.yawVel = 0; cv.style.cursor = 'grabbing'; try { cv.setPointerCapture(id); } catch (_) {} });
+    cv.addEventListener('pointermove', (e) => { if (!this.dragging || e.pointerId !== id) return; const dx = e.clientX - lastX; lastX = e.clientX; this.userYaw += dx * 0.012; this.yawVel = dx * 0.012; });
+    const end = () => { this.dragging = false; cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('dblclick', () => { this.yawVel = 0.35; });
   }
 
   _resize() {
@@ -73,21 +85,31 @@ export class LobbyPreview {
 
   _loop(now) {
     this._raf = requestAnimationFrame(this._loop);
-    const screen = document.getElementById('screen-menu');
+    const screen = this.canvas.closest('.screen') || document.getElementById('screen-menu');
     if (!screen || !screen.classList.contains('active')) return;
     if (now - this.last < 33) return;
     const dt = Math.min(0.1, (now - this.last) / 1000 || 0.033);
     this.last = now;
     try {
-      const character = this.game.selectedCharacter;
+      const character = this.override || this.game.selectedCharacter;
       if (character && character.id !== this.characterId) this._build(character);
       this.t += dt;
       if (this.model) {
         const parts = this.model.userData && this.model.userData.parts;
-        this.pivot.rotation.y = Math.PI + Math.sin(this.t * 0.55) * 0.42;
-        this.model.position.y = Math.sin(this.t * 1.6) * 0.012;
-        if (parts && parts.torso) parts.torso.rotation.x = Math.sin(this.t * 1.6) * 0.015;
+        if (!this.dragging) { this.userYaw += this.yawVel; this.yawVel *= 0.94; if (Math.abs(this.yawVel) < 0.0005) this.yawVel = 0; this.userYaw *= 0.995; }
+        const swayOn = !(window.__uxAnim && window.__uxAnim.lobby3d === false);
+        this.pivot.rotation.y = this.userYaw + (this.dragging || this.yawVel || !swayOn ? 0 : Math.sin(this.t * 0.55) * 0.42);
+        this.model.position.y = swayOn ? Math.sin(this.t * 1.6) * 0.012 : 0;
+        if (parts && parts.torso) parts.torso.rotation.x = swayOn ? Math.sin(this.t * 1.6) * 0.015 : 0;
       }
+      if (!this._compiled) {
+        // Primer dibujo: se compilan los shaders en segundo plano (sin congelar) y se dibuja al terminar
+        this._compiled = 1;
+        const done = () => { this._compiled = 2; };
+        try { if (this.renderer.compileAsync) this.renderer.compileAsync(this.scene, this.camera).then(done, done); else done(); } catch (e) { done(); }
+        setTimeout(done, 6000);
+      }
+      if (this._compiled !== 2) return;
       this.renderer.render(this.scene, this.camera);
       if (this.fallback && !this.fallback.hidden) this.fallback.hidden = true;
     } catch (error) {

@@ -1,7 +1,7 @@
 // CLONE XIT - Ajustes de generación del mundo (radio, densidades, fuego, semilla, estilos, códigos y favoritos)
 const K_WORLD = 'cloneXit.worldGen';
 const K_FAVS = 'cloneXit.worldFavs';
-const DEFAULTS = { radius: 2, cars: 100, props: 100, fire: 'normal', seed: 0, structs: 1, detail: 6 };
+const DEFAULTS = { radius: 1, cars: 50, props: 50, fire: 'low', seed: 0, structs: 1, detail: 2 };
 const FIRE_Q = { off: 0, low: 0.5, normal: 1, high: 1.6 };
 const FIRE_IDX = ['off', 'low', 'normal', 'high'];
 

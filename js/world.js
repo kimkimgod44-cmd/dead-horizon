@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { buildLandmarks } from './landmarks.js';
-import { terrainH } from './terrain.js';
+import { applyWind, noiseCanvases, shoreFoamData, WIND, WIND_K } from './wind.js';
+import { terrainH, activeMap, mapUrban, isWaterAt, SEA_LEVEL, zoneNameAt, mapInfo, reliefMask } from './terrain.js';
+const IMG_MAP = activeMap() !== 'original';
 
 const CHUNK_SIZE = 160;
 const CHUNK_GRID = 12;
@@ -43,13 +45,17 @@ function canvasTexture(size, draw, repeatX = 1, repeatY = 1) {
 function getDirtTexture() {
   if (!textureCache.has('dirt')) {
     textureCache.set('dirt', canvasTexture(256, (ctx, s) => {
-      ctx.fillStyle = '#3b4038';
+      // pasto verde suave con manchas más claras, tierra clara y florecillas de color
+      ctx.fillStyle = '#76a85a';
       ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 3200; i++) {
-        const v = 40 + Math.random() * 45;
-        ctx.fillStyle = `rgba(${v},${v + 3},${v - 3},${0.15 + Math.random() * 0.3})`;
+      for (let i = 0; i < 3600; i++) {
+        const k = Math.random();
         const r = 0.5 + Math.random() * 3;
-        ctx.fillRect(Math.random() * s, Math.random() * s, r, r);
+        if (k < 0.55) ctx.fillStyle = `rgba(${100 + Math.random() * 40},${150 + Math.random() * 50},${70 + Math.random() * 30},${0.2 + Math.random() * 0.35})`;
+        else if (k < 0.85) ctx.fillStyle = `rgba(${150 + Math.random() * 40},${180 + Math.random() * 30},${90 + Math.random() * 30},${0.15 + Math.random() * 0.3})`;
+        else if (k < 0.96) ctx.fillStyle = `rgba(${150 + Math.random() * 30},${125 + Math.random() * 30},${85 + Math.random() * 20},${0.12 + Math.random() * 0.2})`;
+        else ctx.fillStyle = ['rgba(255,236,120,0.75)', 'rgba(255,255,255,0.7)', 'rgba(255,170,190,0.7)', 'rgba(190,170,255,0.65)'][Math.floor(Math.random() * 4)];
+        ctx.fillRect(Math.random() * s, Math.random() * s, k > 0.96 ? 1.5 : r, k > 0.96 ? 1.5 : r);
       }
     }, 80, 80));
   }
@@ -148,7 +154,31 @@ function getMaterial(key, factory) {
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const ROOF_BOX = new THREE.BoxGeometry(1, 1, 1);
 const TRUNK_GEO = new THREE.CylinderGeometry(0.2, 0.32, 4.2, 6);
-const CROWN_GEO = new THREE.ConeGeometry(2.4, 5.5, 7);
+// Copa de pino en tres pisos irregulares, con color más oscuro abajo y más claro en la punta
+const CROWN_GEO = (() => {
+  const layers = [[2.7, 2.7, -1.45], [2.1, 2.5, -0.15], [1.45, 2.3, 1.15]];   // radio, alto, centro en y
+  const pos = [], col = [];
+  const hash = (x, y, z) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
+  for (const [r, h, cy] of layers) {
+    const g = new THREE.ConeGeometry(r, h, 9, 2).toNonIndexed();
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const k = 0.82 + hash(Math.round(x * 20), Math.round(y * 20), Math.round(z * 20)) * 0.38;
+      if (y > -h / 2 + 0.01) { x *= k; z *= k; }
+      y += cy;
+      pos.push(x, y, z);
+      const t = Math.max(0, Math.min(1, (y + 2.75) / 5.5));
+      const sh = 0.55 + t * 0.6;
+      col.push(sh, sh * 1.02, sh * 0.92);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+})();
 
 
 // ---------------------------------------------------------------- fachadas realistas
@@ -175,10 +205,10 @@ function makeFacadeTextures(tone) {
   e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
   b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
   // grano del hormigón
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 3200; i++) {
     const v = Math.random() < 0.5 ? 0 : 255;
     g.fillStyle = `rgba(${v},${v},${v},${0.03 + Math.random() * 0.05})`;
-    g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    g.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 3, 2 + Math.random() * 3);
     const bv = 90 + Math.random() * 80;
     b.fillStyle = `rgba(${bv},${bv},${bv},0.5)`;
     b.fillRect(Math.random() * W, Math.random() * H, 2, 2);
@@ -380,7 +410,7 @@ function makeFactory(x, z, w, d, h, rng) {
 
 function makeTreeInstances(rng, count, chunkGroup, center, onTree, avoid) {
   const trunkMat = getMaterial('trunk', () => new THREE.MeshStandardMaterial({ color: '#3c2d20', roughness: 1 }));
-  const crownMat = getMaterial('crown', () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true }));
+  const crownMat = getMaterial('crown', () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true, vertexColors: true }));
   const trunks = new THREE.InstancedMesh(TRUNK_GEO, trunkMat, count);
   const crowns = new THREE.InstancedMesh(CROWN_GEO, crownMat, count);
   trunks.castShadow = true;
@@ -408,7 +438,7 @@ function makeTreeInstances(rng, count, chunkGroup, center, onTree, avoid) {
     dummy.position.set(px, ty + 5.1 * scale, pz);
     dummy.updateMatrix();
     crowns.setMatrixAt(placed, dummy.matrix);
-    tint.setHSL(0.27 + rng() * 0.07, 0.3 + rng() * 0.15, 0.14 + rng() * 0.1);
+    tint.setHSL(0.25 + rng() * 0.08, 0.42 + rng() * 0.18, 0.27 + rng() * 0.12);
     crowns.setColorAt(placed, tint);
     if (onTree) onTree(center.x + px, center.z + pz, scale);
     placed++;
@@ -583,6 +613,10 @@ function makeHillMound(x, z, radius, height) {
 }
 
 function districtFor(cx, cz) {
+  if (IMG_MAP) {
+    const c = { x: -WORLD_HALF + cx * CHUNK_SIZE + CHUNK_SIZE / 2, z: -WORLD_HALF + cz * CHUNK_SIZE + CHUNK_SIZE / 2 };
+    return mapUrban(c.x, c.z) > 0.33 ? 'urban' : 'forest';
+  }
   // Center grid is cx: 6, cz: 6 (world coordinates around (0,0))
   const dx = cx - 6;
   const dz = cz - 6;
@@ -594,11 +628,34 @@ function districtFor(cx, cz) {
   return 'suburb';
 }
 
+
+// ---------------------------------------------------------------- rocas y acantilados
+let ROCK_ASSETS = null;
+function rockAssets() {
+  if (ROCK_ASSETS) return ROCK_ASSETS;
+  const hashPos = (x, y, z, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 19.19) * 43758.5453; return v - Math.floor(v); };
+  const shapes = [[1.15, 0.78, 1.0], [0.8, 1.35, 0.72], [1.35, 0.55, 1.15]];
+  const geos = shapes.map((sh, v) => {
+    const g = new THREE.IcosahedronGeometry(1, 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const k = 0.72 + hashPos(Math.round(x * 50), Math.round(y * 50), Math.round(z * 50), v) * 0.5;
+      p.setXYZ(i, x * k * sh[0], Math.max(y * k * sh[1], -0.45 * sh[1]), z * k * sh[2]);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, flatShading: true });
+  ROCK_ASSETS = { geos, mat };
+  return ROCK_ASSETS;
+}
+
 export function buildWorld(scene) {
   scene.background = new THREE.Color('#151c1b');
   scene.fog = new THREE.FogExp2('#151c1b', 0.0072);
 
-  const hemi = new THREE.HemisphereLight('#829aa0', '#252017', 1.15);
+  const hemi = new THREE.HemisphereLight('#b9d8cc', '#556f3d', 1.3);
   scene.add(hemi);
 
   const moon = new THREE.DirectionalLight('#d9e4d6', 2.0);
@@ -615,49 +672,148 @@ export function buildWorld(scene) {
   scene.add(moon);
 
   const groundSize = WORLD_HALF * 2 + 400;
-  const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize, 192, 192);
+  // El terreno, los caminos y las montañas se crean cuando se elige jugar, no al abrir el juego
+  const buildTerrainMeshes = () => {
+    const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize, IMG_MAP ? 288 : 192, IMG_MAP ? 288 : 192);
+    {
+      // relieve: ondulaciones y colinas (z local = altura; tras girar el plano, z local pasa a ser y)
+      const pos = groundGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) pos.setZ(i, terrainH(pos.getX(i), -pos.getY(i)));
+      groundGeo.computeVertexNormals();
+      {
+        // sombreado del terreno: las laderas empinadas se ven rocosas y oscuras, las hondonadas más húmedas, la costa más clara
+        const nrm = groundGeo.attributes.normal, col = new Float32Array(pos.count * 3);
+        const rock = [0.58, 0.55, 0.5], sand = [1.08, 1.04, 0.92];
+        const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+        for (let i = 0; i < pos.count; i++) {
+          const h = pos.getZ(i), steep = sstep(0.1, 0.42, 1 - nrm.getZ(i));
+          const shore = IMG_MAP ? 1 - sstep(0.3, 1.6, Math.abs(h - SEA_LEVEL)) : 0;
+          const high = sstep(9, 16, h);
+          const base = 1.02 + 0.1 * sstep(-2, 6, h);
+          for (let c = 0; c < 3; c++) {
+            let v = base;
+            v = v * (1 - steep) + rock[c] * steep * (0.9 + 0.2 * high);
+            v = v * (1 - shore * 0.5) + sand[c] * shore * 0.5;
+            col[i * 3 + c] = v;
+          }
+        }
+        groundGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      }
+    }
+    const groundTex = noiseCanvases(128, 4, 9, 11);
+    const bump = new THREE.CanvasTexture(groundTex.bump);
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    bump.repeat.set(620, 620);
+    bump.anisotropy = 4;
+    const ground = new THREE.Mesh(
+      groundGeo,
+      new THREE.MeshStandardMaterial({ map: getDirtTexture(), roughness: 1, metalness: 0, vertexColors: true, bumpMap: bump, bumpScale: 1.6 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    if (IMG_MAP) {
+      const key = activeMap();
+      new THREE.TextureLoader().load(`assets/maps/${key}_ground.jpg`, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+        const rep = (WORLD_HALF * 2) / groundSize;
+        tex.repeat.set(rep, rep);
+        tex.offset.set((1 - rep) / 2, (1 - rep) / 2);
+        tex.anisotropy = 4;
+        ground.material.map = tex;
+        ground.material.color.set('#ffffff');
+        ground.material.needsUpdate = true;
+      });
+      const seaTex = noiseCanvases(128, 3, 6, 5);
+      const waves = new THREE.CanvasTexture(seaTex.normal);
+      waves.wrapS = waves.wrapT = THREE.RepeatWrapping;
+      waves.repeat.set(260, 260);
+      const sea = new THREE.Mesh(
+        new THREE.PlaneGeometry(groundSize * 1.6, groundSize * 1.6),
+        new THREE.MeshStandardMaterial({ color: '#23708c', roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.76, depthWrite: false, normalMap: waves, normalScale: new THREE.Vector2(0.55, 0.55) })
+      );
+      sea.onBeforeRender = () => {
+        const t = performance.now() / 1000;
+        waves.offset.set((t * 0.011) % 1, (t * 0.007) % 1);
+      };
+      // espuma en las orillas: mapa de cercanía a la costa + ruido que se mueve; las olas la empujan hacia la arena
+      {
+        const FN = 384;
+        const foamMap = new THREE.DataTexture(shoreFoamData(terrainH, SEA_LEVEL, 1920, FN), FN, FN, THREE.RGBAFormat);
+        foamMap.magFilter = foamMap.minFilter = THREE.LinearFilter;
+        foamMap.wrapS = foamMap.wrapT = THREE.ClampToEdgeWrapping;
+        foamMap.needsUpdate = true;
+        const foamNoise = new THREE.CanvasTexture(noiseCanvases(128, 4, 7, 23).bump);
+        foamNoise.wrapS = foamNoise.wrapT = THREE.RepeatWrapping;
+        const mat = sea.material;
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uFoamMap = { value: foamMap };
+          shader.uniforms.uFoamNoise = { value: foamNoise };
+          shader.uniforms.uWindT = WIND;
+          shader.uniforms.uWindK = WIND_K;
+          shader.vertexShader = 'varying vec3 vFoamWorld;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n  vFoamWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+          );
+          shader.fragmentShader = 'varying vec3 vFoamWorld;\nuniform sampler2D uFoamMap;\nuniform sampler2D uFoamNoise;\nuniform float uWindT;\nuniform float uWindK;\n' + shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
   {
-    // relieve: ondulaciones y colinas (z local = altura; tras girar el plano, z local pasa a ser y)
-    const pos = groundGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, terrainH(pos.getX(i), -pos.getY(i)));
-    groundGeo.computeVertexNormals();
-  }
-  const ground = new THREE.Mesh(
-    groundGeo,
-    new THREE.MeshStandardMaterial({ map: getDirtTexture(), roughness: 1, metalness: 0 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+    vec2 fuv = vFoamWorld.xz / 1920.0 + 0.5;
+    vec4 fm = texture2D(uFoamMap, fuv);
+    float n1 = texture2D(uFoamNoise, vFoamWorld.xz * 0.045 + vec2(uWindT * 0.010, uWindT * 0.004)).r;
+    float n2 = texture2D(uFoamNoise, vFoamWorld.xz * 0.11 - vec2(uWindT * 0.006, uWindT * 0.013)).r;
+    float swell = 0.5 + 0.5 * sin(uWindT * 1.15 + fm.g * 11.0 + n1 * 5.0);
+    float k = clamp(0.92 + 0.12 * uWindK, 0.9, 1.3);
+    float edge = smoothstep(0.26 - 0.16 * swell, 0.70, fm.r * k + (n1 - 0.5) * 0.36);
+    float lace = smoothstep(0.50, 0.80, n2) * smoothstep(0.05, 0.50, fm.g) * (0.55 + 0.45 * swell) * k;
+    float foam = clamp(max(edge, lace), 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.97, 0.98), foam);
+    diffuseColor.a = max(diffuseColor.a, foam * 0.96);
+  }`
+          );
+        };
+        mat.customProgramCacheKey = () => 'sea-foam';
+        mat.needsUpdate = true;
+      }
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.y = SEA_LEVEL;
+      sea.name = 'SeaSurface';
+      scene.add(sea);
+    }
 
-  const roadMat = new THREE.MeshStandardMaterial({ map: getAsphaltTexture(), roughness: 0.95, metalness: 0.04 });
-  const roads = new THREE.Group();
-  for (let i = 0; i <= CHUNK_GRID; i++) {
-    const offset = -WORLD_HALF + i * CHUNK_SIZE;
-    const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_HALF * 2, 13), roadMat);
-    horizontal.rotation.x = -Math.PI / 2;
-    horizontal.position.set(0, 0.025, offset);
-    horizontal.receiveShadow = true;
-    roads.add(horizontal);
-    const vertical = new THREE.Mesh(new THREE.PlaneGeometry(13, WORLD_HALF * 2), roadMat);
-    vertical.rotation.x = -Math.PI / 2;
-    vertical.position.set(offset, 0.026, 0);
-    vertical.receiveShadow = true;
-    roads.add(vertical);
-  }
-  scene.add(roads);
+    const roadMat = new THREE.MeshStandardMaterial({ map: getAsphaltTexture(), roughness: 0.95, metalness: 0.04 });
+    const roads = new THREE.Group();
+    for (let i = 0; i <= CHUNK_GRID; i++) {
+      const offset = -WORLD_HALF + i * CHUNK_SIZE;
+      const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_HALF * 2, 13), roadMat);
+      horizontal.rotation.x = -Math.PI / 2;
+      horizontal.position.set(0, 0.025, offset);
+      horizontal.receiveShadow = true;
+      roads.add(horizontal);
+      const vertical = new THREE.Mesh(new THREE.PlaneGeometry(13, WORLD_HALF * 2), roadMat);
+      vertical.rotation.x = -Math.PI / 2;
+      vertical.position.set(offset, 0.026, 0);
+      vertical.receiveShadow = true;
+      roads.add(vertical);
+    }
+    roads.visible = !IMG_MAP;
+    scene.add(roads);
 
-  const mountains = new THREE.Group();
-  const mountainMat = new THREE.MeshStandardMaterial({ color: '#222b27', roughness: 1, flatShading: true });
-  for (let i = 0; i < 30; i++) {
-    const angle = (i / 30) * Math.PI * 2;
-    const radius = WORLD_HALF + 140 + Math.random() * 100;
-    const height = 45 + Math.random() * 90;
-    const mountain = new THREE.Mesh(new THREE.ConeGeometry(55 + Math.random() * 45, height, 5), mountainMat);
-    mountain.position.set(Math.cos(angle) * radius, height / 2 - 2, Math.sin(angle) * radius);
-    mountains.add(mountain);
-  }
-  scene.add(mountains);
+    const mountains = new THREE.Group();
+    const mountainMat = new THREE.MeshStandardMaterial({ color: '#222b27', roughness: 1, flatShading: true });
+    for (let i = 0; i < 30; i++) {
+      const angle = (i / 30) * Math.PI * 2;
+      const radius = WORLD_HALF + 140 + Math.random() * 100;
+      const height = 45 + Math.random() * 90;
+      const mountain = new THREE.Mesh(new THREE.ConeGeometry(55 + Math.random() * 45, height, 5), mountainMat);
+      mountain.position.set(Math.cos(angle) * radius, height / 2 - 2, Math.sin(angle) * radius);
+      mountains.add(mountain);
+    }
+    mountains.visible = !IMG_MAP;
+    scene.add(mountains);
+  };
 
   const zombieSpawns = [
     new THREE.Vector3(-28, 0, -42), new THREE.Vector3(30, 0, -35),
@@ -697,14 +853,25 @@ export function buildWorld(scene) {
       this.chunkGroup.name = 'StreamedSectors';
       scene.add(this.chunkGroup);
       this.maxLoaded = 0;
+      this.ready = false;
+    }
+
+    // Genera los sectores cercanos poco a poco (uno por fotograma) con progreso real
+    async generateStart(onProgress, radius = 2) {
       const start = this.worldToCell(0, 16);
-      for (let dz = -1; dz <= 1; dz++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          this.buildChunk(start.cx + dx, start.cz + dz);
-        }
+      const list = [];
+      for (let dz = -radius; dz <= radius; dz++) {
+        for (let dx = -radius; dx <= radius; dx++) list.push({ cx: start.cx + dx, cz: start.cz + dz, d: dx * dx + dz * dz });
+      }
+      list.sort((p, q) => p.d - q.d);
+      for (let i = 0; i < list.length; i++) {
+        this.buildChunk(list[i].cx, list[i].cz);
+        onProgress((i + 1) / list.length, i + 1, list.length);
+        await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
       }
       this.centerCell = start;
       this.refreshQueue(start.cx, start.cz);
+      this.ready = true;
     }
 
     cellKey(cx, cz) { return cx + ':' + cz; }
@@ -733,9 +900,15 @@ export function buildWorld(scene) {
       const group = new THREE.Group();
       group.name = `Sector ${cx}-${cz}`;
       const center = this.cellCenter(cx, cz);
-      const cleared = LANDMARK_ZONES.some((zn) => Math.hypot(center.x - zn.x, center.z - zn.z) < zn.r);
+      const cleared = !IMG_MAP && LANDMARK_ZONES.some((zn) => Math.hypot(center.x - zn.x, center.z - zn.z) < zn.r);
       const district = cleared ? 'cleared' : districtFor(cx, cz);
       const colliderBoxes = [];
+      if (IMG_MAP && isWaterAt(center.x, center.z) && mapUrban(center.x, center.z) < 0.05) {
+        this.chunkGroup.add(group);
+        this.chunks.set(key, { group, colliderBoxes, cx, cz, elementCount: 0 });
+        this.loadedCount = this.chunks.size;
+        return;
+      }
       const toneList = ['#505951', '#5d5d52', '#4a5553', '#61594e', '#46514b'];
       let elementCount = 0;
 
@@ -832,7 +1005,7 @@ export function buildWorld(scene) {
       }
 
       let lake = null;
-      if (district === 'forest' && !(cx === this.worldToCell(0, 16).cx && cz === this.worldToCell(0, 16).cz) && rng() < 0.45) {
+      if (!IMG_MAP && district === 'forest' && !(cx === this.worldToCell(0, 16).cx && cz === this.worldToCell(0, 16).cz) && rng() < 0.45) {
         const radius = 14 + rng() * 11;
         const lx = center.x + (rng() - 0.5) * 50;
         const lz = center.z + (rng() - 0.5) * 50;
@@ -915,10 +1088,104 @@ export function buildWorld(scene) {
         elementCount++;
       }
 
+      try { this.addRocks(group, center, rng, colliderBoxes, cleared); } catch (error) { console.warn('rocas:', error); }
       this.chunkGroup.add(group);
       this.chunks.set(key, { group, colliderBoxes, cx, cz, elementCount });
       this.loadedCount = this.chunks.size;
       this.maxLoaded = Math.max(this.maxLoaded, this.loadedCount);
+    }
+
+
+    // Rocas sueltas por todo el terreno y paredes de roca (acantilados) donde el suelo es muy empinado
+    addRocks(group, center, rng, colliderBoxes, cleared) {
+      if (cleared) return;
+      const { geos, mat } = rockAssets();
+      const half = CHUNK_SIZE / 2 - 2;
+      const boxes = colliderBoxes;
+      const rural = (x, z) => {
+        if (IMG_MAP) return mapUrban(x, z) < 0.18 && terrainH(x, z) > SEA_LEVEL + 0.4;
+        return Math.hypot(x, z) > 300 && reliefMask(x, z) > 0.55;
+      };
+      const free = (x, z, m) => {
+        if (this.getWater && this.getWater(x, z)) return false;
+        for (const b of boxes) if (x > b.min.x - m && x < b.max.x + m && z > b.min.z - m && z < b.max.z + m) return false;
+        return true;
+      };
+      const slopeAt = (x, z) => {
+        const gx = (terrainH(x + 2.5, z) - terrainH(x - 2.5, z)) / 5, gz = (terrainH(x, z + 2.5) - terrainH(x, z - 2.5)) / 5;
+        return { s: Math.hypot(gx, gz), gx, gz };
+      };
+      const items = [[], [], []];
+      let solid = 0;
+      const push = (variant, x, y, z, sx, sy, sz, yaw, tone) => items[variant].push({ x, y, z, sx, sy, sz, yaw, tone });
+      const solidBox = (x, y, z, w, h) => {
+        const box = new THREE.Box3(new THREE.Vector3(x - w / 2, y - 0.6, z - w / 2), new THREE.Vector3(x + w / 2, y + h, z + w / 2));
+        colliderBoxes.push(box); this.colliders.push(box); solid++;
+      };
+      // rocas sueltas: más y más grandes en las laderas
+      for (let i = 0; i < 90; i++) {
+        const x = center.x + (rng() * 2 - 1) * half, z = center.z + (rng() * 2 - 1) * half;
+        const r1 = rng(), r2 = rng(), r3 = rng(), r4 = rng();
+        if (!rural(x, z) || !free(x, z, 3)) continue;
+        const { s } = slopeAt(x, z);
+        if (r1 > 0.2 + Math.min(1, s / 0.3) * 0.8) continue;
+        let size = 0.45 + Math.pow(r2, 2.2) * 2.4;
+        if (s > 0.2) size *= 1.4;
+        const y = terrainH(x, z);
+        const v = Math.floor(r3 * 3);
+        push(v, x, y - 0.18 * size, z, size, size * (0.8 + r4 * 0.5), size * (0.85 + r4 * 0.4), r3 * 6.28, 0.62 + r4 * 0.38);
+        if (size > 1.9 && solid < 4) solidBox(x, y, z, size * 1.5, size * 1.1);
+      }
+      // acantilados: grupos de rocas grandes en fila a lo largo de la curva de nivel
+      let cliffs = 0;
+      for (let gz = -half; gz <= half && cliffs < 5; gz += 13) {
+        for (let gx = -half; gx <= half && cliffs < 5; gx += 13) {
+          const x = center.x + gx + (rng() - 0.5) * 8, z = center.z + gz + (rng() - 0.5) * 8;
+          if (!rural(x, z) || !free(x, z, 4)) continue;
+          const { s, gx: dx, gz: dz } = slopeAt(x, z);
+          if (s < 0.34 || rng() > 0.75) continue;
+          cliffs++;
+          const len = Math.hypot(dx, dz) || 1, nx = dx / len, nz = dz / len;   // dirección de subida
+          const tx = -nz, tz = nx;                                              // a lo largo de la pared
+          const n = 4 + Math.floor(rng() * 4);
+          for (let k = 0; k < n; k++) {
+            const off = (k - (n - 1) / 2) * (5.5 + rng() * 2.5);
+            const px = x + tx * off + nx * (rng() - 0.3) * 2.2, pz = z + tz * off + nz * (rng() - 0.3) * 2.2;
+            if (!rural(px, pz)) continue;
+            const size = 3.4 + rng() * 3.6;
+            const y = terrainH(px, pz);
+            const v = rng() < 0.65 ? 1 : 0;
+            push(v, px, y - 0.3 * size, pz, size * 1.1, size * (1.0 + rng() * 0.7), size, Math.atan2(nx, nz) + (rng() - 0.5) * 0.8, 0.55 + rng() * 0.3);
+            if (solid < 6) solidBox(px, y, pz, size * 1.7, size * 1.4);
+          }
+          // piedras caídas al pie de la pared
+          for (let k = 0; k < 5; k++) {
+            const px = x - nx * (4 + rng() * 6) + tx * (rng() - 0.5) * 22, pz = z - nz * (4 + rng() * 6) + tz * (rng() - 0.5) * 22;
+            if (!rural(px, pz) || !free(px, pz, 2)) continue;
+            const size = 0.7 + rng() * 1.5;
+            push(Math.floor(rng() * 3), px, terrainH(px, pz) - 0.15 * size, pz, size, size * 0.8, size, rng() * 6.28, 0.6 + rng() * 0.3);
+          }
+        }
+      }
+      const dummy = new THREE.Object3D(), color = new THREE.Color();
+      items.forEach((list, v) => {
+        if (!list.length) return;
+        const mesh = new THREE.InstancedMesh(geos[v], mat, list.length);
+        list.forEach((it, i) => {
+          dummy.position.set(it.x, it.y, it.z);
+          dummy.rotation.set((it.sy > it.sx * 1.4 ? 0.04 : 0.12) * Math.sin(i * 3.1), it.yaw, 0.1 * Math.cos(i * 2.3));
+          dummy.scale.set(it.sx, it.sy, it.sz);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+          color.setRGB(it.tone * 0.58, it.tone * 0.56, it.tone * 0.52);
+          mesh.setColorAt(i, color);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        group.add(mesh);
+      });
     }
 
     unloadChunk(key) {
@@ -935,6 +1202,7 @@ export function buildWorld(scene) {
         const index = this.colliders.indexOf(box);
         if (index !== -1) this.colliders.splice(index, 1);
       }
+      chunk.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
       this.chunkGroup.remove(chunk.group);
       this.chunks.delete(key);
       this.loadedCount = this.chunks.size;
@@ -957,6 +1225,7 @@ export function buildWorld(scene) {
     }
 
     update(playerPosition, dt) {
+      if (!this.ready) return;
       this.timer += dt;
       this.animateLakes(dt);
       const cell = this.worldToCell(playerPosition.x, playerPosition.z);
@@ -1008,6 +1277,11 @@ export function buildWorld(scene) {
     }
 
     getWater(x, z) {
+      if (IMG_MAP) {
+        if (!isWaterAt(x, z)) return null;
+        if (!this._sea) this._sea = { x: 0, z: 0, r: 1e9, level: SEA_LEVEL, flow: { x: 0.25, z: 0.1 }, phase: 0 };
+        return this._sea;
+      }
       for (const lake of this.lakes.values()) {
         if (Math.hypot(x - lake.x, z - lake.z) < lake.r) return lake;
       }
@@ -1017,6 +1291,12 @@ export function buildWorld(scene) {
     getSurface(x, z) {
       if (this.getWater(x, z)) return 'water';
       const half = WORLD_HALF;
+      if (IMG_MAP) {
+        if (Math.abs(x) > half || Math.abs(z) > half) return 'dirt';
+        const u = mapUrban(x, z);
+        if (u > 0.5) return 'concrete';
+        return terrainH(x, z) < 0.5 ? 'dirt' : 'grass';
+      }
       if (Math.abs(x) > half || Math.abs(z) > half) return 'dirt';
       const nearLine = (v) => {
         const k = Math.round((v + half) / CHUNK_SIZE);
@@ -1033,6 +1313,10 @@ export function buildWorld(scene) {
     }
 
     getZone(x, z) {
+      if (IMG_MAP) {
+        if (isWaterAt(x, z)) return 'MAR ABIERTO';
+        return (zoneNameAt(x, z) || 'TIERRAS DEL INTERIOR').toUpperCase();
+      }
       if (Math.hypot(x - 480, z + 520) < 240) return 'AEROPUERTO · ZONA RESTRINGIDA';
       if (Math.hypot(x + 520, z - 520) < 180) return 'BASE MILITAR';
       const distance = Math.hypot(x, z);
@@ -1050,9 +1334,37 @@ export function buildWorld(scene) {
   }
 
   const streaming = new StreamingWorld();
-  const landmarks = buildLandmarks(scene, streaming);
+  const landmarks = { turrets: [], jets: [], zones: [] };
+  let generated = false, generating = null;
+  const nextFrame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+
+  // Genera el mundo elegido poco a poco. onProgress(0..1, texto)
+  const generate = (onProgress = () => {}) => {
+    if (generated) return Promise.resolve();
+    if (generating) return generating;
+    generating = (async () => {
+      onProgress(0.02, 'Moldeando el terreno…');
+      await nextFrame();
+      terrainH(0, 0); // calcula la rejilla fina del relieve (una sola vez)
+      await nextFrame();
+      buildTerrainMeshes();
+      onProgress(0.15, 'Levantando el sector…');
+      await nextFrame();
+      await streaming.generateStart((f, n, total) => onProgress(0.15 + 0.7 * f, `Generando sectores… ${n}/${total}`));
+      if (!IMG_MAP) {
+        onProgress(0.9, 'Colocando puntos de interés…');
+        await nextFrame();
+        try { Object.assign(landmarks, buildLandmarks(scene, streaming)); } catch (error) { console.warn('landmarks:', error); }
+      }
+      generated = true;
+      onProgress(1, 'Mundo listo');
+    })();
+    return generating;
+  };
 
   return {
+    get generated() { return generated; },
+    generate,
     colliders: streaming.colliders,
     platforms: streaming.platforms,
     zombieSpawns,

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
 import { createSurvivor, setSurvivorColors } from './characters.js';
+import { fixMaterials } from './detail-pack.js';
 
 export class Player {
   constructor(scene, colliders, colors) {
@@ -136,7 +137,7 @@ export class Player {
       model.traverse((child) => {
         if (!child.isMesh) return;
         child.castShadow = true;
-        child.receiveShadow = true;
+        child.receiveShadow = false;
         if (child.material) {
           child.material = child.material.clone();
           const name = child.material.name || '';
@@ -147,6 +148,7 @@ export class Player {
         }
       });
 
+      fixMaterials(model, { layered: true, keepDouble: true });
       const anchor = model.getObjectByName('handR_anchor');
       this.group.remove(this.model);
       this.model = model;

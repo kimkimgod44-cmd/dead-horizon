@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { addRealism } from './realism.js';
+import { normalizeVertexColors } from './glb-zombies.js';
 
 // Solo objetos estáticos: los zombis, el perro y el cuervo tienen animación propia.
 export const STREET_PROPS = [
@@ -21,6 +22,7 @@ export function preloadGlbProps() {
   loading = Promise.all(STREET_PROPS.map((name) => new Promise((resolve) => {
     loader.load(`./models/${name}.glb`, (gltf) => {
       const scene = gltf.scene;
+      normalizeVertexColors(scene, 1);
       scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       addRealism(scene, 0.6);
       const box = new THREE.Box3().setFromObject(scene);

@@ -4,6 +4,12 @@ import { avatarChip } from './avatars.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const ROOM_MAPS = {
+  original: { name: 'Mundo original', img: '' },
+  nexterra: { name: 'Nexterra', img: 'assets/maps/nexterra_thumb.jpg' },
+  isla: { name: 'Isla Delta', img: 'assets/maps/isla_thumb.jpg' }
+};
+
 export class NetUI {
   constructor(game, lobby) {
     this.game = game;
@@ -213,6 +219,8 @@ export class NetUI {
     mp.on('room_left', (m) => this._onRoomLeft(m));
     mp.on('room_update', (m) => this._onRoomUpdate(m));
     mp.on('room_list', (m) => { this.rooms = m.rooms || []; this._syncRoomFromList(); this.renderWorlds(); });
+    mp.on('room_map', (m) => { if (this.lobby.activeRoom) { this.lobby.activeRoom.map = m.map; this._roomSystem((m.by || 'El anfitrión') + ' eligió el mapa ' + ((ROOM_MAPS[m.map] || {}).name || m.map)); this.renderRoom(); } });
+    mp.on('room_kicked', (m) => { this.toast('Fuiste expulsado de la sala por ' + (m.by || 'el anfitrión') + '.'); });
     mp.on('room_error', (m) => this.toast(m.error || 'No se pudo entrar a la sala.'));
     mp.on('room_started', () => { this._roomSystem('La partida está por comenzar…'); });
     mp.on('chat', (m) => this._onRoomChat(m));
@@ -365,7 +373,7 @@ export class NetUI {
   // ------------------------------------------------------------ salas
   _onRoomJoined(m) {
     const first = !this.lobby.activeRoom || this.lobby.activeRoom.code !== m.code;
-    this.lobby.activeRoom = { code: m.code, host: m.host, players: [...new Set(m.players || [])] };
+    this.lobby.activeRoom = { code: m.code, host: m.host, map: m.map || 'original', players: [...new Set(m.players || [])] };
     this.lobby.setGameMode('multiplayer');
     if (first) {
       this.roomMsgs = [];
@@ -394,6 +402,7 @@ export class NetUI {
     if (!this.lobby.activeRoom || (m.code && m.code !== this.lobby.activeRoom.code)) return;
     if (Array.isArray(m.players)) this.lobby.activeRoom.players = [...new Set(m.players)];
     if (m.host) this.lobby.activeRoom.host = m.host;
+    if (m.map) this.lobby.activeRoom.map = m.map;
     this.renderRoom();
   }
 
@@ -434,6 +443,18 @@ export class NetUI {
     const set = (id, text) => { const el = this.$(id); if (el) el.textContent = text; };
     set('lobby-room-code', room ? room.code : 'SIN SALA');
     set('lobby-room-leader', room ? (room.host || '—') : '—');
+    const mi = ROOM_MAPS[(room && room.map) || 'original'] || ROOM_MAPS.original;
+    set('lobby-room-map', room ? mi.name : '—');
+    const card = this.$('lobby-room-mapcard');
+    const isHost = !!(room && room.host && String(room.host).toLowerCase() === this.me().toLowerCase());
+    if (card) {
+      card.hidden = !room;
+      const img = card.querySelector('.rmc-img');
+      if (img) { img.style.backgroundImage = mi.img ? `url('${mi.img}')` : 'linear-gradient(135deg,#243126,#0d140f)'; img.textContent = mi.img ? '' : '🏙️'; }
+      const nm = card.querySelector('.rmc-name'); if (nm) nm.textContent = mi.name;
+      const chg = card.querySelector('.rmc-change'); if (chg) chg.hidden = !isHost;
+      const note = card.querySelector('.rmc-note'); if (note) note.textContent = isHost ? 'Tú eliges el mapa de la sala.' : 'El anfitrión elige el mapa.';
+    }
     set('lobby-room-state', room ? 'En sala' : (this.connected ? 'Conectado' : 'Desconectado'));
     const list = this.$('lobby-players-list');
     if (list) {
@@ -441,10 +462,17 @@ export class NetUI {
         list.innerHTML = '<div class="lobby-player-slot"><span class="slot-dot waiting"></span><em>Crea una sala o únete a una con su código.</em></div>';
       } else {
         const me = this.me().toLowerCase();
+        if (!list._kickBound) {
+          list._kickBound = true;
+          list.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-kick]'); if (!b) return;
+            if (window.confirm('¿Expulsar a ' + b.dataset.kick + ' de la sala?')) this.mp.kickPlayer(b.dataset.kick);
+          });
+        }
         list.innerHTML = room.players.map((p) => {
           const host = room.host && p.toLowerCase() === String(room.host).toLowerCase();
           const you = p.toLowerCase() === me;
-          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${esc(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}</div>`;
+          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${esc(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}${(isHost && !you) ? ` <button class="btn danger kick-btn" type="button" data-kick="${esc(p)}">EXPULSAR</button>` : ''}</div>`;
         }).join('');
       }
     }

@@ -1,0 +1,78 @@
+/* Dead Horizon - Diagnóstico de arranque: guarda qué pasaba justo antes de una traba para poder leerlo al volver a abrir */
+(function () {
+  var KEY = 'dh.diag.cur', PREV = 'dh.diag.prev';
+  var t0 = performance.now();
+  var cur = { v: 1, ua: navigator.userAgent, cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0, dpr: window.devicePixelRatio || 1, scr: screen.width + 'x' + screen.height, gpu: '', clean: false, start: new Date().toISOString(), ev: [], stalls: [], maxStall: 0, last: 0, step: 'inicio', screen: '', state: '', fps: 0, heap: 0 };
+  var prev = null;
+  try { prev = JSON.parse(localStorage.getItem(KEY) || 'null'); if (prev) localStorage.setItem(PREV, JSON.stringify(prev)); } catch (e) { /* sin almacenamiento */ }
+  function now() { return Math.round(performance.now() - t0); }
+  function log(msg) { cur.ev.push(now() + ' ms · ' + msg); if (cur.ev.length > 70) cur.ev.splice(0, cur.ev.length - 70); }
+  function save() { try { cur.last = now(); localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) { /* lleno */ } }
+  window.__diag = { log: log, step: function (s) { cur.step = s; log('paso: ' + s); save(); } };
+  try {
+    var c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (gl) { var ext = gl.getExtension('WEBGL_debug_renderer_info'); cur.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'sin dato'; var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+  } catch (e) { cur.gpu = 'error'; }
+  log('script de diagnóstico listo');
+  window.addEventListener('error', function (e) { log('ERROR ' + (e.message || '') + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); save(); });
+  window.addEventListener('unhandledrejection', function (e) { log('PROMESA ' + String((e.reason && e.reason.message) || e.reason).slice(0, 120)); save(); });
+  document.addEventListener('webglcontextlost', function (e) { log('CONTEXTO WEBGL PERDIDO (' + ((e.target && e.target.id) || 'canvas') + ')'); save(); }, true);
+  document.addEventListener('visibilitychange', function () { log('visibilidad: ' + document.visibilityState); save(); });
+  window.addEventListener('pagehide', function () { cur.clean = true; log('cierre normal'); save(); });
+  try {
+    new PerformanceObserver(function (list) {
+      list.getEntries().forEach(function (en) {
+        var d = Math.round(en.duration);
+        if (d > cur.maxStall) cur.maxStall = d;
+        if (d >= 200) { cur.stalls.push(Math.round(en.startTime - t0) + ' ms: bloqueo de ' + d + ' ms'); if (cur.stalls.length > 25) cur.stalls.shift(); }
+      });
+    }).observe({ entryTypes: ['longtask'] });
+  } catch (e) { /* sin longtask */ }
+  var frames = 0, lastFps = performance.now();
+  (function raf() { frames++; requestAnimationFrame(raf); })();
+  var lastBeat = performance.now();
+  setInterval(function () {
+    var n = performance.now(), gap = n - lastBeat; lastBeat = n;
+    if (gap > 1500) { cur.stalls.push(now() + ' ms: el navegador no respondió durante ' + Math.round(gap) + ' ms'); if (cur.stalls.length > 25) cur.stalls.shift(); }
+    cur.fps = Math.round(frames * 1000 / Math.max(1, n - lastFps)); frames = 0; lastFps = n;
+    var a = document.querySelector('.screen.active'); cur.screen = a ? a.id : '';
+    var g = window.__cloneXit; cur.state = g ? g.state : '';
+    cur.heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0;
+    save();
+  }, 500);
+  save();
+
+  function report(r) {
+    if (!r) return 'Sin datos de la sesión anterior.';
+    return ['DIAGNÓSTICO Dead Horizon', 'Inicio: ' + r.start, 'Cierre normal: ' + (r.clean ? 'sí' : 'NO (se trabó o se cerró a la fuerza)'),
+      'Duró: ' + Math.round((r.last || 0) / 1000) + ' s', 'Último paso: ' + r.step, 'Pantalla: ' + r.screen + ' · estado: ' + r.state,
+      'FPS al final: ' + r.fps + ' · memoria JS: ' + r.heap + ' MB', 'Bloqueo más largo: ' + r.maxStall + ' ms',
+      'GPU: ' + r.gpu, 'Equipo: ' + r.cores + ' núcleos · ' + r.mem + ' GB · pantalla ' + r.scr + ' · x' + r.dpr, 'Navegador: ' + r.ua,
+      '--- bloqueos ---'].concat(r.stalls.length ? r.stalls : ['(ninguno)'], ['--- últimos eventos ---'], r.ev.slice(-30)).join('\n');
+  }
+  function ui() {
+    var btn = document.createElement('button');
+    btn.textContent = '🩺'; btn.setAttribute('aria-label', 'Diagnóstico');
+    btn.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:2147483000;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,12,.7);color:#fff;font-size:16px;opacity:.55;padding:0';
+    var box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:8% 6%;z-index:2147483001;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:rgba(8,12,10,.97);border:1px solid #3dff7a;color:#cfe;font:11px/1.35 monospace';
+    var ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = 'flex:1;background:#050807;color:#cfe;border:1px solid #234;border-radius:8px;font:10px/1.3 monospace;padding:8px;resize:none';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
+    function mk(t, f) { var b = document.createElement('button'); b.textContent = t; b.style.cssText = 'flex:1;padding:9px;border-radius:8px;border:0;background:#c7ff3d;color:#0b1008;font-weight:700'; b.onclick = f; row.appendChild(b); return b; }
+    var showPrev = true;
+    function paint() { var p = null; try { p = JSON.parse(localStorage.getItem(PREV) || 'null'); } catch (e) { /* nada */ } ta.value = showPrev ? 'SESIÓN ANTERIOR\n' + report(p) : 'SESIÓN ACTUAL\n' + report(cur); }
+    mk('Copiar', function () { try { navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand('copy'); } this.textContent = '✓ Copiado'; var s = this; setTimeout(function () { s.textContent = 'Copiar'; }, 1500); });
+    mk('Anterior / Actual', function () { showPrev = !showPrev; paint(); });
+    mk('Cerrar', function () { box.style.display = 'none'; });
+    box.appendChild(ta); box.appendChild(row);
+    btn.onclick = function () { paint(); box.style.display = 'flex'; };
+    document.body.appendChild(btn); document.body.appendChild(box);
+    if (prev && !prev.clean && prev.last > 1500) {
+      var tip = document.createElement('div');
+      tip.textContent = 'La vez anterior el juego se trabó. Toca 🩺 y copia el reporte.';
+      tip.style.cssText = 'position:fixed;left:48px;bottom:8px;z-index:2147483000;max-width:60%;padding:7px 10px;border-radius:8px;background:rgba(61,255,122,.92);color:#04140a;font:12px sans-serif';
+      document.body.appendChild(tip); setTimeout(function () { tip.remove(); }, 15000);
+    }
+  }
+  if (document.body) ui(); else document.addEventListener('DOMContentLoaded', ui);
+})();

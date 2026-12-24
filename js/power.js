@@ -28,7 +28,7 @@ export class Power {
     b.id = 'gen-btn';
     b.type = 'button';
     b.style.cssText = 'display:none;position:fixed;right:16px;bottom:210px;z-index:58;padding:10px 14px;border-radius:12px;border:2px solid #c7ff3d;background:rgba(8,12,10,.92);color:#eef5ea;font:700 12px system-ui,sans-serif;letter-spacing:1px';
-    b.textContent = 'GENERADOR';
+    b.textContent = '⚡ GENERADOR';
     b.addEventListener('click', () => this.toggleNearest());
     document.body.appendChild(b);
     this.btn = b;
@@ -155,7 +155,7 @@ export class Power {
     if (!this.btn) return;
     const u = this.nearest();
     this.btn.style.display = u ? 'block' : 'none';
-    if (u) this.btn.textContent = u.on ? (this.isNight() ? 'APAGAR GENERADOR' : 'ENCENDIDO (espera la noche)') : 'ENCENDER GENERADOR';
+    if (u) this.btn.textContent = u.on ? (this.isNight() ? '⚡✖️ APAGAR' : '⚡✔️ ENCENDIDO 🌙') : '⚡✔️ ENCENDER';
     const f = this.nearestFridge();
     if (this.fridgeBtn) {
       this.fridgeBtn.style.display = f ? 'block' : 'none';

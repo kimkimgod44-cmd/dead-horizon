@@ -10,19 +10,19 @@ export const SHELTERS = [
 
 export const BUILD_TYPES = {
   barricade: {
-    name: 'Barricada', icon: '▤', cost: { wood: 4, scrap: 2 }, health: 300,
+    name: 'Barricada', icon: '▤', cost: { wood: 4, scrap: 2 }, health: 540,
     desc: 'Cobertura baja que frena a los infectados.'
   },
   wall: {
-    name: 'Muro reforzado', icon: '▥', cost: { wood: 6, scrap: 3 }, health: 460,
+    name: 'Muro reforzado', icon: '▥', cost: { wood: 6, scrap: 3 }, health: 830,
     desc: 'Defensa alta para cerrar accesos.'
   },
   campfire: {
-    name: 'Fogata', icon: '△', cost: { wood: 3, scrap: 1 }, health: 140,
+    name: 'Fogata', icon: '△', cost: { wood: 3, scrap: 1 }, health: 250,
     desc: 'Ilumina y regenera salud en un radio de 4,5 metros.'
   },
   turret: {
-    name: 'Torreta automática', icon: '⌖', cost: { scrap: 12, electronics: 4 }, health: 340,
+    name: 'Torreta automática', icon: '⌖', cost: { scrap: 12, electronics: 4 }, health: 610,
     desc: 'Detecta y dispara a infectados en un radio de 20 metros.'
   }
 };
@@ -240,9 +240,19 @@ export class BaseManager {
     // Muro perimetral con dos portones abiertos al norte y al sur
     for (let i = 0; i < 40; i++) {
       const a = (i / 40) * Math.PI * 2;
-      if (Math.abs(a) < 0.22 || Math.abs(a - Math.PI) < 0.22) continue;
+      const da = Math.min(Math.abs(a), Math.abs(a - Math.PI), Math.abs(a - 2 * Math.PI));
+      if (da < 0.25) continue; // portones este y oeste, anchos para sacar el auto
       const x = Math.cos(a) * 26.5, z = Math.sin(a) * 26.5;
       const wall = box(dark, 3.1, 2.6, 0.45, x, 1.3, z, -a + Math.PI / 2);
+      {
+        const ry = -a + Math.PI / 2;
+        const hx = Math.abs(Math.cos(ry)) * 1.55 + Math.abs(Math.sin(ry)) * 0.3;
+        const hz = Math.abs(Math.sin(ry)) * 1.55 + Math.abs(Math.cos(ry)) * 0.3;
+        this.colliders.push(new THREE.Box3(
+          new THREE.Vector3(shelter.x + x - hx, 0, shelter.z + z - hz),
+          new THREE.Vector3(shelter.x + x + hx, 3.2, shelter.z + z + hz)
+        ));
+      }
       wall.material = i % 3 === 0 ? rust : dark;
       if (i % 2 === 0) box(concrete, 0.55, 3.4, 0.55, x, 1.7, z);
     }
@@ -624,7 +634,7 @@ export class BaseManager {
   }
 
   damageStructure(structure, amount) {
-    structure.health -= amount;
+    structure.health -= amount * (structure.fixed ? 0.35 : 0.6);
     if (structure.health <= 0) this.destroyStructure(structure);
   }
 
@@ -716,7 +726,7 @@ export class BaseManager {
 
   exportData() {
     return {
-      built: this.structures.map((s) => ({ type: s.type, x: s.x, z: s.z, rotation: s.rotation, health: s.health })),
+      built: this.structures.filter((s) => !s.fixed).map((s) => ({ type: s.type, x: s.x, z: s.z, rotation: s.rotation, health: s.health })),
       shelters: this.shelters.map((s) => ({ id: s.id, discovered: s.discovered }))
     };
   }

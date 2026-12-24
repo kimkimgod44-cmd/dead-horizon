@@ -2972,7 +2972,8 @@ body.is-aiming #scope-exit { display: block; }
 @media (max-height: 520px) { .gate-screen { gap: 8px; } .gate-card-mx { padding: 6px 14px !important; } .gate-card-mx .gate-ico { font-size: 22px; } }
 
 /* ===== Uso rápido y combo ===== */
-#quick-use { display: none; position: fixed; z-index: 57; left: max(8px, env(safe-area-inset-left)); top: 140px; flex-direction: column; gap: 6px; }
+#quick-use { display: none !important; position: fixed; z-index: 57; left: max(8px, env(safe-area-inset-left)); top: 140px; flex-direction: column; gap: 6px; }
+#hud.active ~ #quick-use.on { display: flex !important; }
 #quick-use.on { display: flex; }
 #quick-use button { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(199,255,61,0.45); background: rgba(9,16,13,0.78); font-size: 20px; line-height: 1; backdrop-filter: blur(6px); touch-action: none; }
 #quick-use button i { position: absolute; right: -3px; bottom: -3px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: #c7ff3d; color: #0b130e; font: 700 11px/17px system-ui, sans-serif; font-style: normal; text-align: center; }

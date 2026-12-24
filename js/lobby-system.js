@@ -29,8 +29,28 @@ const BANNERS = [
   { id: 'toxic', name: 'Tóxico', css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)' },
   { id: 'night', name: 'Noche', css: 'linear-gradient(120deg,#0d1622,#24405e)' },
   { id: 'rust', name: 'Óxido', css: 'linear-gradient(120deg,#2a1b12,#a05a2c)' },
-  { id: 'ice', name: 'Escarcha', css: 'linear-gradient(120deg,#122430,#5f8fa8)' }
+  { id: 'ice', name: 'Escarcha', css: 'linear-gradient(120deg,#122430,#5f8fa8)' },
+  { id: 'img01', name: 'Pulso Animado', css: "url('assets/banners/img01.webp') center/cover no-repeat", img: 'assets/banners/img01.webp' },
+  { id: 'img02', name: 'Horizonte 02', css: "url('assets/banners/img02.jpg') center/cover no-repeat", img: 'assets/banners/img02.jpg' },
+  { id: 'img03', name: 'Horizonte 03', css: "url('assets/banners/img03.jpg') center/cover no-repeat", img: 'assets/banners/img03.jpg' },
+  { id: 'img04', name: 'Horizonte 04', css: "url('assets/banners/img04.jpg') center/cover no-repeat", img: 'assets/banners/img04.jpg' },
+  { id: 'img05', name: 'Horizonte 05', css: "url('assets/banners/img05.jpg') center/cover no-repeat", img: 'assets/banners/img05.jpg' },
+  { id: 'img06', name: 'Animado Épico', css: "url('assets/banners/img06.webp') center/cover no-repeat", img: 'assets/banners/img06.webp' },
+  { id: 'img07', name: 'Panorámico 07', css: "url('assets/banners/img07.jpg') center/cover no-repeat", img: 'assets/banners/img07.jpg' },
+  { id: 'img08', name: 'Horizonte 08', css: "url('assets/banners/img08.jpg') center/cover no-repeat", img: 'assets/banners/img08.jpg' },
+  { id: 'img09', name: 'Horizonte 09', css: "url('assets/banners/img09.jpg') center/cover no-repeat", img: 'assets/banners/img09.jpg' },
+  { id: 'img10', name: 'Panorámico 10', css: "url('assets/banners/img10.jpg') center/cover no-repeat", img: 'assets/banners/img10.jpg' },
+  { id: 'img11', name: 'Animado 11', css: "url('assets/banners/img11.webp') center/cover no-repeat", img: 'assets/banners/img11.webp' },
+  { id: 'img12', name: 'Panorámico 12', css: "url('assets/banners/img12.jpg') center/cover no-repeat", img: 'assets/banners/img12.jpg' },
+  { id: 'img13', name: 'Animado 13', css: "url('assets/banners/img13.webp') center/cover no-repeat", img: 'assets/banners/img13.webp' },
+  { id: 'img14', name: 'Panorámico 14', css: "url('assets/banners/img14.jpg') center/cover no-repeat", img: 'assets/banners/img14.jpg' },
+  { id: 'img15', name: 'Horizonte 15', css: "url('assets/banners/img15.jpg') center/cover no-repeat", img: 'assets/banners/img15.jpg' },
+  { id: 'img16', name: 'Animado 16', css: "url('assets/banners/img16.webp') center/cover no-repeat", img: 'assets/banners/img16.webp' },
+  { id: 'img17', name: 'Horizonte 17', css: "url('assets/banners/img17.jpg') center/cover no-repeat", img: 'assets/banners/img17.jpg' },
+  { id: 'img18', name: 'Animado 18', css: "url('assets/banners/img18.webp') center/cover no-repeat", img: 'assets/banners/img18.webp' },
+  { id: 'img19', name: 'Horizonte 19', css: "url('assets/banners/img19.jpg') center/cover no-repeat", img: 'assets/banners/img19.jpg' }
 ];
+export const PROFILE_BANNERS = BANNERS;
 
 // Logros por rachas largas de victorias
 const STREAK_ACHIEVEMENTS = [
@@ -103,12 +123,16 @@ export class LobbySystem {
     this.armory = readJSON(K_ARMORY, { owned: {} }) || { owned: {} };
     if (!this.armory.owned) this.armory.owned = {};
     this.friends = readJSON(K_FRIENDS, []);
+    this._searchCache = new Map();
     this.leaderboard = this._loadLeaderboard();
     this.streaks = readJSON(K_STREAKS, []) || [];
     this.achievements = readJSON(K_ACH, {}) || {};
     this.peerAchievements = readJSON(K_PEERS, {}) || {};
     this.profileExtra = readJSON(K_EXTRA, {}) || { banner: 'default', bio: '', duo: null };
     this.duoProgress = readJSON(K_DUO, {}) || {};
+    this._cloudLoadExtra();
+    setTimeout(() => this.syncFriends(), 2500);
+    setInterval(() => { if (!document.hidden && !this._inMatch()) this.syncFriends(); }, 25000);
     this.syncStreaksCloud();
     this.syncStatsCloud();
     window.addEventListener('online', () => {
@@ -131,7 +155,7 @@ export class LobbySystem {
         if (msg.accepted) {
           this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
           this.duoData(msg.from);
-          writeJSON(K_EXTRA, this.profileExtra);
+          writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
           this.saveDuoProgress();
           this.renderDuo();
           this.game.depth3?.showToast(`${msg.from} aceptó tu invitación de dúo.`, 4000);
@@ -148,7 +172,7 @@ export class LobbySystem {
       const ban = e.target.closest?.('[data-banner]');
       if (ban) {
         this.profileExtra.banner = ban.dataset.banner;
-        writeJSON(K_EXTRA, this.profileExtra);
+        writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
         this.renderProfileExtra();
       }
     });
@@ -178,7 +202,7 @@ export class LobbySystem {
     }
     setTimeout(() => this.verifyPending(), 2500);
     setTimeout(() => this.syncFriends(), 3500);
-    setInterval(() => this.syncFriends(), 30000);
+    setInterval(() => { if (!this._inMatch()) this.syncFriends(); }, 30000);
     syncVerified(this.apiBase).then(() => { if (this.built !== false) this.renderAvatars(); });
   }
 
@@ -345,7 +369,7 @@ export class LobbySystem {
     else if (name === 'leaderboard') { this._renderLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
-    else if (name === 'clans') this._syncClans();
+    else if (name === 'clans') this.renderClans();
     else if (name === 'shop') this.renderShop();
   }
 
@@ -410,6 +434,24 @@ export class LobbySystem {
     document.getElementById('btn-fr-copy')?.addEventListener('click', () => this.copyId('fr-msg'));
     document.getElementById('btn-fr-add')?.addEventListener('click', () => this.addFriend());
     document.getElementById('fr-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.addFriend(); });
+    // Precarga inteligente en segundo plano mientras el usuario escribe (búsqueda inmediata al pulsar Añadir)
+    let _frPrefetchTimer = null;
+    document.getElementById('fr-input')?.addEventListener('input', (e) => {
+      clearTimeout(_frPrefetchTimer);
+      const val = (e.target.value || '').trim();
+      if (val.length < 3) return;
+      _frPrefetchTimer = setTimeout(async () => {
+        const k = val.toLowerCase();
+        if (this._searchCache && this._searchCache.has(k)) return;
+        try {
+          const res = await fetch(`${this.apiBase}/api/users/search?q=${encodeURIComponent(val)}`);
+          if (res.ok) {
+            const d = await res.json();
+            this._searchCache.set(k, d);
+          }
+        } catch (_) {}
+      }, 350);
+    });
     document.getElementById('fr-recent')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-recent-add]');
       if (!btn) return;
@@ -766,7 +808,7 @@ export class LobbySystem {
   saveProfileExtra() {
     const desc = document.getElementById('pf-bio');
     if (desc) this.profileExtra.bio = String(desc.value || '').slice(0, 140);
-    writeJSON(K_EXTRA, this.profileExtra);
+    writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
     this.game.depth3?.showToast('Perfil actualizado: banner y descripción guardados.', 3200);
   }
 
@@ -829,7 +871,7 @@ export class LobbySystem {
   saveDuoProgress() {
     try {
       writeJSON(K_DUO, this.duoProgress);
-      writeJSON(K_EXTRA, this.profileExtra);
+      writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -885,7 +927,7 @@ export class LobbySystem {
       document.getElementById('btn-duo-leave')?.addEventListener('click', () => {
         if (!confirm('¿Deseas disolver el dúo dinámico con ' + duo.nick + '?')) return;
         this.profileExtra.duo = null;
-        writeJSON(K_EXTRA, this.profileExtra);
+        writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
         this.renderDuo();
         this.game.depth3?.showToast('Dúo dinámico disuelto.', 2800);
       });
@@ -913,23 +955,15 @@ export class LobbySystem {
     </div>` : '<div style="padding:6px 10px;color:#8c9d8c;font-size:11px;">Ve a la pestaña Amigos para agregar compañeros a tu lista.</div>'}`;
 
     document.getElementById('btn-duo-invite')?.addEventListener('click', () => {
-      const select = document.getElementById('pf-duo-select');
-      const nick = select?.value;
-      if (!nick) return;
-      this.profileExtra.duo = { nick, id: null, since: Date.now() };
-      this.duoData(nick);
-      writeJSON(K_EXTRA, this.profileExtra);
-      this.saveDuoProgress();
-      this.renderDuo();
-      this.game.depth3?.showToast(`❤️ ¡Dúo dinámico formado exitosamente con ${nick}!`, 4200);
-      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.18, 1100, 1.8, 0.22);
+      const nick = document.getElementById('pf-duo-select')?.value;
+      if (nick) this.inviteDuo(nick);
     });
   }
 
   // Invitar a un jugador concreto de la sala
   inviteDuo(nick) {
     const mp = this._mp && this._mp();
-    if (!mp || !mp.currentRoom) { this.game.depth3?.showToast('Necesitas estar en una sala para invitar.', 2800); return; }
+    if (!mp || !mp.currentRoom) { this.game.depth3?.showToast('Para invitar a un dúo, ambos deben estar en la misma sala.', 3200); return; }
     if (!nick) return;
     mp.send?.({ type: 'duo_invite', from: this.identity.nick, to: nick });
     this.game.depth3?.showToast(`Invitación de dúo enviada a ${nick}.`, 3400);
@@ -948,7 +982,7 @@ export class LobbySystem {
     const p = this.pendingDuoInvite;
     if (!p) return;
     this.profileExtra.duo = { nick: p.from, id: null, since: Date.now() };
-    writeJSON(K_EXTRA, this.profileExtra);
+    writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
     this.pendingDuoInvite = null;
     this._mp()?.send?.({ type: 'duo_invite', from: this.identity.nick, to: p.from, accepted: true });
     this.renderDuo();
@@ -969,7 +1003,7 @@ export class LobbySystem {
     }
     const nick = best.data?.username || 'Compañero';
     this.profileExtra.duo = { nick, id: best.data?.id || null, since: Date.now() };
-    writeJSON(K_EXTRA, this.profileExtra);
+    writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
     this.renderDuo();
     mp.send?.({ type: 'duo_request', from: this.identity.nick });
     this.game.depth3?.showToast(`DÚO DINÁMICO CREADO CON ${nick}. Manténganse juntos para sobrevivir.`, 4200);
@@ -1066,28 +1100,73 @@ export class LobbySystem {
     const isId = ID_RE.test(asId);
     if (!isId && !NICK_RE.test(raw)) { say('Formato no válido. Usa un ID CX-XXXX-XXXX o un apodo de 3-16 caracteres.', true); return; }
     if ((isId && asId === this.identity.id) || (!isId && raw.toLowerCase() === this.identity.nick.toLowerCase())) { say('No puedes añadirte a ti mismo.', true); return; }
-    const key = isId ? asId : raw.toLowerCase();
-    const existing = this.friends.find((f) => f.key === key);
+
+    const token = this._token();
+    if (!token) { say('Inicia sesión con tu cuenta para enviar solicitudes.', true); return; }
+    let realNick = raw;
+    let realId = isId ? asId : '';
+    const cacheKey = raw.toLowerCase();
+    if (!this._searchCache) this._searchCache = new Map();
+    let data = this._searchCache.get(cacheKey);
+    if (!data) {
+      say('Buscando cuenta...', false);
+      try {
+        const ctl = new AbortController();
+        const timeout = setTimeout(() => ctl.abort(), 7000);
+        const res = await fetch(`${this.apiBase}/api/users/search?q=${encodeURIComponent(raw)}`, { signal: ctl.signal });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error('search');
+        data = await res.json();
+        this._searchCache.set(cacheKey, data);
+        setTimeout(() => this._searchCache.delete(cacheKey), 45000);
+      } catch (_) {
+        say('No se pudo verificar la cuenta. Revisa tu conexión e inténtalo de nuevo.', true);
+        return;
+      }
+    }
+    if (!data || data.found !== true || !data.user) {
+      say('Esa cuenta no existe en el servidor. Verifica el nombre o ID.', true);
+      return;
+    }
+    if (data.user.nick) realNick = data.user.nick;
+    if (data.user.id) realId = data.user.id;
+    if (realNick.toLowerCase() === String(this.identity.nick || '').toLowerCase()) { say('No puedes añadirte a ti mismo.', true); return; }
+
+    const key = realNick.toLowerCase();
+    const existing = this.friends.find((f) => f.key === key || (realId && f.id === realId));
     if (existing) {
       const stateMsg = {
         aceptada: 'Ya son amigos. No hace falta enviar otra solicitud.',
         enviada: 'Solicitud ya enviada. Espera a que la acepte o rechace.',
         pendiente: 'Solicitud pendiente de envío. Se reintentará sola.',
-        rechazada: 'Ese jugador rechazó tu solicitud. Pulsa «Reenviar» si quieres intentarlo otra vez.'
+        rechazada: 'Ese jugador rechazó tu solicitud. Pulsa «Reintentar» si quieres intentarlo otra vez.'
       };
       say(stateMsg[existing.status] || 'Ya está en tu lista.', true);
       return;
     }
-    // Auto-aceptación automática de la solicitud de amistad enviada
-    const friend = { key, id: isId ? asId : '', nick: isId ? '' : raw, addedAt: Date.now(), status: 'aceptada' };
-    this.friends.push(friend);
+
+    say('Enviando solicitud...', false);
+    try {
+      const r = await fetch(`${this.apiBase}/api/friends/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ to: realNick })
+      });
+      if (!r.ok) {
+        const e = await r.json().catch(() => ({}));
+        say(e.error || 'No se pudo enviar la solicitud.', true);
+        return;
+      }
+    } catch (_) {
+      say('No se pudo enviar la solicitud. Revisa tu conexión.', true);
+      return;
+    }
+    this.friends.push({ key, id: realId, nick: realNick, addedAt: Date.now(), status: 'enviada' });
     writeJSON(K_FRIENDS, this.friends);
-    if (this.game && this.game.multiplayer && this.game.multiplayer.syncFriends) this.game.multiplayer.syncFriends();
     input.value = '';
-    say('✓ ¡Solicitud enviada y aceptada automáticamente! Ya son amigos.', false);
+    say('✓ Solicitud enviada. Queda pendiente hasta que la acepte.', false);
     this.renderFriends();
     this.renderLobby();
-    this.syncFriends();
   }
 
   removeFriend(key) {
@@ -1098,24 +1177,69 @@ export class LobbySystem {
     this.renderLobby();
   }
 
+  // En partida el lobby no trabaja: nada de consultas ni repintados mientras se juega
+  _inMatch() { const s = this.game && this.game.state; return s === 'playing' || s === 'paused' || s === 'dying' || s === 'extracting'; }
+
   async syncFriends() {
-    let changed = false;
-    for (const f of this.friends) {
-      if (f.status === 'aceptada' || f.status === 'rechazada') continue;
+    const token = this._token();
+    if (!token || this._syncingFr) return;
+    this._syncingFr = true;
+    const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    try {
+      for (const f of this.friends) {
+        if (f.status !== 'pendiente') continue;
+        const r = await fetch(`${this.apiBase}/api/friends/request`, { method: 'POST', headers: H, body: JSON.stringify({ to: f.nick || f.id }) });
+        if (r.ok) f.status = 'enviada';
+      }
+      const res = await fetch(`${this.apiBase}/api/friends`, { headers: H });
+      if (!res.ok) return;
+      const rows = (await res.json()).friends || [];
+      const me = String(this.identity.nick || '').toLowerCase();
+      let myName = '';
+      try { myName = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || ''; } catch (e) { /* sin datos */ }
+      myName = (myName || me).toLowerCase();
+      const latest = new Map();
+      const incoming = [];
+      for (const row of rows) {
+        const from = String(row.from_name || ''); const to = String(row.to_name || '');
+        const mine = from.toLowerCase() === myName;
+        const other = mine ? to : from;
+        const k = other.toLowerCase();
+        if (!mine && row.status === 'enviada') incoming.push(other);
+        if (!latest.has(k)) latest.set(k, { nick: other, status: row.status });
+      }
+      const next = [];
+      for (const [k, v] of latest) {
+        if (incoming.some((n) => n.toLowerCase() === k) && v.status === 'enviada') continue;
+        if (v.status === 'rechazada' && !this.friends.some((f) => f.key === k)) continue;
+        const old = this.friends.find((f) => f.key === k);
+        next.push({ key: k, id: old?.id || '', nick: v.nick, addedAt: old?.addedAt || Date.now(), status: v.status });
+      }
+      this.friends = next;
+      this.incomingRequests = [...new Set(incoming)];
+      writeJSON(K_FRIENDS, this.friends);
+      this.renderFriends();
+      this.renderIncoming();
+    } catch (e) { /* sin red: se reintenta luego */ } finally { this._syncingFr = false; }
+  }
+
+  renderIncoming() {
+    const list = document.getElementById('fr-list');
+    if (!list) return;
+    let box = document.getElementById('fr-incoming');
+    if (!box) { box = document.createElement('div'); box.id = 'fr-incoming'; list.parentNode.insertBefore(box, list); }
+    const inc = this.incomingRequests || [];
+    box.innerHTML = inc.length ? '<p class="fr-recent-title">Solicitudes recibidas</p>' + inc.map((n) => `
+      <div class="fr-row"><div class="fr-info"><b>${esc(n)}</b><small>quiere ser tu amigo</small></div>
+      <button class="btn primary" data-fr-ans="1" data-from="${esc(n)}" type="button">ACEPTAR</button>
+      <button class="btn" data-fr-ans="0" data-from="${esc(n)}" type="button">RECHAZAR</button></div>`).join('') : '';
+    box.querySelectorAll('[data-fr-ans]').forEach((btn) => btn.addEventListener('click', async () => {
+      const token = this._token(); if (!token) return;
       try {
-        const res = await fetch(`${this.apiBase}/api/friends/request`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: this.identity.id, to: f.id || f.nick })
-        });
-        if (!res.ok) continue;
-        const json = await res.json();
-        f.status = json.status || 'enviada';
-        if (json.id) f.id = json.id;
-        if (json.nick) f.nick = json.nick;
-        changed = true;
-      } catch (e) { return; }
-    }
-    if (changed) { writeJSON(K_FRIENDS, this.friends); this.renderFriends(); }
+        await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
+      } catch (e) { /* sin red */ }
+      this.syncFriends();
+    }));
   }
 
   // Lista las cuentas creadas más recientemente (solo nombres) para añadirlas como amigos
@@ -1170,23 +1294,22 @@ export class LobbySystem {
 
     if (nameEl) nameEl.textContent = nick;
     if (nickEl) nickEl.textContent = nick.toUpperCase();
-    if (idEl) idEl.textContent = 'ID: CX-' + String(Math.abs(nick.split('').reduce((a,c)=>a+c.charCodeAt(0),0)) % 9000 + 1000) + '-7788';
 
-    const peer = this.peerAchievements ? this.peerAchievements[nick.toLowerCase()] : null;
-    const kills = peer ? (peer.best || 32) : Math.floor(20 + Math.random() * 85);
-    const matches = Math.floor(kills / 4) + 6;
-    const kd = (kills / Math.max(1, matches - 3)).toFixed(1);
-    const level = Math.min(100, Math.max(1, Math.floor(kills / 2.2)));
-
-    if (rkEl) rkEl.textContent = `🎖️ NV. ${level} · SUPERVIVIENTE`;
-
+    const own = nick.toLowerCase() === String(this.identity.nick || '').toLowerCase();
+    const st = own ? this.stats : null;
+    const dash = '—';
+    const kills = st ? st.kills : dash;
+    const matches = st ? st.matches : dash;
+    const kd = st ? (st.kills / Math.max(1, st.deaths || 1)).toFixed(1) : dash;
+    if (idEl) idEl.textContent = own ? 'ID: ' + this.identity.id : 'ID: ' + dash;
+    if (rkEl) rkEl.textContent = own ? `🎖️ NV. ${Math.max(1, Math.floor(this.xp / 100) || 1)} · SUPERVIVIENTE` : '🎖️ SUPERVIVIENTE';
     if (statsGrid) {
       statsGrid.innerHTML = `
         <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${kills}</strong></div>
         <div class="st-card"><small>Partidas jugadas</small><strong>🎮 ${matches}</strong></div>
         <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd}</strong></div>
-        <div class="st-card"><small>Mejor racha</small><strong>🔥 ${Math.min(kills, 12)} días</strong></div>
-      `;
+        <div class="st-card"><small>Mejor racha</small><strong>🔥 ${st ? (st.bestStreak || 0) : dash}</strong></div>
+      ` + (own ? '' : '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Las estadísticas de otros jugadores aún no están disponibles.</p>');
     }
 
     modal.style.display = 'flex';
@@ -1200,13 +1323,8 @@ export class LobbySystem {
       if (this.game?.depth3?.showToast) this.game.depth3.showToast(`Solicitud enviada a ${nick}.`, 3000);
     };
     document.getElementById('btn-insp-invite-duo').onclick = () => {
-      this.profileExtra.duo = { nick, id: null, since: Date.now() };
-      this.duoData(nick);
-      writeJSON(K_EXTRA, this.profileExtra);
-      this.saveDuoProgress();
-      this.renderDuo();
       modal.style.display = 'none';
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast(`❤️ ¡Dúo dinámico formado con ${nick}!`, 4000);
+      this.inviteDuo(nick);
     };
   }
 
@@ -1221,11 +1339,16 @@ export class LobbySystem {
   }
 
   renderFriends() {
-    if (!this._presenceTimer) this._presenceTimer = setInterval(() => this._paintPresence(), 2500);
+    if (!this._presenceTimer) this._presenceTimer = setInterval(() => { if (!this._inMatch()) this._paintPresence(); }, 2500);
     const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
     set('fr-my-id', this.identity.id);
     const list = document.getElementById('fr-list');
     if (!list) return;
+    // Limpiar cuentas fantasma de prueba previas (como Roberto de prueba)
+    if (this.friends.some((f) => f.key === 'roberto' || f.nick?.toLowerCase() === 'roberto')) {
+      this.friends = this.friends.filter((f) => f.key !== 'roberto' && f.nick?.toLowerCase() !== 'roberto');
+      writeJSON(K_FRIENDS, this.friends);
+    }
     if (!this.friends.length) {
       list.innerHTML = '<p class="fr-empty">Aún no tienes amigos. Comparte tu ID o añade el de un compañero.</p>';
       return;
@@ -1388,41 +1511,14 @@ export class LobbySystem {
 
   // ------------------------------------------------------------------ CLANES / HERMANDADES
   _loadClans() {
-    // La lista de clanes viene del servidor (ver _syncClans); aquí solo se lee la última copia
-    return readJSON('cloneXit.clans.v1', []) || [];
-  }
-
-  // ---------------- clanes en el servidor ----------------
-  _clanToken() { try { return localStorage.getItem('deadHorizon.authToken'); } catch (e) { return null; } }
-
-  async _clanApi(method, path, body) {
-    const token = this._clanToken();
-    if (!token) throw new Error('Inicia sesión para usar los clanes.');
-    const res = await fetch(`${this.apiBase}${path}`, {
-      method,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: body ? JSON.stringify(body) : undefined
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Error del servidor.');
-    return data;
-  }
-
-  // Trae la lista de clanes y tu clan desde el servidor y vuelve a dibujar la pantalla
-  async _syncClans() {
-    try {
-      const all = await fetch(`${this.apiBase}/api/clans`).then((r) => r.json());
-      const list = (all.clans || []).map((c) => ({
-        id: String(c.id), name: c.name, tag: c.tag, level: c.level,
-        members: c.members || [], max: c.max, buff: c.buff, desc: c.desc
-      }));
-      writeJSON('cloneXit.clans.v1', list);
-      let mine = null;
-      if (this._clanToken()) mine = (await this._clanApi('GET', '/api/clans/mine')).clan;
-      if (mine) localStorage.setItem('cloneXit.myClan.v1', String(mine.id));
-      else localStorage.removeItem('cloneXit.myClan.v1');
-    } catch (e) { /* sin conexión: se queda la última copia */ }
-    this.renderClans();
+    const K_CLANS = 'cloneXit.clans.v1';
+    let list = readJSON(K_CLANS, null);
+    if (Array.isArray(list)) { const clean = list.filter((x) => !['c1', 'c2', 'c3'].includes(x.id)); if (clean.length !== list.length) { list = clean; writeJSON(K_CLANS, list); } }
+    if (!list || !list.length) {
+      list = [];
+      writeJSON(K_CLANS, list);
+    }
+    return list;
   }
 
 
@@ -1435,11 +1531,9 @@ export class LobbySystem {
     const renderMsgs = () => {
       if (!box) return;
       let msgs = readJSON(K_CLAN_MSGS, null);
+      if (Array.isArray(msgs)) msgs = msgs.filter((m) => !['Alpha_Ldr', 'Sombra_9'].includes(m.from));
       if (!msgs || !msgs.length) {
-        msgs = [
-          { from: 'Alpha_Ldr', tag: 'LGC', text: 'Reúnanse en el almacén del Sector 02 para la incursión nocturna.', time: '14:20' },
-          { from: 'Sombra_9', tag: 'LGC', text: 'Llevo 4 trampas de clavos y botiquines listos.', time: '14:22' }
-        ];
+        msgs = [];
         writeJSON(K_CLAN_MSGS, msgs);
       }
       box.innerHTML = msgs.map((m) => `
@@ -1459,7 +1553,7 @@ export class LobbySystem {
       const now = new Date();
       const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       let msgs = readJSON(K_CLAN_MSGS, []) || [];
-      const myClan = this._loadClans().find((c) => c.id === (localStorage.getItem('cloneXit.myClan.v1') || 'c1'));
+      const myClan = this._loadClans().find((c) => c.id === (localStorage.getItem('cloneXit.myClan.v1') || ''));
       const tag = myClan ? myClan.tag : 'CLAN';
       const myNick = this.identity?.nick || 'YUMI-CREADOR';
       msgs.push({ from: myNick, tag, text, time });
@@ -1876,17 +1970,17 @@ export class LobbySystem {
       rows.querySelectorAll('.btn-clan-join').forEach((b) => {
         b.addEventListener('click', (e) => {
           const id = e.currentTarget.dataset.clanId;
-          this._clanApi('POST', '/api/clans/join', { clanId: Number(id) })
-            .then(() => { this._syncClans(); if (this.game?.depth3?.showToast) this.game.depth3.showToast('Te has unido al clan con éxito.', 3000); })
-            .catch((err) => { if (this.game?.depth3?.showToast) this.game.depth3.showToast(err.message, 3200); else alert(err.message); });
+          localStorage.setItem(K_MY_CLAN, id);
+          this.renderClans();
+          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Te has unido al clan con éxito.', 3000);
         });
       });
     }
 
     leaveBtn?.addEventListener('click', () => {
-      this._clanApi('POST', '/api/clans/leave')
-        .then(() => { this._syncClans(); if (this.game?.depth3?.showToast) this.game.depth3.showToast('Has abandonado el clan.', 2500); })
-        .catch((err) => { if (this.game?.depth3?.showToast) this.game.depth3.showToast(err.message, 3200); else alert(err.message); });
+      localStorage.removeItem(K_MY_CLAN);
+      this.renderClans();
+      if (this.game?.depth3?.showToast) this.game.depth3.showToast('Has abandonado el clan.', 2500);
     });
 
     document.getElementById('btn-clan-create')?.addEventListener('click', () => {
@@ -1903,10 +1997,6 @@ export class LobbySystem {
         return;
       }
       if (inv) inv.removeItem('scrap', 100);
-      this._clanApi('POST', '/api/clans', { name, tag, desc: 'Hermandad de supervivientes.' })
-        .then(() => { this._syncClans(); if (this.game?.depth3?.showToast) this.game.depth3.showToast(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000); })
-        .catch((err) => { if (inv) inv.addItem?.('scrap', 100); alert(err.message); });
-      return;
       const newId = 'c_' + Date.now();
       clans.push({ id: newId, name, tag, level: 1, members: [this.identity.nick || 'YUMI-CREADOR'], max: 10, buff: '+5% XP en equipo', desc: 'Hermandad fundada recientemente.' });
       writeJSON('cloneXit.clans.v1', clans);
@@ -2213,6 +2303,29 @@ export class LobbySystem {
 
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
   _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com'; }
+  async _cloudSaveExtra() {
+    const t = this._token(); if (!t) return;
+    try {
+      await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ value: this.profileExtra }) });
+    } catch (e) { /* sin red */ }
+  }
+
+  async _cloudLoadExtra() {
+    const t = this._token(); if (!t) return;
+    try {
+      const r = await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { headers: { Authorization: `Bearer ${t}` } });
+      if (!r.ok) return;
+      const v = (await r.json()).value;
+      if (v && typeof v === 'object') {
+        if (v.duo && !this.profileExtra.duo) this.profileExtra.duo = v.duo;
+        if (v.banner && (!this.profileExtra.banner || this.profileExtra.banner === 'default')) this.profileExtra.banner = v.banner;
+        if (v.bio && !this.profileExtra.bio) this.profileExtra.bio = v.bio;
+        writeJSON(K_EXTRA, this.profileExtra);
+        this.renderDuo && this.renderDuo();
+      } else if (this.profileExtra.duo) this._cloudSaveExtra();
+    } catch (e) { /* sin red */ }
+  }
+
   _token() { try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; } }
 
   _showConflict(cloud, cloudTime) {

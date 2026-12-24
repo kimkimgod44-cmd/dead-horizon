@@ -540,6 +540,10 @@ export class VehicleManager {
       }
       if (spd > 16) v.health = Math.max(0, v.health - (spd - 16) * 0.6);
     }
+    if (!Number.isFinite(v.group.position.x) || !Number.isFinite(v.group.position.y) || !Number.isFinite(v.group.position.z)) {
+      v.group.position.set(0, 0, 0);
+      v.dyn.vx = 0; v.dyn.vz = 0; v.dyn.forwardSpeed = 0;
+    }
     v.group.position.x += v.dyn.vx * dt;
     v.group.position.z += v.dyn.vz * dt;
     const impact = this._resolveStatic(v, near);

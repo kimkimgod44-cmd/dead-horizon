@@ -101,7 +101,7 @@ const PUDDLE_SHADER = {
 export class ReflectionSystem {
   constructor(game) {
     this.game = game;
-    this.mode = 'wet';
+    this.mode = 'off';
     this.wet = 0;
     this.reflector = null;
     this.composer = null;
@@ -230,7 +230,7 @@ export class ReflectionSystem {
       composer.setPixelRatio(g.renderer.getPixelRatio());
       composer.setSize(size.x, size.y);
       composer.addPass(new rp.RenderPass(g.scene, g.camera));
-      this.bloom = new bp.UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+      this.bloom = new bp.UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.28, 0.45, 1.05);
       composer.addPass(this.bloom);
       composer.addPass(new op.OutputPass());
       this.composer = composer;

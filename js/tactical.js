@@ -14,8 +14,8 @@ export class TacticalSystem {
     bar.id = 'tactical-bar';
     bar.style.cssText = 'position:fixed;left:18px;bottom:180px;z-index:56;display:flex;flex-direction:column;gap:8px;pointer-events:auto';
     bar.innerHTML = `
-      <button id="btn-tac-ping" type="button" class="tac-btn" title="Marcar punto táctico">📍 MARCAR</button>
-      <button id="btn-tac-trap" type="button" class="tac-btn" title="Colocar trampa de clavos (gasta 2 de chatarra)">⚙ TRAMPA</button>
+      <button id="btn-tac-ping" type="button" class="tac-btn" title="Marcar punto táctico" style="display:none">📍</button>
+      <button id="btn-tac-trap" type="button" class="tac-btn" title="Colocar trampa de clavos (gasta 2 de chatarra)">🪤</button>
     `;
     document.body.appendChild(bar);
 

@@ -24,6 +24,7 @@ import { QuickChat } from './quickchat.js';
 import { MultiplayerExpansion } from './multiplayer-expansion.js';
 import { FireSystem } from './fx-fire.js';
 import { startTutorial, isTutorialDone } from './tutorial.js';
+import { initNature } from './ux-nature.js';
 import { fillChatLine, avatarChip } from './avatars.js';
 import { initUiAnimations } from './ui-anim.js';
 import { initRealism } from './realism.js';
@@ -75,6 +76,16 @@ import { preloadZombieModels } from './glb-zombies.js';
 import { MultiplayerClient } from './multiplayer-client.js';
 import { isTypingTarget } from './chat-ui.js';
 
+// Ajustes de fábrica (v177): todos los gráficos apagados y opciones bajas. Una sola vez se borran los gráficos guardados de versiones anteriores
+try {
+  if (localStorage.getItem('dh.defaults.v177') !== '1') {
+    ['deadHorizon.resScale', 'deadHorizon.graphicsQuality', 'deadHorizon.visualTuning', 'deadHorizon.reflectMode', 'deadHorizon.reflectIntensities', 'deadHorizon.reflectIntensity',
+      'deadHorizon.brightness', 'deadHorizon.gamma', 'cloneXit.perfLite.v1', 'cloneXit.perfAdvanced.v1', 'cloneXit.perfAuto.v1', 'cloneXit.perfLevel.v1', 'cloneXit.worldGen', 'cloneXit.gfxChoice']
+      .forEach((k) => localStorage.removeItem(k));
+    localStorage.setItem('dh.defaults.v177', '1');
+  }
+} catch (e) { /* sin almacenamiento */ }
+
 const GRAPHICS_PRESETS = {
   low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 90, exposure: 1.0, ambient: 0.9 },
   soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: true, shadowSize: 768, drawDistance: 290, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.6, color: 110, exposure: 1.03, ambient: 1.0 },
@@ -91,22 +102,22 @@ class DeadHorizon {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.graphics = GRAPHICS_PRESETS.standard;
-    this.resolutionScale = 100;
+    this.graphics = GRAPHICS_PRESETS.low;
+    this.resolutionScale = 55;
     try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
-    this.quality = 'standard';
+    this.quality = 'low';
     this.displayBrightness = 1;
     this.displayGamma = 1;
-    this.colorIntensity = 100;
-    this.lightIntensity = 1.06;
+    this.colorIntensity = 118;
+    this.lightIntensity = 1.16;
     this.ambientIntensity = 1.1;
     this.shaderIntensity = 1;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.16;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 420);
@@ -133,7 +144,7 @@ class DeadHorizon {
     this.noiseTimer = 0;
     this.vehicleNoiseTimer = 0;
     this.isCinematic = false;
-    this.firstPerson = false;
+    this.firstPerson = true; // solo primera persona
     this.flashlightOn = false;
     this.flashlightInfinite = true; // La linterna no gasta batería
     this.flashlight = null;
@@ -373,12 +384,19 @@ class DeadHorizon {
     this.raycaster = new THREE.Raycaster();
 
     this.bindUI();
+    const promptEl = document.getElementById('interact-prompt');
+    if (promptEl) {
+      promptEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.input.actions.interact = true;
+      });
+    }
     this.setupFpsPanel();
     try {
       const storedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
-      this.applyGraphicsQuality(storedQuality || 'standard');
+      this.applyGraphicsQuality(storedQuality || 'low');
     } catch (error) {
-      this.applyGraphicsQuality('standard');
+      this.applyGraphicsQuality('low');
     }
     try {
       const savedTuning = JSON.parse(localStorage.getItem('deadHorizon.visualTuning') || 'null');
@@ -643,7 +661,15 @@ class DeadHorizon {
     window.addEventListener('resize', setVH);
     window.addEventListener('orientationchange', () => setTimeout(setVH, 240));
     // Intentar bloquear la orientación en horizontal cuando el navegador lo permita
-    try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) { /* no soportado */ }
+    // Se permite jugar tanto en HORIZONTAL como en VERTICAL según la preferencia del usuario
+    const checkOrientation = () => {
+      const isPortrait = window.innerHeight > window.innerWidth;
+      document.body.classList.toggle('portrait', isPortrait);
+      document.body.classList.toggle('landscape', !isPortrait);
+    };
+    checkOrientation();
+    window.addEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
 
     document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
     document.getElementById('btn-match-chat-toggle')?.addEventListener('click', () => {
@@ -765,24 +791,17 @@ class DeadHorizon {
     });
     document.getElementById('btn-retry').addEventListener('click', () => this.startGame());
     {
-      const viewBtn = document.createElement('button');
-      viewBtn.id = 'btn-view-toggle';
-      viewBtn.className = 'btn';
-      viewBtn.textContent = '👁 3ª PERSONA';
-      viewBtn.style.cssText = 'position:absolute;top:96px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
-      viewBtn.addEventListener('click', () => this.toggleView());
-      this.hud.appendChild(viewBtn);
       const lightBtn = document.createElement('button');
       lightBtn.id = 'btn-flashlight';
       lightBtn.className = 'btn';
-      lightBtn.textContent = '🔦 LINTERNA OFF';
+      lightBtn.textContent = '🔦'; lightBtn.title = 'Linterna'; lightBtn.setAttribute('aria-label', 'Linterna');
       lightBtn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       lightBtn.addEventListener('click', () => this.toggleFlashlight());
       this.hud.appendChild(lightBtn);
       const crouchBtn = document.createElement('button');
       crouchBtn.id = 'btn-crouch';
       crouchBtn.className = 'btn';
-      crouchBtn.textContent = ' AGACHARSE [X]';
+      crouchBtn.textContent = '🙇🏻'; crouchBtn.title = 'Agacharse'; crouchBtn.setAttribute('aria-label', 'Agacharse');
       crouchBtn.style.cssText = 'position:absolute;top:168px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       crouchBtn.addEventListener('click', () => this.toggleCrouch());
       this.hud.appendChild(crouchBtn);
@@ -1870,23 +1889,31 @@ class DeadHorizon {
     fill.style.width = '0%';
     if (percent) percent.textContent = '0%';
     let progress = 0;
-    const interval = setInterval(() => {
-      progress = Math.min(100, progress + 1.6 + Math.random() * 2.0);
+    const setP = (p, text) => {
+      progress = Math.max(progress, Math.min(100, p * 100));
       fill.style.width = progress + '%';
       if (percent) percent.textContent = Math.floor(progress) + '%';
-      label.textContent = progress < 30 ? 'Compilando shaders y materiales…'
-        : progress < 55 ? 'Generando sector industrial…'
-        : progress < 78 ? 'Desplegando infectados…'
-        : progress < 94 ? 'Cargando audio y clima…'
-        : 'Sincronizando controles…';
-      if (progress >= 100) {
-        clearInterval(interval);
-        clearInterval(tipTimer);
-        setTimeout(() => {
+      if (text) label.textContent = text;
+    };
+    (async () => {
+          const nf = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+          await nf();
           try {
+          setP(0.02, 'Preparando la partida…');
           this.prepareNewMatch();
           this.player.reset();
           if (this.drivingVehicle) this.exitVehicle();
+          await nf();
+          // El mundo elegido se genera ahora, poco a poco (en el login y el lobby no se genera nada)
+          // Funciones de partida: se cargan una sola vez, despacio, solo al entrar a jugar (no en el login ni en el lobby)
+          if (window.__dhMatchInit) await window.__dhMatchInit((f, text) => setP(0.04 + 0.26 * f, text));
+          await nf();
+          await this.world.generate((f, text) => setP(0.30 + 0.26 * f, text));
+          this.turrets = (this.world.landmarks?.turrets || []).map((t) => ({ ...t, shots: 0 }));
+          this.jets = (this.world.landmarks?.jets || []).map((j) => ({ ...j }));
+          try { initNature(this); } catch (e) { console.warn('naturaleza:', e); }
+          if (window.__diag) window.__diag.step('partida: desplegando infectados');
+          setP(0.58, 'Desplegando infectados…');
           this.zombies.reset();
           this.player.inWater = false;
           this.player.riding = null;
@@ -1900,12 +1927,15 @@ class DeadHorizon {
             this.scene.remove(this.rescuePlane);
             this.rescuePlane = null;
           }
+          await nf();
+          setP(0.64, 'Preparando armas y misiones…');
           this.weapons.reset();
           this.distanceTravelled = 0;
           this.playTime = 0;
           this.autoSaveTimer = 90;
           this.missions.reset();
           this.bases.reset();
+          await nf();
           this.crafting.importData({ level: 1, xp: 0 });
           this.inventoryUI.clearCraftQueue();
           this.melee.importData({ active: false, currentIndex: 1, durability: [] });
@@ -1914,16 +1944,45 @@ class DeadHorizon {
           this.exitBuildMode();
           this.lastZombieKills = 0;
           this.lastTravelPos.copy(this.player.position);
+          await nf();
+          setP(0.7, 'Cargando audio y clima…');
           this.spatial.init();
+          await nf();
           this.zombies.setSpatialAudio(this.spatial);
           this.vehicles.attachAudio();
           this.zombiesKilledAtStart = 0;
           this.yaw = 0;
           this.pitch = 0.18;
+          await nf();
+          // Construye las celdas del mundo alrededor del jugador durante la barra, no mientras juegas
+          try {
+            const u = this.urban;
+            const need = (u.loadR * 2 + 1) ** 2;
+            const t0 = performance.now();
+            let guard = 0;
+            while (u.cells.size < need && guard++ < 80 && performance.now() - t0 < 6000) {
+              const before = u.cells.size;
+              u._stream();
+              setP(0.74 + 0.14 * (u.cells.size / need), 'Generando la zona… ' + u.cells.size + '/' + need);
+              if (u.cells.size === before) break;
+              await nf();
+            }
+          } catch (e) { /* sin mundo previo */ }
+          await nf();
+          // Compila los materiales del mundo nuevo ANTES de entrar: si no, el primer fotograma
+          // compila cientos de shaders de golpe y la pantalla se queda negra (el "congelamiento antes de la cinemática")
+          try {
+            setP(0.9, 'Compilando gráficos del sector…');
+            if (this.renderer.compileAsync) await this.renderer.compileAsync(this.scene, this.camera);
+            else this.renderer.compile(this.scene, this.camera);
+          } catch (e) { /* sin compilación previa */ }
+          await nf();
+          setP(1, 'Sincronizando controles…');
           Object.values(this.screens).forEach((s) => s.classList.remove('active'));
           this.state = 'playing';
           this.startCinematic();
           setTimeout(() => startTutorial(), 1500);
+          await nf();
           this.audio.init();
           this.music.start();
           this.music.setIntensity(0.18);
@@ -1941,11 +2000,10 @@ class DeadHorizon {
             this.hud.classList.add('active');
             this.input.enabled = true;
           } finally {
+            clearInterval(tipTimer);
             this.fade.classList.remove('on');
           }
-        }, 330);
-      }
-    }, 130);
+    })();
   }
 
   endGame() {
@@ -2581,6 +2639,7 @@ class DeadHorizon {
       }
       vehicle.fuel = Math.min(100, vehicle.fuel + 50);
       this.inventory.removeItem(id, 1);
+      if (this.achTrack) { this.achTrack.data.refuels += 1; }
       this.inventoryUI.showToast('Reabasteciste 50 puntos de combustible.');
     } else if (id.startsWith('ammo_')) {
       const qty = this.inventory.count(id);
@@ -2699,9 +2758,10 @@ class DeadHorizon {
     for (let i = 0; i < stats.pellets; i++) {
       const spread = stats.spread * (this.sights ? this.sights.spreadMult : 1) * (this.fireModes ? this.fireModes.spreadMult : 1);
       const assist = this.sights ? this.sights.assistOffset() : { x: 0, y: 0 };
+      const autoAim = window.DHAimAssist ? window.DHAimAssist.offset(this) : { x: 0, y: 0 };
       const ndc = new THREE.Vector2(
-        (Math.random() - 0.5) * spread * 2 + assist.x,
-        (Math.random() - 0.5) * spread * 2 + assist.y
+        (Math.random() - 0.5) * spread * 2 + assist.x + autoAim.x,
+        (Math.random() - 0.5) * spread * 2 + assist.y + autoAim.y
       );
       this.raycaster.setFromCamera(ndc, this.camera);
       this.raycaster.far = 120;
@@ -2806,15 +2866,26 @@ class DeadHorizon {
     const material = new THREE.LineBasicMaterial({ color: '#ffd18a', transparent: true, opacity: 0.82 });
     const line = new THREE.Line(geometry, material);
     this.scene.add(line);
-    const light = new THREE.PointLight('#ffcf82', this.fireModes && this.fireModes.on ? 0.3 : 1.6, 7, 2);
+    const light = this._getMuzzleLight();
+    light.intensity = this.fireModes && this.fireModes.on ? 0.3 : 1.6;
     light.position.copy(start);
-    this.scene.add(light);
     setTimeout(() => {
       this.scene.remove(line);
       geometry.dispose();
       material.dispose();
-      this.scene.remove(light);
     }, 55);
+    clearTimeout(this._muzzleT);
+    this._muzzleT = setTimeout(() => { light.intensity = 0; }, 55);
+  }
+
+  // Luz del fogonazo: una sola luz permanente (agregar/quitar luces obliga a recompilar todos los materiales y congela el juego)
+  _getMuzzleLight() {
+    if (!this._muzzleLight) {
+      this._muzzleLight = new THREE.PointLight('#ffcf82', 0, 7, 2);
+      this._muzzleLight.name = 'MuzzleLight';
+      this.scene.add(this._muzzleLight);
+    }
+    return this._muzzleLight;
   }
 
   reload() {
@@ -3701,7 +3772,7 @@ class DeadHorizon {
     this.initFlashlight();
     this.flashlightOn = !this.flashlightOn;
     const btn = document.getElementById('btn-flashlight');
-    if (btn) btn.textContent = this.flashlightOn ? '🔦 LINTERNA ON' : '🔦 LINTERNA OFF';
+    if (btn) btn.classList.toggle('active', this.flashlightOn);
     this.audio.init();
     this.audio.flashlightClick(this.flashlightOn);
     if (!this.flashlightOn) this.zombies.onFlashlightOff();
@@ -3783,7 +3854,7 @@ class DeadHorizon {
       this.player.turnTimer = this.player.turnedCorner ? 1.2 : Math.max(0, (this.player.turnTimer || 0) - dt);
       if (this.player.turnTimer <= 0) this.player.turnedCorner = false;
     }
-    this.zombies.sightFactor = this.environment.sightFactor;
+    this.zombies.sightFactor = this.environment.sightFactor * (window.DHZombieVision ? window.DHZombieVision.factor() : 1) * (window.DHStealth ? window.DHStealth.visionFactor() : 1);
     {
       const h = this.environment.time;
       const darkness = h >= 20 || h < 5 ? 1 : h >= 18 ? (h - 18) / 2 : h < 7 ? (7 - h) / 2 : 0;
@@ -4027,7 +4098,8 @@ class DeadHorizon {
   }
 
   toggleView() {
-    this.firstPerson = !this.firstPerson;
+    // Solo primera persona: el botón de cambiar cámara ya no existe
+    this.firstPerson = true;
     if (this.firstPerson) this.pitch = THREE.MathUtils.clamp(this.pitch, -1.1, 1.35);
     else this.pitch = THREE.MathUtils.clamp(this.pitch, -0.08, 1.05);
   }
@@ -4291,6 +4363,17 @@ class DeadHorizon {
 
   update(dt) {
     if (this.state === 'paused') return;
+    if (this.state === 'menu') {
+      // Lobby: solo se actualiza lo del lobby. El mundo y sus sistemas esperan a que se elija jugar.
+      if (this.lobby) this.lobby.tick(dt);
+      try { this.audio.updateAmbience(dt, { indoor: 0, wind: 0, gust: 0, night: 0, rain: 0, active: false }); } catch (e) { /* sin audio */ }
+      const prompt = document.getElementById('interact-prompt');
+      if (prompt) prompt.classList.remove('show');
+      this.music.setIntensity(0.08);
+      this.music.update(dt, false);
+      this.updateMenuCamera(dt);
+      return;
+    }
     this.player.reloadProgress = this.weapons.reloadProgress;
     {
       const rp = this.weapons.reloadProgress;
@@ -4807,12 +4890,23 @@ class DeadHorizon {
 
   animate() {
     requestAnimationFrame(() => this.animate());
+    // Con la pantalla de inicio de sesión abierta el mundo 3D queda tapado: no se actualiza ni se dibuja (evita que el teclado y los toques vayan lentos)
+    // En el arranque (login y selector de gráficos) el mundo no se actualiza ni se dibuja: antes se construían zonas y se dibujaba detrás del login
+    if (this.state === 'boot') { this.clock.getDelta(); return; }
+    if (this._authBlock && this.state !== 'playing') { this.clock.getDelta(); return; }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     try {
       this.update(dt);
     } catch (error) {
       this.reportRuntimeError(error);
     }
+    // Sin mundo generado (login y lobby) no hay nada que dibujar: se pinta el fondo una sola vez
+    if (this.state === 'menu' && this.world && !this.world.generated) {
+      this._menuBlank = true; // en el lobby no se dibuja nada en el lienzo principal (evita compilar shaders de golpe)
+      this.updateFps(dt);
+      return;
+    }
+    this._menuBlank = false;
     try {
       if (!(this.reflections && this.reflections.render())) this.renderer.render(this.scene, this.camera);
     } catch (error) {

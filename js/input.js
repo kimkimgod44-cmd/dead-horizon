@@ -49,8 +49,24 @@ export class InputManager {
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
-      this.look.x += dx;
-      this.look.y += dy;
+      let sens = 1.0;
+      let smooth = 0.0;
+      try {
+        const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
+        if (typeof s.sens === 'number') sens = s.sens / 100;
+        if (typeof s.smooth === 'number') smooth = s.smooth / 100;
+      } catch (_) {}
+      const targetX = dx * sens;
+      const targetY = dy * sens;
+      if (smooth > 0.05) {
+        this._prevDx = (this._prevDx || 0) * smooth + targetX * (1 - smooth);
+        this._prevDy = (this._prevDy || 0) * smooth + targetY * (1 - smooth);
+        this.look.x += this._prevDx;
+        this.look.y += this._prevDy;
+      } else {
+        this.look.x += targetX;
+        this.look.y += targetY;
+      }
     });
     const endPointer = (e) => {
       if (e.pointerType === 'touch' && e.pointerId === this.lookPointer) this.lookPointer = null;
@@ -77,14 +93,25 @@ export class InputManager {
       if (e.pointerId !== active) return;
       const dx = e.clientX - center.x;
       const dy = e.clientY - center.y;
+      let dead = 4.0;
+      try {
+        const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
+        if (typeof s.deadzone === 'number') dead = (s.deadzone / 100) * 34;
+      } catch (_) {}
       const len = Math.hypot(dx, dy) || 1;
       const max = 34;
       const clamped = Math.min(len, max);
       const nx = (dx / len) * clamped;
       const ny = (dy / len) * clamped;
       setKnob(nx, ny);
-      this.joystick.x = nx / max;
-      this.joystick.y = -ny / max;
+      if (clamped < dead) {
+        this.joystick.x = 0;
+        this.joystick.y = 0;
+      } else {
+        const factor = (clamped - dead) / (max - dead);
+        this.joystick.x = (nx / max) * factor;
+        this.joystick.y = (-ny / max) * factor;
+      }
     };
     base.addEventListener('pointerdown', (e) => {
       active = e.pointerId;

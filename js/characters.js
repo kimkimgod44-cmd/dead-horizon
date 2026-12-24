@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { SURVIVORS } from './survivors-data.js';
 import { ZOMBIE_TYPES } from './config.js';
 import { addRealism } from './realism.js';
+import { fixMaterials, decorateSurvivor } from './detail-pack.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...extra });
 
@@ -78,8 +80,67 @@ function addFace(group, head, skinMat, opts = {}) {
   head.add(mouth);
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Personajes apocalípticos (GLB convertido): 7 mallas por personaje en vez de ~80, con pivotes para animar
+const SURV_KIND = { male_athletic: 'h01', fighter_male: 'h01', female_student: 'mujer', student_female: 'mujer', tactical: 'h02', soldier: 'h02' };
+const _dec = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k); return new T(u.buffer); };
+const _geoCache = new Map();
+function survivorGeo(kind, name) {
+  const key = kind + ':' + name;
+  if (_geoCache.has(key)) return _geoCache.get(key);
+  const d = SURVIVORS[kind][name];
+  const p16 = _dec(d.p, Int16Array), n8 = _dec(d.n, Int8Array), c8 = _dec(d.c, Uint8Array), idx = _dec(d.i, Uint16Array);
+  const P = new Float32Array(p16.length), N = new Float32Array(n8.length), C = new Float32Array(c8.length);
+  for (let k = 0; k < P.length; k++) P[k] = p16[k] / 10000;
+  for (let k = 0; k < N.length; k++) N[k] = n8[k] / 127;
+  for (let k = 0; k < C.length; k++) C[k] = c8[k] / 255;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+  _geoCache.set(key, geo);
+  return geo;
+}
+
+function createApocalypseSurvivor(kind, gender) {
+  const data = SURVIVORS[kind];
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 });
+  const pivotOf = (name) => {
+    const d = data[name];
+    if (!d) return null;
+    const piv = new THREE.Group();
+    piv.name = name;
+    piv.position.set(d.pivot[0], d.pivot[1], d.pivot[2]);
+    const mesh = new THREE.Mesh(survivorGeo(kind, name), mat);
+    mesh.castShadow = true;
+    piv.add(mesh);
+    group.add(piv);
+    return piv;
+  };
+  const torso = pivotOf('torso');
+  const head = pivotOf('head');
+  let hair = null;
+  if (data.hair && head) {
+    hair = new THREE.Mesh(survivorGeo(kind, 'hair'), mat);
+    hair.castShadow = true;
+    head.add(hair);
+  }
+  const arms = [pivotOf('armR'), pivotOf('armL')];   // [0] lado -X, [1] lado +X (el arma va en [1])
+  const legs = [pivotOf('legR'), pivotOf('legL')];
+  group.userData.parts = { torso, head, hair, arms, legs, pack: null, pecs: null, gender };
+  group.userData.noRecolor = true;
+  group.userData.kind = kind;
+  return group;
+}
+
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
+  const apoc = SURV_KIND[gender];
+  if (apoc && SURVIVORS[apoc]) return createApocalypseSurvivor(apoc, gender);
   const group = new THREE.Group();
 
   const skinColor = colors.skin || '#e0a986';
@@ -454,6 +515,8 @@ export function createSurvivor(colors = {}) {
     }
   }
 
+  decorateSurvivor(group, { torso, head, arms, legs, gender, accent: accentColor });
+  fixMaterials(group, { layered: true, keepDouble: true });
   addRealism(group, 0.35);
   group.userData.parts = { torso, head, hair, arms, legs, pack, pecs: typeof pecsGroup !== 'undefined' ? pecsGroup : null, gender: 'male_athletic' };
   return group;
@@ -461,7 +524,7 @@ export function createSurvivor(colors = {}) {
 
 export function setSurvivorColors(character, colors) {
   const parts = character.userData.parts;
-  if (!parts) return;
+  if (!parts || character.userData.noRecolor) return;
   if (colors.shirt && parts.torso) {
     parts.torso.traverse((child) => {
       if (child.isMesh && child.material && child.material.color) {

@@ -220,9 +220,3 @@ if (typeof document !== 'undefined' && !window.__avTipBound) {
   window.addEventListener('scroll', placeTip, true);
   window.addEventListener('resize', placeTip);
 }
-
-// Nombre con el sello de verificado (si la cuenta lo tiene), escapado para HTML
-export function verifiedName(nick) {
-  const safe = String(nick || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return safe + (isVerified({ nick }) ? ' ' + verifiedBadge() : '');
-}

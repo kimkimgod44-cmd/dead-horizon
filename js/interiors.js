@@ -94,7 +94,7 @@ export class Interiors {
     l.id = 'loot-btn';
     l.type = 'button';
     l.style.cssText = 'display:none;position:fixed;left:50%;bottom:205px;transform:translateX(-50%);z-index:60;padding:11px 18px;border-radius:12px;border:2px solid #e0b83a;background:rgba(8,12,10,.92);color:#eef5ea;font:700 13px system-ui,sans-serif;letter-spacing:1px';
-    l.textContent = 'ABRIR CAJA';
+    l.textContent = '📦 ABRIR';
     l.addEventListener('click', () => this.openCrate());
     document.body.appendChild(l);
     this.lootBtn = l;
@@ -211,7 +211,7 @@ export class Interiors {
         this.lootBtn.style.display = nearCrate ? 'block' : 'none';
         if (nearCrate) {
           const left = this.refillIn(this.inside);
-          this.lootBtn.textContent = left > 0 ? `CAJA VACÍA (${left} d)` : 'ABRIR CAJA';
+          this.lootBtn.textContent = left > 0 ? `📦 VACÍA (${left} d)` : '📦 ABRIR';
         }
       }
       if (p.z > this.room.z + 3) this.exit();

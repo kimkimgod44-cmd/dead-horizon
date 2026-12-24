@@ -209,7 +209,7 @@ export class UrbanSystems {
       const t = document.createElement('button');
       t.id = 'btn-act-t';
       t.className = 'touch-btn small';
-      t.textContent = 'T';
+      t.textContent = '📍'; t.setAttribute('aria-label', 'Marcar punto');
       const down = (e) => { e.preventDefault(); t.classList.add('pressed'); fire('KeyT', true); };
       const up = (e) => { e.preventDefault(); t.classList.remove('pressed'); fire('KeyT', false); };
       t.addEventListener('pointerdown', down);

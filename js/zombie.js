@@ -544,6 +544,7 @@ export class ZombieManager {
         z.alertIcon.visible = false;
         model.rotation.x = Math.min(Math.PI / 2, model.rotation.x + dt * 3.4);
         if (z.deadTimer > 1.3) model.position.y -= dt * 0.45;
+        if (model.userData.uxEyes) model.userData.uxEyes.color.setRGB(0.02, 0, 0);
         continue;
       }
       if (z.bleedTime > 0) {
@@ -556,11 +557,16 @@ export class ZombieManager {
       }
       if (z.hitFlash > 0) {
         z.hitFlash -= dt;
-        const flash = z.hitFlash > 0 ? 0.55 : 0;
+        const flash = z.hitFlash > 0 ? 0.2 : 0;
         const tm = model.userData.parts.torso.material;
-        if (tm && tm.emissive) { tm.emissive.setRGB(flash, 0, 0); if ('emissiveIntensity' in tm) tm.emissiveIntensity = flash > 0 ? 1 : 0; }
+        if (tm && tm.emissive) { tm.emissive.setRGB(flash, 0, 0); if ('emissiveIntensity' in tm) tm.emissiveIntensity = flash > 0 ? 0.6 : 0; }
       }
 
+      const eyes = model.userData.uxEyes;
+      if (eyes) {
+        const k = (z.state === 'chase' || z.state === 'attack') ? 1 : (z.state === 'idle' || z.state === 'return') ? 0.3 : 0.6;
+        eyes.color.copy(model.userData.eyeBase).multiplyScalar(0.12 + 0.5 * k);
+      }
       const dx = this.player.position.x - model.position.x;
       const dz = this.player.position.z - model.position.z;
       const distance = Math.hypot(dx, dz);

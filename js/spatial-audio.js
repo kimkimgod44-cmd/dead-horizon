@@ -294,3 +294,20 @@ export class SpatialAudio {
     }, duration);
   }
 }
+
+
+// Protección contra coordenadas no finitas (NaN / Infinity) al chocar o volcar vehículos
+if (typeof THREE !== 'undefined' && THREE.PositionalAudio) {
+  const origUpdate = THREE.PositionalAudio.prototype.updateMatrixWorld;
+  THREE.PositionalAudio.prototype.updateMatrixWorld = function (force) {
+    try {
+      const e = this.matrixWorld.elements;
+      if (!Number.isFinite(e[12]) || !Number.isFinite(e[13]) || !Number.isFinite(e[14])) {
+        e[12] = 0; e[13] = 0; e[14] = 0;
+      }
+      origUpdate.call(this, force);
+    } catch (err) {
+      // Ignorar excepción de audio panner con valor no finito
+    }
+  };
+}
