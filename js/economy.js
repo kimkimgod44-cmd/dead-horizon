@@ -39,10 +39,10 @@ export function initEconomy(game) {
           const d = await r.json(); st.gold = d.gold | 0; save(); paint(); return d;
         } catch (e) {
           if (attempt < 3) { await new Promise((res) => setTimeout(res, 4000)); continue; }
-          return { error: 'network' };
+          return { error: 'network', detail: `${e && e.name ? e.name + ': ' : ''}${e && e.message ? e.message : e}`, url: `${api()}/api/mail` };
         }
       }
-      return { error: 'network' };
+      return { error: 'network', url: `${api()}/api/mail` };
     },
     spendGold(n) {
       st.gold = Math.max(0, st.gold - n); save(); paint();
@@ -89,7 +89,7 @@ export function initEconomy(game) {
     if (!d || d.error) {
       const msg = d && d.error === 'expired' ? 'Tu sesión caducó. Cierra sesión y vuelve a entrar.'
         : d && d.error === 'server' ? `El servidor respondió con error (${d.status}). Intenta en un minuto.`
-        : 'No se pudo conectar con el servidor.';
+        : `No se pudo conectar con el servidor.${d && d.detail ? ` (${String(d.detail).replace(/</g, '&lt;')} — ${d.url})` : ''}`;
       body.innerHTML = `<p>${msg}</p>`; return;
     }
     const rows = (d.mails || []).map((m) => `<div class="eco-mail-row"><div><b>${String(m.subject).replace(/</g, '&lt;')}</b><small>💰 ${m.gold} Bolsa de Oro</small></div>${m.claimed ? '<span>Reclamado ✔️</span>' : `<button type="button" data-claim="${m.id}">RECLAMAR</button>`}</div>`).join('');
