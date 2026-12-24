@@ -1,0 +1,458 @@
+const PerfRoomTTL = 15 * 60 * 1000;
+// Dead Horizon - Cliente de Red Multijugador (WebSockets + Render + Neon)
+import * as THREE from 'three';
+import { createSurvivor } from './characters.js';
+import { getAvatarId, rememberAvatar } from './avatars.js';
+
+export class MultiplayerClient {
+  constructor(scene, player, getAuthUser, offline = false) {
+    this.offline = offline;
+    this.scene = scene;
+    this.getPlayer = typeof player === 'function' ? player : () => player;
+    this.getAuthUser = getAuthUser;
+    this.serverUrl = localStorage.getItem('deadHorizon.wsUrl') || 'wss://zombi-servidor.onrender.com';
+    this.socket = null;
+    this.selfId = null;
+    this.remotePlayers = new Map(); // id -> { mesh, data, label }
+    this.sendInterval = 0.05; // 20 updates por segundo
+    this.sendTimer = 0;
+    this.isConnected = false;
+    this.currentRoom = null;
+    this.listeners = {};
+
+    if (!this.offline) this.connect();
+  }
+
+  connect() {
+    if (this.offline) return;
+    // una sola conexión a la vez: si ya hay una abierta o conectándose, no abrir otra
+    if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) return;
+    try {
+      this.socket = new WebSocket(this.serverUrl);
+
+      this.socket.addEventListener('open', () => {
+        this.isConnected = true;
+        this._attempts = 0;
+        console.log('Conectado al servidor multijugador global:', this.serverUrl);
+        const user = this.getAuthUser() || { username: 'Superviviente_' + Math.floor(Math.random() * 999) };
+        let token = null;
+        try { token = localStorage.getItem('deadHorizon.authToken'); } catch (e) { /* sin almacenamiento */ }
+        const pl = this.getPlayer();
+        this.socket.send(JSON.stringify({
+          type: 'join',
+          username: user.username,
+          token,
+          avatar: getAvatarId(),
+          x: (pl && pl.position && pl.position.x) || 0,
+          y: (pl && pl.position && pl.position.y) || 0,
+          z: (pl && pl.position && pl.position.z) || 0,
+          yaw: (pl && pl.group && pl.group.rotation && pl.group.rotation.y) || 0
+        }));
+        this.startKeepAlive();
+        this.emit('status', { connected: true });
+        this.syncFriends();
+        // Si había una sala guardada, volver a entrar automáticamente tras reconectar
+        const saved = this.savedRoom();
+        if (saved && !this.currentRoom) {
+          setTimeout(() => { try { this.joinRoom(saved); } catch (e) { /* sin sala */ } }, 900);
+        }
+      });
+
+      this.socket.addEventListener('message', (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          this.handleMessage(msg);
+        } catch (err) {
+          if (!(err instanceof SyntaxError)) console.warn('Mensaje de red con error:', err);
+        }
+      });
+
+      this.socket.addEventListener('close', () => {
+        const wasConnected = this.isConnected;
+        const hadRoom = !!this.currentRoom;
+        this.isConnected = false;
+        this.currentRoom = null;
+        this.selfId = null;
+        this.streamZombies = false;
+        if (this.spectating) { this.spectating = null; this.emit('spectate_ended', { reason: 'disconnect' }); }
+        this.clearRemotePlayers();
+        if (hadRoom) this.emit('room_left', { reason: 'disconnect' });
+        if (wasConnected) this.emit('status', { connected: false });
+        // reintento con espera creciente: 2 s, 4 s, 8 s ... hasta 30 s
+        this._attempts = (this._attempts || 0) + 1;
+        const wait = Math.min(30000, 2000 * Math.pow(2, Math.min(this._attempts - 1, 4)));
+        console.log('Desconectado del servidor multijugador. Reintentando en ' + Math.round(wait / 1000) + ' s...');
+        if (!this._retryTimer) {
+          this._retryTimer = setTimeout(() => { this._retryTimer = null; this.connect(); }, wait);
+        }
+      });
+
+      this.socket.addEventListener('error', () => {
+        this.isConnected = false;
+      });
+    } catch (err) {
+      console.warn('No se pudo establecer conexión WebSocket directa:', err.message);
+    }
+  }
+
+  // ---------------------------------------------------------- salas y chat
+  on(name, fn) {
+    (this.listeners[name] = this.listeners[name] || []).push(fn);
+  }
+  emit(name, data) {
+    (this.listeners[name] || []).forEach((fn) => { try { fn(data); } catch (e) { console.warn(e); } });
+  }
+  send(obj) {
+    if (this.socket && this.socket.readyState === WebSocket.OPEN) { this.socket.send(JSON.stringify(obj)); return true; }
+    return false;
+  }
+  globalChat(text) {
+    const t = String(text || '').trim();
+    if (t) this.send({ type: 'global_chat', text: t });
+  }
+  dm(to, text) {
+    const t = String(text || '').trim();
+    if (t && to) this.send({ type: 'dm', to, text: t });
+  }
+  dmHistory(withName) { this.send({ type: 'dm_history', with: withName }); }
+  startRoom() { this.send({ type: 'room_start' }); }
+  // Mantiene viva la conexión y la sala aunque no haya nadie jugando
+  startKeepAlive() {
+    if (this._keepAliveTimer) return;
+    this._keepAliveTimer = setInterval(() => {
+      try {
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+          this.socket.send(JSON.stringify({ type: 'ping', t: Date.now() }));
+        }
+      } catch (e) { /* socket cerrado */ }
+      try { fetch(this.serverUrl.replace(/^ws/, 'http').replace(/\/ws.*$/, '/'), { method: 'HEAD', cache: 'no-store' }).catch(() => {}); } catch (e) { /* sin red */ }
+    }, 90000);
+  }
+
+  // La sala guardada caduca a los 15 minutos
+  static get ROOM_TTL() { return 15 * 60 * 1000; }
+
+  savedRoomStamp() {
+    try { return parseInt(localStorage.getItem('cloneXit.savedRoomAt.v1') || '0', 10); } catch (e) { return 0; }
+  }
+
+  roomRemaining() {
+    // Si la sala está congelada porque hay una partida en curso, el tiempo no corre
+    try {
+      if (localStorage.getItem('cloneXit.savedRoomFrozen.v1') === '1') {
+        const frozen = parseInt(localStorage.getItem('cloneXit.savedRoomRemain.v1') || '0', 10);
+        return Math.max(0, frozen);
+      }
+    } catch (e) { /* sin almacenamiento */ }
+    const stamp = this.savedRoomStamp();
+    if (!stamp) return 0;
+    return Math.max(0, PerfRoomTTL - (Date.now() - stamp));
+  }
+
+  // Detiene el contador de 15 minutos mientras se juega
+  freezeRoomTimer() {
+    try {
+      if (localStorage.getItem('cloneXit.savedRoomFrozen.v1') === '1') return;
+      const rem = this.roomRemaining();
+      localStorage.setItem('cloneXit.savedRoomRemain.v1', String(rem));
+      localStorage.setItem('cloneXit.savedRoomFrozen.v1', '1');
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  // Reanuda el contador al terminar la partida, con el tiempo que quedaba
+  resumeRoomTimer() {
+    try {
+      if (localStorage.getItem('cloneXit.savedRoomFrozen.v1') !== '1') return;
+      const rem = parseInt(localStorage.getItem('cloneXit.savedRoomRemain.v1') || String(PerfRoomTTL), 10);
+      localStorage.setItem('cloneXit.savedRoomAt.v1', String(Date.now() - (PerfRoomTTL - rem)));
+      localStorage.removeItem('cloneXit.savedRoomFrozen.v1');
+      localStorage.removeItem('cloneXit.savedRoomRemain.v1');
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  isRoomTimerFrozen() {
+    try { return localStorage.getItem('cloneXit.savedRoomFrozen.v1') === '1'; } catch (e) { return false; }
+  }
+
+  savedRoom() {
+    let code = '';
+    try { code = localStorage.getItem('cloneXit.savedRoom.v1') || ''; } catch (e) { return ''; }
+    if (!code) return '';
+    if (this.savedRoomStamp() && this.roomRemaining() <= 0) {
+      this.clearSavedRoom();
+      return '';
+    }
+    return code;
+  }
+
+  clearSavedRoom() {
+    try {
+      localStorage.removeItem('cloneXit.savedRoom.v1');
+      localStorage.removeItem('cloneXit.savedRoomAt.v1');
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  rejoinSavedRoom() {
+    const code = this.savedRoom();
+    if (!code) return false;
+    if (this.currentRoom === code) return true;
+    this.joinRoom(code);
+    return true;
+  }
+
+  createRoom() { let map = 'original'; try { map = localStorage.getItem('cloneXit.map.v1') || 'original'; } catch (e) { /* sin almacenamiento */ } this.send({ type: 'room_create', map }); }
+  kickPlayer(name) { this.send({ type: 'room_kick', name: String(name || '') }); }
+  setRoomMap(map) { this.send({ type: 'room_map', map }); }
+  joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
+  leaveRoom() { this.send({ type: 'room_leave' }); }
+  listRooms() { this.send({ type: 'room_list' }); }
+  // Avisa al servidor de mi foto de perfil para que los demás la vean
+  sendProfile() { this.send({ type: 'set_profile', avatar: getAvatarId() }); }
+
+  // Manda al servidor los nombres de tus amigos (para decidir quién puede ver tu partida)
+  syncFriends() {
+    let names = [];
+    try {
+      const list = JSON.parse(localStorage.getItem('cloneXit.friends.v1')) || [];
+      names = list.filter((f) => f && f.status === 'aceptada').map((f) => f.nick).filter(Boolean);
+    } catch (e) { /* sin lista */ }
+    this.send({ type: 'set_friends', names });
+  }
+
+  // Estado de un jugador: 'playing' (se mueve en partida), 'online' (conectado) o 'offline'
+  presenceOf(nick) {
+    const n = String(nick || '').toLowerCase();
+    if (!n || !this.isConnected) return 'offline';
+    for (const rp of this.remotePlayers.values()) {
+      if (rp && rp.data && String(rp.data.username || '').toLowerCase() === n) {
+        return rp.lastMove && Date.now() - rp.lastMove < 6000 ? 'playing' : 'online';
+      }
+    }
+    return 'offline';
+  }
+
+  spectateFriend(name) { this.send({ type: 'spectate_friend', target: String(name || '').trim() }); }
+  stopSpectate() { this.send({ type: 'spectate_stop' }); }
+  watchZombies(on) { this.send({ type: 'spec_watch', on: !!on }); }
+  sendChat(text) {
+    const t = String(text || '').trim();
+    if (t) this.send({ type: 'chat', text: t });
+  }
+
+  handleMessage(msg) {
+    // fotos de perfil de los demás jugadores (las reenvía el servidor)
+    if (msg.avatar) rememberAvatar(msg.username || msg.from, msg.avatar);
+    if (msg.player && msg.player.avatar) rememberAvatar(msg.player.username, msg.player.avatar);
+    if (Array.isArray(msg.players)) msg.players.forEach((p) => { if (p && p.avatar) rememberAvatar(p.username, p.avatar); });
+    if (msg.avatars) for (const [n, a] of Object.entries(msg.avatars)) rememberAvatar(n, a);
+    if (msg.type === 'room_joined') {
+      this.currentRoom = msg.code;
+      this.clearRemotePlayers();
+      try {
+        localStorage.setItem('cloneXit.savedRoom.v1', msg.code);
+        localStorage.setItem('cloneXit.savedRoomAt.v1', String(Date.now()));
+      } catch (e) { /* sin almacenamiento */ }
+      this.emit('room_joined', msg);
+      return;
+    }
+    if (msg.type === 'room_left') {
+      const leaving = this.currentRoom;
+      this.currentRoom = null;
+      if (leaving) { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } }
+      this.streamZombies = false;
+      this.clearRemotePlayers();
+      this.emit('room_left', msg);
+      return;
+    }
+    if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
+    if (msg.type === 'room_update') { this.emit('room_update', msg); return; }
+    if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
+    if (msg.type === 'room_map') { this.emit('room_map', msg); return; }
+    if (msg.type === 'room_kicked') { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } this.emit('room_kicked', msg); return; }
+    if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
+    if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
+    if (msg.type === 'global_history') { this.emit('global_history', msg); return; }
+    if (msg.type === 'global_chat') { this.emit('global_chat', msg); return; }
+    if (msg.type === 'dm') { this.emit('dm', msg); return; }
+    if (msg.type === 'dm_history') { this.emit('dm_history', msg); return; }
+    if (msg.type === 'dm_error') { this.emit('dm_error', msg); return; }
+    if (msg.type === 'init') {
+      this.selfId = msg.selfId;
+      for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
+        if (p && p.id !== this.selfId) this.spawnRemotePlayer(p);
+      }
+      return;
+    }
+
+    if (msg.type === 'player_joined') {
+      if (msg.player && msg.player.id !== this.selfId) this.spawnRemotePlayer(msg.player);
+      return;
+    }
+
+    if (msg.type === 'revive_downed' || msg.type === 'revive_up' || msg.type === 'revive_do') { this.emit(msg.type, msg); return; }
+    if (msg.type === 'spectate_started') {
+      this.spectating = { code: msg.code, target: msg.target, targetId: msg.targetId };
+      this.currentRoom = null;
+      this.clearRemotePlayers();
+      for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
+        this.spawnRemotePlayer(p);
+        const rp = this.remotePlayers.get(p.id);
+        if (rp && typeof p.health === 'number') rp.health = p.health;
+      }
+      this.emit('spectate_started', msg);
+      return;
+    }
+    if (msg.type === 'spectate_error') { this.emit('spectate_error', msg); return; }
+    if (msg.type === 'spectate_ended') {
+      this.spectating = null;
+      this.clearRemotePlayers();
+      this.emit('spectate_ended', msg);
+      return;
+    }
+    if (msg.type === 'spectated_by') { this.emit('spectated_by', msg); return; }
+    if (msg.type === 'spec_stream') { this.streamZombies = !!msg.on; return; }
+    if (msg.type === 'spec_zombies') { this.emit('spec_zombies', msg); return; }
+
+    if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
+    if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
+    if (msg.type === 'duo_invite') { this.emit('duo_invite', msg); return; }
+
+    if (msg.type === 'player_moved') {
+      const rp = this.remotePlayers.get(msg.id);
+      if (rp) {
+        rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
+        if (typeof msg.health === 'number') rp.health = msg.health;
+        rp.lastMove = Date.now();
+        if (!rp.placed) { rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z); rp.mesh.rotation.y = rp.target.yaw; rp.placed = true; }
+      }
+      return;
+    }
+
+    if (msg.type === 'player_left') {
+      this.removeRemotePlayer(msg.id);
+      return;
+    }
+  }
+
+  spawnRemotePlayer(data) {
+    if (this.remotePlayers.has(data.id)) return;
+
+    // Crear avatar 3D para el otro jugador en línea
+    const mesh = createSurvivor({
+      gender: data.character || 'male_athletic',
+      shirt: '#3b82f6',
+      pants: '#1d4ed8',
+      skin: '#e2ab88'
+    });
+    mesh.position.set(data.x || 0, data.y || 0, data.z || 16);
+    mesh.rotation.y = data.yaw || 0;
+    this.scene.add(mesh);
+
+    // Etiqueta flotante sobre el personaje con su nombre
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(17, 21, 18, 0.8)';
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(10, 10, 236, 44, 8);
+    else ctx.rect(10, 10, 236, 44);
+    ctx.fill();
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillStyle = '#ffd453';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(data.username || '?').slice(0, 14), 128, 32);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const spriteMat = new THREE.SpriteMaterial({ map: texture, depthWrite: false });
+    const nameSprite = new THREE.Sprite(spriteMat);
+    nameSprite.position.set(0, 2.25, 0);
+    nameSprite.scale.set(1.4, 0.35, 1);
+    mesh.add(nameSprite);
+
+    this.remotePlayers.set(data.id, { mesh, data, sprite: nameSprite, texture, target: null, placed: false });
+  }
+
+  _disposeRemote(rp) {
+    this.scene.remove(rp.mesh);
+    try {
+      if (rp.texture && rp.texture.dispose) rp.texture.dispose();
+      if (rp.sprite && rp.sprite.material && rp.sprite.material.dispose) rp.sprite.material.dispose();
+    } catch (e) { /* recursos ya liberados */ }
+  }
+
+  removeRemotePlayer(id) {
+    const rp = this.remotePlayers.get(id);
+    if (rp) {
+      this._disposeRemote(rp);
+      this.remotePlayers.delete(id);
+    }
+  }
+
+  clearRemotePlayers() {
+    for (const rp of this.remotePlayers.values()) this._disposeRemote(rp);
+    this.remotePlayers.clear();
+  }
+
+  // suaviza el movimiento de los demás jugadores (llegan 20 veces por segundo)
+  smoothRemotes(dt) {
+    const k = 1 - Math.pow(0.0005, dt);
+    for (const rp of this.remotePlayers.values()) {
+      const t = rp.target;
+      if (!t) continue;
+      const pos = rp.mesh.position;
+      const dist = Math.hypot(t.x - pos.x, t.z - pos.z);
+      if (dist > 20) pos.set(t.x, t.y, t.z);
+      else pos.set(pos.x + (t.x - pos.x) * k, pos.y + (t.y - pos.y) * k, pos.z + (t.z - pos.z) * k);
+      let dy = t.yaw - rp.mesh.rotation.y;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      rp.mesh.rotation.y += dy * k;
+    }
+  }
+
+  update(dt) {
+    this.smoothRemotes(dt);
+    if (this.spectating) return; // quien mira desde fuera no envía su posición
+    if (!this.isConnected || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    const p = this.getPlayer();
+    if (!p || !p.position || !p.group) return; // el jugador aún no está listo
+
+    // Infectados cercanos para quien nos esté viendo (4 veces por segundo)
+    if (this.streamZombies && this.getZombieSnapshot) {
+      this._zTimer = (this._zTimer || 0) + dt;
+      if (this._zTimer >= 0.25) {
+        this._zTimer = 0;
+        try { this.send({ type: 'spec_zombies', z: this.getZombieSnapshot() }); } catch (e) { /* sin datos */ }
+      }
+    }
+
+    this.sendTimer += dt;
+    if (this.sendTimer >= this.sendInterval) {
+      this.sendTimer = 0;
+      const x = p.position.x, y = p.position.y, z = p.position.z, yaw = p.group.rotation.y;
+      const last = this._lastSent;
+      const moved = !last || Math.abs(x - last.x) > 0.01 || Math.abs(z - last.z) > 0.01 || Math.abs(y - last.y) > 0.01 || Math.abs(yaw - last.yaw) > 0.01;
+      this._idle = moved ? 0 : (this._idle || 0) + this.sendInterval;
+      // quieto: un aviso por segundo para que el servidor no lo dé por ausente
+      if (!moved && this._idle < 1) return;
+      if (!moved) this._idle = 0;
+      this._lastSent = { x, y, z, yaw };
+      this.socket.send(JSON.stringify({
+        type: 'move', x, y, z, yaw,
+        action: p.stamina < 10 ? 'exhausted' : 'move',
+        health: p.health
+      }));
+    }
+  }
+
+  sendShoot(origin, direction, weaponId) {
+    if (this.isConnected && this.socket && this.socket.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify({
+        type: 'shoot',
+        origin,
+        direction,
+        weapon: weaponId
+      }));
+    }
+  }
+}
