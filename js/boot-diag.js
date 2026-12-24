@@ -1,6 +1,6 @@
-/* Dead Horizon - Diagnóstico de arranque: guarda qué pasaba justo antes de una traba para poder leerlo al volver a abrir */
+/* Dead Horizon - Diagnóstico de arranque y registro de errores. En el panel 🩺 hay dos apartados: Diagnóstico y Errores */
 (function () {
-  var KEY = 'dh.diag.cur', PREV = 'dh.diag.prev';
+  var KEY = 'dh.diag.cur', PREV = 'dh.diag.prev', ERRK = 'dh.errors.v1';
   var t0 = performance.now();
   var cur = { v: 1, ua: navigator.userAgent, cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0, dpr: window.devicePixelRatio || 1, scr: screen.width + 'x' + screen.height, gpu: '', clean: false, start: new Date().toISOString(), ev: [], stalls: [], maxStall: 0, last: 0, step: 'inicio', screen: '', state: '', fps: 0, heap: 0 };
   var prev = null;
@@ -14,6 +14,51 @@
     if (gl) { var ext = gl.getExtension('WEBGL_debug_renderer_info'); cur.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'sin dato'; var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
   } catch (e) { cur.gpu = 'error'; }
   log('script de diagnóstico listo');
+
+  // ---------- ERRORES (apartado aparte; se guardan en el teléfono entre sesiones) ----------
+  var errs = [];
+  try { errs = JSON.parse(localStorage.getItem(ERRK) || '[]') || []; } catch (e) { errs = []; }
+  function saveErrs() { try { localStorage.setItem(ERRK, JSON.stringify(errs.slice(-30))); } catch (e) { /* lleno */ } }
+  function describe(x) {
+    if (x == null) return '(sin detalle)';
+    if (typeof x === 'string') return x;
+    if (x.message) return String(x.message);
+    try { return JSON.stringify(x).slice(0, 300); } catch (e) { return String(x); }
+  }
+  function showOnBoot(msg) {
+    var label = document.getElementById('boot-label'), boot = document.getElementById('screen-boot');
+    if (label && boot && boot.classList.contains('active')) label.textContent = 'Error: ' + msg.slice(0, 120) + ' · toca 🩺';
+  }
+  var lastKey = '', lastAt = 0;
+  function recordError(source, x) {
+    var msg = describe(x), key = source + '|' + msg, stamp = Date.now();
+    if (key === lastKey && stamp - lastAt < 1500) return;
+    lastKey = key; lastAt = stamp;
+    var st = (x && x.stack) ? String(x.stack).split('\n').slice(0, 5).join(' | ').slice(0, 500) : '';
+    var scr = '', ver = '';
+    try { var a = document.querySelector('.screen.active'); scr = a ? a.id : ''; var bt = document.getElementById('build-tag'); ver = bt ? bt.textContent : ''; } catch (e) { /* sin DOM */ }
+    errs.push({ t: new Date().toISOString(), src: source, msg: msg.slice(0, 300), st: st, scr: scr, ver: ver, ua: navigator.userAgent.slice(0, 120) });
+    saveErrs();
+    showOnBoot(msg);
+    updateBadge();
+  }
+  var origConsoleError = console.error;
+  console.error = function () {
+    try {
+      var first = arguments[0];
+      recordError('console.error', first instanceof Error ? first : Array.prototype.slice.call(arguments).map(describe).join(' '));
+    } catch (e) { /* nunca romper la consola */ }
+    return origConsoleError.apply(console, arguments);
+  };
+  window.__dhReportError = recordError;
+
+  window.addEventListener('error', function (e) {
+    var where = String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0);
+    recordError('error ' + where, e.error || e.message);
+  });
+  window.addEventListener('unhandledrejection', function (e) { recordError('promesa sin manejar', e.reason); });
+
+  // ---------- DIAGNÓSTICO DE SESIÓN (rendimiento, pantalla, último paso) ----------
   window.addEventListener('error', function (e) { log('ERROR ' + (e.message || '') + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); save(); });
   window.addEventListener('unhandledrejection', function (e) { log('PROMESA ' + String((e.reason && e.reason.message) || e.reason).slice(0, 120)); save(); });
   document.addEventListener('webglcontextlost', function (e) { log('CONTEXTO WEBGL PERDIDO (' + ((e.target && e.target.id) || 'canvas') + ')'); save(); }, true);
@@ -42,6 +87,14 @@
   }, 500);
   save();
 
+  // Carga de main.js: si el módulo falla, el error exacto queda registrado (el juego ya lo carga con <script type="module">)
+  document.addEventListener('DOMContentLoaded', function () {
+    import('./js/main.js').catch(function (e) { recordError('carga de js/main.js', e); });
+    setTimeout(function () {
+      if (!window.__cloneXit) recordError('arranque', 'El juego no se creó tras 20 s (main.js no inició).');
+    }, 20000);
+  });
+
   function report(r) {
     if (!r) return 'Sin datos de la sesión anterior.';
     return ['DIAGNÓSTICO Dead Horizon', 'Inicio: ' + r.start, 'Cierre normal: ' + (r.clean ? 'sí' : 'NO (se trabó o se cerró a la fuerza)'),
@@ -50,26 +103,51 @@
       'GPU: ' + r.gpu, 'Equipo: ' + r.cores + ' núcleos · ' + r.mem + ' GB · pantalla ' + r.scr + ' · x' + r.dpr, 'Navegador: ' + r.ua,
       '--- bloqueos ---'].concat(r.stalls.length ? r.stalls : ['(ninguno)'], ['--- últimos eventos ---'], r.ev.slice(-30)).join('\n');
   }
+  function errorsReport() {
+    if (!errs.length) return 'ERRORES\nNo hay errores registrados en este teléfono.';
+    return ['ERRORES (' + errs.length + ', del más nuevo al más antiguo)'].concat(errs.slice().reverse().map(function (e) {
+      return '[' + e.t + '] ' + e.src + ': ' + e.msg + '\n   pantalla: ' + e.scr + ' · ' + e.ver + '\n   ' + e.st;
+    })).join('\n\n');
+  }
+  var btn = null, badge = null, errBtn = null, viewBtn = null, box = null, ta = null, view = 'cur';
+  function updateBadge() {
+    if (badge) badge.style.display = errs.length ? 'block' : 'none';
+    if (errBtn) errBtn.textContent = 'Errores (' + errs.length + ')';
+  }
+  function paint() {
+    var p = null; try { p = JSON.parse(localStorage.getItem(PREV) || 'null'); } catch (e) { /* nada */ }
+    if (view === 'err') ta.value = errorsReport();
+    else if (view === 'prev') ta.value = 'DIAGNÓSTICO · SESIÓN ANTERIOR\n' + report(p);
+    else ta.value = 'DIAGNÓSTICO · SESIÓN ACTUAL\n' + report(cur);
+    if (viewBtn) viewBtn.textContent = view === 'prev' ? 'Ver sesión actual' : 'Ver sesión anterior';
+    updateBadge();
+  }
   function ui() {
-    var btn = document.createElement('button');
-    btn.textContent = '🩺'; btn.setAttribute('aria-label', 'Diagnóstico');
+    btn = document.createElement('button');
+    btn.textContent = '🩺'; btn.setAttribute('aria-label', 'Diagnóstico y errores');
     btn.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:2147483000;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,12,.7);color:#fff;font-size:16px;opacity:.55;padding:0';
-    var box = document.createElement('div');
+    badge = document.createElement('span');
+    badge.style.cssText = 'position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff4d3d;display:none';
+    btn.appendChild(badge);
+    box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:8% 6%;z-index:2147483001;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:rgba(8,12,10,.97);border:1px solid #3dff7a;color:#cfe;font:11px/1.35 monospace';
-    var ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = 'flex:1;background:#050807;color:#cfe;border:1px solid #234;border-radius:8px;font:10px/1.3 monospace;padding:8px;resize:none';
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
-    function mk(t, f) { var b = document.createElement('button'); b.textContent = t; b.style.cssText = 'flex:1;padding:9px;border-radius:8px;border:0;background:#c7ff3d;color:#0b1008;font-weight:700'; b.onclick = f; row.appendChild(b); return b; }
-    var showPrev = true;
-    function paint() { var p = null; try { p = JSON.parse(localStorage.getItem(PREV) || 'null'); } catch (e) { /* nada */ } ta.value = showPrev ? 'SESIÓN ANTERIOR\n' + report(p) : 'SESIÓN ACTUAL\n' + report(cur); }
+    ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = 'flex:1;background:#050807;color:#cfe;border:1px solid #234;border-radius:8px;font:10px/1.3 monospace;padding:8px;resize:none';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px';
+    function mk(t, f) { var b = document.createElement('button'); b.textContent = t; b.style.cssText = 'flex:1 1 30%;padding:9px;border-radius:8px;border:0;background:#c7ff3d;color:#0b1008;font-weight:700'; b.onclick = f; row.appendChild(b); return b; }
+    viewBtn = mk('Ver sesión anterior', function () { view = view === 'prev' ? 'cur' : 'prev'; paint(); });
+    errBtn = mk('Errores', function () { view = 'err'; paint(); });
     mk('Copiar', function () { try { navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand('copy'); } this.textContent = '✓ Copiado'; var s = this; setTimeout(function () { s.textContent = 'Copiar'; }, 1500); });
-    mk('Anterior / Actual', function () { showPrev = !showPrev; paint(); });
+    mk('Borrar errores', function () { errs = []; saveErrs(); view = 'err'; paint(); });
     mk('Cerrar', function () { box.style.display = 'none'; });
     box.appendChild(ta); box.appendChild(row);
     btn.onclick = function () { paint(); box.style.display = 'flex'; };
     document.body.appendChild(btn); document.body.appendChild(box);
-    if (prev && !prev.clean && prev.last > 1500) {
+    updateBadge();
+    var tipText = errs.length ? 'Se registraron errores en el juego. Toca 🩺 → Errores para verlos.'
+      : (prev && !prev.clean && prev.last > 1500) ? 'La vez anterior el juego se trabó. Toca 🩺 y copia el reporte.' : '';
+    if (tipText) {
       var tip = document.createElement('div');
-      tip.textContent = 'La vez anterior el juego se trabó. Toca 🩺 y copia el reporte.';
+      tip.textContent = tipText;
       tip.style.cssText = 'position:fixed;left:48px;bottom:8px;z-index:2147483000;max-width:60%;padding:7px 10px;border-radius:8px;background:rgba(61,255,122,.92);color:#04140a;font:12px sans-serif';
       document.body.appendChild(tip); setTimeout(function () { tip.remove(); }, 15000);
     }
