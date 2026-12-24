@@ -424,10 +424,14 @@ app.post('/api/auth/login', async (req, res) => {
   if (!requireDB(res)) return;
 
   try {
-    const q = await pool.query(
-      'SELECT * FROM users WHERE lower(handle) = lower($1) OR lower(email) = lower($1) LIMIT 1',
-      [ident]
-    );
+    // Primero buscamos por usuario exacto; solo si no existe, por correo.
+    let q = await pool.query('SELECT * FROM users WHERE lower(handle) = lower($1) LIMIT 2', [ident]);
+    if (q.rows.length === 0) {
+      q = await pool.query('SELECT * FROM users WHERE lower(email) = lower($1) LIMIT 2', [ident]);
+    }
+    if (q.rows.length > 1) {
+      return res.status(409).json({ error: 'Ese dato corresponde a más de una cuenta. Escribe tu usuario exacto.' });
+    }
     const user = q.rows[0];
     if (!user || !user.password_hash) {
       return res.status(401).json({ error: 'User o contraseña incorrectos.' });
