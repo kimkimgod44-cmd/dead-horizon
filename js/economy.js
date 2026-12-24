@@ -27,13 +27,22 @@ export function initEconomy(game) {
       const got = l.coins - before;
       if (got > 0) toast(`🪙 +${got} por la partida`);
     },
+    // Devuelve los datos del correo, o { error: 'nologin' | 'expired' | 'server' | 'network' } para distinguir la causa
     async refreshGold() {
-      const t = token(); if (!t) return null;
-      try {
-        const r = await fetch(`${api()}/api/mail`, { headers: { Authorization: `Bearer ${t}` } });
-        if (!r.ok) return null;
-        const d = await r.json(); st.gold = d.gold | 0; save(); paint(); return d;
-      } catch (e) { return null; }
+      const t = token(); if (!t) return { error: 'nologin' };
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          const r = await fetch(`${api()}/api/mail`, { headers: { Authorization: `Bearer ${t}` } });
+          if ([502, 503, 504].includes(r.status) && attempt < 3) { await new Promise((res) => setTimeout(res, 4000)); continue; }
+          if (r.status === 401) return { error: 'expired' };
+          if (!r.ok) return { error: 'server', status: r.status };
+          const d = await r.json(); st.gold = d.gold | 0; save(); paint(); return d;
+        } catch (e) {
+          if (attempt < 3) { await new Promise((res) => setTimeout(res, 4000)); continue; }
+          return { error: 'network' };
+        }
+      }
+      return { error: 'network' };
     },
     spendGold(n) {
       st.gold = Math.max(0, st.gold - n); save(); paint();
@@ -77,7 +86,12 @@ export function initEconomy(game) {
     if (!token()) { body.innerHTML = '<p>Inicia sesión para usar el correo.</p>'; return; }
     body.innerHTML = '<p>Cargando...</p>';
     const d = await eco.refreshGold();
-    if (!d) { body.innerHTML = '<p>No se pudo conectar con el servidor.</p>'; return; }
+    if (!d || d.error) {
+      const msg = d && d.error === 'expired' ? 'Tu sesión caducó. Cierra sesión y vuelve a entrar.'
+        : d && d.error === 'server' ? `El servidor respondió con error (${d.status}). Intenta en un minuto.`
+        : 'No se pudo conectar con el servidor.';
+      body.innerHTML = `<p>${msg}</p>`; return;
+    }
     const rows = (d.mails || []).map((m) => `<div class="eco-mail-row"><div><b>${String(m.subject).replace(/</g, '&lt;')}</b><small>💰 ${m.gold} Bolsa de Oro</small></div>${m.claimed ? '<span>Reclamado ✔️</span>' : `<button type="button" data-claim="${m.id}">RECLAMAR</button>`}</div>`).join('');
     body.innerHTML = `<p>Tu saldo: 💰 ${d.gold}</p>` + (d.verified ? '' : '<p>Solo las cuentas verificadas reciben 💰 Bolsa de Oro.</p>') + (rows || '<p>No tienes correos.</p>');
     body.querySelectorAll('[data-claim]').forEach((b) => b.addEventListener('click', async () => {
