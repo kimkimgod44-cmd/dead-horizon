@@ -1209,6 +1209,15 @@ export class LobbySystem {
         if (!mine && row.status === 'enviada') incoming.push(other);
         if (!latest.has(k)) latest.set(k, { nick: other, status: row.status });
       }
+      // Solo si el dueño de la cuenta lo activó: acepta las solicitudes que le llegan
+      if (this._autoAcceptOn()) {
+        for (const n of [...incoming]) {
+          const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: H, body: JSON.stringify({ from: n, accept: true }) });
+          if (!r.ok) continue;
+          latest.set(n.toLowerCase(), { nick: n, status: 'aceptada' });
+          incoming.splice(incoming.indexOf(n), 1);
+        }
+      }
       const next = [];
       for (const [k, v] of latest) {
         if (incoming.some((n) => n.toLowerCase() === k) && v.status === 'enviada') continue;
@@ -1222,6 +1231,26 @@ export class LobbySystem {
       this.renderFriends();
       this.renderIncoming();
     } catch (e) { /* sin red: se reintenta luego */ } finally { this._syncingFr = false; }
+  }
+
+  _autoAcceptKey() { return 'cloneXit.autoAccept.v1.' + String(this.identity.nick || '').toLowerCase(); }
+
+  _autoAcceptOn() { try { return localStorage.getItem(this._autoAcceptKey()) === '1'; } catch (e) { return false; } }
+
+  _renderAutoAccept(list) {
+    let sw = document.getElementById('fr-auto');
+    if (!sw) {
+      const label = document.createElement('label');
+      label.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;';
+      label.innerHTML = '<input id="fr-auto" type="checkbox"><span>Aceptar automáticamente las solicitudes que me lleguen</span>';
+      list.parentNode.insertBefore(label, list);
+      sw = label.querySelector('input');
+      sw.addEventListener('change', () => {
+        try { localStorage.setItem(this._autoAcceptKey(), sw.checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+        if (sw.checked) this.syncFriends();
+      });
+    }
+    sw.checked = this._autoAcceptOn();
   }
 
   renderIncoming() {
@@ -1345,6 +1374,7 @@ export class LobbySystem {
     set('fr-my-id', this.identity.id);
     const list = document.getElementById('fr-list');
     if (!list) return;
+    this._renderAutoAccept(list);
     // Limpiar cuentas fantasma de prueba previas (como Roberto de prueba)
     if (this.friends.some((f) => f.key === 'roberto' || f.nick?.toLowerCase() === 'roberto')) {
       this.friends = this.friends.filter((f) => f.key !== 'roberto' && f.nick?.toLowerCase() !== 'roberto');
