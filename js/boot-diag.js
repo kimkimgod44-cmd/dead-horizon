@@ -87,9 +87,11 @@
   }, 500);
   save();
 
-  // Carga de main.js: si el módulo falla, el error exacto queda registrado (el juego ya lo carga con <script type="module">)
+  // Carga de main.js: si el módulo falla, se registra el error exacto. Si el juego ya terminó de cargar antes de ejecutarse, se reenvía el evento de arranque.
   document.addEventListener('DOMContentLoaded', function () {
-    import('./main.js').catch(function (e) { recordError('carga de js/main.js', e); });
+    import('./main.js').then(function () {
+      if (!window.__cloneXit && !window.__dhRetry) { window.__dhRetry = 1; document.dispatchEvent(new Event('DOMContentLoaded')); }
+    }, function (e) { recordError('carga de js/main.js', e); });
     setTimeout(function () {
       if (!window.__cloneXit) recordError('arranque', 'El juego no se creó tras 20 s (main.js no inició).');
     }, 20000);
