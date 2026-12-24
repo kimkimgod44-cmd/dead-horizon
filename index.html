@@ -21,8 +21,54 @@
   }
 }
 </script>
+<style>
+#dh-landing{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#030507;transition:opacity .4s ease;font-family:Inter,-apple-system,sans-serif;color:#fff;padding:20px}
+#dh-landing.dh-hide{opacity:0;pointer-events:none}
+#dh-landing .dh-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42);z-index:-1}
+#dh-landing .dh-box{width:100%;max-width:360px;background:rgba(18,25,23,.76);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:28px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+#dh-landing .dh-icon{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#1d2a24,#0b1210);border:1px solid rgba(199,255,61,.4);display:grid;place-items:center;font-size:34px}
+#dh-landing h1{font-size:26px;font-weight:800;letter-spacing:-.5px}
+#dh-landing p{font-size:14px;color:rgba(255,255,255,.72)}
+#dh-landing button,#dh-landing a{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:18px;padding:15px;font-size:16px;font-weight:800;color:#fff;text-decoration:none;cursor:pointer}
+#dh-play{background:linear-gradient(135deg,#c7ff3d,#8fd11a);color:#030507 !important}
+#dh-apk{background:rgba(232,65,24,.9);box-shadow:0 10px 28px rgba(232,65,24,.45)}
+</style>
 </head>
 <body>
+<div id="dh-landing">
+  <video class="dh-bg" autoplay loop muted playsinline src="bg-video.mp4"></video>
+  <div class="dh-box">
+    <div class="dh-icon">☣️</div>
+    <h1>Dead Horizon</h1>
+    <p>Supervivencia Zombi 3D</p>
+    <button id="dh-play" type="button">▶ Jugar</button>
+    <a id="dh-apk" href="https://github.com/kimkimgod44-cmd/dead-horizon/releases/download/v1.0/DeadHorizon.apk" download>📥 Descargar APK</a>
+  </div>
+</div>
+<script>
+(function(){
+  var land=document.getElementById('dh-landing');
+  // Dentro de la app nativa (Capacitor / WebView) no mostramos la descarga del APK
+  if (window.Capacitor || /; wv\)/.test(navigator.userAgent)) {
+    document.getElementById('dh-apk').style.display='none';
+  }
+  // El juego no carga hasta pulsar Jugar: los scripts marcados como dh-defer se cargan en orden
+  function loadGame(list, i){
+    if (i >= list.length) return;
+    var src = list[i], el = document.createElement('script');
+    el.src = src.getAttribute('data-src');
+    if (src.hasAttribute('data-module')) el.type = 'module';
+    el.onload = el.onerror = function(){ loadGame(list, i + 1); };
+    document.body.appendChild(el);
+  }
+  document.getElementById('dh-play').addEventListener('click', function(){
+    land.classList.add('dh-hide');
+    setTimeout(function(){ land.remove(); }, 450);
+    loadGame(document.querySelectorAll('script[type="dh-defer"]'), 0);
+  });
+})();
+</script>
+
 <canvas id="game-canvas"></canvas>
 <div id="build-tag">Versión 178 · correcciones y rotación libre</div>
 <canvas id="rain-lens"></canvas>
@@ -1821,9 +1867,9 @@
 
 <div id="toast"></div>
 <div id="fade"></div>
-<script src="js/pwa.js" defer></script>
-<script type="module" src="js/main.js"></script>
-<script type="module" src="js/ux-pack.js"></script>
+<script type="dh-defer" data-src="js/pwa.js"></script>
+<script type="dh-defer" data-src="js/main.js" data-module></script>
+<script type="dh-defer" data-src="js/ux-pack.js" data-module></script>
 <svg id="display-filters" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
     <filter id="gamma-adjust" color-interpolation-filters="sRGB">
