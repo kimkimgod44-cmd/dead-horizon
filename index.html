@@ -52,9 +52,19 @@
   if (window.Capacitor || /; wv\)/.test(navigator.userAgent)) {
     document.getElementById('dh-apk').style.display='none';
   }
+  // El juego no carga hasta pulsar Jugar: los scripts marcados como dh-defer se cargan en orden
+  function loadGame(list, i){
+    if (i >= list.length) return;
+    var src = list[i], el = document.createElement('script');
+    el.src = src.getAttribute('data-src');
+    if (src.hasAttribute('data-module')) el.type = 'module';
+    el.onload = el.onerror = function(){ loadGame(list, i + 1); };
+    document.body.appendChild(el);
+  }
   document.getElementById('dh-play').addEventListener('click', function(){
     land.classList.add('dh-hide');
     setTimeout(function(){ land.remove(); }, 450);
+    loadGame(document.querySelectorAll('script[type="dh-defer"]'), 0);
   });
 })();
 </script>
@@ -1857,9 +1867,9 @@
 
 <div id="toast"></div>
 <div id="fade"></div>
-<script src="js/pwa.js" defer></script>
-<script type="module" src="js/main.js"></script>
-<script type="module" src="js/ux-pack.js"></script>
+<script type="dh-defer" data-src="js/pwa.js"></script>
+<script type="dh-defer" data-src="js/main.js" data-module></script>
+<script type="dh-defer" data-src="js/ux-pack.js" data-module></script>
 <svg id="display-filters" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
     <filter id="gamma-adjust" color-interpolation-filters="sRGB">
