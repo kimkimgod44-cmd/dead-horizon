@@ -89,7 +89,7 @@
 
   // Carga de main.js: si el módulo falla, el error exacto queda registrado (el juego ya lo carga con <script type="module">)
   document.addEventListener('DOMContentLoaded', function () {
-    import('./js/main.js').catch(function (e) { recordError('carga de js/main.js', e); });
+    import('./main.js').catch(function (e) { recordError('carga de js/main.js', e); });
     setTimeout(function () {
       if (!window.__cloneXit) recordError('arranque', 'El juego no se creó tras 20 s (main.js no inició).');
     }, 20000);
