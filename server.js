@@ -139,6 +139,7 @@ async function initDB() {
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
       );
       ALTER TABLE users ADD COLUMN IF NOT EXISTS coins INTEGER DEFAULT 350;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS auto_accept BOOLEAN DEFAULT false;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_id VARCHAR(20) DEFAULT 'default';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_claim DATE;
       CREATE TABLE IF NOT EXISTS shop_owned (
@@ -808,10 +809,47 @@ app.post('/api/friends/request', async (req, res) => {
       [auth.username, to]
     );
     if (dup.rows.length) return res.json({ success: true, status: 'enviada' });
-    await pool.query('INSERT INTO friend_requests (from_name, to_name) VALUES ($1, $2)', [auth.username, to]);
-    res.json({ success: true, status: 'enviada' });
+    // Si el destinatario tiene activado el auto-aceptar, la amistad queda aceptada al instante
+    const target = await pool.query('SELECT auto_accept FROM users WHERE lower(username) = lower($1) LIMIT 1', [to]);
+    const autoAccept = !!(target.rows[0] && target.rows[0].auto_accept);
+    const status = autoAccept ? 'aceptada' : 'enviada';
+    await pool.query('INSERT INTO friend_requests (from_name, to_name, status) VALUES ($1, $2, $3)', [auth.username, to, status]);
+    res.json({ success: true, status });
   } catch (err) {
     res.status(500).json({ error: 'No se pudo enviar la solicitud.' });
+  }
+});
+
+// Auto-aceptar: solo disponible para las cuentas de AUTO_ACCEPT_ACCOUNTS (nombres en minúsculas)
+const AUTO_ACCEPT_ACCOUNTS = new Set(['yumitikt']);
+
+app.get('/api/settings/auto-accept', async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  const available = AUTO_ACCEPT_ACCOUNTS.has(String(auth.username || '').toLowerCase());
+  if (!available) return res.json({ available: false, enabled: false });
+  try {
+    const r = await pool.query('SELECT auto_accept FROM users WHERE id = $1', [auth.id]);
+    res.json({ available: true, enabled: !!(r.rows[0] && r.rows[0].auto_accept) });
+  } catch (err) {
+    res.status(500).json({ error: 'No se pudo leer el ajuste.' });
+  }
+});
+
+app.post('/api/settings/auto-accept', async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  if (!AUTO_ACCEPT_ACCOUNTS.has(String(auth.username || '').toLowerCase())) {
+    return res.status(403).json({ error: 'Función no disponible para esta cuenta.' });
+  }
+  const enabled = !!(req.body || {}).enabled;
+  try {
+    await pool.query('UPDATE users SET auto_accept = $2 WHERE id = $1', [auth.id, enabled]);
+    res.json({ success: true, enabled });
+  } catch (err) {
+    res.status(500).json({ error: 'No se pudo guardar el ajuste.' });
   }
 });
 

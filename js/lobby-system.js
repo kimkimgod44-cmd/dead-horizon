@@ -2101,7 +2101,40 @@ export class LobbySystem {
   }
 
   // ------------------------------------------------------------------ ajustes
+  // Interruptor de auto-aceptar (amistades). Solo aparece en cuentas habilitadas por el servidor.
+  async _bindAutoAccept() {
+    const list = document.querySelector('#screen-settings .settings-list');
+    let token = null;
+    try { token = localStorage.getItem('deadHorizon.authToken'); } catch (_) {}
+    if (!list || !token || token === 'test-local') return;
+    try {
+      const r = await fetch(`${this.apiBase}/api/settings/auto-accept`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d.available) return;
+      const row = document.createElement('label');
+      row.id = 'opt-auto-accept-row';
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px;cursor:pointer;';
+      row.innerHTML = '<input type="checkbox" id="opt-auto-accept"> <span>Auto-aceptar solicitudes de amistad</span>';
+      list.prepend(row);
+      const box = row.querySelector('#opt-auto-accept');
+      box.checked = !!d.enabled;
+      box.addEventListener('change', async () => {
+        box.disabled = true;
+        try {
+          const s = await fetch(`${this.apiBase}/api/settings/auto-accept`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ enabled: box.checked })
+          });
+          if (!s.ok) box.checked = !box.checked;
+        } catch (_) { box.checked = !box.checked; }
+        box.disabled = false;
+      });
+    } catch (_) { /* sin red: no mostrar el interruptor */ }
+  }
+
   _bindSettings() {
+    this._bindAutoAccept();
     const tabs = document.getElementById('settings-tabs');
     tabs?.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-tab]');
