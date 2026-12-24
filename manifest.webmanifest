@@ -1,7 +1,7 @@
 {
   "name": "Clone Xit — Dead Horizon",
   "short_name": "Clone Xit",
-  "start_url": "./",
+  "start_url": "./game.html",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
