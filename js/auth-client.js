@@ -1,6 +1,6 @@
 // Dead Horizon - Cliente de autenticación (Render + Neon + Gmail + GitHub)
 // Las cuentas nuevas deben verificarse por correo antes de poder iniciar sesión.
-import { scopeOf } from './account-scope.js';
+import { scopeOf, accountScope } from './account-scope.js';
 
 export class AuthClient {
   constructor(onAuthenticated) {
@@ -281,13 +281,13 @@ export class AuthClient {
   }
 
   saveSession(token, user, fresh = false) {
-    const hadUser = !!this.user;
-    const changed = hadUser && scopeOf(user) !== scopeOf(this.user);
+    // Se compara con la cuenta cuyos datos están cargados: tras «Cerrar sesión» no hay usuario anterior
+    const changed = scopeOf(user) !== accountScope();
     this.token = token;
     this.user = user;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
-    // Solo si explícitamente se cambia de una cuenta a otra distinta se reinicia
+    // Si los datos cargados no son los de esta cuenta, se reinicia
     if (changed) {
       try { if (fresh) sessionStorage.setItem('cx.freshScope', scopeOf(user)); } catch (e) { /* sin sesión */ }
       location.reload();
