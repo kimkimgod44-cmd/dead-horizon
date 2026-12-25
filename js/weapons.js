@@ -287,13 +287,15 @@ export class WeaponSystem {
     const map = { ammo_pistol: 'pistol', ammo_rifle: 'rifle', ammo_shotgun: 'shotgun' };
     const kind = map[type];
     if (!kind) return 0;
-    // La munición va a las armas de tu equipo que la usan
+    // Un pickup representa una cantidad total: no debe duplicarse entre armas del mismo tipo.
     const targets = this.weapons.filter((w) => this.loadout.includes(w.id) && weaponKind(w) === kind);
     if (!targets.length) return 0;
     const quantity = Number(amount);
     if (!Number.isFinite(quantity) || quantity <= 0) return 0;
     const added = Math.floor(quantity);
-    targets.forEach((w) => { w.reserveAmmo += added; });
+    if (added <= 0) return 0;
+    const target = targets.includes(this.current) ? this.current : targets[0];
+    target.reserveAmmo += added;
     return added;
   }
 
