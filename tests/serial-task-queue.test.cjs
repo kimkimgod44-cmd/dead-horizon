@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test('serializa guardados y ejecuta el más reciente después del anterior', async () => {
-  const { SerialTaskQueue } = await import('../js/serial-task-queue.js');
+  const { SerialTaskQueue } = await import('../js/serial-task-queue.mjs');
   const queue = new SerialTaskQueue();
   const order = [];
   let release;
@@ -26,7 +26,7 @@ test('serializa guardados y ejecuta el más reciente después del anterior', asy
 });
 
 test('un guardado fallido no bloquea los siguientes', async () => {
-  const { SerialTaskQueue } = await import('../js/serial-task-queue.js');
+  const { SerialTaskQueue } = await import('../js/serial-task-queue.mjs');
   const queue = new SerialTaskQueue();
   const order = [];
   await assert.rejects(queue.enqueue(async () => { throw new Error('fallo esperado'); }));
