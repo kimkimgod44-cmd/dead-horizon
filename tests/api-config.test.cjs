@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/api-config.js'), 'utf8')
-  .replace(/^export /gm, '') + '\nglobalThis.__getApiBase = getApiBase;';
+  .replace(/^export /gm, '') + '\nglobalThis.__getApiBase = getApiBase; globalThis.__getWebSocketBase = getWebSocketBase;';
 
 function resolve(hostname, override = null) {
   const values = new Map();
