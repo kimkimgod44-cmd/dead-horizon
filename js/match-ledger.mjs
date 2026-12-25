@@ -1,5 +1,5 @@
 const COUNTERS = Object.freeze(['kills', 'days', 'timeSeconds', 'distance']);
-const LEGACY_COUNTERS = Object.freeze(['kills', 'days', 'timeTotal', 'distance', 'deaths', 'matches', 'victories']);
+const LEGACY_COUNTERS = Object.freeze(['kills', 'days', 'timeTotal', 'distance', 'deaths', 'matches', 'victories', 'bestStreak', 'victoryStreak']);
 const MAX_RUNS = 5000;
 const MAX_DEATH_IDS = 1000;
 
