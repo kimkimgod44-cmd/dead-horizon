@@ -1,5 +1,6 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { claimMatchReward } from './match-reward-guard.mjs';
+import { normalizeStats } from './stats-normalizer.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -277,7 +278,7 @@ export class LobbySystem {
       }
       writeJSON(K_STATS, s);
     }
-    return { ...base, ...s };
+    return normalizeStats(s, { ...base, bestStreak: 0, victoryStreak: 0 });
   }
 
   _loadLeaderboard() {
@@ -2478,8 +2479,8 @@ export class LobbySystem {
       const { saves } = await res.json();
       const row = (saves || []).find((s) => s.save_data && s.save_data.id === 'stats');
       if (!row || !row.save_data.stats) return;
-      const cloud = row.save_data.stats;
-      const local = this.stats;
+      const cloud = normalizeStats(row.save_data.stats, { ...this.stats });
+      const local = normalizeStats(this.stats, { ...this.stats });
       const keys = ['kills', 'timeTotal', 'distance', 'victories', 'days', 'matches'];
       const cloudAhead = keys.some((k) => (Number(cloud[k]) || 0) > (Number(local[k]) || 0) + 0);
       const localAhead = keys.some((k) => (Number(local[k]) || 0) > (Number(cloud[k]) || 0) + 0);
