@@ -70,6 +70,9 @@ export class GameDatabase {
         if (oldRows.length) await writeAllTo(this.db, oldRows);
       }
       localStorage.setItem(marker, '1');
+    } catch (error) {
+      // Una migración fallida no debe impedir que el juego abra la base aislada.
+      console.warn('No se pudieron migrar las partidas antiguas; se conservaron intactas.', error);
     } finally {
       if (legacy && legacy !== this.db) legacy.close();
     }
