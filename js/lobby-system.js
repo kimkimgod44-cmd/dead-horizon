@@ -2262,6 +2262,7 @@ export class LobbySystem {
     this._runVictory = false;
     this._runRewarded = false;
     this._runDeathRecorded = false;
+    this._runDeathIds = new Set();
   }
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
@@ -2273,7 +2274,7 @@ export class LobbySystem {
     const dist = Math.max(0, Math.floor(extra.distance || 0));
 
     // La XP de partida se entrega una sola vez al terminar; los guardados periódicos no son victorias.
-    const isFinalResult = !!(extra.victory || extra.death);
+    const isFinalResult = !!extra.victory;
     claimMatchReward(this, isFinalResult, () =>
       this.game?.daily?.rewardMatchXP(
         kills,
@@ -2310,7 +2311,7 @@ export class LobbySystem {
       s.victoryStreak = (s.victoryStreak || 0) + 1;
       s.bestStreak = Math.max(s.bestStreak || 0, s.victoryStreak);
       this._runVictory = true;
-    } else if (claimRunDeath(this, !!extra.death)) {
+    } else if (claimRunDeath(this, !!extra.death, extra.deathId)) {
       s.deaths += 1;
       s.victoryStreak = 0;
     }
