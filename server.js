@@ -107,7 +107,6 @@ async function initDB() {
       ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS handle VARCHAR(16);
       CREATE UNIQUE INDEX IF NOT EXISTS users_handle_uq ON users (lower(handle)) WHERE handle IS NOT NULL;
-      CREATE UNIQUE INDEX IF NOT EXISTS users_github_id_uq ON users (github_id) WHERE github_id IS NOT NULL;
       CREATE INDEX IF NOT EXISTS users_lower_username_idx ON users (lower(username));
       CREATE INDEX IF NOT EXISTS users_lower_player_id_idx ON users (lower(player_id));
 
@@ -585,22 +584,66 @@ app.post('/api/auth/github', githubAuthRateLimit, async (req, res) => {
     const githubId = String(ghUser.id);
     const fallbackName = String(ghUser.login || 'Superviviente').slice(0, 100);
 
-    // Solo se vincula por correo cuando GitHub confirma que ese correo está verificado.
-    // Un GitHub ID nunca puede apropiarse de otra cuenta ya vinculada.
-    const q = await pool.query(
-      `INSERT INTO users (email, username, github_id, verified)
-       VALUES ($1, $2, $3, true)
-       ON CONFLICT (email) DO UPDATE
-         SET github_id = EXCLUDED.github_id, verified = true
-         WHERE users.github_id IS NULL OR users.github_id = EXCLUDED.github_id
-       RETURNING id, email, username, handle, player_id`,
-      [email, fallbackName, githubId]
-    );
-    if (!q.rows.length) {
-      return res.status(409).json({ error: 'Ese correo ya está vinculado a otra cuenta de GitHub. No se modificó ninguna cuenta.' });
+    // Vinculación transaccional: serializa por GitHub ID y nunca reasigna
+    // una identidad ya asociada a otro correo/cuenta.
+    const db = await pool.connect();
+    let user;
+    try {
+      await db.query('BEGIN');
+      await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [githubId]);
+
+      const linked = await db.query(
+        'SELECT id, email, username, handle, player_id FROM users WHERE github_id = $1 ORDER BY id LIMIT 2 FOR UPDATE',
+        [githubId]
+      );
+      if (linked.rows.length > 1) {
+        await db.query('ROLLBACK');
+        return res.status(409).json({ error: 'La identidad de GitHub tiene un vínculo duplicado y requiere revisión. No se modificó ninguna cuenta.' });
+      }
+
+      if (linked.rows.length === 1) {
+        user = linked.rows[0];
+        if (String(user.email || '').toLowerCase() !== email) {
+          await db.query('ROLLBACK');
+          return res.status(409).json({ error: 'El correo de esta cuenta de GitHub cambió. Contacta al soporte para proteger tu cuenta.' });
+        }
+        const verified = await db.query(
+          'UPDATE users SET verified = true WHERE id = $1 RETURNING id, email, username, handle, player_id',
+          [user.id]
+        );
+        user = verified.rows[0];
+      } else {
+        const byEmail = await db.query(
+          'SELECT id, email, username, handle, player_id, github_id FROM users WHERE lower(email) = $1 FOR UPDATE',
+          [email]
+        );
+        if (byEmail.rows.length) {
+          const existing = byEmail.rows[0];
+          if (existing.github_id && existing.github_id !== githubId) {
+            await db.query('ROLLBACK');
+            return res.status(409).json({ error: 'Ese correo ya está vinculado a otra cuenta de GitHub. No se modificó ninguna cuenta.' });
+          }
+          const linkedUser = await db.query(
+            'UPDATE users SET github_id = $1, verified = true WHERE id = $2 RETURNING id, email, username, handle, player_id',
+            [githubId, existing.id]
+          );
+          user = linkedUser.rows[0];
+        } else {
+          const created = await db.query(
+            'INSERT INTO users (email, username, github_id, verified) VALUES ($1, $2, $3, true) RETURNING id, email, username, handle, player_id',
+            [email, fallbackName, githubId]
+          );
+          user = created.rows[0];
+        }
+      }
+      await db.query('COMMIT');
+    } catch (dbError) {
+      try { await db.query('ROLLBACK'); } catch (_) {}
+      throw dbError;
+    } finally {
+      db.release();
     }
 
-    const user = q.rows[0];
     const token = jwt.sign({
       id: user.id, email: user.email, username: user.username, handle: user.handle || null
     }, JWT_SECRET, { expiresIn: '30d' });
