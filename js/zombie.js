@@ -771,6 +771,19 @@ export class ZombieManager {
       this.updateAlertIcon(z);
       this.animateZombie(z, dt);
     }
+    this.pruneDeadZombies();
+  }
+
+  pruneDeadZombies() {
+    const corpseLifetime = 20;
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const zombie = this.zombies[i];
+      if (zombie.state !== 'dead' || !Number.isFinite(zombie.deadTimer)
+        || zombie.deadTimer < corpseLifetime) continue;
+      this.scene.remove(zombie.model);
+      zombie.model.userData.entity = null;
+      this.zombies.splice(i, 1);
+    }
   }
 
   animateZombie(zombie, dt) {
