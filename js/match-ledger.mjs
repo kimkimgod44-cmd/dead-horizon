@@ -43,6 +43,12 @@ function cleanRun(input, expectedId) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(runId) || ['__proto__', 'constructor', 'prototype'].includes(runId) || runId !== expectedId) {
     throw new TypeError('El identificador de partida no es válido.');
   }
+  if (input.completed !== undefined && typeof input.completed !== 'boolean') {
+    throw new TypeError('El estado de partida no es válido.');
+  }
+  if (input.victory !== undefined && typeof input.victory !== 'boolean') {
+    throw new TypeError('El resultado de victoria no es válido.');
+  }
   if (input.deathIds !== undefined && !Array.isArray(input.deathIds)) {
     throw new TypeError('Los identificadores de muerte deben ser una lista.');
   }
