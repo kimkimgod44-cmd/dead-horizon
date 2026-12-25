@@ -22,6 +22,7 @@ test('reconnect restores the same player ID, room slot and state inside grace wi
   assert.equal(newClient.id, 'p_old');
   assert.equal(newClient.x, 12);
   assert.equal(newClient.health, 73);
+  assert.equal(newClient.stateSeq, 19);
   assert.equal(newClient.room, 'ROOM1');
   assert.equal(room.members.has(newSocket), true);
   assert.equal(room.members.has(oldSocket), false);
@@ -58,4 +59,5 @@ test('room snapshot contains authoritative host, revision, start status and conn
   assert.equal(snapshot.hostId, 'p1');
   assert.equal(snapshot.revision, 4);
   assert.deepEqual(snapshot.players.map((p) => p.connected), [true, false]);
+  assert.deepEqual(snapshot.players.map((p) => p.seq), [0, 0]);
 });
