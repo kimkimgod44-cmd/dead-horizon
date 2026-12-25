@@ -533,7 +533,7 @@ export class ZombieManager {
 
   update(dt, audio) {
     this.audio = audio;
-    if (this.paused) return; // dentro de una casa no hay infectados
+    if (this.paused || !Number.isFinite(dt) || dt <= 0) return; // evita avanzar sistemas con delta inválido
     if (!this.hordeActive) {
       this.hordeTimer -= dt;
       if (this.hordeTimer <= 0) {
