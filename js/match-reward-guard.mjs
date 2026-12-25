@@ -7,3 +7,9 @@ export function claimMatchReward(state, isFinalResult, deliver = () => true) {
   state._runRewarded = true;
   return true;
 }
+
+export function claimRunDeath(state, isDeath) {
+  if (!isDeath || state._runDeathRecorded) return false;
+  state._runDeathRecorded = true;
+  return true;
+}
