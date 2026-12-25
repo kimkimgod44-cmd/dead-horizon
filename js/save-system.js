@@ -73,11 +73,13 @@ export class SaveSystem {
       const token = this.token();
       if (!token) return;
       try {
-        await fetch(`${this.apiBase()}/api/saves/cloud-save`, {
+        const response = await fetch(`${this.apiBase()}/api/saves/cloud-save`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ slot: data.id, saveData: data })
         });
+        // Si el servidor rechaza un guardado antiguo, recupera la versión más reciente.
+        if (response.status === 409) await this.syncFromCloud();
       } catch (e) { /* sin conexión: se guarda solo en este navegador */ }
     });
   }
