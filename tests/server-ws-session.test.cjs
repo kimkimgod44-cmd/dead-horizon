@@ -78,3 +78,20 @@ test('room snapshots sanitize invalid coordinates, health and negative sequence 
   assert.equal(snapshot.players[0].health, 0);
   assert.equal(snapshot.players[0].seq, 0);
 });
+
+test('rebind increments room revision and preserves the host slot without duplicating membership', () => {
+  const oldSocket = sock(3), newSocket = sock();
+  const oldClient = client(7, 'p_old', { room: 'ROOM1', disconnectedAt: 1000, stateSeq: 4 });
+  const newClient = client(7, 'p_new');
+  const room = { code: 'ROOM1', host: 'p_old', members: new Set([oldSocket]), spectators: new Set(), watchers: new Set(), revision: 8 };
+  const clients = new Map([[oldSocket, oldClient], [newSocket, newClient]]);
+  const rooms = new Map([['ROOM1', room]]);
+  const result = rebindDisconnectedSession({ socket: newSocket, client: newClient, clients, rooms, now: 2000 });
+  assert.ok(result);
+  assert.equal(room.revision, 9);
+  assert.equal(room.host, 'p_old');
+  assert.equal(room.members.size, 1);
+  assert.equal(room.members.has(newSocket), true);
+  assert.equal(clients.has(oldSocket), false);
+  assert.equal(clients.get(newSocket).id, 'p_old');
+});
