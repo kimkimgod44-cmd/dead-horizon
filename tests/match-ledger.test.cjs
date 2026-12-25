@@ -35,6 +35,15 @@ test('same run snapshots use high-water marks and union unique death IDs', async
   assert.equal(aggregateMatchLedger(merged).matches, 1);
 });
 
+test('a newer streak event can reset the current victory streak', async () => {
+  const { mergeMatchLedgers } = await import('../js/match-ledger.mjs');
+  const older = { version: 1, legacy: { victoryStreak: 4 }, streakUpdatedAt: 100, streakEventId: 'run-a:victory', runs: {} };
+  const newer = { version: 1, legacy: { victoryStreak: 0 }, streakUpdatedAt: 200, streakEventId: 'run-b:death', runs: {} };
+  const merged = mergeMatchLedgers(older, newer);
+  assert.equal(merged.legacy.victoryStreak, 0);
+  assert.equal(merged.streakEventId, 'run-b:death');
+});
+
 test('legacy totals are preserved as a baseline', async () => {
   const { createMatchLedger, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
   const ledger = createMatchLedger({ kills: 20, matches: 3, deaths: 4, timeTotal: 600 });
