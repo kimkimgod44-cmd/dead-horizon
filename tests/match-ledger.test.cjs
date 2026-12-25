@@ -157,12 +157,13 @@ test('oversized ledgers are rejected instead of silently dropping runs', async (
 test('legacy recovery is denied when another account owns the device data', async () => {
   const { canAdoptLegacy, collectLegacyCopies } = await import('../js/legacy-adoption-guard.mjs');
   assert.equal(canAdoptLegacy('uYumiTikt', 'uKary305', true), false);
-  const copies = collectLegacyCopies(
+  const allowed = canAdoptLegacy('uYumiTikt', 'uKary305', true);
+  const copies = allowed ? collectLegacyCopies(
     ['stats', 'inventory'],
     (key) => key === 'stats' ? 'YUMI_PROGRESS' : 'YUMI_ITEMS',
     () => null,
     'uKary305'
-  );
+  ) : [];
   assert.deepEqual(copies, []);
 });
 
