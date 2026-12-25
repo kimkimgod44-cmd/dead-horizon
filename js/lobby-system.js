@@ -697,9 +697,12 @@ export class LobbySystem {
 
   claimIdentity() {
     try {
+      const token = this._token();
+      if (!token) return;
       fetch(`${this.apiBase}/api/identity/claim`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: this.identity.id, name: this.identity.name, nick: this.identity.nick })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name: this.identity.name, nick: this.identity.nick })
       }).catch(() => {});
     } catch (e) { /* sin red */ }
   }
