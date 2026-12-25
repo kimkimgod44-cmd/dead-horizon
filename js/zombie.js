@@ -22,7 +22,6 @@ export class ZombieManager {
     this.hordeQueue = 0;
     this.hordeSpawnTimer = 0;
     this.hordeWave = 0;
-    this.alertMaterials = this.createAlertMaterials();
     this.spawnAll();
   }
 
