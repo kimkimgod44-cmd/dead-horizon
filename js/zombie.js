@@ -74,6 +74,54 @@ export class ZombieManager {
     }
   }
 
+  setNetworkAuthority(isHost) {
+    this.networkReplica = !isHost;
+    if (isHost || this._networkReplicaInitialized) return;
+    this._networkReplicaInitialized = true;
+    for (const zombie of this.zombies) {
+      this.spatialAudio?.detachZombie(zombie.model);
+      this.scene.remove(zombie.model);
+      zombie.model.userData.entity = null;
+    }
+    this.zombies = [];
+  }
+
+  applyNetworkSnapshot(rows) {
+    if (!Array.isArray(rows)) return false;
+    this.setNetworkAuthority(false);
+    const types = Object.keys(ZOMBIE_TYPES);
+    const seen = new Set();
+    for (const row of rows.slice(0, 40)) {
+      if (!Array.isArray(row) || row.length !== 7) continue;
+      const [typeIndex, x, y, z, yaw, id, health] = row;
+      if (!Number.isInteger(typeIndex) || !types[typeIndex] ||
+          ![x, y, z, yaw, health].every(Number.isFinite) ||
+          typeof id !== 'string' || !id || id.length > 80) continue;
+      seen.add(id);
+      let zombie = this.zombies.find((item) => item.id === id);
+      if (!zombie) {
+        zombie = this.spawn(new THREE.Vector3(x, y, z), types[typeIndex]);
+        zombie.id = id;
+        zombie.networkReplica = true;
+      }
+      if (zombie.type !== types[typeIndex]) continue;
+      zombie.model.position.set(x, y, z);
+      zombie.model.rotation.y = yaw;
+      zombie.health = Math.max(0, Math.min(zombie.maxHealth, health));
+      zombie.state = 'idle';
+      zombie.alertIcon.visible = false;
+    }
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const zombie = this.zombies[i];
+      if (seen.has(zombie.id)) continue;
+      this.spatialAudio?.detachZombie(zombie.model);
+      this.scene.remove(zombie.model);
+      zombie.model.userData.entity = null;
+      this.zombies.splice(i, 1);
+    }
+    return true;
+  }
+
   spawn(position, forcedType = null) {
     const type = forcedType || pickZombieType();
     const config = ZOMBIE_TYPES[type];
@@ -578,6 +626,10 @@ export class ZombieManager {
     this.audio = audio;
     if (this.paused || !Number.isFinite(dt) || dt <= 0) return; // evita avanzar sistemas con delta inválido
     dt = Math.min(dt, 0.05); // limita saltos de simulación al reanudar una pestaña o dispositivo lento
+    if (this.networkReplica) {
+      for (const zombie of this.zombies) this.animateZombie(zombie, dt);
+      return;
+    }
     if (!this.hordeActive) {
       this.hordeTimer -= dt;
       if (this.hordeTimer <= 0) {
