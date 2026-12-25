@@ -292,7 +292,15 @@ export class MultiplayerClient {
       return;
     }
     if (msg.type === 'room_map') { this.emit('room_map', msg); return; }
-    if (msg.type === 'room_kicked') { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } this.emit('room_kicked', msg); return; }
+    if (msg.type === 'room_kicked') {
+      this.roomRevision = 0;
+      this.currentRoom = null;
+      this.streamZombies = false;
+      try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ }
+      this.clearRemotePlayers();
+      this.emit('room_kicked', msg);
+      return;
+    }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
     if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
     if (msg.type === 'global_history') { this.emit('global_history', msg); return; }
@@ -326,6 +334,7 @@ export class MultiplayerClient {
     if (msg.type === 'spectate_started') {
       this.spectating = { code: msg.code, target: msg.target, targetId: msg.targetId };
       this.currentRoom = null;
+      this.roomRevision = 0;
       this.clearRemotePlayers();
       for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
         this.spawnRemotePlayer(p);
@@ -338,6 +347,7 @@ export class MultiplayerClient {
     if (msg.type === 'spectate_error') { this.emit('spectate_error', msg); return; }
     if (msg.type === 'spectate_ended') {
       this.spectating = null;
+      this.roomRevision = 0;
       this.clearRemotePlayers();
       this.emit('spectate_ended', msg);
       return;
