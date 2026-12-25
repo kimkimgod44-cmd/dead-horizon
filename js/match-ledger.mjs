@@ -3,14 +3,18 @@ const LEGACY_COUNTERS = Object.freeze(['kills', 'days', 'timeTotal', 'distance',
 const MAX_RUNS = 5000;
 const MAX_DEATH_IDS = 1000;
 const MAX_SERIALIZED = 900_000;
+const MAX_COUNTER = 1_000_000_000_000;
 
 function serializedBytes(value) {
   return new TextEncoder().encode(JSON.stringify(value)).length;
 }
 
 function count(value) {
-  const n = Number(value);
-  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  if (value === undefined) return 0;
+  if (!Number.isSafeInteger(value) || value < 0 || value > MAX_COUNTER) {
+    throw new TypeError('Un contador del registro de partidas no es válido.');
+  }
+  return value;
 }
 
 function timestamp(value) {
