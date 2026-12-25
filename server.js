@@ -13,6 +13,7 @@ const { validateUsersSchema } = require('./db-schema-guard.cjs');
 const { createDatabaseConfig } = require('./server-db-config.cjs');
 const { resolveSocketIdentity } = require('./server-ws-auth.cjs');
 const { findUniqueSocketRecipient } = require('./server-ws-routing.cjs');
+const { checkRoomAdmission } = require('./server-ws-room.cjs');
 require('dotenv').config();
 
 const app = express();
@@ -1361,7 +1362,18 @@ function stopSpectating(ws, reason = 'stop', notify = true) {
 
 function joinRoom(ws, room) {
   const me = clients.get(ws);
+  if (!me || !room || rooms.get(room.code) !== room) return false;
+  // Repetir la entrada a la misma sala no debe borrar la sala si el jugador era el último miembro.
+  if (me.room === room.code && room.members.has(ws)) {
+    const players = roomPlayers(room);
+    const hostMe = roomMembers(room).find((p) => p.id === room.host);
+    sendTo(ws, { type: 'room_joined', code: room.code, host: hostMe ? hostMe.username : me.username, players: players.map((p) => p.username), selfId: me.id });
+    sendTo(ws, { type: 'init', selfId: me.id, players: players.filter((p) => p.id !== me.id) });
+    return true;
+  }
   leaveRoom(ws);
+  // Si la salida anterior cerró esta misma sala, nunca insertar en una referencia huérfana.
+  if (rooms.get(room.code) !== room) return false;
   room.members.add(ws);
   me.room = room.code;
   const players = roomPlayers(room);
@@ -1373,6 +1385,7 @@ function joinRoom(ws, room) {
   sendSpectators(room, joinedPayload);
   if (room.watchers.size > 0) sendTo(ws, { type: 'spec_stream', on: true });
   broadcastRoomUpdate(room);
+  return true;
 }
 
 wss.on('connection', (ws) => {
@@ -1527,8 +1540,16 @@ wss.on('connection', (ws) => {
       const code = String(msg.code || '').trim().toUpperCase();
       const room = rooms.get(code);
       if (!room) return sendTo(ws, { type: 'room_error', error: 'Esa sala no existe o ya se cerró.' });
-      if (room.members.size >= MAX_ROOM) return sendTo(ws, { type: 'room_error', error: 'La sala está llena.' });
-      joinRoom(ws, room);
+      const admission = checkRoomAdmission(
+        Array.from(room.members, (memberWs) => [memberWs, clients.get(memberWs)]),
+        { socket: ws, accountId: me.accountId, authenticated: me.authenticated },
+        MAX_ROOM
+      );
+      if (admission.reason === 'duplicate_account') {
+        return sendTo(ws, { type: 'room_error', error: 'Esta cuenta ya tiene una sesión dentro de esa sala.' });
+      }
+      if (admission.reason === 'full') return sendTo(ws, { type: 'room_error', error: 'La sala está llena.' });
+      if (!joinRoom(ws, room)) return sendTo(ws, { type: 'room_error', error: 'La sala cambió mientras intentabas entrar. Actualiza la lista.' });
       return;
     }
 
