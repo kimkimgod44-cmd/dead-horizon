@@ -1,5 +1,6 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
+import { getApiBase } from './api-config.js';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
@@ -52,6 +53,16 @@ export class SaveSystem {
   }
 
   async save(slotId, label) {
+    // Captura el progreso actual antes de tomar el snapshot, incluso si el último
+    // intervalo periódico de estadísticas todavía no se había ejecutado.
+    if (this.game.state === 'playing') {
+      this.game.lobby?.recordMatchResult(
+        this.game.zombies?.kills || 0,
+        this.game.environment?.day || 1,
+        Math.round(this.game.playTime || 0),
+        { distance: this.game.distanceTravelled || 0 }
+      );
+    }
     const data = this.snapshot();
     const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
     data.id = slotId;
@@ -64,7 +75,7 @@ export class SaveSystem {
 
   // ---- nube (cuentas verificadas) ----
   apiBase() {
-    return localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com';
+    return getApiBase();
   }
   token() {
     try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
