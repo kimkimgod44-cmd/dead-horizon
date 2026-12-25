@@ -23,7 +23,7 @@ function cleanRun(input, expectedId) {
     throw new TypeError('Cada partida debe ser un objeto válido.');
   }
   const runId = String(input.runId || '').trim();
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(runId) || runId !== expectedId) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(runId) || ['__proto__', 'constructor', 'prototype'].includes(runId) || runId !== expectedId) {
     throw new TypeError('El identificador de partida no es válido.');
   }
   if (input.deathIds !== undefined && !Array.isArray(input.deathIds)) {
