@@ -219,7 +219,8 @@ export class AuthClient {
         throw new Error(data.error || 'Fallo en la autenticación');
       }
 
-      this.saveSession(data.token, data.user, this.isRegisterMode);
+      const scopeChanged = this.saveSession(data.token, data.user, this.isRegisterMode);
+      if (scopeChanged) return; // No ejecutar callbacks con el espacio de la cuenta anterior.
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (err) {
@@ -270,7 +271,8 @@ export class AuthClient {
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || 'Respuesta inválida');
 
-      this.saveSession(data.token, data.user);
+      const scopeChanged = this.saveSession(data.token, data.user);
+      if (scopeChanged) return; // El reload inicializa el aislamiento antes de entrar al juego.
       window.history.replaceState({}, document.title, window.location.pathname);
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
@@ -292,6 +294,7 @@ export class AuthClient {
       try { if (fresh) sessionStorage.setItem('cx.freshScope', scopeOf(user)); } catch (e) { /* sin sesión */ }
       location.reload();
     }
+    return changed;
   }
 
   logout() {
