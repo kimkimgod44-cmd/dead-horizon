@@ -24,3 +24,7 @@ jobs:
         run: node --input-type=module --check < js/database.js
       - name: Check lobby system syntax
         run: node --check lobby-system.js
+      - name: Check browser lobby and queue syntax
+        run: |
+          node --input-type=module --check < js/lobby-system.js
+          node --input-type=module --check < js/serial-task-queue.mjs
