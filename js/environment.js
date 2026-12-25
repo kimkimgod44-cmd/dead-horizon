@@ -338,11 +338,13 @@ export class EnvironmentSystem {
   }
 
   importData(data) {
-    if (!data) return;
-    this.time = Number(data.time) || 0;
+    if (!data || typeof data !== 'object') return;
+    const time = Number(data.time);
+    this.time = Number.isFinite(time) ? ((time % 24) + 24) % 24 : 17.35;
     if (data.weather && WEATHER_TYPES[data.weather]) this.setWeather(data.weather);
-    this.weatherTimer = Number(data.weatherTimer) || 60;
-    this.weatherLocked = Boolean(data.weatherLocked);
+    const weatherTimer = Number(data.weatherTimer);
+    this.weatherTimer = Number.isFinite(weatherTimer) ? Math.max(0, Math.min(9999, weatherTimer)) : 60;
+    this.weatherLocked = data.weatherLocked === true;
     if (this.weatherLocked) this.weatherTimer = 9999;
     this.updateHUD();
   }
