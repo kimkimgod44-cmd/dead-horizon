@@ -195,6 +195,10 @@ export class Inventory {
     } catch (error) { return false; }
   }
 
+  hasRewardReceipt(rewardId) {
+    return typeof rewardId === 'string' && this.appliedRewards.has(rewardId);
+  }
+
   // Aplica una recompensa una sola vez. Lo que no cabe queda en una bandeja
   // persistente dentro del mismo registro que el inventario y su recibo.
   addItemOnce(id, qty = 1, rewardId) {
