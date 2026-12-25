@@ -4,6 +4,10 @@ const MAX_RUNS = 5000;
 const MAX_DEATH_IDS = 1000;
 const MAX_SERIALIZED = 900_000;
 
+function serializedBytes(value) {
+  return new TextEncoder().encode(JSON.stringify(value)).length;
+}
+
 function count(value) {
   const n = Number(value);
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
@@ -72,7 +76,7 @@ function normalizeLedger(input) {
   const streakEventId = input.streakEventId === undefined ? '' : input.streakEventId;
   if (typeof streakEventId !== 'string' || streakEventId.length > 160) throw new TypeError('El identificador de racha no es válido.');
   const normalized = { version: 1, legacy: cleanLegacy(input.legacy), streakUpdatedAt, streakEventId, runs };
-  if (JSON.stringify(normalized).length > MAX_SERIALIZED) throw new RangeError('El registro supera el tamaño permitido.');
+  if (serializedBytes(normalized) > MAX_SERIALIZED) throw new RangeError('El registro supera el tamaño permitido.');
   return normalized;
 }
 
@@ -124,7 +128,7 @@ export function mergeMatchLedgers(left, right) {
     }
   }
   const merged = { version: 1, legacy, streakUpdatedAt, streakEventId, runs };
-  if (JSON.stringify(merged).length > MAX_SERIALIZED) throw new RangeError('La combinación supera el tamaño permitido.');
+  if (serializedBytes(merged) > MAX_SERIALIZED) throw new RangeError('La combinación supera el tamaño permitido.');
   return merged;
 }
 
