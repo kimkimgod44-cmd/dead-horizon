@@ -236,6 +236,7 @@ export class MultiplayerClient {
   spectateFriend(name) { this.send({ type: 'spectate_friend', target: String(name || '').trim() }); }
   stopSpectate() { this.send({ type: 'spectate_stop' }); }
   watchZombies(on) { this.send({ type: 'spec_watch', on: !!on }); }
+  sendZombieSnapshot(z) { if (!this.isRoomHost || !this.currentRoom || !Array.isArray(z)) return false; return this.send({ type: 'zombie_state', z: z.slice(0, 40) }); }
   sendChat(text) {
     const t = String(text || '').trim();
     if (t) this.send({ type: 'chat', text: t });
@@ -356,6 +357,7 @@ export class MultiplayerClient {
     if (msg.type === 'spectated_by') { this.emit('spectated_by', msg); return; }
     if (msg.type === 'spec_stream') { this.streamZombies = !!msg.on; return; }
     if (msg.type === 'spec_zombies') { this.emit('spec_zombies', msg); return; }
+    if (msg.type === 'zombie_state') { this.emit('zombie_state', msg); return; }
 
     if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
     if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
@@ -408,6 +410,9 @@ export class MultiplayerClient {
     const incomingRevision = Number.isSafeInteger(state.revision) ? state.revision : null;
     if (incomingRevision !== null && incomingRevision < this.roomRevision) return;
     if (incomingRevision !== null) this.roomRevision = incomingRevision;
+    this.roomHostId = state.hostId || null;
+    this.isRoomHost = !!(this.selfId && this.roomHostId === this.selfId);
+    if (Array.isArray(state.zombies)) this.emit('zombie_state', { hostId: this.roomHostId, seq: state.zombieSeq || 0, z: state.zombies, snapshot: true });
     const seen = new Set();
     for (const player of state.players) {
       if (!player || !player.id || player.id === this.selfId) continue;
@@ -528,6 +533,15 @@ export class MultiplayerClient {
     if (!this.isConnected || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     const p = this.getPlayer();
     if (!p || !p.position || !p.group) return; // el jugador aún no está listo
+
+    // El anfitrión publica el estado compartido de infectados a 4 Hz.
+    if (this.isRoomHost && this.currentRoom && this.getZombieSnapshot) {
+      this._hostZombieTimer = (this._hostZombieTimer || 0) + dt;
+      if (this._hostZombieTimer >= 0.25) {
+        this._hostZombieTimer = 0;
+        try { this.sendZombieSnapshot(this.getZombieSnapshot()); } catch (e) { /* snapshot no disponible */ }
+      }
+    }
 
     // Infectados cercanos para quien nos esté viendo (4 veces por segundo)
     if (this.streamZombies && this.getZombieSnapshot) {
