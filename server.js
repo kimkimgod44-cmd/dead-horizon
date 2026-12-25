@@ -1339,6 +1339,7 @@ function leaveRoom(ws) {
     room.spectators.clear();
     rooms.delete(room.code);
   } else {
+    room.revision = (Number(room.revision) || 0) + 1;
     updateZombieStream(room);
     room.host = electRoomHost(room, clients, room.host);
     broadcastRoom(room, { type: 'player_left', id: me.id });
@@ -1415,7 +1416,17 @@ function joinRoom(ws, room) {
   const snapshot = buildRoomSnapshot(room, clients);
   sendTo(ws, { type: 'room_joined', code: room.code, host: hostMe ? hostMe.username : me.username, hostId: room.host, players: players.map((p) => p.username), selfId: me.id, state: snapshot });
   sendTo(ws, { type: 'init', selfId: me.id, players: players.filter((p) => p.id !== me.id), room: snapshot });
-  const joinedPayload = { type: 'player_joined', player: { id: me.id, username: me.username, x: 0, y: 0, z: 16, yaw: 0, action: 'idle', health: 100 } };
+  const joinedPayload = { type: 'player_joined', player: {
+    id: me.id, username: me.username,
+    x: Number.isFinite(me.x) ? me.x : 0,
+    y: Number.isFinite(me.y) ? me.y : 0,
+    z: Number.isFinite(me.z) ? me.z : 16,
+    yaw: Number.isFinite(me.yaw) ? me.yaw : 0,
+    action: 'idle',
+    health: Number.isFinite(me.health) ? Math.max(0, Math.min(100, me.health)) : 100,
+    seq: Number.isSafeInteger(me.stateSeq) ? me.stateSeq : 0,
+    connected: true
+  } };
   broadcastRoom(room, joinedPayload, ws);
   sendSpectators(room, joinedPayload);
   if (room.watchers.size > 0) sendTo(ws, { type: 'spec_stream', on: true });
