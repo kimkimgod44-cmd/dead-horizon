@@ -1,5 +1,6 @@
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { setWalletCoins, getRewardWallet } from './js/reward-wallet.mjs';
+import { claimMatchReward } from './js/match-reward-guard.mjs';
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
 import { MELEE_WEAPONS } from './melee.js';
@@ -2170,15 +2171,24 @@ export class LobbySystem {
   // Reinicia el seguimiento de la partida actual (se llama al empezar)
   resetRun() {
     this._run = { kills: 0, days: 0, time: 0, distance: 0 };
+    this._runId = globalThis.crypto?.randomUUID?.() || `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     this._runCounted = false;
     this._runVictory = false;
+    this._runRewarded = false;
   }
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
-    // Recompensar con XP de partida (con límite semanal de 5,000 XP)
-    this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !extra.death);
     if (!this._run) this.resetRun();
     const r = this._run;
+    const isFinalResult = !!(extra.victory || extra.death);
+    claimMatchReward(this, isFinalResult, () =>
+      this.game?.daily?.rewardMatchXP(
+        kills,
+        Math.floor(timeSeconds / 60),
+        !!extra.victory,
+        `match:${this._runId}:xp`
+      ) === true
+    );
     kills = Math.max(0, Math.floor(kills || 0));
     days = Math.max(1, Math.floor(days || 1));
     timeSeconds = Math.max(0, Math.floor(timeSeconds || 0));
