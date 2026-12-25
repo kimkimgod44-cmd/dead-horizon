@@ -34,3 +34,15 @@ test('retries a final match reward when persistent delivery fails', async () => 
   assert.equal(run._runRewarded, true);
   assert.equal(claimMatchReward(run, true, () => true), false);
 });
+
+
+test('counts a death only once for the same run', async () => {
+  const { claimRunDeath } = await import('../js/match-reward-guard.mjs');
+  const run = { _runDeathRecorded: false };
+  assert.equal(claimRunDeath(run, false), false);
+  assert.equal(claimRunDeath(run, true), true);
+  assert.equal(claimRunDeath(run, true), false);
+  assert.equal(run._runDeathRecorded, true);
+  run._runDeathRecorded = false;
+  assert.equal(claimRunDeath(run, true), true);
+});
