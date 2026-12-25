@@ -2257,7 +2257,8 @@ export class LobbySystem {
     s.maxDays = Math.max(s.maxDays, days);
     s.maxTime = Math.max(s.maxTime, timeSeconds);
 
-    if (claimRunCompletion(this, isFinalResult)) s.matches += 1;
+    const firstFinalResult = claimRunCompletion(this, isFinalResult);
+    if (firstFinalResult) s.matches += 1;
 
     if (extra.victory && !this._runVictory) {
       s.victories += 1;
@@ -2273,7 +2274,7 @@ export class LobbySystem {
     this._recordStreak();
     this._cloudSaveStats();
 
-    if (extra.victory || extra.death) {
+    if (firstFinalResult) {
       this.leaderboard.push({
         name: this.identity.nick, kills, days,
         time: `${Math.floor(timeSeconds / 60)}m ${timeSeconds % 60}s`, timeSec: timeSeconds,
