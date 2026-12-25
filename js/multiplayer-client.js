@@ -380,11 +380,15 @@ export class MultiplayerClient {
       const incomingSeq = Number.isSafeInteger(player.seq) ? player.seq : null;
       const currentSeq = Number.isSafeInteger(rp.data?.seq) ? rp.data.seq : 0;
       const staleState = incomingSeq !== null ? incomingSeq < currentSeq : currentSeq > 0;
+      // Una instantánea antigua solo puede actualizar presencia; no debe degradar datos recientes.
+      if (staleState) {
+        rp.disconnected = player.connected === false;
+        rp.data = { ...rp.data, connected: !rp.disconnected };
+        continue;
+      }
       rp.data = { ...rp.data, ...player, seq: incomingSeq === null ? currentSeq : Math.max(currentSeq, incomingSeq) };
-      // La conectividad sí puede cambiar aunque la instantánea lleve posición antigua.
       rp.disconnected = player.connected === false;
       rp.data.connected = !rp.disconnected;
-      if (staleState) continue;
       rp.target = {
         x: Number.isFinite(player.x) ? player.x : 0,
         y: Number.isFinite(player.y) ? player.y : 0,
