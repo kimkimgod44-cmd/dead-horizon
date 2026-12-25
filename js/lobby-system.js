@@ -1213,7 +1213,7 @@ export class LobbySystem {
       if (this._autoAcceptOn()) {
         for (const n of [...incoming]) {
           const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: H, body: JSON.stringify({ from: n, accept: true }) });
-          if (!r.ok) continue;
+          if (!r.ok) { const e = await r.json().catch(() => ({})); this.toast(e.error || ('No se pudo aceptar (error ' + r.status + ')')); continue; }
           latest.set(n.toLowerCase(), { nick: n, status: 'aceptada' });
           incoming.splice(incoming.indexOf(n), 1);
         }
@@ -1266,8 +1266,9 @@ export class LobbySystem {
     box.querySelectorAll('[data-fr-ans]').forEach((btn) => btn.addEventListener('click', async () => {
       const token = this._token(); if (!token) return;
       try {
-        await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
-      } catch (e) { /* sin red */ }
+        const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
+        if (!r.ok) { const err = await r.json().catch(() => ({})); this.toast(err.error || ('No se pudo responder (error ' + r.status + ')')); }
+      } catch (e) { this.toast('Sin conexión con el servidor.'); }
       this.syncFriends();
     }));
   }
