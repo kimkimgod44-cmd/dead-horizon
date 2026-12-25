@@ -1,5 +1,6 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
+import { getApiBase } from './api-config.js';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
@@ -64,7 +65,7 @@ export class SaveSystem {
 
   // ---- nube (cuentas verificadas) ----
   apiBase() {
-    return localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com';
+    return getApiBase();
   }
   token() {
     try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
