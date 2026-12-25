@@ -524,20 +524,41 @@ export class ZombieManager {
   }
 
   updateProjectiles(dt) {
+    if (!Number.isFinite(dt) || dt <= 0 || !this.player?.position) return;
+    const playerPosition = this.player.position;
+    const playerValid = Number.isFinite(playerPosition.x)
+      && Number.isFinite(playerPosition.y) && Number.isFinite(playerPosition.z);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      const valid = p?.mesh?.position && p.velocity
+        && Number.isFinite(p.life)
+        && Number.isFinite(p.damage) && p.damage > 0
+        && Number.isFinite(p.velocity.x) && Number.isFinite(p.velocity.y)
+        && Number.isFinite(p.velocity.z)
+        && Number.isFinite(p.mesh.position.x)
+        && Number.isFinite(p.mesh.position.y)
+        && Number.isFinite(p.mesh.position.z);
+      if (!valid) {
+        if (p?.mesh) this.scene.remove(p.mesh);
+        p?.mesh?.geometry?.dispose();
+        const materials = Array.isArray(p?.mesh?.material) ? p.mesh.material : [p?.mesh?.material];
+        for (const material of materials) material?.dispose();
+        this.projectiles.splice(i, 1);
+        continue;
+      }
       p.life -= dt;
       p.velocity.y -= 4.2 * dt;
       p.mesh.position.addScaledVector(p.velocity, dt);
-      const dx = p.mesh.position.x - this.player.position.x;
-      const dy = p.mesh.position.y - (this.player.position.y + 1.1);
-      const dz = p.mesh.position.z - this.player.position.z;
-      const hit = Math.hypot(dx, dy, dz) < 0.85;
+      const dx = p.mesh.position.x - playerPosition.x;
+      const dy = p.mesh.position.y - (playerPosition.y + 1.1);
+      const dz = p.mesh.position.z - playerPosition.z;
+      const hit = playerValid && Math.hypot(dx, dy, dz) < 0.85;
       if (hit && !this.player.inVehicle) this.player.damage(p.damage, p.mesh.position);
       if (hit || p.life <= 0 || p.mesh.position.y < 0) {
         this.scene.remove(p.mesh);
-        p.mesh.geometry.dispose();
-        p.mesh.material.dispose();
+        p.mesh.geometry?.dispose();
+        const materials = Array.isArray(p.mesh.material) ? p.mesh.material : [p.mesh.material];
+        for (const material of materials) material?.dispose();
         this.projectiles.splice(i, 1);
       }
     }
