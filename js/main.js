@@ -2297,20 +2297,25 @@ class DeadHorizon {
     this.selectedCharacter = character;
     this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
 
-    this.deathCount = Number(data.stats?.deaths) || 0;
+    const finiteOr = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+    this.deathCount = Math.max(0, Math.floor(finiteOr(data.stats?.deaths, 0)));
     this.updateDeathHud();
     const p = data.player || {};
-    this.player.position.set(Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 16);
+    this.player.position.set(
+      finiteOr(p.x, this.player.position.x),
+      finiteOr(p.y, this.player.position.y),
+      finiteOr(p.z, this.player.position.z)
+    );
     this.player.group.position.copy(this.player.position);
-    this.player.group.rotation.y = Number(p.rotation) || 0;
+    this.player.group.rotation.y = finiteOr(p.rotation, this.player.group.rotation.y);
     this.player.model.rotation.set(0, 0, 0);
-    this.player.health = Math.max(1, Math.min(100, Number(p.health) || 100));
-    this.player.stamina = Math.max(0, Math.min(100, Number(p.stamina) || 100));
+    this.player.health = Math.max(1, Math.min(100, finiteOr(p.health, 100)));
+    this.player.stamina = Math.max(0, Math.min(100, finiteOr(p.stamina, 100)));
     this.player.alive = true;
     this.player.inVehicle = false;
     this.player.group.visible = true;
-    this.yaw = Number(p.yaw) || 0;
-    this.pitch = Number(p.pitch) || 0.18;
+    this.yaw = finiteOr(p.yaw, this.yaw || 0);
+    this.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, finiteOr(p.pitch, 0.18)));
 
     this.inventory.importData(data.inventory);
     this.equipment.importData(data.equipment);
