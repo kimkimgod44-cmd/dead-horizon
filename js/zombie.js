@@ -22,6 +22,9 @@ export class ZombieManager {
     this.hordeQueue = 0;
     this.hordeSpawnTimer = 0;
     this.hordeWave = 0;
+    this.hordeSpawnFailures = 0;
+    this.maxHordeAlive = 80;
+    this.alertMaterials = this.createAlertMaterials();
     this.spawnAll();
   }
 
@@ -144,11 +147,16 @@ export class ZombieManager {
   }
 
   spawnHordeZombie() {
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 30 + Math.random() * 18;
-    const x = this.player.position.x + Math.cos(angle) * radius;
-    const z = this.player.position.z + Math.sin(angle) * radius;
-    if (!this.canStand(x, z)) return false;
+    if (this.aliveCount >= this.maxHordeAlive) return null;
+    let x = 0, z = 0, valid = false;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 30 + Math.random() * 18;
+      x = this.player.position.x + Math.cos(angle) * radius;
+      z = this.player.position.z + Math.sin(angle) * radius;
+      if (this.canStand(x, z)) { valid = true; break; }
+    }
+    if (!valid) return false;
     const type = this.hordeWave > 2 && Math.random() < 0.18 ? 'brute'
       : Math.random() < 0.28 ? 'runner'
       : Math.random() < 0.2 ? 'spitter'
@@ -256,7 +264,7 @@ export class ZombieManager {
     this.hordeQueue = 0;
     this.hordeSpawnTimer = 0;
     this.hordeWave = 0;
-    this.alertMaterials = this.createAlertMaterials();
+    this.hordeSpawnFailures = 0;
     this.spawnAll();
     if (this.spatialAudio) {
       for (const zombie of this.zombies) this.spatialAudio.attachZombie(zombie.model);
@@ -543,7 +551,17 @@ export class ZombieManager {
       this.hordeSpawnTimer -= dt;
       if (this.hordeQueue > 0 && this.hordeSpawnTimer <= 0) {
         this.hordeSpawnTimer = 0.32;
-        if (this.spawnHordeZombie()) this.hordeQueue--;
+        const spawned = this.spawnHordeZombie();
+        if (spawned === true) {
+          this.hordeQueue--;
+          this.hordeSpawnFailures = 0;
+        } else if (spawned === false) {
+          this.hordeSpawnFailures++;
+          if (this.hordeSpawnFailures >= 16) {
+            this.hordeQueue = 0;
+            this.hordeSpawnFailures = 0;
+          }
+        }
       }
       if (this.hordeQueue <= 0 && !this.zombies.some((z) => z.inHorde && z.state !== 'dead')) {
         this.hordeActive = false;
