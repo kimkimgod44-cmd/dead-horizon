@@ -136,8 +136,9 @@ export class LobbySystem {
     this.syncStreaksCloud();
     this.syncStatsCloud();
     window.addEventListener('online', () => {
+      // Primero descarga y combina el progreso de esta cuenta; syncStatsCloud guarda
+      // el resultado combinado. Guardar antes podía sobrescribir la nube con datos viejos.
       this.syncStatsCloud();
-      this._cloudSaveStats();
     });
     const mp0 = this._mp && this._mp();
     if (mp0 && !this._peerBound) {
@@ -412,7 +413,6 @@ export class LobbySystem {
       this._setSyncStatus('syncing');
       if (msg) { msg.textContent = ''; msg.className = 'pf-msg'; }
       try {
-        await this._cloudSaveStats();
         await this.syncStatsCloud();
         await this._cloudSaveStreaks();
         await this.syncStreaksCloud();
