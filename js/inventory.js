@@ -8,6 +8,7 @@ export class Inventory {
     this.maxWeight = 35;
     this.slots = new Array(this.maxSlots).fill(null);
     this.listeners = [];
+    this.appliedRewards = new Set();
     const loaded = this.load();
     if (!loaded) {
       this.seed();
@@ -188,8 +189,48 @@ export class Inventory {
 
   save() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ slots: this.slots }));
-    } catch (error) { /* almacenamiento no disponible */ }
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ slots: this.slots, appliedRewards: [...this.appliedRewards] }));
+      return true;
+    } catch (error) { return false; }
+  }
+
+  // Aplica un objeto de una recompensa una sola vez. El inventario y su recibo
+  // se escriben juntos en SAVE_KEY para que una recarga no duplique el objeto.
+  addItemOnce(id, qty = 1, rewardId) {
+    if (typeof rewardId !== 'string' || !rewardId || rewardId.length > 160) return 0;
+    if (this.appliedRewards.has(rewardId)) return 0;
+    const def = ITEMS[id];
+    if (!def || !Number.isSafeInteger(qty) || qty <= 0) return 0;
+    const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
+    const room = Math.max(0, this.maxWeight - this.weight);
+    const allowedByWeight = def.weight > 0 ? Math.floor(room / def.weight) : qty;
+    let remaining = Math.min(qty, allowedByWeight);
+    for (const slot of this.slots) {
+      if (remaining <= 0) break;
+      if (slot && slot.id === id && slot.qty < def.stack) {
+        const add = Math.min(def.stack - slot.qty, remaining);
+        slot.qty += add;
+        remaining -= add;
+      }
+    }
+    for (let i = 0; i < this.slots.length && remaining > 0; i++) {
+      if (!this.slots[i]) {
+        const add = Math.min(def.stack, remaining);
+        this.slots[i] = { id, qty: add };
+        remaining -= add;
+      }
+    }
+    const added = Math.min(qty, allowedByWeight) - remaining;
+    // Registrar el recibo aunque el inventario esté lleno evita duplicados,
+    // pero se informa cuántos objetos realmente cupieron.
+    this.appliedRewards.add(rewardId);
+    if (!this.save()) {
+      this.slots = previousSlots;
+      this.appliedRewards.delete(rewardId);
+      return 0;
+    }
+    if (added > 0) this.emit();
+    return added;
   }
 
   load() {
@@ -200,8 +241,9 @@ export class Inventory {
       if (!Array.isArray(data.slots)) return false;
       this.slots = new Array(this.maxSlots).fill(null);
       data.slots.slice(0, this.maxSlots).forEach((slot, i) => {
-        if (slot && ITEMS[slot.id] && slot.qty > 0) this.slots[i] = { id: slot.id, qty: slot.qty };
+        if (slot && ITEMS[slot.id] && Number.isSafeInteger(slot.qty) && slot.qty > 0) this.slots[i] = { id: slot.id, qty: slot.qty };
       });
+      this.appliedRewards = new Set(Array.isArray(data.appliedRewards) ? data.appliedRewards.filter((id) => typeof id === 'string' && id.length <= 160) : []);
       return true;
     } catch (error) {
       return false;
