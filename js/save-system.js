@@ -64,7 +64,7 @@ export class SaveSystem {
 
   // ---- nube (cuentas verificadas) ----
   apiBase() {
-    return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
+    return localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com';
   }
   token() {
     try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
