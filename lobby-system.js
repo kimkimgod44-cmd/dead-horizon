@@ -95,7 +95,7 @@ function readJSON(key, fallback) {
   return fallback;
 }
 function writeJSON(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* sin almacenamiento */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
 }
 function esc(text) {
   return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1472,9 +1472,15 @@ export class LobbySystem {
     if (!w || w.melee || this.isOwned(id)) return;
     const price = this.weaponPrice(id);
     if (this.coins < price) { this.toast(`Te faltan ${price - this.coins} monedas para comprar ${w.name}.`, 3000); return; }
-    this.setCoins(this.coins - price);
+    const balance = this.coins;
+    if (!this.setCoins(balance - price)) return false;
     this.armory.owned[id] = true;
-    writeJSON(K_ARMORY, this.armory);
+    if (!writeJSON(K_ARMORY, this.armory)) {
+      this.armory.owned[id] = false;
+      this.setCoins(balance);
+      this.toast('No se pudo guardar la compra. No se completó el cobro.', 3000);
+      return false;
+    }
     this.toast(`🔫 Compraste ${w.name} por ${price} monedas. Equípala en una ranura.`, 3600);
     this.renderWeapons();
   }
@@ -1600,10 +1606,11 @@ export class LobbySystem {
     const c = Math.max(0, Math.floor(val));
     if (!setWalletCoins(c)) {
       this.game?.depth3?.showToast?.('No se pudieron guardar las monedas. Inténtalo de nuevo.', 3000);
-      return;
+      return false;
     }
     const el = document.getElementById('shop-coins-val');
     if (el) el.textContent = `${c} MONEDAS`;
+    return true;
   }
 
   _renderGear() {
@@ -1630,8 +1637,13 @@ export class LobbySystem {
       const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
       if (!it || it.owned) return;
       if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
-      this.setCoins(this.coins - it.price);
-      it.buy();
+      if (!this.setCoins(this.coins - it.price)) return;
+      const unlocked = it.buy();
+      if (unlocked === false) {
+        this.setCoins(this.coins + it.price);
+        this.game?.depth3?.showToast?.('No se pudo desbloquear el equipo. Se intentó revertir el cobro.', 3000);
+        return;
+      }
       this._renderGear();
       this.game?.depth3?.showToast?.(it.msg, 4000);
     }));
@@ -1769,11 +1781,20 @@ export class LobbySystem {
             this.game?.depth3?.showToast('No tienes suficientes monedas para comprar este banner.', 3000);
             return;
           }
-          this.setCoins(this.coins - cost);
+          const balance = this.coins;
+          if (!this.setCoins(balance - cost)) return;
+          const previousBanner = this.profileExtra.banner;
           unlocked.push(id);
-          writeJSON(K_UNLOCKED_BANNERS, unlocked);
           this.profileExtra.banner = id;
-          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+          if (!writeJSON(K_UNLOCKED_BANNERS, unlocked) || !writeJSON('cloneXit.profileExtra.v1', this.profileExtra)) {
+            unlocked = unlocked.filter((bannerId) => bannerId !== id);
+            this.profileExtra.banner = previousBanner;
+            writeJSON(K_UNLOCKED_BANNERS, unlocked);
+            writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+            this.setCoins(balance);
+            this.game?.depth3?.showToast?.('No se pudo guardar el banner. Se intentó revertir el cobro.', 3000);
+            return;
+          }
           this.renderShop();
           this.renderProfileExtra();
           if (this.game?.depth3?.showToast) this.game.depth3.showToast(`¡Banner ${id} comprado y equipado!`, 4000);
@@ -1800,13 +1821,23 @@ export class LobbySystem {
       btn.onclick = (e) => {
         const type = e.currentTarget.dataset.crate;
         const price = parseInt(e.currentTarget.dataset.price, 10);
+        const inv = this.game?.inventory;
+        if (!inv || typeof inv.addItemOnce !== 'function' || typeof inv.hasRewardReceipt !== 'function') {
+          this.game?.depth3?.showToast?.('El inventario no está disponible. No se realizó el cobro.', 3000);
+          return;
+        }
         if (this.coins < price) {
           this.game?.depth3?.showToast(`Necesitas ${price} monedas para abrir este cofre.`, 3000);
           return;
         }
-        this.setCoins(this.coins - price);
-
-        const inv = this.game?.inventory;
+        if (!this.setCoins(this.coins - price)) return;
+        const crateReceipt = `crate:${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
+        let rewardIndex = 0;
+        const addCrateItem = (id, qty) => {
+          const receipt = `${crateReceipt}:item:${rewardIndex++}`;
+          const added = inv.addItemOnce(id, qty, receipt);
+          return added > 0 || inv.hasRewardReceipt(receipt);
+        };
         const modal = document.getElementById('crate-reward-modal');
         const titleEl = document.getElementById('crate-reward-title');
         const itemsEl = document.getElementById('crate-reward-items');
@@ -1815,19 +1846,19 @@ export class LobbySystem {
         if (type === 'common') {
           const scrap = 30 + Math.floor(Math.random() * 30);
           const ammo = 12 + Math.floor(Math.random() * 16);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_pistol', ammo); inv.addItem('bandage', 1); }
+          if (!addCrateItem('scrap', scrap) || !addCrateItem('ammo_pistol', ammo) || !addCrateItem('bandage', 1)) { this.game?.depth3?.showToast?.('No se pudo guardar todo el botín. Contacta con soporte antes de volver a abrir.', 4000); return; }
           rewards = [`+${scrap} Chatarra metálica`, `+${ammo} Balas 9 mm`, `+1 Vendaje limpio`];
           if (titleEl) titleEl.textContent = 'CAJA DE SUMINISTROS';
         } else if (type === 'military') {
           const scrap = 70 + Math.floor(Math.random() * 50);
           const ammo = 30 + Math.floor(Math.random() * 30);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 1); }
+          if (!addCrateItem('scrap', scrap) || !addCrateItem('ammo_rifle', ammo) || !addCrateItem('medkit', 1)) { this.game?.depth3?.showToast?.('No se pudo guardar todo el botín. Contacta con soporte antes de volver a abrir.', 4000); return; }
           rewards = [`+${scrap} Chatarra militar`, `+${ammo} Cartuchos 5.56`, `+1 Botiquín de Trauma`];
           if (titleEl) titleEl.textContent = 'COFRE MILITAR ÉLITE';
         } else {
           const scrap = 150 + Math.floor(Math.random() * 100);
           const ammo = 60 + Math.floor(Math.random() * 40);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 2); }
+          if (!addCrateItem('scrap', scrap) || !addCrateItem('ammo_rifle', ammo) || !addCrateItem('medkit', 2)) { this.game?.depth3?.showToast?.('No se pudo guardar todo el botín. Contacta con soporte antes de volver a abrir.', 4000); return; }
           rewards = [`+${scrap} Chatarra reforzada`, `+${ammo} Munición militar pesada`, `+2 Kits médicos completos`, `✨ Bono de EXP +100`];
           if (this.game?.daily?.addXp) this.game.daily.addXp(100);
           if (titleEl) titleEl.textContent = 'COFRE LEGENDARIO';
@@ -1913,8 +1944,11 @@ export class LobbySystem {
         claimBtn.style.opacity = '0.5';
       } else {
         claimBtn.onclick = () => {
+          if (!setWalletCoins(this.coins + 100)) {
+            this.game?.depth3?.showToast?.('No se pudieron guardar las monedas diarias. Inténtalo de nuevo.', 3000);
+            return;
+          }
           localStorage.setItem(K_DAILY_COINS, today);
-          this.setCoins(this.coins + 100);
           this.renderShop();
           if (this.game?.depth3?.showToast) this.game.depth3.showToast('🪙 ¡Reclamaste +100 monedas diarias!', 3500);
           if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 1200, 1.8, 0.28);
