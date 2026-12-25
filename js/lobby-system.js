@@ -1278,11 +1278,23 @@ export class LobbySystem {
       <button class="btn" data-fr-ans="0" data-from="${esc(n)}" type="button">RECHAZAR</button></div>`).join('') : '';
     box.querySelectorAll('[data-fr-ans]').forEach((btn) => btn.addEventListener('click', async () => {
       const token = this._token(); if (!token) return;
+      const row = btn.closest('.fr-row');
+      const buttons = row ? [...row.querySelectorAll('[data-fr-ans]')] : [btn];
+      if (buttons.some((b) => b.disabled)) return;
+      buttons.forEach((b) => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
       try {
         const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
-        if (!r.ok) { const err = await r.json().catch(() => ({})); this.toast(err.error || ('No se pudo responder (error ' + r.status + ')')); }
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          // La solicitud pudo resolverse por aceptación automática o desde otra pestaña.
+          // En ese caso, recargar el estado real sin mostrar un falso error.
+          if (r.status !== 404 || !/no hay solicitud pendiente/i.test(err.error || '')) {
+            this.toast(err.error || ('No se pudo responder (error ' + r.status + ')'));
+          }
+        }
       } catch (e) { this.toast('Sin conexión con el servidor.'); }
-      this.syncFriends();
+      await this.syncFriends();
+      buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
     }));
   }
 
