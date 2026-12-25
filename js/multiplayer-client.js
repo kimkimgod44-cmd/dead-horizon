@@ -412,7 +412,11 @@ export class MultiplayerClient {
     if (incomingRevision !== null) this.roomRevision = incomingRevision;
     this.roomHostId = state.hostId || null;
     this.isRoomHost = !!(this.selfId && this.roomHostId === this.selfId);
-    if (Array.isArray(state.zombies)) this.emit('zombie_state', { hostId: this.roomHostId, seq: state.zombieSeq || 0, z: state.zombies, snapshot: true });
+    this.emit('room_role', { hostId: this.roomHostId, isHost: this.isRoomHost });
+    if (Array.isArray(state.zombies)) {
+      this.lastZombieSnapshot = { hostId: this.roomHostId, seq: state.zombieSeq || 0, z: state.zombies, snapshot: true };
+      this.emit('zombie_state', this.lastZombieSnapshot);
+    }
     const seen = new Set();
     for (const player of state.players) {
       if (!player || !player.id || player.id === this.selfId) continue;
