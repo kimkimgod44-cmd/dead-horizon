@@ -352,7 +352,7 @@ export class MultiplayerClient {
         if (incomingSeq !== null && incomingSeq <= currentSeq) return;
         if (incomingSeq !== null) rp.data.seq = incomingSeq;
         rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
-        if (typeof msg.health === 'number') rp.health = msg.health;
+        if (typeof msg.health === 'number' && Number.isFinite(msg.health)) rp.health = Math.max(0, Math.min(100, msg.health));
         rp.lastMove = Date.now();
         if (!rp.placed) { rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z); rp.mesh.rotation.y = rp.target.yaw; rp.placed = true; }
       }
@@ -377,18 +377,26 @@ export class MultiplayerClient {
       if (!this.remotePlayers.has(player.id)) this.spawnRemotePlayer(player);
       const rp = this.remotePlayers.get(player.id);
       if (!rp) continue;
-      rp.data = { ...rp.data, ...player, seq: Number.isSafeInteger(player.seq) ? player.seq : (rp.data?.seq || 0) };
+      const incomingSeq = Number.isSafeInteger(player.seq) ? player.seq : null;
+      const currentSeq = Number.isSafeInteger(rp.data?.seq) ? rp.data.seq : 0;
+      const staleState = incomingSeq !== null ? incomingSeq < currentSeq : currentSeq > 0;
+      rp.data = { ...rp.data, ...player, seq: incomingSeq === null ? currentSeq : Math.max(currentSeq, incomingSeq) };
+      // La conectividad sí puede cambiar aunque la instantánea lleve posición antigua.
       rp.disconnected = player.connected === false;
+      rp.data.connected = !rp.disconnected;
+      if (staleState) continue;
       rp.target = {
-        x: Number(player.x) || 0,
-        y: Number(player.y) || 0,
-        z: Number(player.z) || 0,
-        yaw: Number(player.yaw) || 0
+        x: Number.isFinite(player.x) ? player.x : 0,
+        y: Number.isFinite(player.y) ? player.y : 0,
+        z: Number.isFinite(player.z) ? player.z : 0,
+        yaw: Number.isFinite(player.yaw) ? player.yaw : 0
       };
       rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z);
       rp.mesh.rotation.y = rp.target.yaw;
       rp.placed = true;
-      if (typeof player.health === 'number') rp.health = player.health;
+      if (typeof player.health === 'number' && Number.isFinite(player.health)) {
+        rp.health = Math.max(0, Math.min(100, player.health));
+      }
     }
     for (const id of Array.from(this.remotePlayers.keys())) {
       if (!seen.has(id)) this.removeRemotePlayer(id);
