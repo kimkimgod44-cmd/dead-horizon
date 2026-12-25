@@ -1,4 +1,5 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
+import { setWalletCoins, getRewardWallet } from './reward-wallet.mjs';
 import { claimMatchReward } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { mergeStats } from './stats-merge.mjs';
@@ -292,8 +293,7 @@ export class LobbySystem {
 
   get xp() {
     const s = this.stats;
-    let bonus = 0;
-    try { bonus = Number(localStorage.getItem('cloneXit.bonusXp')) || 0; } catch (e) { /* sin datos */ }
+    const bonus = getRewardWallet().bonusXp;
     return Math.floor(s.kills * 10 + s.days * 100 + Math.floor(s.timeTotal / 60) * 5 + s.victories * 500 + bonus);
   }
 
@@ -1629,15 +1629,15 @@ export class LobbySystem {
 
   // ------------------------------------------------------------------ TIENDA Y MONEDAS
   get coins() {
-    const K_COINS = 'cloneXit.coins.v1';
-    let c = parseInt(localStorage.getItem(K_COINS) || '350', 10);
-    return isNaN(c) ? 350 : c;
+    return getRewardWallet().coins;
   }
 
   setCoins(val) {
-    const K_COINS = 'cloneXit.coins.v1';
     const c = Math.max(0, Math.floor(val));
-    localStorage.setItem(K_COINS, String(c));
+    if (!setWalletCoins(c)) {
+      this.game?.depth3?.showToast?.('No se pudieron guardar las monedas. Inténtalo de nuevo.', 3000);
+      return;
+    }
     const el = document.getElementById('shop-coins-val');
     if (el) el.textContent = `${c} MONEDAS`;
   }
