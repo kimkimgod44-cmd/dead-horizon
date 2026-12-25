@@ -93,6 +93,20 @@ test('rejects unsafe or out-of-range client timestamps', async () => {
   ));
 });
 
+test('enforces the server-compatible UTF-8 serialized size limit', async () => {
+  const { mergeMatchLedgers } = await import('../js/match-ledger.mjs');
+  const runs = {};
+  for (let r = 0; r < 4; r++) {
+    const runId = `utf8-${r}`;
+    const deathIds = Array.from({ length: 1000 }, (_, i) => `☃${r}-${i}-${'🧟'.repeat(70)}`);
+    runs[runId] = { runId, deathIds };
+  }
+  assert.throws(() => mergeMatchLedgers(
+    { version: 1, legacy: {}, runs: {} },
+    { version: 1, legacy: {}, runs }
+  ), /tamaño permitido|tamaño/);
+});
+
 test('legacy totals are preserved as a baseline', async () => {
   const { createMatchLedger, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
   const ledger = createMatchLedger({ kills: 20, matches: 3, deaths: 4, timeTotal: 600 });
