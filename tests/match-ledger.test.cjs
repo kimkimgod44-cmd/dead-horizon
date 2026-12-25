@@ -209,3 +209,17 @@ test('client rejects string and fractional counters just like the server', async
     version: 1, legacy: { kills: 1.5 }, runs: {}
   }), /contador/i);
 });
+
+test('client rejects non-boolean match flags just like the server', async () => {
+  const { mergeMatchLedgers, createMatchLedger } = await import('../js/match-ledger.mjs');
+  for (const field of ['completed', 'victory']) {
+    for (const invalid of ['true', 1, null]) {
+      assert.throws(() => mergeMatchLedgers(createMatchLedger(), {
+        version: 1, legacy: {}, runs: { A: { runId: 'A', deathIds: [], [field]: invalid } }
+      }), /partida|victoria/i);
+    }
+  }
+  assert.doesNotThrow(() => mergeMatchLedgers(createMatchLedger(), {
+    version: 1, legacy: {}, runs: { A: { runId: 'A', deathIds: [], completed: true, victory: false } }
+  }));
+});
