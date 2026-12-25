@@ -71,11 +71,20 @@ export class AuthClient {
       this.handleGithubAuth();
     });
 
-    // Regreso de GitHub OAuth con ?code=...
+    // Regreso OAuth: exige el state aleatorio guardado antes de salir a GitHub.
     const urlParams = new URLSearchParams(window.location.search);
     const ghCode = urlParams.get('code');
     if (ghCode) {
-      this.exchangeGithubCode(ghCode);
+      const returnedState = urlParams.get('state') || '';
+      let expectedState = '';
+      try { expectedState = sessionStorage.getItem('deadHorizon.githubOAuthState') || ''; } catch (_) {}
+      try { sessionStorage.removeItem('deadHorizon.githubOAuthState'); } catch (_) {}
+      if (!expectedState || !returnedState || returnedState !== expectedState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        this.showMessage('No se pudo validar el regreso de GitHub. Inicia el acceso otra vez.');
+      } else {
+        this.exchangeGithubCode(ghCode);
+      }
     } else if (this.token === 'test-local' && this.user?.isTest) {
       // El modo de prueba es local por diseño y no debe validarse contra la API.
       this.overlay.classList.add('hidden');
@@ -276,11 +285,19 @@ export class AuthClient {
       const cfg = await res.json();
       if (!cfg.clientId) throw new Error('GitHub no está configurado en el servidor.');
 
+      const bytes = new Uint8Array(32);
+      if (!window.crypto?.getRandomValues) throw new Error('Este navegador no permite iniciar un acceso seguro.');
+      window.crypto.getRandomValues(bytes);
+      const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      try { sessionStorage.setItem('deadHorizon.githubOAuthState', state); }
+      catch (_) { throw new Error('No se pudo guardar la validación temporal. Revisa el almacenamiento del navegador.'); }
+
       const redirectUri = window.location.origin + window.location.pathname;
       const params = new URLSearchParams({
         client_id: cfg.clientId,
         redirect_uri: redirectUri,
-        scope: 'user:email'
+        scope: 'user:email',
+        state
       });
       window.location.href = 'https://github.com/login/oauth/authorize?' + params.toString();
     } catch (err) {
