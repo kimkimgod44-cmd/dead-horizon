@@ -44,6 +44,30 @@ test('a newer streak event can reset the current victory streak', async () => {
   assert.equal(merged.streakEventId, 'run-b:death');
 });
 
+test('resuming a saved match records only post-resume progress', async () => {
+  const { mergeMatchLedgers, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const beforeResume = {
+    version: 1, legacy: {}, runs: {
+      'segment-a': { runId: 'segment-a', kills: 10, days: 1, timeSeconds: 120, distance: 30, deathIds: ['segment-a:d1'], completed: false }
+    }
+  };
+  // The resumed segment starts with zero ledger deltas even though the game counters
+  // already contain the previous segment's totals.
+  const afterResume = {
+    version: 1, legacy: {}, runs: {
+      'segment-b': { runId: 'segment-b', kills: 2, days: 1, timeSeconds: 60, distance: 10, deathIds: ['segment-b:d2'], completed: true, victory: true }
+    }
+  };
+  const stats = aggregateMatchLedger(mergeMatchLedgers(beforeResume, afterResume));
+  assert.equal(stats.kills, 12);
+  assert.equal(stats.days, 2);
+  assert.equal(stats.timeTotal, 180);
+  assert.equal(stats.distance, 40);
+  assert.equal(stats.deaths, 2);
+  assert.equal(stats.matches, 1);
+  assert.equal(stats.victories, 1);
+});
+
 test('legacy totals are preserved as a baseline', async () => {
   const { createMatchLedger, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
   const ledger = createMatchLedger({ kills: 20, matches: 3, deaths: 4, timeTotal: 600 });
