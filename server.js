@@ -183,7 +183,7 @@ async function initDB() {
       );
       ALTER TABLE friend_requests ADD COLUMN IF NOT EXISTS from_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE;
       ALTER TABLE friend_requests ADD COLUMN IF NOT EXISTS to_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE;
-      // Backfill only when a legacy username identifies exactly one account.
+      -- Backfill only when a legacy username identifies exactly one account.
       UPDATE friend_requests fr SET from_user_id = u.id
       FROM users u
       WHERE fr.from_user_id IS NULL
