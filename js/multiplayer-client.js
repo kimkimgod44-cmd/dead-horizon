@@ -390,6 +390,13 @@ export class MultiplayerClient {
       return;
     }
 
+    if (msg.type === 'player_shoot') {
+      const vectorOk = (v) => v && ['x', 'y', 'z'].every((k) => typeof v[k] === 'number' && Number.isFinite(v[k]));
+      if (!vectorOk(msg.origin) || !vectorOk(msg.direction)) return;
+      this.emit('player_shoot', msg);
+      return;
+    }
+
     if (msg.type === 'player_left') {
       this.removeRemotePlayer(msg.id);
       return;
