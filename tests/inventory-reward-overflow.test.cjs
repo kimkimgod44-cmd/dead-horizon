@@ -101,3 +101,26 @@ test('crate batch rolls back in-memory state when the single save fails', async 
   assert.equal(inventory.hasRewardReceipt('crate:failed:0'), false);
   assert.equal(inventory.pendingRewards.length, 0);
 });
+
+
+test('restoring a save clamps invalid inventory quantities and weight', async () => {
+  const store = new Map();
+  global.localStorage = {
+    getItem: (key) => store.has(key) ? store.get(key) : null,
+    setItem: (key, value) => store.set(key, String(value))
+  };
+  const { Inventory } = await loadInventoryModule();
+  const inventory = new Inventory();
+  inventory.maxWeight = 1;
+  inventory.importData([
+    { id: 'scrap', qty: 999 },
+    { id: 'bandage', qty: 1.5 },
+    { id: 'not-an-item', qty: 4 },
+    { id: 'food', qty: 4 }
+  ]);
+  assert.deepEqual(inventory.slots[0], { id: 'scrap', qty: 2 });
+  assert.equal(inventory.slots[1], null);
+  assert.equal(inventory.slots[2], null);
+  assert.equal(inventory.slots[3], null);
+  assert.ok(inventory.weight <= inventory.maxWeight);
+});
