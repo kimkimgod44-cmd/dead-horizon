@@ -1891,18 +1891,21 @@ export class LobbySystem {
           const ammo = 60 + Math.floor(Math.random() * 40);
           crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 2 });
           rewards = [`+${scrap} Chatarra reforzada`, `+${ammo} Munición militar pesada`, `+2 Kits médicos completos`, `✨ Bono de EXP +100`];
-          if (this.game?.daily?.addXp) this.game.daily.addXp(100, `${crateReceipt}:xp`);
+          // El bono se entrega después de confirmar el lote del inventario.
           if (titleEl) titleEl.textContent = 'COFRE LEGENDARIO';
         }
 
-        // Primero se persiste todo el botín como lote; solo entonces se cobra el cofre.
+        // Reserva el cobro primero. Si el lote no se puede guardar, se revierte el saldo.
+        if (!this.setCoins(balance - price)) return;
         if (!inv.addItemsOnce(crateItems, crateReceipt)) {
-          this.game?.depth3?.showToast?.('No se pudo guardar el botín. No se realizó el cobro; inténtalo de nuevo.', 4000);
+          const refunded = this.setCoins(balance);
+          this.game?.depth3?.showToast?.(refunded
+            ? 'No se pudo guardar el botín. El cobro fue revertido.'
+            : 'No se pudo guardar el botín ni revertir automáticamente el cobro. Contacta con soporte.', 4500);
           return;
         }
-        if (!this.setCoins(balance - price)) {
-          this.game?.depth3?.showToast?.('El botín quedó guardado, pero no se pudo confirmar el cobro. No vuelvas a abrir otro cofre todavía.', 4500);
-          return;
+        if (type === 'legendary' && this.game?.daily?.addXp) {
+          this.game.daily.addXp(100, `${crateReceipt}:xp`);
         }
 
         if (modal) modal.style.display = 'flex';
