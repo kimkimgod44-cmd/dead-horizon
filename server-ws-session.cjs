@@ -22,6 +22,7 @@ function buildRoomSnapshot(room, clients) {
       z: Number.isFinite(player.z) ? player.z : 16,
       yaw: Number.isFinite(player.yaw) ? player.yaw : 0,
       health: Number.isFinite(player.health) ? Math.max(0, Math.min(100, player.health)) : 100,
+      seq: Number.isSafeInteger(player.stateSeq) ? player.stateSeq : 0,
       connected: !player.disconnectedAt
     }));
   return {
@@ -44,7 +45,7 @@ function rebindDisconnectedSession({ socket, client, clients, rooms, now = Date.
         Number(oldClient.accountId) !== accountId || !oldClient.disconnectedAt) continue;
     if (now - oldClient.disconnectedAt > 45000) continue;
     if (!resumed) {
-      for (const key of ['id', 'room', 'friends', 'x', 'y', 'z', 'yaw', 'health', 'avatar', 'spectating', 'roomJoinedAt']) {
+      for (const key of ['id', 'room', 'friends', 'x', 'y', 'z', 'yaw', 'health', 'avatar', 'spectating', 'roomJoinedAt', 'stateSeq']) {
         if (oldClient[key] !== undefined) client[key] = oldClient[key];
       }
       resumed = { room: oldClient.room ? rooms.get(oldClient.room) || null : null };
