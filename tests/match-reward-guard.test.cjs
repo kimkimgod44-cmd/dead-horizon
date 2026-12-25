@@ -23,3 +23,14 @@ test('allows a new match after its reward flag is reset', async () => {
   run._runRewarded = false;
   assert.equal(claimMatchReward(run, true), true);
 });
+
+
+test('retries a final match reward when persistent delivery fails', async () => {
+  const { claimMatchReward } = await import('../js/match-reward-guard.mjs');
+  const run = { _runRewarded: false };
+  assert.equal(claimMatchReward(run, true, () => false), false);
+  assert.equal(run._runRewarded, false);
+  assert.equal(claimMatchReward(run, true, () => true), true);
+  assert.equal(run._runRewarded, true);
+  assert.equal(claimMatchReward(run, true, () => true), false);
+});
