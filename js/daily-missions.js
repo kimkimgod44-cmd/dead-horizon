@@ -158,6 +158,8 @@ export class DailyMissions {
     // actualización del juego no puede volver a pagar la misma misión.
     if (!m || m.done) return;
     const previousProgress = m.prog;
+    const previousStreak = this.data.streak;
+    const previousLastFull = this.data.lastFull;
     if (!markMissionClaimed(m)) return;
     const isWeekly = !!(this.data.weekly && this.data.weekly.missions.includes(m));
     const completesDailySet = !isWeekly &&
@@ -174,6 +176,8 @@ export class DailyMissions {
     if (!this.save()) {
       m.done = false;
       m.prog = previousProgress;
+      this.data.streak = previousStreak;
+      this.data.lastFull = previousLastFull;
       this.toast('No se pudo guardar la misión. Revisa el almacenamiento e inténtalo de nuevo.');
       return;
     }
