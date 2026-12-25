@@ -359,6 +359,7 @@ export class MultiplayerClient {
     if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
     if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
     if (msg.type === 'duo_invite') { this.emit('duo_invite', msg); return; }
+    if (msg.type === 'duo_invite_error') { this.emit('duo_invite_error', msg); return; }
 
     if (msg.type === 'player_moved') {
       const rp = this.remotePlayers.get(msg.id);
