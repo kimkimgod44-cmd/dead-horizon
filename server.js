@@ -57,7 +57,7 @@ const githubAuthRateLimit = createRateLimiter({
 // ========================================================
 // 1. BASE DE DATOS GLOBAL: NEON POSTGRESQL (Tablas y Rankings)
 // ========================================================
-const APP_DB_SCHEMA = 'dead_horizon_app';
+const APP_DB_SCHEMA = process.env.DB_SCHEMA || 'dead_horizon_app';
 const pool = new Pool(createDatabaseConfig(process.env.DATABASE_URL, APP_DB_SCHEMA));
 
 // La API no debe escribir en una tabla users de otro formato.
