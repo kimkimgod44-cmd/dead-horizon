@@ -4703,7 +4703,7 @@ class DeadHorizon {
         this.zombies?.kills || 0,
         this.environment?.day || 1,
         Math.round(this.playTime || 0),
-        { distance: this.distanceTravelled, death: true }
+        { distance: this.distanceTravelled, death: true, deathId: `${this.lobby?._runId || 'run'}:${this.deathCount}` }
       );
       this.updateDeathHud();
       // en una sala con compañeros vivos: observarlos hasta reaparecer
