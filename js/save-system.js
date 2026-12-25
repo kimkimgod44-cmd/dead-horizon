@@ -112,14 +112,19 @@ export class SaveSystem {
   }
 
   async load(slotId) {
+    // Una lectura iniciada por una cuenta anterior no debe restaurarse en otra sesión.
+    const scope = accountScope();
     const data = await this.database.get(slotId);
-    if (!data) return false;
+    if (scope !== accountScope() || !data) return false;
     this.game.restoreSnapshot(data);
     return true;
   }
 
   async list() {
+    const scope = accountScope();
     const saves = await this.database.getAll();
+    // Evita que una respuesta tardía pinte partidas de la cuenta anterior.
+    if (scope !== accountScope()) return [];
     return saves.sort((a, b) => {
       if (a.id === 'auto') return -1;
       if (b.id === 'auto') return 1;
@@ -128,6 +133,10 @@ export class SaveSystem {
   }
 
   async delete(slotId) {
-    return this.database.delete(slotId);
+    const scope = accountScope();
+    const deleted = await this.database.delete(slotId);
+    // La operación local pertenece a la base de datos de su cuenta de origen;
+    // si la sesión cambió, no informamos éxito en la interfaz de la cuenta nueva.
+    return scope === accountScope() ? deleted : false;
   }
 }
