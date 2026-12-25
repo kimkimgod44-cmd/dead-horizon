@@ -2592,15 +2592,15 @@ export class LobbySystem {
       // que el estado local ya se sincronizó ni alterar su marca temporal.
       if (token !== this._token() || requestedScope !== accountScope()) return;
       if (res && res.ok) {
+        let hadPending = false;
         try {
+          hadPending = localStorage.getItem('deadHorizon.cloudPending') === '1';
           localStorage.setItem(K_STATS_UPDATED, String(syncTime));
           localStorage.setItem('deadHorizon.lastSyncAt', String(syncTime));
           localStorage.removeItem('deadHorizon.cloudPending');
         } catch (e) { /* sin almacenamiento */ }
         this._setSyncStatus('ok', syncTime);
-        if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
-          this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
-        }
+        if (hadPending) this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
       } else if (res && res.status === 409) {
         try { localStorage.setItem('deadHorizon.cloudPending', '1'); } catch (e) { /* sin almacenamiento */ }
         this._setSyncStatus('pending');
