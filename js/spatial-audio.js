@@ -95,6 +95,10 @@ export class SpatialAudio {
 
   startVehicleEngine(sound) {
     if (!sound) return;
+    if (sound.userData?._engineStopTimer) {
+      clearTimeout(sound.userData._engineStopTimer);
+      sound.userData._engineStopTimer = null;
+    }
     if (!sound.isPlaying) sound.play();
     sound.setVolume(0.2);
   }
@@ -102,11 +106,35 @@ export class SpatialAudio {
   stopVehicleEngine(sound) {
     if (!sound) return;
     sound.setVolume(0.001);
-    setTimeout(() => { if (sound.isPlaying) sound.pause(); }, 220);
+    if (sound.userData?._engineStopTimer) clearTimeout(sound.userData._engineStopTimer);
+    const stopTimer = setTimeout(() => {
+      if (sound.userData) sound.userData._engineStopTimer = null;
+      // No pausar si el vehículo volvió a arrancar durante el fundido.
+      if (sound.isPlaying && sound.getVolume() <= 0.0011) sound.pause();
+    }, 220);
+    sound.userData = sound.userData || {};
+    sound.userData._engineStopTimer = stopTimer;
+  }
+
+  detachVehicleEngine(sound) {
+    if (!sound) return;
+    if (sound.userData?._engineStopTimer) {
+      clearTimeout(sound.userData._engineStopTimer);
+      sound.userData._engineStopTimer = null;
+    }
+    try {
+      if (sound.isPlaying) sound.stop();
+      sound.disconnect();
+    } catch (e) { /* audio ya detenido o desconectado */ }
+    if (sound.parent) sound.parent.remove(sound);
   }
 
   updateVehicleEngine(sound, speed, throttle) {
     if (!sound || !this.ready) return;
+    if (sound.userData?._engineStopTimer) {
+      clearTimeout(sound.userData._engineStopTimer);
+      sound.userData._engineStopTimer = null;
+    }
     if (!sound.isPlaying) sound.play();
     const rate = 0.65 + Math.min(1.5, Math.abs(speed) / 17);
     sound.setPlaybackRate(rate);
