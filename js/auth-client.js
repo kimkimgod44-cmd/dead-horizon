@@ -32,14 +32,7 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
-    // Sesión ya guardada y válida: entrar directo
-    if (this.token && this.user) {
-      this.overlay.classList.add('hidden');
-      if (this.onAuthenticated) this.onAuthenticated(this.user);
-      return;
-    }
-
-    // Sin sesión previa: mostrar ventana de acceso
+    // Nunca se confía en una sesión local hasta validarla con el servidor.
     this.overlay.classList.remove('hidden');
 
     // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
@@ -82,6 +75,37 @@ export class AuthClient {
     const ghCode = urlParams.get('code');
     if (ghCode) {
       this.exchangeGithubCode(ghCode);
+    } else if (this.token && this.user) {
+      this.validateStoredSession();
+    }
+  }
+
+  async validateStoredSession() {
+    try {
+      const response = await fetch(this.apiBase + '/api/auth/me', {
+        headers: { Authorization: `Bearer ${this.token}` }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success || !data.user) {
+        if (response.status === 401 || response.status === 403 || response.status === 404) {
+          localStorage.removeItem('deadHorizon.authToken');
+          localStorage.removeItem('deadHorizon.authUser');
+          this.token = null;
+          this.user = null;
+          this.showMessage(data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
+        } else {
+          this.showMessage(data.error || 'No se pudo comprobar la sesión. Comprueba tu conexión e inténtalo otra vez.');
+        }
+        return;
+      }
+
+      const scopeChanged = this.saveSession(this.token, data.user);
+      if (scopeChanged) return;
+      this.overlay.classList.add('hidden');
+      if (this.onAuthenticated) this.onAuthenticated(data.user);
+    } catch (_) {
+      // Fallar de forma segura: no se entra al juego con una sesión sin validar.
+      this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
     }
   }
 
