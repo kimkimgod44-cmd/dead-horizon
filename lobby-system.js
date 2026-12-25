@@ -1,5 +1,5 @@
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
-import { setWalletCoins, getRewardWallet } from './js/reward-wallet.mjs';
+import { setWalletCoins, getRewardWallet, addCoinsOnce } from './js/reward-wallet.mjs';
 import { claimMatchReward } from './js/match-reward-guard.mjs';
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -1952,7 +1952,8 @@ export class LobbySystem {
         claimBtn.style.opacity = '0.5';
       } else {
         claimBtn.onclick = () => {
-          if (!setWalletCoins(this.coins + 100)) {
+          const dailyReward = addCoinsOnce(100, `daily-coins:${today}`);
+          if (!dailyReward.ok) {
             this.game?.depth3?.showToast?.('No se pudieron guardar las monedas diarias. Inténtalo de nuevo.', 3000);
             return;
           }
