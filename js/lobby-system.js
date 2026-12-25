@@ -1214,21 +1214,44 @@ export class LobbySystem {
       myName = (myName || me).toLowerCase();
       const latest = new Map();
       const incoming = [];
-      for (const row of rows) {
-        const from = String(row.from_name || ''); const to = String(row.to_name || '');
-        const mine = from.toLowerCase() === myName;
-        const other = mine ? to : from;
-        const k = other.toLowerCase();
-        if (!mine && row.status === 'enviada') incoming.push(other);
-        if (!latest.has(k) || row.status === 'aceptada') latest.set(k, { nick: other, status: row.status });
-      }
-      // Solo si el dueño de la cuenta lo activó: acepta las solicitudes que le llegan
+      const rebuildFriendState = (friendRows) => {
+        latest.clear();
+        incoming.length = 0;
+        for (const row of friendRows) {
+          const from = String(row.from_name || ''); const to = String(row.to_name || '');
+          const mine = from.toLowerCase() === myName;
+          const other = mine ? to : from;
+          const k = other.toLowerCase();
+          if (!mine && row.status === 'enviada') incoming.push(other);
+          if (!latest.has(k) || row.status === 'aceptada') latest.set(k, { nick: other, status: row.status });
+        }
+      };
+      rebuildFriendState(rows);
+      // Solo si el dueño de la cuenta lo activó: acepta las solicitudes que le llegan.
+      // Otra pestaña/dispositivo puede haber respondido primero; ante ese 404 se vuelve
+      // a consultar el estado del servidor en vez de conservar una solicitud obsoleta.
       if (this._autoAcceptOn()) {
+        let refreshAfterRace = false;
         for (const n of [...incoming]) {
           const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: H, body: JSON.stringify({ from: n, accept: true }) });
-          if (!r.ok) { const e = await r.json().catch(() => ({})); this.toast(e.error || ('No se pudo aceptar (error ' + r.status + ')')); continue; }
+          if (!r.ok) {
+            const e = await r.json().catch(() => ({}));
+            if (r.status === 404 && /no hay solicitud pendiente/i.test(e.error || '')) {
+              refreshAfterRace = true;
+              break;
+            }
+            this.toast(e.error || ('No se pudo aceptar (error ' + r.status + ')'));
+            continue;
+          }
           latest.set(n.toLowerCase(), { nick: n, status: 'aceptada' });
           incoming.splice(incoming.indexOf(n), 1);
+        }
+        if (refreshAfterRace) {
+          const fresh = await fetch(`${this.apiBase}/api/friends`, { headers: H });
+          if (fresh.ok) {
+            const freshRows = (await fresh.json()).friends || [];
+            rebuildFriendState(freshRows);
+          }
         }
       }
       const next = [];
