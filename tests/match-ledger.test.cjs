@@ -68,6 +68,31 @@ test('resuming a saved match records only post-resume progress', async () => {
   assert.equal(stats.victories, 1);
 });
 
+test('accepts current Unix-millisecond timestamps for victory and streak events', async () => {
+  const { mergeMatchLedgers } = await import('../js/match-ledger.mjs');
+  const timestamp = 1_800_000_000_000;
+  const ledger = {
+    version: 1, legacy: { victoryStreak: 3 },
+    streakUpdatedAt: timestamp, streakEventId: 'run-A:victory',
+    runs: { A: { runId: 'A', completed: true, victory: true, endedAt: timestamp } }
+  };
+  const merged = mergeMatchLedgers({ version: 1, legacy: {}, runs: {} }, ledger);
+  assert.equal(merged.streakUpdatedAt, timestamp);
+  assert.equal(merged.runs.A.endedAt, timestamp);
+});
+
+test('rejects unsafe or out-of-range client timestamps', async () => {
+  const { mergeMatchLedgers } = await import('../js/match-ledger.mjs');
+  assert.throws(() => mergeMatchLedgers(
+    { version: 1, legacy: {}, runs: {} },
+    { version: 1, legacy: {}, streakUpdatedAt: Number.MAX_SAFE_INTEGER + 1, streakEventId: 'bad', runs: {} }
+  ));
+  assert.throws(() => mergeMatchLedgers(
+    { version: 1, legacy: {}, runs: {} },
+    { version: 1, legacy: {}, runs: { A: { runId: 'A', endedAt: 8_640_000_000_000_001 } } }
+  ));
+});
+
 test('legacy totals are preserved as a baseline', async () => {
   const { createMatchLedger, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
   const ledger = createMatchLedger({ kills: 20, matches: 3, deaths: 4, timeTotal: 600 });
