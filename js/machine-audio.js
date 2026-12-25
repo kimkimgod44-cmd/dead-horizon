@@ -22,16 +22,31 @@ export class MachineAudio {
     });
   }
 
+  _disposeNodes(nodes, stopAt = undefined) {
+    if (!nodes) return;
+    const sources = [nodes.osc1, nodes.osc2, nodes.noise];
+    for (const source of sources) {
+      if (!source) continue;
+      try {
+        source.onended = () => {
+          try { source.disconnect(); } catch (e) { /* ya desconectado */ }
+        };
+        source.stop(stopAt);
+      } catch (e) {
+        try { source.disconnect(); } catch (ignored) { /* ya desconectado */ }
+      }
+    }
+    for (const node of [nodes.oscGain, nodes.noiseGain, nodes.filter, nodes.gain, nodes.panner]) {
+      if (!node) continue;
+      try { node.disconnect(); } catch (e) { /* ya desconectado */ }
+    }
+  }
+
   removeCell(cell) {
     for (const m of this.machines.slice()) {
       if (m.cell !== cell) continue;
-      if (m.nodes) {
-        try {
-          m.nodes.osc1.stop(); m.nodes.osc2.stop(); m.nodes.noise.stop();
-          m.nodes.gain.disconnect(); m.nodes.filter.disconnect();
-          if (m.nodes.panner) m.nodes.panner.disconnect();
-        } catch (e) { /* nodo ya detenido */ }
-      }
+      this._disposeNodes(m.nodes);
+      m.nodes = null;
       const i = this.machines.indexOf(m);
       if (i !== -1) this.machines.splice(i, 1);
     }
@@ -97,7 +112,7 @@ export class MachineAudio {
       gain.connect(audio.master);
     }
     osc1.start(); osc2.start(); noise.start();
-    m.nodes = { osc1, osc2, noise, gain, filter, panner };
+    m.nodes = { osc1, osc2, noise, gain, filter, panner, oscGain, noiseGain };
     return m.nodes;
   }
 
@@ -169,10 +184,8 @@ export class MachineAudio {
       try {
         m.nodes.gain.gain.cancelScheduledValues(now);
         m.nodes.gain.gain.setTargetAtTime(0.0001, now, 0.15);
-        m.nodes.osc1.stop(now + 0.6);
-        m.nodes.osc2.stop(now + 0.6);
-        m.nodes.noise.stop(now + 0.6);
-      } catch (e) { /* nodo ya detenido */ }
+      } catch (e) { /* contexto cerrado */ }
+      this._disposeNodes(m.nodes, now + 0.6);
       m.nodes = null;
     }
   }
