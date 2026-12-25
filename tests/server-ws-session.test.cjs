@@ -1,0 +1,61 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { rebindDisconnectedSession, electRoomHost, buildRoomSnapshot } = require('../server-ws-session.cjs');
+
+const sock = (readyState = 1) => ({ readyState });
+const client = (accountId, id, extra = {}) => ({
+  accountId, id, authenticated: true, username: 'Player',
+  x: 12, y: 2, z: 9, yaw: 1.5, health: 73, ...extra
+});
+
+test('reconnect restores the same player ID, room slot and state inside grace window', () => {
+  const oldSocket = sock(3), newSocket = sock();
+  const oldClient = client(7, 'p_old', { room: 'ROOM1', disconnectedAt: 1000 });
+  const newClient = client(7, 'p_new');
+  const room = { code: 'ROOM1', host: 'p_old', members: new Set([oldSocket]), spectators: new Set(), watchers: new Set(), revision: 1 };
+  const clients = new Map([[oldSocket, oldClient], [newSocket, newClient]]);
+  const rooms = new Map([['ROOM1', room]]);
+  const result = rebindDisconnectedSession({ socket: newSocket, client: newClient, clients, rooms, now: 2000 });
+  assert.equal(result.room, room);
+  assert.equal(newClient.id, 'p_old');
+  assert.equal(newClient.x, 12);
+  assert.equal(newClient.health, 73);
+  assert.equal(newClient.room, 'ROOM1');
+  assert.equal(room.members.has(newSocket), true);
+  assert.equal(room.members.has(oldSocket), false);
+  assert.equal(clients.has(oldSocket), false);
+});
+
+test('does not restore expired sessions or sessions from another account', () => {
+  const oldSocket = sock(3), newSocket = sock();
+  const oldClient = client(7, 'p_old', { room: 'ROOM1', disconnectedAt: 1000 });
+  const newClient = client(8, 'p_new');
+  const room = { code: 'ROOM1', host: 'p_old', members: new Set([oldSocket]), spectators: new Set(), watchers: new Set() };
+  const clients = new Map([[oldSocket, oldClient], [newSocket, newClient]]);
+  const rooms = new Map([['ROOM1', room]]);
+  assert.equal(rebindDisconnectedSession({ socket: newSocket, client: newClient, clients, rooms, now: 47001 }), null);
+  assert.equal(room.members.has(oldSocket), true);
+  assert.equal(rebindDisconnectedSession({ socket: newSocket, client: newClient, clients, rooms, now: 2000 }), null);
+});
+
+test('host election keeps a connected host and promotes first connected member if host left', () => {
+  const a = sock(), b = sock();
+  const clients = new Map([[a, client(1, 'p1')], [b, client(2, 'p2')]]);
+  const room = { members: new Set([a, b]) };
+  assert.equal(electRoomHost(room, clients, 'p2'), 'p2');
+  assert.equal(electRoomHost(room, clients, 'missing'), 'p1');
+  clients.get(a).disconnectedAt = 123;
+  assert.equal(electRoomHost(room, clients, 'p1'), 'p2');
+});
+
+test('room snapshot contains authoritative host, revision, start status and connection state', () => {
+  const a = sock(), b = sock();
+  const clients = new Map([[a, client(1, 'p1')], [b, client(2, 'p2', { disconnectedAt: 1 })]]);
+  const snapshot = buildRoomSnapshot({ code: 'ROOM1', host: 'p1', started: true, revision: 4, members: new Set([a,b]) }, clients);
+  assert.equal(snapshot.started, true);
+  assert.equal(snapshot.hostId, 'p1');
+  assert.equal(snapshot.revision, 4);
+  assert.deepEqual(snapshot.players.map((p) => p.connected), [true, false]);
+});
