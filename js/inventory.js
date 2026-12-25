@@ -358,12 +358,21 @@ export class Inventory {
   }
 
   importData(slots) {
-    this.slots = new Array(this.maxSlots).fill(null);
+    const restored = new Array(this.maxSlots).fill(null);
+    let restoredWeight = 0;
     if (Array.isArray(slots)) {
       slots.slice(0, this.maxSlots).forEach((slot, index) => {
-        if (slot && ITEMS[slot.id] && slot.qty > 0) this.slots[index] = { id: slot.id, qty: slot.qty };
+        if (!slot || !ITEMS[slot.id] || !Number.isSafeInteger(slot.qty) || slot.qty <= 0) return;
+        const def = ITEMS[slot.id];
+        const weightRoom = Math.max(0, this.maxWeight - restoredWeight);
+        const byWeight = def.weight > 0 ? Math.floor((weightRoom + 1e-9) / def.weight) : slot.qty;
+        const qty = Math.min(slot.qty, def.stack, byWeight);
+        if (qty <= 0) return;
+        restored[index] = { id: slot.id, qty };
+        restoredWeight += def.weight * qty;
       });
     }
+    this.slots = restored;
     this.save();
     this.emit();
   }
