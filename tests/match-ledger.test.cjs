@@ -44,8 +44,27 @@ test('legacy totals are preserved as a baseline', async () => {
   assert.equal(aggregateMatchLedger(ledger).timeTotal, 600);
 });
 
-test('invalid run identifiers, mismatched keys, and malformed runs are ignored', async () => {
+test('merge is commutative and associative for independent snapshots', async () => {
+  const { mergeMatchLedgers } = await import('../js/match-ledger.mjs');
+  const a = { version: 1, legacy: { kills: 10 }, runs: { A: { runId: 'A', kills: 3, deathIds: ['A:2'] } } };
+  const b = { version: 1, legacy: { kills: 8 }, runs: { B: { runId: 'B', kills: 4, deathIds: ['B:1'] } } };
+  const c = { version: 1, legacy: { kills: 9 }, runs: { C: { runId: 'C', kills: 5, deathIds: [] } } };
+  assert.deepEqual(mergeMatchLedgers(a, b), mergeMatchLedgers(b, a));
+  assert.deepEqual(mergeMatchLedgers(mergeMatchLedgers(a, b), c), mergeMatchLedgers(a, mergeMatchLedgers(b, c)));
+});
+
+test('invalid run identifiers, mismatched keys, and malformed runs are rejected', async () => {
   const { aggregateMatchLedger } = await import('../js/match-ledger.mjs');
   const ledger = { version: 1, legacy: {}, runs: { bad: { runId: '', kills: 999 }, mismatched: { runId: 'different', kills: 999 }, good: null } };
-  assert.equal(aggregateMatchLedger(ledger).kills, 0);
+  assert.throws(() => aggregateMatchLedger(ledger), /identificador|objeto válido/i);
+});
+
+test('oversized ledgers are rejected instead of silently dropping runs', async () => {
+  const { mergeMatchLedgers, createMatchLedger } = await import('../js/match-ledger.mjs');
+  const runs = {};
+  for (let i = 0; i < 5001; i++) {
+    const id = 'r' + i;
+    runs[id] = { runId: id, kills: 1, deathIds: [] };
+  }
+  assert.throws(() => mergeMatchLedgers(createMatchLedger(), { version: 1, legacy: {}, runs }), /máximo/i);
 });
