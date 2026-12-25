@@ -2219,7 +2219,7 @@ export class LobbySystem {
 
     // La XP de partida se entrega una sola vez al terminar; los guardados periódicos no son victorias.
     const isFinalResult = !!(extra.victory || extra.death);
-    if (claimMatchReward({ get rewarded() { return this._runRewarded; }, set rewarded(value) { this._runRewarded = value; } }, isFinalResult)) {
+    if (claimMatchReward(this, isFinalResult)) {
       this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !!extra.victory);
     }
 
