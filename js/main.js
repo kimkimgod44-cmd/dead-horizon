@@ -2324,7 +2324,7 @@ class DeadHorizon {
     this.hud.classList.toggle('melee', this.melee.active);
     this.vehicles.importData(data.vehicles);
     if (data.worldGen && this.worldSettings) {
-      Object.assign(this.worldSettings.cfg, data.worldGen);
+      Object.assign(this.worldSettings.cfg, this.worldSettings.sanitize(data.worldGen));
       this.worldSettings.pull();
       this.worldSettings.apply(true);
     }
