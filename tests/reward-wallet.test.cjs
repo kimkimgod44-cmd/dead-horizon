@@ -60,3 +60,15 @@ test('a failed wallet write does not report a successful XP grant', async () => 
   global.failWalletWrites = false;
   assert.equal(wallet.getRewardWallet().bonusXp, 0);
 });
+
+
+test('a completed match XP reward is idempotent by run id', async () => {
+  storage();
+  const wallet = await loadWallet();
+  const rewardId = 'match:run-test-001:xp';
+  const first = wallet.addXp(900, rewardId);
+  const repeated = wallet.addXp(900, rewardId);
+  assert.equal(first.amount, 900);
+  assert.equal(repeated.amount, 0);
+  assert.equal(wallet.getRewardWallet().bonusXp, 900);
+});
