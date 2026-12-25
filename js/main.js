@@ -564,7 +564,7 @@ class DeadHorizon {
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 4000);
-        await fetch('https://zombi-servidor.onrender.com/', { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
+        await fetch('https://dead-horizon-isolated-test.onrender.com/', { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
         clearTimeout(timer);
         pingPill.textContent = `📶 Ping: ${Math.round(performance.now() - t0)} ms`;
       } catch (e) {
