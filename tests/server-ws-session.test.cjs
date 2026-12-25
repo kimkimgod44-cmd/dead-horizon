@@ -61,3 +61,20 @@ test('room snapshot contains authoritative host, revision, start status and conn
   assert.deepEqual(snapshot.players.map((p) => p.connected), [true, false]);
   assert.deepEqual(snapshot.players.map((p) => p.seq), [0, 0]);
 });
+
+test('room snapshots sanitize invalid coordinates, health and negative sequence values', () => {
+  const a = sock();
+  const clients = new Map([[a, client(1, 'p1', {
+    x: Infinity, y: NaN, z: -Infinity, yaw: 'bad',
+    health: -25, stateSeq: -3
+  })]]);
+  const snapshot = buildRoomSnapshot({
+    code: 'ROOM2', host: 'p1', started: false, revision: 2, members: new Set([a])
+  }, clients);
+  assert.deepEqual(
+    { x: snapshot.players[0].x, y: snapshot.players[0].y, z: snapshot.players[0].z, yaw: snapshot.players[0].yaw },
+    { x: 0, y: 0, z: 16, yaw: 0 }
+  );
+  assert.equal(snapshot.players[0].health, 0);
+  assert.equal(snapshot.players[0].seq, 0);
+});
