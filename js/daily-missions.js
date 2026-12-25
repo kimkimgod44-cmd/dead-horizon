@@ -222,7 +222,9 @@ export class DailyMissions {
       for (const item of delivery.items) {
         if (!item || typeof item.id !== 'string' || !Number.isSafeInteger(item.qty) || item.qty <= 0) { itemsOk = false; break; }
         // addItemOnce guarda tanto el recibo como el sobrante en el inventario.
-        inv.addItemOnce(item.id, item.qty, `${delivery.id}:${item.id}`);
+        const itemReceipt = `${delivery.id}:${item.id}`;
+        inv.addItemOnce(item.id, item.qty, itemReceipt);
+        if (!inv.hasRewardReceipt?.(itemReceipt)) itemsOk = false;
       }
       if (!itemsOk) remaining.push(delivery);
       else changed = true;
