@@ -105,8 +105,11 @@ export class ZombieManager {
         zombie.networkReplica = true;
       }
       if (zombie.type !== types[typeIndex]) continue;
-      zombie.model.position.set(x, y, z);
-      zombie.model.rotation.y = yaw;
+      if (!zombie.networkTarget) {
+        zombie.model.position.set(x, y, z);
+        zombie.model.rotation.y = yaw;
+      }
+      zombie.networkTarget = { position: new THREE.Vector3(x, y, z), yaw };
       zombie.health = Math.max(0, Math.min(zombie.maxHealth, health));
       zombie.state = 'idle';
       zombie.alertIcon.visible = false;
@@ -629,7 +632,18 @@ export class ZombieManager {
     if (this.paused || !Number.isFinite(dt) || dt <= 0) return; // evita avanzar sistemas con delta inválido
     dt = Math.min(dt, 0.05); // limita saltos de simulación al reanudar una pestaña o dispositivo lento
     if (this.networkReplica) {
-      for (const zombie of this.zombies) this.animateZombie(zombie, dt);
+      const blend = 1 - Math.exp(-14 * dt);
+      for (const zombie of this.zombies) {
+        const target = zombie.networkTarget;
+        if (target) {
+          zombie.model.position.lerp(target.position, blend);
+          let yawDelta = target.yaw - zombie.model.rotation.y;
+          while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+          while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+          zombie.model.rotation.y += yawDelta * blend;
+        }
+        this.animateZombie(zombie, dt);
+      }
       return;
     }
     if (!this.hordeActive) {
