@@ -1858,22 +1858,17 @@ export class LobbySystem {
         const type = e.currentTarget.dataset.crate;
         const price = parseInt(e.currentTarget.dataset.price, 10);
         const inv = this.game?.inventory;
-        if (!inv || typeof inv.addItemOnce !== 'function' || typeof inv.hasRewardReceipt !== 'function') {
+        if (!inv || typeof inv.addItemsOnce !== 'function') {
           this.game?.depth3?.showToast?.('El inventario no está disponible. No se realizó el cobro.', 3000);
           return;
         }
-        if (this.coins < price) {
+        const balance = this.coins;
+        if (balance < price) {
           this.game?.depth3?.showToast(`Necesitas ${price} monedas para abrir este cofre.`, 3000);
           return;
         }
-        if (!this.setCoins(this.coins - price)) return;
         const crateReceipt = `crate:${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
-        let rewardIndex = 0;
-        const addCrateItem = (id, qty) => {
-          const receipt = `${crateReceipt}:item:${rewardIndex++}`;
-          const added = inv.addItemOnce(id, qty, receipt);
-          return added > 0 || inv.hasRewardReceipt(receipt);
-        };
+        const crateItems = [];
         const modal = document.getElementById('crate-reward-modal');
         const titleEl = document.getElementById('crate-reward-title');
         const itemsEl = document.getElementById('crate-reward-items');
@@ -1882,22 +1877,32 @@ export class LobbySystem {
         if (type === 'common') {
           const scrap = 30 + Math.floor(Math.random() * 30);
           const ammo = 12 + Math.floor(Math.random() * 16);
-          if (!addCrateItem('scrap', scrap) || !addCrateItem('ammo_pistol', ammo) || !addCrateItem('bandage', 1)) { this.game?.depth3?.showToast?.('No se pudo guardar todo el botín. Contacta con soporte antes de volver a abrir.', 4000); return; }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_pistol', qty: ammo }, { id: 'bandage', qty: 1 });
           rewards = [`+${scrap} Chatarra metálica`, `+${ammo} Balas 9 mm`, `+1 Vendaje limpio`];
           if (titleEl) titleEl.textContent = 'CAJA DE SUMINISTROS';
         } else if (type === 'military') {
           const scrap = 70 + Math.floor(Math.random() * 50);
           const ammo = 30 + Math.floor(Math.random() * 30);
-          if (!addCrateItem('scrap', scrap) || !addCrateItem('ammo_rifle', ammo) || !addCrateItem('medkit', 1)) { this.game?.depth3?.showToast?.('No se pudo guardar todo el botín. Contacta con soporte antes de volver a abrir.', 4000); return; }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 1 });
           rewards = [`+${scrap} Chatarra militar`, `+${ammo} Cartuchos 5.56`, `+1 Botiquín de Trauma`];
           if (titleEl) titleEl.textContent = 'COFRE MILITAR ÉLITE';
         } else {
           const scrap = 150 + Math.floor(Math.random() * 100);
           const ammo = 60 + Math.floor(Math.random() * 40);
-          if (!addCrateItem('scrap', scrap) || !addCrateItem('ammo_rifle', ammo) || !addCrateItem('medkit', 2)) { this.game?.depth3?.showToast?.('No se pudo guardar todo el botín. Contacta con soporte antes de volver a abrir.', 4000); return; }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 2 });
           rewards = [`+${scrap} Chatarra reforzada`, `+${ammo} Munición militar pesada`, `+2 Kits médicos completos`, `✨ Bono de EXP +100`];
-          if (this.game?.daily?.addXp) this.game.daily.addXp(100);
+          if (this.game?.daily?.addXp) this.game.daily.addXp(100, `${crateReceipt}:xp`);
           if (titleEl) titleEl.textContent = 'COFRE LEGENDARIO';
+        }
+
+        // Primero se persiste todo el botín como lote; solo entonces se cobra el cofre.
+        if (!inv.addItemsOnce(crateItems, crateReceipt)) {
+          this.game?.depth3?.showToast?.('No se pudo guardar el botín. No se realizó el cobro; inténtalo de nuevo.', 4000);
+          return;
+        }
+        if (!this.setCoins(balance - price)) {
+          this.game?.depth3?.showToast?.('El botín quedó guardado, pero no se pudo confirmar el cobro. No vuelvas a abrir otro cofre todavía.', 4500);
+          return;
         }
 
         if (modal) modal.style.display = 'flex';
