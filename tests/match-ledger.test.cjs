@@ -11,7 +11,7 @@ test('repeated delivery of one run snapshot is idempotent', async () => {
   const twice = mergeMatchLedgers(once, snapshot);
   assert.deepEqual(aggregateMatchLedger(twice), {
     kills: 8, days: 2, timeTotal: 900, distance: 120, deaths: 1,
-    matches: 1, victories: 1, bestKills: 8, maxDays: 2, maxTime: 900
+    matches: 1, victories: 1, bestStreak: 0, victoryStreak: 0, bestKills: 8, maxDays: 2, maxTime: 900
   });
 });
 
