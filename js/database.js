@@ -1,12 +1,78 @@
-const DB_NAME = 'deadHorizonDB';
+import { accountScope, ownsLegacyData } from './account-scope.js';
+
+const LEGACY_DB_NAME = 'deadHorizonDB';
 const DB_VERSION = 1;
 const STORE = 'saves';
+
+function scopedDatabaseName() {
+  const scope = accountScope();
+  return scope ? LEGACY_DB_NAME + '_' + scope : LEGACY_DB_NAME;
+}
+
+function openDatabase(name) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const store = db.createObjectStore(STORE, { keyPath: 'id' });
+        store.createIndex('updatedAt', 'updatedAt');
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('No se pudo abrir la base local.'));
+    request.onblocked = () => reject(new Error('La base local está bloqueada por otra pestaña.'));
+  });
+}
+
+function readAllFrom(db) {
+  return new Promise((resolve, reject) => {
+    if (!db.objectStoreNames.contains(STORE)) return resolve([]);
+    const tx = db.transaction(STORE, 'readonly');
+    const request = tx.objectStore(STORE).getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function writeAllTo(db, rows) {
+  if (!rows.length) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    rows.forEach((row) => store.put(row));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('No se pudieron migrar las partidas.'));
+    tx.onabort = () => reject(tx.error || new Error('Se canceló la migración de partidas.'));
+  });
+}
 
 export class GameDatabase {
   constructor() {
     this.db = null;
     this.ready = false;
     this.fallbackKey = 'deadHorizon.saves.fallback.v1';
+    this.dbName = scopedDatabaseName();
+  }
+
+  async _migrateLegacySaves() {
+    // La base antigua no tenía separación por cuenta. Solo la cuenta identificada
+    // como dueña de los datos locales puede heredarlos; nunca se copian a cuentas nuevas.
+    if (!accountScope() || !ownsLegacyData()) return;
+    const marker = 'deadHorizon.dbMigrated.v1';
+    if (localStorage.getItem(marker) === '1') return;
+    let legacy = null;
+    try {
+      legacy = await openDatabase(LEGACY_DB_NAME);
+      const existing = await readAllFrom(this.db);
+      if (existing.length === 0) {
+        const oldRows = await readAllFrom(legacy);
+        if (oldRows.length) await writeAllTo(this.db, oldRows);
+      }
+      localStorage.setItem(marker, '1');
+    } finally {
+      if (legacy && legacy !== this.db) legacy.close();
+    }
   }
 
   async init() {
@@ -16,18 +82,8 @@ export class GameDatabase {
       this.fallback = true;
       return this;
     }
-    this.db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(STORE)) {
-          const store = db.createObjectStore(STORE, { keyPath: 'id' });
-          store.createIndex('updatedAt', 'updatedAt');
-        }
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    this.db = await openDatabase(this.dbName);
+    await this._migrateLegacySaves();
     this.ready = true;
     return this;
   }
@@ -66,12 +122,7 @@ export class GameDatabase {
       try { return JSON.parse(localStorage.getItem(this.fallbackKey) || '[]'); }
       catch (error) { return []; }
     }
-    return new Promise((resolve, reject) => {
-      const tx = this.db.transaction(STORE, 'readonly');
-      const request = tx.objectStore(STORE).getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error);
-    });
+    return readAllFrom(this.db);
   }
 
   async delete(id) {
@@ -87,5 +138,11 @@ export class GameDatabase {
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
     });
+  }
+
+  close() {
+    if (this.db) this.db.close();
+    this.db = null;
+    this.ready = false;
   }
 }
