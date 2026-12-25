@@ -2207,6 +2207,7 @@ export class LobbySystem {
   // Reinicia el seguimiento de la partida actual (se llama al empezar)
   resetRun() {
     this._run = { kills: 0, days: 0, time: 0, distance: 0 };
+    this._runId = globalThis.crypto?.randomUUID?.() || `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     this._runCounted = false;
     this._runVictory = false;
     this._runRewarded = false;
@@ -2222,9 +2223,14 @@ export class LobbySystem {
 
     // La XP de partida se entrega una sola vez al terminar; los guardados periódicos no son victorias.
     const isFinalResult = !!(extra.victory || extra.death);
-    if (claimMatchReward(this, isFinalResult)) {
-      this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !!extra.victory);
-    }
+    claimMatchReward(this, isFinalResult, () =>
+      this.game?.daily?.rewardMatchXP(
+        kills,
+        Math.floor(timeSeconds / 60),
+        !!extra.victory,
+        `match:${this._runId || 'unknown'}:xp`
+      ) === true
+    );
 
     // Solo se suma lo nuevo desde la última vez: evitar dobles conteos
     const dKills = Math.max(0, kills - r.kills);
