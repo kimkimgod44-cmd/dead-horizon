@@ -44,8 +44,8 @@ test('legacy totals are preserved as a baseline', async () => {
   assert.equal(aggregateMatchLedger(ledger).timeTotal, 600);
 });
 
-test('invalid run identifiers and malformed runs are ignored', async () => {
+test('invalid run identifiers, mismatched keys, and malformed runs are ignored', async () => {
   const { aggregateMatchLedger } = await import('../js/match-ledger.mjs');
-  const ledger = { version: 1, legacy: {}, runs: { bad: { runId: '', kills: 999 }, good: null } };
+  const ledger = { version: 1, legacy: {}, runs: { bad: { runId: '', kills: 999 }, mismatched: { runId: 'different', kills: 999 }, good: null } };
   assert.equal(aggregateMatchLedger(ledger).kills, 0);
 });
