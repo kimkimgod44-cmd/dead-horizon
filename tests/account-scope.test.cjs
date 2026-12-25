@@ -4,9 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../js/account-scope.js'), 'utf8')
-  .replace(/^export /gm, '') +
-  '\nglobalThis.__accountScopeTest = { accountScope };';
+const helperSource = fs.readFileSync(path.join(__dirname, '../js/legacy-adoption-guard.mjs'), 'utf8')
+  .replace(/^export /gm, '');
+const source = helperSource + '\\n' +
+  fs.readFileSync(path.join(__dirname, '../js/account-scope.js'), 'utf8')
+    .replace(/^import .*legacy-adoption-guard\\.mjs.*;\\s*$/m, '')
+    .replace(/^export /gm, '') +
+  '\\nglobalThis.__accountScopeTest = { accountScope };';
 
 function bootAccount(shared, user) {
   class Storage {
