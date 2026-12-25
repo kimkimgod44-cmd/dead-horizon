@@ -199,6 +199,58 @@ export class Inventory {
     return typeof rewardId === 'string' && this.appliedRewards.has(rewardId);
   }
 
+  // Entrega un lote completo con una sola escritura: evita que un cofre quede a medias.
+  addItemsOnce(items, rewardId) {
+    if (!Array.isArray(items) || !items.length || typeof rewardId !== 'string' || !rewardId || rewardId.length > 140) return false;
+    const valid = items.every((item) => item && ITEMS[item.id] && Number.isSafeInteger(item.qty) && item.qty > 0);
+    if (!valid) return false;
+    const receiptIds = items.map((_, index) => `${rewardId}:${index}`);
+    if (receiptIds.every((id) => this.appliedRewards.has(id))) return true;
+    if (receiptIds.some((id) => this.appliedRewards.has(id))) return false;
+
+    const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
+    const previousPending = this.pendingRewards.map((entry) => ({ ...entry }));
+    const previousApplied = new Set(this.appliedRewards);
+    let placedAny = false;
+
+    for (let index = 0; index < items.length; index++) {
+      const { id, qty } = items[index];
+      const def = ITEMS[id];
+      const placeableByWeight = Math.min(qty, def.weight > 0
+        ? Math.floor((Math.max(0, this.maxWeight - this.weight) + 1e-9) / def.weight)
+        : qty);
+      let remaining = placeableByWeight;
+      for (const slot of this.slots) {
+        if (remaining <= 0) break;
+        if (slot && slot.id === id && slot.qty < def.stack) {
+          const add = Math.min(def.stack - slot.qty, remaining);
+          slot.qty += add;
+          remaining -= add;
+        }
+      }
+      for (let i = 0; i < this.slots.length && remaining > 0; i++) {
+        if (!this.slots[i]) {
+          const add = Math.min(def.stack, remaining);
+          this.slots[i] = { id, qty: add };
+          remaining -= add;
+        }
+      }
+      const pendingQty = (qty - placeableByWeight) + remaining;
+      if (qty > pendingQty) placedAny = true;
+      if (pendingQty > 0) this.pendingRewards.push({ id, qty: pendingQty, rewardId: receiptIds[index] });
+      this.appliedRewards.add(receiptIds[index]);
+    }
+
+    if (!this.save()) {
+      this.slots = previousSlots;
+      this.pendingRewards = previousPending;
+      this.appliedRewards = previousApplied;
+      return false;
+    }
+    if (placedAny) this.emit();
+    return true;
+  }
+
   // Aplica una recompensa una sola vez. Lo que no cabe queda en una bandeja
   // persistente dentro del mismo registro que el inventario y su recibo.
   addItemOnce(id, qty = 1, rewardId) {
