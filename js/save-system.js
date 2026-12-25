@@ -1,4 +1,5 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
+import { accountScope } from './account-scope.js';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
@@ -52,11 +53,12 @@ export class SaveSystem {
 
   async save(slotId, label) {
     const data = this.snapshot();
+    const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
     data.id = slotId;
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
-    this.uploadCloud(data);
+    this.uploadCloud(data, session);
     return data;
   }
 
@@ -67,35 +69,41 @@ export class SaveSystem {
   token() {
     try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
   }
-  async uploadCloud(data) {
-    // Evita que dos autosaves del mismo slot terminen fuera de orden en la nube.
+  async uploadCloud(data, session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() }) {
+    // Captura la identidad al crear el snapshot: una tarea en cola nunca toma el token
+    // de otra cuenta que haya iniciado sesión mientras esperaba.
     return this._cloudSaveQueue.enqueue(async () => {
-      const token = this.token();
-      if (!token) return;
+      if (!session.token || session.token !== this.token() || session.scope !== accountScope()) return;
       try {
-        const response = await fetch(`${this.apiBase()}/api/saves/cloud-save`, {
+        const response = await fetch(`${session.apiBase}/api/saves/cloud-save`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
           body: JSON.stringify({ slot: data.id, saveData: data })
         });
-        // Si el servidor rechaza un guardado antiguo, recupera la versión más reciente.
-        if (response.status === 409) await this.syncFromCloud();
+        // Si el servidor rechaza un guardado antiguo, recupera la versión más reciente
+        // únicamente si la sesión sigue perteneciendo a la misma cuenta.
+        if (response.status === 409 && session.token === this.token() && session.scope === accountScope()) {
+          await this.syncFromCloud();
+        }
       } catch (e) { /* sin conexión: se guarda solo en este navegador */ }
     });
   }
 
   // Baja de la nube las partidas que no estén en este navegador o que sean más nuevas
   async syncFromCloud() {
-    const token = this.token();
-    if (!token) return;
+    const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
+    if (!session.token) return;
     try {
-      const res = await fetch(`${this.apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) return;
+      const res = await fetch(`${session.apiBase}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${session.token}` } });
+      if (!res.ok || session.token !== this.token() || session.scope !== accountScope()) return;
       const { saves } = await res.json();
+      if (session.token !== this.token() || session.scope !== accountScope()) return;
       for (const row of saves || []) {
+        if (session.token !== this.token() || session.scope !== accountScope()) return;
         const cloud = row.save_data;
         if (!cloud || !cloud.id) continue;
         const local = await this.database.get(cloud.id).catch(() => null);
+        if (session.token !== this.token() || session.scope !== accountScope()) return;
         const cloudTime = Date.parse(cloud.updatedAt || row.updated_at || 0) || 0;
         const localTime = local ? (Date.parse(local.updatedAt) || 0) : -1;
         if (!local || cloudTime > localTime) await this.database.put(cloud);
