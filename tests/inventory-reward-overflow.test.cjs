@@ -31,8 +31,12 @@ test('overflow from a one-time reward is persisted and can be collected later', 
   const afterReload = new Inventory();
   assert.equal(afterReload.count('bandage'), 5);
   assert.equal(afterReload.pendingRewards[0].qty, 3);
+  afterReload.maxWeight = 1.4;
+  assert.equal(afterReload.claimPendingReward(0), 2);
+  assert.equal(afterReload.count('bandage'), 7);
+  assert.equal(afterReload.pendingRewards[0].qty, 1);
   afterReload.maxWeight = 2;
-  assert.equal(afterReload.claimPendingReward(0), 3);
+  assert.equal(afterReload.claimPendingReward(0), 1);
   assert.equal(afterReload.count('bandage'), 8);
   assert.equal(afterReload.pendingRewards.length, 0);
 });
