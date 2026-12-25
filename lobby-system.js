@@ -1,6 +1,6 @@
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './js/reward-wallet.mjs';
-import { claimMatchReward, claimRunDeath } from './js/match-reward-guard.mjs';
+import { claimMatchReward, claimRunDeath, claimRunCompletion } from './js/match-reward-guard.mjs';
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
 import { MELEE_WEAPONS } from './melee.js';
@@ -2257,7 +2257,7 @@ export class LobbySystem {
     s.maxDays = Math.max(s.maxDays, days);
     s.maxTime = Math.max(s.maxTime, timeSeconds);
 
-    if (!this._runCounted) { s.matches += 1; this._runCounted = true; }
+    if (claimRunCompletion(this, isFinalResult)) s.matches += 1;
 
     if (extra.victory && !this._runVictory) {
       s.victories += 1;
