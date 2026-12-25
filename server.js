@@ -1268,7 +1268,21 @@ const clients = new Map();   // ws -> { id, username, room }
 const rooms = new Map();     // code -> { code, host, members: Set<ws>, spectators: Set<ws>, watchers: Set<ws>, started, createdAt }
 const MAX_SPECTATORS = 10;
 const MAX_ROOM = 8;
+const RECONNECT_GRACE_MS = 45000;
 const globalHistory = []; // últimos 50 mensajes del chat global
+
+// Detecta conexiones TCP medio abiertas para que el cierre y la ventana de reconexión no dependan del cliente.
+const wsHeartbeat = setInterval(() => {
+  for (const socket of wss.clients) {
+    if (socket.isAlive === false) {
+      socket.terminate();
+      continue;
+    }
+    socket.isAlive = false;
+    if (socket.readyState === WebSocket.OPEN) socket.ping();
+  }
+}, 30000);
+wsHeartbeat.unref?.();
 
 function roomCode() {
   const chars = PLAYER_ID_ALPHABET;
@@ -1334,7 +1348,16 @@ function leaveRoom(ws) {
 }
 
 function roomPlayers(room) {
-  return roomMembers(room).map((p) => ({ id: p.id, username: p.username, x: p.x || 0, y: p.y || 0, z: p.z || 16, yaw: p.yaw || 0, action: 'idle', health: typeof p.health === 'number' ? p.health : 100 }));
+  return roomMembers(room).map((p) => ({
+    id: p.id, username: p.username,
+    x: Number.isFinite(p.x) ? p.x : 0,
+    y: Number.isFinite(p.y) ? p.y : 0,
+    z: Number.isFinite(p.z) ? p.z : 16,
+    yaw: Number.isFinite(p.yaw) ? p.yaw : 0,
+    action: 'idle',
+    health: typeof p.health === 'number' ? p.health : 100,
+    connected: !p.disconnectedAt
+  }));
 }
 
 // ---------- modo espectador ----------
@@ -1401,6 +1424,8 @@ function joinRoom(ws, room) {
 }
 
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   const id = 'p_' + crypto.randomBytes(4).toString('hex');
   clients.set(ws, { id, username: 'Superviviente', room: null, friends: new Set(), x: 0, y: 0, z: 16, yaw: 0 });
   sendTo(ws, { type: 'init', selfId: id, players: [] });
@@ -1816,15 +1841,17 @@ wss.on('connection', (ws) => {
       const room = rooms.get(disconnected.room);
       if (room && room.members.has(ws)) {
         disconnected.disconnectedAt = Date.now();
+        room.watchers.delete(ws);
+        room.revision = (Number(room.revision) || 0) + 1;
         disconnected.reconnectTimer = setTimeout(() => {
           if (clients.get(ws) !== disconnected || !disconnected.disconnectedAt) return;
           leaveRoom(ws);
           clients.delete(ws);
-        }, 45000);
+        }, RECONNECT_GRACE_MS);
         disconnected.reconnectTimer.unref?.();
         room.host = electRoomHost(room, clients, room.host);
         room.revision = (Number(room.revision) || 0) + 1;
-        broadcastRoom(room, { type: 'player_disconnected', id: disconnected.id, username: disconnected.username, reconnectWindowMs: 45000 });
+        broadcastRoom(room, { type: 'player_disconnected', id: disconnected.id, username: disconnected.username, reconnectWindowMs: RECONNECT_GRACE_MS });
         broadcastRoomUpdate(room);
         return;
       }
