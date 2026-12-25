@@ -1,0 +1,51 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+test('repeated delivery of one run snapshot is idempotent', async () => {
+  const { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const snapshot = { version: 1, legacy: {}, runs: { 'run-a': {
+    runId: 'run-a', kills: 8, days: 2, timeSeconds: 900, distance: 120,
+    deathIds: ['run-a:1'], completed: true, victory: true, endedAt: 100
+  } } };
+  const once = mergeMatchLedgers(createMatchLedger(), snapshot);
+  const twice = mergeMatchLedgers(once, snapshot);
+  assert.deepEqual(aggregateMatchLedger(twice), {
+    kills: 8, days: 2, timeTotal: 900, distance: 120, deaths: 1,
+    matches: 1, victories: 1, bestKills: 8, maxDays: 2, maxTime: 900
+  });
+});
+
+test('independent offline runs from two devices are added, not maxed', async () => {
+  const { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const a = { version: 1, legacy: {}, runs: { A: { runId: 'A', kills: 10, days: 1, timeSeconds: 300, distance: 40, deathIds: [], completed: true } } };
+  const b = { version: 1, legacy: {}, runs: { B: { runId: 'B', kills: 5, days: 2, timeSeconds: 500, distance: 70, deathIds: ['B:1'], completed: true } } };
+  const merged = mergeMatchLedgers(mergeMatchLedgers(createMatchLedger(), a), b);
+  assert.equal(aggregateMatchLedger(merged).kills, 15);
+  assert.equal(aggregateMatchLedger(merged).matches, 2);
+  assert.equal(aggregateMatchLedger(merged).deaths, 1);
+});
+
+test('same run snapshots use high-water marks and union unique death IDs', async () => {
+  const { mergeMatchLedgers, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const a = { version: 1, legacy: {}, runs: { A: { runId: 'A', kills: 4, days: 1, timeSeconds: 100, distance: 10, deathIds: ['A:1'], completed: false } } };
+  const b = { version: 1, legacy: {}, runs: { A: { runId: 'A', kills: 7, days: 2, timeSeconds: 150, distance: 25, deathIds: ['A:1', 'A:2'], completed: true } } };
+  const merged = mergeMatchLedgers(a, b);
+  assert.equal(aggregateMatchLedger(merged).kills, 7);
+  assert.equal(aggregateMatchLedger(merged).deaths, 2);
+  assert.equal(aggregateMatchLedger(merged).matches, 1);
+});
+
+test('legacy totals are preserved as a baseline', async () => {
+  const { createMatchLedger, aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const ledger = createMatchLedger({ kills: 20, matches: 3, deaths: 4, timeTotal: 600 });
+  assert.equal(aggregateMatchLedger(ledger).kills, 20);
+  assert.equal(aggregateMatchLedger(ledger).matches, 3);
+  assert.equal(aggregateMatchLedger(ledger).deaths, 4);
+  assert.equal(aggregateMatchLedger(ledger).timeTotal, 600);
+});
+
+test('invalid run identifiers and malformed runs are ignored', async () => {
+  const { aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const ledger = { version: 1, legacy: {}, runs: { bad: { runId: '', kills: 999 }, good: null } };
+  assert.equal(aggregateMatchLedger(ledger).kills, 0);
+});
