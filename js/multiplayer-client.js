@@ -312,7 +312,13 @@ export class MultiplayerClient {
     }
 
     if (msg.type === 'player_joined') {
-      if (msg.player && msg.player.id !== this.selfId) this.spawnRemotePlayer(msg.player);
+      if (msg.player && msg.player.id !== this.selfId) {
+        this.spawnRemotePlayer(msg.player);
+        const joined = this.remotePlayers.get(msg.player.id);
+        if (joined && typeof msg.player.health === 'number' && Number.isFinite(msg.player.health)) {
+          joined.health = Math.max(0, Math.min(100, msg.player.health));
+        }
+      }
       return;
     }
 
@@ -350,9 +356,22 @@ export class MultiplayerClient {
         const incomingSeq = Number.isSafeInteger(msg.seq) ? msg.seq : null;
         const currentSeq = Number.isSafeInteger(rp.data?.seq) ? rp.data.seq : -1;
         if (incomingSeq !== null && incomingSeq <= currentSeq) return;
-        if (incomingSeq !== null) rp.data.seq = incomingSeq;
-        rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
-        if (typeof msg.health === 'number' && Number.isFinite(msg.health)) rp.health = Math.max(0, Math.min(100, msg.health));
+        rp.target = {
+          x: Number.isFinite(msg.x) ? msg.x : 0,
+          y: Number.isFinite(msg.y) ? msg.y : 0,
+          z: Number.isFinite(msg.z) ? msg.z : 0,
+          yaw: Number.isFinite(msg.yaw) ? msg.yaw : 0
+        };
+        const nextHealth = typeof msg.health === 'number' && Number.isFinite(msg.health)
+          ? Math.max(0, Math.min(100, msg.health))
+          : rp.health;
+        rp.data = {
+          ...rp.data,
+          x: rp.target.x, y: rp.target.y, z: rp.target.z, yaw: rp.target.yaw,
+          ...(incomingSeq !== null ? { seq: incomingSeq } : {}),
+          ...(Number.isFinite(nextHealth) ? { health: nextHealth } : {})
+        };
+        if (Number.isFinite(nextHealth)) rp.health = nextHealth;
         rp.lastMove = Date.now();
         if (!rp.placed) { rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z); rp.mesh.rotation.y = rp.target.yaw; rp.placed = true; }
       }
