@@ -5,7 +5,7 @@ import { scopeOf, accountScope } from './account-scope.js';
 export class AuthClient {
   constructor(onAuthenticated) {
     this.onAuthenticated = onAuthenticated;
-    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
+    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com';
     this.token = localStorage.getItem('deadHorizon.authToken');
     this.user = null;
     try {
