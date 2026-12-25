@@ -49,7 +49,7 @@ export class Inventory {
     const def = ITEMS[id];
     if (!def || qty <= 0) return 0;
     const room = Math.max(0, this.maxWeight - this.weight);
-    const allowedByWeight = def.weight > 0 ? Math.floor(room / def.weight) : qty;
+    const allowedByWeight = def.weight > 0 ? Math.floor((room + 1e-9) / def.weight) : qty;
     let remaining = Math.min(qty, allowedByWeight);
     for (const slot of this.slots) {
       if (remaining <= 0) break;
@@ -206,7 +206,7 @@ export class Inventory {
     const previousPending = this.pendingRewards.map((reward) => ({ ...reward }));
     const previousApplied = new Set(this.appliedRewards);
     const placeableByWeight = Math.min(qty, def.weight > 0
-      ? Math.floor(Math.max(0, this.maxWeight - this.weight) / def.weight)
+      ? Math.floor((Math.max(0, this.maxWeight - this.weight) + 1e-9) / def.weight)
       : qty);
     let remaining = placeableByWeight;
     for (const slot of this.slots) {
@@ -245,7 +245,7 @@ export class Inventory {
     const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
     const previousPending = this.pendingRewards.map((entry) => ({ ...entry }));
     const placeableByWeight = Math.min(reward.qty, def.weight > 0
-      ? Math.floor(Math.max(0, this.maxWeight - this.weight) / def.weight)
+      ? Math.floor((Math.max(0, this.maxWeight - this.weight) + 1e-9) / def.weight)
       : reward.qty);
     let remaining = placeableByWeight;
     for (const slot of this.slots) {
