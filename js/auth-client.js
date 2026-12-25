@@ -1,11 +1,12 @@
 // Dead Horizon - Cliente de autenticación (Render + Neon + Gmail + GitHub)
 // Las cuentas nuevas deben verificarse por correo antes de poder iniciar sesión.
 import { scopeOf, accountScope } from './account-scope.js';
+import { getApiBase } from './api-config.js';
 
 export class AuthClient {
   constructor(onAuthenticated) {
     this.onAuthenticated = onAuthenticated;
-    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com';
+    this.apiBase = getApiBase();
     this.token = localStorage.getItem('deadHorizon.authToken');
     this.user = null;
     try {
