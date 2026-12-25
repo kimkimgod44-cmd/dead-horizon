@@ -1,4 +1,5 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
+import { claimMatchReward } from './match-reward-guard.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -2205,17 +2206,22 @@ export class LobbySystem {
     this._run = { kills: 0, days: 0, time: 0, distance: 0 };
     this._runCounted = false;
     this._runVictory = false;
+    this._runRewarded = false;
   }
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
-    // Recompensar con XP de partida (con límite semanal de 5,000 XP)
-    this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !extra.death);
     if (!this._run) this.resetRun();
     const r = this._run;
     kills = Math.max(0, Math.floor(kills || 0));
     days = Math.max(1, Math.floor(days || 1));
     timeSeconds = Math.max(0, Math.floor(timeSeconds || 0));
     const dist = Math.max(0, Math.floor(extra.distance || 0));
+
+    // La XP de partida se entrega una sola vez al terminar; los guardados periódicos no son victorias.
+    const isFinalResult = !!(extra.victory || extra.death);
+    if (claimMatchReward({ get rewarded() { return this._runRewarded; }, set rewarded(value) { this._runRewarded = value; } }, isFinalResult)) {
+      this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !!extra.victory);
+    }
 
     // Solo se suma lo nuevo desde la última vez: evitar dobles conteos
     const dKills = Math.max(0, kills - r.kills);
