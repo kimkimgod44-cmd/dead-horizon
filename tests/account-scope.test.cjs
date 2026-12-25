@@ -80,3 +80,17 @@ test('separa progreso de logros y límite semanal de XP entre cuentas', () => {
   assert.deepEqual(JSON.parse(accountAReloaded.localStorage.getItem('cloneXit.achTrack.v1')), { shots: 50 });
   assert.deepEqual(JSON.parse(accountAReloaded.localStorage.getItem('cloneXit.weekXpCap.v1')), { week: '2026-W52', earned: 1200 });
 });
+
+test('separa la preferencia de autoaceptar solicitudes entre cuentas', () => {
+  const shared = new Map();
+  const accountA = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  accountA.localStorage.setItem('cloneXit.autoAccept.v1', '1');
+
+  const accountB = bootAccount(shared, { id: 202, username: 'JugadorB' });
+  assert.equal(accountB.localStorage.getItem('cloneXit.autoAccept.v1'), null);
+  accountB.localStorage.setItem('cloneXit.autoAccept.v1', '0');
+
+  const accountAReloaded = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  assert.equal(accountAReloaded.localStorage.getItem('cloneXit.autoAccept.v1'), '1');
+  assert.equal(accountB.localStorage.getItem('cloneXit.autoAccept.v1'), '0');
+});
