@@ -1,7 +1,9 @@
+import { SerialTaskQueue } from './serial-task-queue.mjs';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
     this.database = database;
+    this._cloudSaveQueue = new SerialTaskQueue();
   }
 
   snapshot() {
@@ -66,16 +68,20 @@ export class SaveSystem {
     try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
   }
   async uploadCloud(data) {
-    const token = this.token();
-    if (!token) return;
-    try {
-      await fetch(`${this.apiBase()}/api/saves/cloud-save`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ slot: data.id, saveData: data })
-      });
-    } catch (e) { /* sin conexión: se guarda solo en este navegador */ }
+    // Evita que dos autosaves del mismo slot terminen fuera de orden en la nube.
+    return this._cloudSaveQueue.enqueue(async () => {
+      const token = this.token();
+      if (!token) return;
+      try {
+        await fetch(`${this.apiBase()}/api/saves/cloud-save`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ slot: data.id, saveData: data })
+        });
+      } catch (e) { /* sin conexión: se guarda solo en este navegador */ }
+    });
   }
+
   // Baja de la nube las partidas que no estén en este navegador o que sean más nuevas
   async syncFromCloud() {
     const token = this.token();
