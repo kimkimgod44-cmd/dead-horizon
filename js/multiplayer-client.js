@@ -357,7 +357,7 @@ export class MultiplayerClient {
     if (msg.type === 'spectated_by') { this.emit('spectated_by', msg); return; }
     if (msg.type === 'spec_stream') { this.streamZombies = !!msg.on; return; }
     if (msg.type === 'spec_zombies') { this.emit('spec_zombies', msg); return; }
-    if (msg.type === 'zombie_state') { this.emit('zombie_state', msg); return; }
+    if (msg.type === 'zombie_state') { this.lastZombieSnapshot = msg; this.emit('zombie_state', msg); return; }
 
     if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
     if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
