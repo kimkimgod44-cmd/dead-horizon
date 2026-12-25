@@ -56,3 +56,47 @@ test('a pending reward stays available when the inventory has no room', async ()
   assert.equal(inventory.claimPendingReward(0), 0);
   assert.equal(inventory.pendingRewards[0].qty, 1);
 });
+
+
+test('crate batch is persisted in one operation and overflow remains claimable', async () => {
+  const store = new Map();
+  let writes = 0;
+  global.localStorage = {
+    getItem: (key) => store.has(key) ? store.get(key) : null,
+    setItem: (key, value) => { writes++; store.set(key, String(value)); }
+  };
+  const { Inventory } = await loadInventoryModule();
+  const inventory = new Inventory();
+  inventory.slots = new Array(inventory.maxSlots).fill(null);
+  inventory.maxWeight = 0.5;
+  const before = writes;
+  assert.equal(inventory.addItemsOnce([
+    { id: 'scrap', qty: 10 },
+    { id: 'bandage', qty: 2 }
+  ], 'crate:test-001'), true);
+  assert.equal(writes, before + 1);
+  assert.equal(inventory.pendingRewards.reduce((sum, reward) => sum + reward.qty, 0), 12);
+  assert.equal(inventory.addItemsOnce([
+    { id: 'scrap', qty: 10 },
+    { id: 'bandage', qty: 2 }
+  ], 'crate:test-001'), true);
+  assert.equal(writes, before + 1);
+});
+
+test('crate batch rolls back in-memory state when the single save fails', async () => {
+  const store = new Map();
+  let fail = false;
+  global.localStorage = {
+    getItem: (key) => store.has(key) ? store.get(key) : null,
+    setItem: (key, value) => { if (fail) throw new Error('quota'); store.set(key, String(value)); }
+  };
+  const { Inventory } = await loadInventoryModule();
+  const inventory = new Inventory();
+  inventory.slots = new Array(inventory.maxSlots).fill(null);
+  const beforeSlots = JSON.stringify(inventory.slots);
+  fail = true;
+  assert.equal(inventory.addItemsOnce([{ id: 'scrap', qty: 3 }], 'crate:failed'), false);
+  assert.equal(JSON.stringify(inventory.slots), beforeSlots);
+  assert.equal(inventory.hasRewardReceipt('crate:failed:0'), false);
+  assert.equal(inventory.pendingRewards.length, 0);
+});
