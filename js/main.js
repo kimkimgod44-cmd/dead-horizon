@@ -2342,7 +2342,19 @@ class DeadHorizon {
     this.crafting.importData(data.crafting);
     this.inventoryUI.clearCraftQueue();
     this.distanceTravelled = Number(data.stats?.distance) || 0;
-    this.playTime = Number(data.playTime) || 0;
+    this.playTime = Math.max(0, Number(data.playTime) || 0);
+    // Al reanudar, el acumulador de esta sesión debe partir del progreso ya
+    // contabilizado en el perfil; de lo contrario el siguiente autosave vuelve
+    // a sumar las bajas, días, tiempo y distancia anteriores al guardado.
+    if (this.lobby) {
+      this.lobby.resetRun();
+      this.lobby._run = {
+        kills: Math.max(0, Number(this.zombies.kills) || 0),
+        days: Math.max(1, Number(this.environment?.day) || 1),
+        time: Math.floor(this.playTime),
+        distance: Math.max(0, Number(this.distanceTravelled) || 0)
+      };
+    }
     this.autoSaveTimer = 90;
     this.lastTravelPos.copy(this.player.position);
     this.hud.classList.remove('driving');
