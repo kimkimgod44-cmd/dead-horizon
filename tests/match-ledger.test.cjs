@@ -186,3 +186,26 @@ test('legacy recovery copies only missing account keys and never overwrites scop
   );
   assert.deepEqual(copies, [{ key: 'inventory', destination: 'inventory@uYumiTikt', value: 'OLD_ITEMS' }]);
 });
+
+
+test('client rejects counters above the server limit instead of silently accepting them', async () => {
+  const { mergeMatchLedgers, createMatchLedger } = await import('../js/match-ledger.mjs');
+  assert.throws(() => mergeMatchLedgers(createMatchLedger(), {
+    version: 1, legacy: {}, runs: {
+      A: { runId: 'A', kills: 1_000_000_000_001, deathIds: [] }
+    }
+  }), /contador/i);
+  assert.throws(() => mergeMatchLedgers(createMatchLedger(), {
+    version: 1, legacy: { kills: 1_000_000_000_001 }, runs: {}
+  }), /contador/i);
+});
+
+test('client rejects string and fractional counters just like the server', async () => {
+  const { mergeMatchLedgers, createMatchLedger } = await import('../js/match-ledger.mjs');
+  assert.throws(() => mergeMatchLedgers(createMatchLedger(), {
+    version: 1, legacy: {}, runs: { A: { runId: 'A', kills: '12', deathIds: [] } }
+  }), /contador/i);
+  assert.throws(() => mergeMatchLedgers(createMatchLedger(), {
+    version: 1, legacy: { kills: 1.5 }, runs: {}
+  }), /contador/i);
+});
