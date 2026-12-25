@@ -13,3 +13,10 @@ export function claimRunDeath(state, isDeath) {
   state._runDeathRecorded = true;
   return true;
 }
+
+// Una partida solo entra en el total cuando llega su resultado final.
+export function claimRunCompletion(state, isFinalResult) {
+  if (!isFinalResult || state._runCounted) return false;
+  state._runCounted = true;
+  return true;
+}
