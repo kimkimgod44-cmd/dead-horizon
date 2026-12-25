@@ -31,7 +31,8 @@ function cleanRun(input, expectedId) {
     throw new TypeError('Los identificadores de muerte deben ser una lista.');
   }
   const rawDeaths = input.deathIds || [];
-  if (rawDeaths.length > MAX_DEATH_IDS || rawDeaths.some((id) => typeof id !== 'string' || !id.length || id.length > 160)) {
+  if (rawDeaths.length > MAX_DEATH_IDS) throw new RangeError('La lista de muertes supera el límite permitido.');
+  if (rawDeaths.some((id) => typeof id !== 'string' || !id.length || id.length > 160)) {
     throw new TypeError('Hay un identificador de muerte no válido.');
   }
   const deaths = [...new Set(rawDeaths)].sort();
