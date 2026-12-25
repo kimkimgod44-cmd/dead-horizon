@@ -500,13 +500,18 @@ export class ZombieManager {
   }
 
   moveToward(zombie, targetX, targetZ, speed, dt) {
-    const dx = targetX - zombie.model.position.x;
-    const dz = targetZ - zombie.model.position.z;
+    const position = zombie?.model?.position;
+    if (!position || !Number.isFinite(targetX) || !Number.isFinite(targetZ)
+      || !Number.isFinite(position.x) || !Number.isFinite(position.z)
+      || !Number.isFinite(speed) || speed <= 0 || !Number.isFinite(dt) || dt <= 0) return Infinity;
+    const dx = targetX - position.x;
+    const dz = targetZ - position.z;
     const distance = Math.hypot(dx, dz);
+    if (!Number.isFinite(distance)) return Infinity;
     if (distance < 0.05) return 0;
     const dirX = dx / distance;
     const dirZ = dz / distance;
-    const step = speed * dt;
+    const step = speed * Math.min(dt, 0.05);
     const nx = zombie.model.position.x + dirX * step;
     const nz = zombie.model.position.z + dirZ * step;
     if (this.canStand(nx, zombie.model.position.z)) zombie.model.position.x = nx;
@@ -567,6 +572,7 @@ export class ZombieManager {
   update(dt, audio) {
     this.audio = audio;
     if (this.paused || !Number.isFinite(dt) || dt <= 0) return; // evita avanzar sistemas con delta inválido
+    dt = Math.min(dt, 0.05); // limita saltos de simulación al reanudar una pestaña o dispositivo lento
     if (!this.hordeActive) {
       this.hordeTimer -= dt;
       if (this.hordeTimer <= 0) {
