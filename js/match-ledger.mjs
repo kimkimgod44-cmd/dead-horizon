@@ -2,6 +2,7 @@ const COUNTERS = Object.freeze(['kills', 'days', 'timeSeconds', 'distance']);
 const LEGACY_COUNTERS = Object.freeze(['kills', 'days', 'timeTotal', 'distance', 'deaths', 'matches', 'victories', 'bestStreak', 'victoryStreak']);
 const MAX_RUNS = 5000;
 const MAX_DEATH_IDS = 1000;
+const MAX_SERIALIZED = 900_000;
 
 function count(value) {
   const n = Number(value);
@@ -30,7 +31,7 @@ function cleanRun(input, expectedId) {
     throw new TypeError('Los identificadores de muerte deben ser una lista.');
   }
   const rawDeaths = input.deathIds || [];
-  if (rawDeaths.some((id) => typeof id !== 'string' || !id.length || id.length > 160)) {
+  if (rawDeaths.length > MAX_DEATH_IDS || rawDeaths.some((id) => typeof id !== 'string' || !id.length || id.length > 160)) {
     throw new TypeError('Hay un identificador de muerte no válido.');
   }
   const deaths = [...new Set(rawDeaths)].sort();
@@ -58,7 +59,9 @@ function normalizeLedger(input) {
   if (ids.length > MAX_RUNS) throw new RangeError('El registro supera el máximo de partidas.');
   const runs = {};
   for (const id of ids.sort()) runs[id] = cleanRun(input.runs[id], id);
-  return { version: 1, legacy: cleanLegacy(input.legacy), runs };
+  const normalized = { version: 1, legacy: cleanLegacy(input.legacy), runs };
+  if (JSON.stringify(normalized).length > MAX_SERIALIZED) throw new RangeError('El registro supera el tamaño permitido.');
+  return normalized;
 }
 
 export function createMatchLedger(legacyStats = {}) {
@@ -100,7 +103,9 @@ export function mergeMatchLedgers(left, right) {
       throw new RangeError('La combinación supera el máximo de eventos de muerte por partida.');
     }
   }
-  return { version: 1, legacy, runs };
+  const merged = { version: 1, legacy, runs };
+  if (JSON.stringify(merged).length > MAX_SERIALIZED) throw new RangeError('La combinación supera el tamaño permitido.');
+  return merged;
 }
 
 export function aggregateMatchLedger(ledger) {
