@@ -109,13 +109,18 @@ export class DailyMissions {
   }
 
   // Otorga XP al finalizar o salir de partida según desempeño
-  rewardMatchXP(kills = 0, minutes = 0, victory = false) {
+  rewardMatchXP(kills = 0, minutes = 0, victory = false, rewardId = null) {
     const base = Math.floor(kills * 12 + minutes * 8 + (victory ? 250 : 40));
-    const granted = this.addXp(base);
-    if (granted > 0) {
-      const rec = this.getWeeklyXpEarned();
-      this.toast(`🎮 Fin de partida: +${granted} XP ganada (${rec.earned}/5,000 XP esta semana).`);
+    const result = addWalletXp(base, rewardId, 5000);
+    if (!result.ok) {
+      this.toast('No se pudo guardar la XP de la partida. Se podrá reintentar.');
+      return false;
     }
+    if (result.amount > 0) {
+      const rec = this.getWeeklyXpEarned();
+      this.toast(`🎮 Fin de partida: +${result.amount} XP ganada (${rec.earned}/5,000 XP esta semana).`);
+    }
+    return true;
   }
 
   toast(t) { const d3 = this.game.depth3; if (d3 && d3.showToast) d3.showToast(t, 4200); }
