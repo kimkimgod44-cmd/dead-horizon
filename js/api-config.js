@@ -14,7 +14,7 @@ export function getWebSocketBase() {
   if (override) return String(override).replace(/\/$/, '');
   const host = String(window.location.hostname || '').toLowerCase();
   if (host === 'dead-horizon-isolated-web.onrender.com') {
-    return 'wss://zombi-servidor-isolated-test.onrender.com';
+    return 'wss://dead-horizon-isolated-test.onrender.com';
   }
   return 'wss://zombi-servidor.onrender.com';
 }
