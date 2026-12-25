@@ -11,6 +11,7 @@ export class ZombieManager {
     this.colliders = colliders;
     this.platforms = (player && player.platforms) || [];
     this.zombies = [];
+    this.zombieIdCounter = 0;
     this.kills = 0;
     this.spatialAudio = null;
     this.projectiles = [];
@@ -83,6 +84,7 @@ export class ZombieManager {
     const speedFactor = 0.9 + Math.random() * 0.2;
     const initialSpeed = config.speed * speedFactor;
     const zombie = {
+      id: `z_${Date.now().toString(36)}_${(++this.zombieIdCounter).toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       model,
       type,
       config,
