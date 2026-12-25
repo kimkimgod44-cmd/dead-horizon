@@ -2337,17 +2337,29 @@ export class LobbySystem {
     const id = this.getId();
     const s = this.stats;
     let row = this.streaks.find((r) => r.id === id);
-    if (!row) { row = { id, name: this.identity.nick, victories: 0, best: 0, current: 0, updatedAt: Date.now() }; this.streaks.push(row); }
-    row.name = this.identity.nick;
-    row.victories = s.victories || 0;
-    row.current = s.victoryStreak || 0;
-    row.best = Math.max(row.best || 0, s.bestStreak || 0);
-    row.updatedAt = Date.now();
-    writeJSON(K_STREAKS, this.streaks);
+    const next = {
+      id,
+      name: this.identity.nick,
+      victories: s.victories || 0,
+      current: s.victoryStreak || 0,
+      best: Math.max(row?.best || 0, s.bestStreak || 0),
+      updatedAt: row?.updatedAt || Date.now()
+    };
+    const changed = !row || row.name !== next.name ||
+      Number(row.victories || 0) !== next.victories ||
+      Number(row.current || 0) !== next.current ||
+      Number(row.best || 0) !== next.best;
+    if (changed) {
+      next.updatedAt = Date.now();
+      if (row) Object.assign(row, next);
+      else this.streaks.push(next);
+      writeJSON(K_STREAKS, this.streaks);
+    }
     this._checkStreakAchievements();
     this._renderStreaks();
     this._renderAchievements();
-    this._cloudSaveStreaks();
+    // Los guardados periódicos no deben hacer que una racha antigua parezca nueva.
+    if (changed) this._cloudSaveStreaks();
   }
 
   _checkStreakAchievements() {
@@ -2610,20 +2622,29 @@ export class LobbySystem {
       const row = (saves || []).find((s) => s.save_data && s.save_data.id === 'streaks');
       if (!row) { this._renderAchievements(); return; }
       const cloud = row.save_data;
-      const cloudTime = Date.parse(cloud.updatedAt || row.updated_at || 0) || 0;
-      const localRow = this.streaks.find((r) => r.id === this.getId());
-      const localTime = localRow ? Date.parse(localRow.updatedAt || 0) || 0 : -1;
-      if (cloudTime > localTime) {
-        // Mezclar rachas de la nube con las de este dispositivo
-        for (const r of cloud.streaks || []) {
-          const idx = this.streaks.findIndex((x) => x.id === r.id);
-          if (idx === -1) this.streaks.push(r);
-          else if ((r.best || 0) > (this.streaks[idx].best || 0)) this.streaks[idx] = { ...this.streaks[idx], ...r };
+      for (const remote of cloud.streaks || []) {
+        if (!remote || !remote.id) continue;
+        const idx = this.streaks.findIndex((local) => local.id === remote.id);
+        if (idx === -1) {
+          this.streaks.push(remote);
+          continue;
         }
-        this.achievements = { ...(cloud.achievements || {}), ...this.achievements };
-        writeJSON(K_STREAKS, this.streaks);
-        writeJSON(K_ACH, this.achievements);
+        const local = this.streaks[idx];
+        const remoteTime = Date.parse(remote.updatedAt || 0) || 0;
+        const localTime = Date.parse(local.updatedAt || 0) || 0;
+        const latest = remoteTime > localTime ? remote : local;
+        this.streaks[idx] = {
+          ...local,
+          ...latest,
+          // Best/victory totals never decrease; current streak follows the newest event,
+          // so a reset after a loss can propagate to another device.
+          best: Math.max(Number(local.best) || 0, Number(remote.best) || 0),
+          victories: Math.max(Number(local.victories) || 0, Number(remote.victories) || 0)
+        };
       }
+      this.achievements = { ...(cloud.achievements || {}), ...this.achievements };
+      writeJSON(K_STREAKS, this.streaks);
+      writeJSON(K_ACH, this.achievements);
       this._renderStreaks();
       this._renderAchievements();
     } catch (e) { /* sin conexión */ }
