@@ -511,6 +511,14 @@ app.post('/api/auth/login', loginRateLimit, async (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(401).json({ error: 'User o contraseña incorrectos.' });
 
+    // No emitir sesiones para cuentas pendientes. GitHub OAuth puede verificar
+    // la misma dirección cuando GitHub confirma que el correo pertenece al usuario.
+    if (!user.verified) {
+      return res.status(403).json({
+        error: 'Tu cuenta aún no está verificada. Revisa tu correo o usa «Ingresar con GitHub» si ese mismo correo está verificado en GitHub.'
+      });
+    }
+
     const token = jwt.sign({ id: user.id, email: user.email, username: user.username, handle: user.handle }, JWT_SECRET, { expiresIn: '30d' });
     res.json({ success: true, token, user: { id: user.id, email: user.email, username: user.username, handle: user.handle, playerId: user.player_id || null } });
   } catch (err) {
