@@ -22,7 +22,7 @@ function buildRoomSnapshot(room, clients) {
       z: Number.isFinite(player.z) ? player.z : 16,
       yaw: Number.isFinite(player.yaw) ? player.yaw : 0,
       health: Number.isFinite(player.health) ? Math.max(0, Math.min(100, player.health)) : 100,
-      seq: Number.isSafeInteger(player.stateSeq) ? player.stateSeq : 0,
+      seq: Number.isSafeInteger(player.stateSeq) && player.stateSeq >= 0 ? player.stateSeq : 0,
       connected: !player.disconnectedAt
     }));
   return {
