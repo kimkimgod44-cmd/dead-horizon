@@ -59,6 +59,12 @@ test('invalid run identifiers, mismatched keys, and malformed runs are rejected'
   assert.throws(() => aggregateMatchLedger(ledger), /identificador|objeto válido/i);
 });
 
+test('prototype-sensitive run keys are rejected', async () => {
+  const { aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const ledger = JSON.parse('{"version":1,"legacy":{},"runs":{"__proto__":{"runId":"__proto__"}}}');
+  assert.throws(() => aggregateMatchLedger(ledger));
+});
+
 test('oversized ledgers are rejected instead of silently dropping runs', async () => {
   const { mergeMatchLedgers, createMatchLedger } = await import('../js/match-ledger.mjs');
   const runs = {};
