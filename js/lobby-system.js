@@ -1,3 +1,4 @@
+import { SerialTaskQueue } from './serial-task-queue.js';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -114,6 +115,7 @@ function generateId() {
 export class LobbySystem {
   constructor(game) {
     this.game = game;
+    this._statsSaveQueue = new SerialTaskQueue();
     this.mode = localStorage.getItem(K_MODE) || 'solo';
     this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
     this.identity = this._loadIdentity();
@@ -2431,29 +2433,34 @@ export class LobbySystem {
 
   // ---- Estadísticas en la nube (mismo guardado que rachas) ----
   async _cloudSaveStats() {
-    const token = this._token();
-    if (!token) return;
-    const payload = {
-      id: 'stats', label: 'Estadísticas del perfil',
-      updatedAt: new Date().toISOString(),
-      stats: this.stats,
-      identity: this.identity?.id || this.getId()
-    };
-    const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-save`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ slot: 'stats', saveData: payload })
+    // Todas las escrituras se serializan. El payload se crea al ejecutar la tarea,
+    // no al encolarla: así una petición antigua no puede terminar después y pisar
+    // en la nube las estadísticas más recientes.
+    return this._statsSaveQueue.enqueue(async () => {
+      const token = this._token();
+      if (!token) return;
+      const payload = {
+        id: 'stats', label: 'Estadísticas del perfil',
+        updatedAt: new Date().toISOString(),
+        stats: { ...this.stats },
+        identity: this.identity?.id || this.getId()
+      };
+      const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ slot: 'stats', saveData: payload })
+      });
+      if (res && res.ok) {
+        try { localStorage.setItem('deadHorizon.lastSyncAt', String(Date.now())); } catch (e) { /* sin almacenamiento */ }
+        this._setSyncStatus('ok');
+        try {
+          if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
+            localStorage.removeItem('deadHorizon.cloudPending');
+            this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
+          }
+        } catch (e) { /* sin almacenamiento */ }
+      }
     });
-    if (res && res.ok) {
-      try { localStorage.setItem('deadHorizon.lastSyncAt', String(Date.now())); } catch (e) { /* sin almacenamiento */ }
-      this._setSyncStatus('ok');
-      try {
-        if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
-          localStorage.removeItem('deadHorizon.cloudPending');
-          this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
-        }
-      } catch (e) { /* sin almacenamiento */ }
-    }
   }
 
   async syncStatsCloud() {
