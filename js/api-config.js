@@ -8,3 +8,13 @@ export function getApiBase() {
   }
   return 'https://zombi-servidor.onrender.com';
 }
+
+export function getWebSocketBase() {
+  const override = localStorage.getItem('deadHorizon.wsUrl');
+  if (override) return String(override).replace(/\/$/, '');
+  const host = String(window.location.hostname || '').toLowerCase();
+  if (host === 'dead-horizon-isolated-web.onrender.com') {
+    return 'wss://zombi-servidor-isolated-test.onrender.com';
+  }
+  return 'wss://zombi-servidor.onrender.com';
+}
