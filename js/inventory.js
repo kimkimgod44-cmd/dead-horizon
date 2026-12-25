@@ -205,9 +205,10 @@ export class Inventory {
     const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
     const previousPending = this.pendingRewards.map((reward) => ({ ...reward }));
     const previousApplied = new Set(this.appliedRewards);
-    let remaining = Math.min(qty, def.weight > 0
+    const placeableByWeight = Math.min(qty, def.weight > 0
       ? Math.floor(Math.max(0, this.maxWeight - this.weight) / def.weight)
       : qty);
+    let remaining = placeableByWeight;
     for (const slot of this.slots) {
       if (remaining <= 0) break;
       if (slot && slot.id === id && slot.qty < def.stack) {
@@ -223,9 +224,10 @@ export class Inventory {
         remaining -= add;
       }
     }
-    const added = qty - remaining;
+    const pendingQty = (qty - placeableByWeight) + remaining;
+    const added = qty - pendingQty;
     this.appliedRewards.add(rewardId);
-    if (remaining > 0) this.pendingRewards.push({ id, qty: remaining, rewardId });
+    if (pendingQty > 0) this.pendingRewards.push({ id, qty: pendingQty, rewardId });
     if (!this.save()) {
       this.slots = previousSlots;
       this.pendingRewards = previousPending;
@@ -242,9 +244,10 @@ export class Inventory {
     const def = ITEMS[reward.id];
     const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
     const previousPending = this.pendingRewards.map((entry) => ({ ...entry }));
-    let remaining = Math.min(reward.qty, def.weight > 0
+    const placeableByWeight = Math.min(reward.qty, def.weight > 0
       ? Math.floor(Math.max(0, this.maxWeight - this.weight) / def.weight)
       : reward.qty);
+    let remaining = placeableByWeight;
     for (const slot of this.slots) {
       if (remaining <= 0) break;
       if (slot && slot.id === reward.id && slot.qty < def.stack) {
@@ -260,9 +263,10 @@ export class Inventory {
         remaining -= add;
       }
     }
-    const claimed = reward.qty - remaining;
+    const pendingQty = (reward.qty - placeableByWeight) + remaining;
+    const claimed = reward.qty - pendingQty;
     if (claimed <= 0) return 0;
-    if (remaining > 0) reward.qty = remaining;
+    if (pendingQty > 0) reward.qty = pendingQty;
     else this.pendingRewards.splice(index, 1);
     if (!this.save()) {
       this.slots = previousSlots;
