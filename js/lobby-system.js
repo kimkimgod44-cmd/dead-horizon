@@ -2526,10 +2526,9 @@ export class LobbySystem {
     if (msg) { msg.textContent = useCloud ? 'Se conservó el progreso de la nube.' : 'Se conservó el progreso del teléfono.'; msg.className = 'pf-msg ok'; }
     this.renderStats();
     this.renderProfile();
+    // El estado de sincronización lo confirma _cloudSaveStats cuando responde
+    // el servidor; no marcar "ok" antes de saber si aceptó el guardado.
     this._cloudSaveStats();
-    const now = Date.now();
-    try { localStorage.setItem('deadHorizon.lastSyncAt', String(now)); } catch (e) { /* sin almacenamiento */ }
-    this._setSyncStatus('ok', now);
   }
 
   _setSyncStatus(state, time) {
