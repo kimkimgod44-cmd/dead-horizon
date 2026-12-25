@@ -1,4 +1,5 @@
 import './account-scope.js';
+import { getApiBase } from './api-config.js';
 import { PerfLite } from './perf-lite.js';
 import { PerfAdvanced } from './perf-advanced.js';
 import { NightDark } from './night-dark.js';
@@ -564,7 +565,7 @@ class DeadHorizon {
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 4000);
-        await fetch('https://dead-horizon-isolated-test.onrender.com/', { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
+        await fetch(getApiBase() + '/', { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
         clearTimeout(timer);
         pingPill.textContent = `📶 Ping: ${Math.round(performance.now() - t0)} ms`;
       } catch (e) {
