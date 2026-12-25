@@ -1,4 +1,4 @@
-import { SerialTaskQueue } from './serial-task-queue.js';
+import { SerialTaskQueue } from './serial-task-queue.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
