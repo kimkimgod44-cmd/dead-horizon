@@ -18,12 +18,12 @@ function cleanLegacy(input = {}) {
   return out;
 }
 
-function cleanRun(input) {
+function cleanRun(input, expectedId) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const runId = String(input.runId || '').trim();
-  if (!runId || runId.length > 128) return null;
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(runId) || runId !== expectedId) return null;
   const deaths = Array.isArray(input.deathIds)
-    ? [...new Set(input.deathIds.filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 160))].slice(0, MAX_DEATH_IDS)
+    ? [...new Set(input.deathIds.filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 160))].sort().slice(0, MAX_DEATH_IDS)
     : [];
   const run = { runId, deathIds: deaths, completed: input.completed === true, victory: input.victory === true };
   for (const key of COUNTERS) run[key] = count(input[key]);
@@ -46,15 +46,15 @@ export function mergeMatchLedgers(left, right) {
 
   const runs = {};
   const ids = new Set([...Object.keys(a.runs), ...Object.keys(b.runs)]);
-  for (const id of [...ids].slice(0, MAX_RUNS)) {
-    const runA = cleanRun(a.runs[id]);
-    const runB = cleanRun(b.runs[id]);
+  for (const id of [...ids].sort().slice(0, MAX_RUNS)) {
+    const runA = cleanRun(a.runs[id], id);
+    const runB = cleanRun(b.runs[id], id);
     if (!runA && !runB) continue;
     const base = runA || runB;
     const other = runB || runA;
     const merged = { ...base };
     for (const key of COUNTERS) merged[key] = Math.max(base[key], other[key]);
-    merged.deathIds = [...new Set([...base.deathIds, ...other.deathIds])].slice(0, MAX_DEATH_IDS);
+    merged.deathIds = [...new Set([...base.deathIds, ...other.deathIds])].sort().slice(0, MAX_DEATH_IDS);
     merged.completed = base.completed || other.completed;
     merged.victory = base.victory || other.victory;
     merged.endedAt = Math.max(base.endedAt, other.endedAt);
