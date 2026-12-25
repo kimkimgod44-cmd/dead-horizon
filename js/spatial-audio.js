@@ -270,10 +270,25 @@ export class SpatialAudio {
     if (!sound || sound.isPlaying) return;
     const occ = this.getOcclusion(zombie.model.position);
     const filter = zombie.model.userData.occFilter;
-    if (filter) filter.frequency.value = occ.cutoff;
-    sound.setVolume(0.72 * occ.vol);
+    if (filter && Number.isFinite(occ?.cutoff)) filter.frequency.value = Math.max(20, occ.cutoff);
+    const volume = Number.isFinite(occ?.vol) ? Math.max(0, Math.min(1, occ.vol)) : 1;
+    sound.setVolume(0.72 * volume);
     sound.setPlaybackRate(0.78 + Math.random() * 0.42);
     sound.play();
+  }
+
+  detachZombie(model) {
+    if (!model?.userData) return;
+    const sound = model.userData.spatialAudio;
+    const filter = model.userData.occFilter;
+    if (sound) {
+      try { if (sound.isPlaying) sound.stop(); } catch (e) { /* sonido ya detenido */ }
+      try { sound.disconnect(); } catch (e) { /* sonido ya desconectado */ }
+      try { if (sound.parent) sound.parent.remove(sound); } catch (e) { /* nodo ya retirado */ }
+    }
+    try { filter?.disconnect(); } catch (e) { /* filtro ya desconectado */ }
+    delete model.userData.spatialAudio;
+    delete model.userData.occFilter;
   }
 
   playGunshot(position, weaponId) {
