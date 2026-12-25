@@ -14,6 +14,7 @@ const { createDatabaseConfig } = require('./server-db-config.cjs');
 const { resolveSocketIdentity } = require('./server-ws-auth.cjs');
 const { findUniqueSocketRecipient } = require('./server-ws-routing.cjs');
 const { checkRoomAdmission } = require('./server-ws-room.cjs');
+const { removeFriendRelation } = require('./server-friend-relations.cjs');
 const { rebindDisconnectedSession, electRoomHost, buildRoomSnapshot } = require('./server-ws-session.cjs');
 require('dotenv').config();
 
@@ -1150,16 +1151,7 @@ app.post('/api/friends/remove', async (req, res) => {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'No puedes eliminar esa relación.' });
     }
-    const firstId = Math.min(Number(auth.id), targetId);
-    const secondId = Math.max(Number(auth.id), targetId);
-    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [firstId, secondId]);
-    const removed = await client.query(
-      `DELETE FROM friend_requests
-       WHERE (from_user_id = $1 AND to_user_id = $2)
-          OR (from_user_id = $2 AND to_user_id = $1)
-       RETURNING id`,
-      [auth.id, targetId]
-    );
+    const removed = await removeFriendRelation(client, auth.id, targetId);
     await client.query('COMMIT');
     res.json({ success: true, removed: removed.rowCount || 0 });
   } catch (err) {
