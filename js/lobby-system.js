@@ -2452,9 +2452,11 @@ export class LobbySystem {
     return this._statsSaveQueue.enqueue(async () => {
       const token = this._token();
       if (!token) return;
+      const syncTime = Date.now();
+      try { localStorage.setItem(K_STATS_UPDATED, String(syncTime)); } catch (e) { /* sin almacenamiento */ }
       const payload = {
         id: 'stats', label: 'Estadísticas del perfil',
-        updatedAt: new Date().toISOString(),
+        updatedAt: new Date(syncTime).toISOString(),
         stats: { ...this.stats },
         identity: this.identity?.id || this.getId()
       };
