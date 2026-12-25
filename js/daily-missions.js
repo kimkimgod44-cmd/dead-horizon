@@ -146,14 +146,28 @@ export class DailyMissions {
   }
 
   complete(m) {
+    // El estado reclamado se persiste antes de entregar premios: una segunda
+    // actualización del juego no puede volver a pagar la misma misión.
+    if (!m || m.done) return;
+    const isWeekly = !!(this.data.weekly && this.data.weekly.missions.includes(m));
     m.done = true;
     m.prog = m.need;
-    this.addXp(m.xp);
 
-    // Otorgar cofre de botín como premio
-    const isWeekly = this.data.weekly && this.data.weekly.missions.includes(m);
-    const crateName = isWeekly ? '🎖️ Cofre Militar Élite' : '🧰 Caja de Suministros';
+    const completesDailySet = !isWeekly &&
+      this.data.missions.includes(m) &&
+      this.data.missions.every((x) => x.done);
+    if (completesDailySet && this.data.lastFull !== this.data.date) {
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      this.data.streak = this.data.lastFull === dayKey(y) ? this.data.streak + 1 : 1;
+      this.data.lastFull = this.data.date;
+    }
+
+    // Guardar primero evita duplicar XP, monedas y objetos si el frame vuelve
+    // a procesar la misma misión tras una interrupción o actualización.
+    this.save();
+
     const inv = this.game.inventory;
+    const xpGranted = this.addXp(m.xp);
     if (inv) {
       if (isWeekly) {
         inv.addItem('scrap', 80);
@@ -169,14 +183,11 @@ export class DailyMissions {
       this.game.lobby.setCoins(this.game.lobby.coins + (isWeekly ? 80 : 30));
     }
 
-    this.toast(`🎁 ¡Misión completada! Recibiste: ${crateName} (+${m.xp} XP)`);
+    const crateName = isWeekly ? '🎖️ Cofre Militar Élite' : '🧰 Caja de Suministros';
+    this.toast(`🎁 ¡Misión completada! Recibiste: ${crateName} (+${xpGranted} XP)`);
 
-    // Si completa todas las del día, premio supremo: Cofre Legendario
-    if (this.data.missions.includes(m) && this.data.missions.every((x) => x.done)) {
-      const y = new Date(); y.setDate(y.getDate() - 1);
-      this.data.streak = this.data.lastFull === dayKey(y) ? this.data.streak + 1 : 1;
-      this.data.lastFull = this.data.date;
-      this.addXp(STREAK_BONUS);
+    if (completesDailySet) {
+      const streakXp = this.addXp(STREAK_BONUS);
       if (inv) {
         inv.addItem('scrap', 180);
         inv.addItem('ammo_rifle', 60);
@@ -185,10 +196,10 @@ export class DailyMissions {
       if (this.game.lobby?.setCoins) {
         this.game.lobby.setCoins(this.game.lobby.coins + 150);
       }
-      this.toast(`👑 ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo: Cofre Legendario (+${STREAK_BONUS} XP, +150 🪙)`);
+      this.toast(`👑 ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo: Cofre Legendario (+${streakXp} XP, +150 🪙)`);
       if (this.game.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 1300, 2.2, 0.35);
     }
-    this.save();
+
     this.render();
     if (this.game.lobby && this.game.lobby.renderProfile) { try { this.game.lobby.renderProfile(); } catch (e) { /* perfil no visible */ } }
   }
