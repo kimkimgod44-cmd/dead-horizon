@@ -1,6 +1,6 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
-import { claimMatchReward } from './match-reward-guard.mjs';
+import { claimMatchReward, claimRunDeath } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { mergeStats } from './stats-merge.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
@@ -2254,6 +2254,7 @@ export class LobbySystem {
     this._runCounted = false;
     this._runVictory = false;
     this._runRewarded = false;
+    this._runDeathRecorded = false;
   }
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
@@ -2301,7 +2302,7 @@ export class LobbySystem {
       s.victoryStreak = (s.victoryStreak || 0) + 1;
       s.bestStreak = Math.max(s.bestStreak || 0, s.victoryStreak);
       this._runVictory = true;
-    } else if (extra.death) {
+    } else if (claimRunDeath(this, !!extra.death)) {
       s.deaths += 1;
       s.victoryStreak = 0;
     }
