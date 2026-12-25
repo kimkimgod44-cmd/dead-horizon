@@ -36,15 +36,14 @@ test('retries a final match reward when persistent delivery fails', async () => 
 });
 
 
-test('counts a death only once for the same run', async () => {
+test('counts each distinct death once, including after respawns', async () => {
   const { claimRunDeath } = await import('../js/match-reward-guard.mjs');
-  const run = { _runDeathRecorded: false };
-  assert.equal(claimRunDeath(run, false), false);
-  assert.equal(claimRunDeath(run, true), true);
-  assert.equal(claimRunDeath(run, true), false);
-  assert.equal(run._runDeathRecorded, true);
-  run._runDeathRecorded = false;
-  assert.equal(claimRunDeath(run, true), true);
+  const run = { _runDeathIds: new Set() };
+  assert.equal(claimRunDeath(run, false, 'run-1:1'), false);
+  assert.equal(claimRunDeath(run, true, 'run-1:1'), true);
+  assert.equal(claimRunDeath(run, true, 'run-1:1'), false);
+  assert.equal(claimRunDeath(run, true, 'run-1:2'), true);
+  assert.equal(claimRunDeath(run, true, 'run-1:3'), true);
 });
 
 
