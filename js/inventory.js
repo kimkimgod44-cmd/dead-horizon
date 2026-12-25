@@ -9,6 +9,7 @@ export class Inventory {
     this.slots = new Array(this.maxSlots).fill(null);
     this.listeners = [];
     this.appliedRewards = new Set();
+    this.pendingRewards = [];
     const loaded = this.load();
     if (!loaded) {
       this.seed();
@@ -189,22 +190,24 @@ export class Inventory {
 
   save() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ slots: this.slots, appliedRewards: [...this.appliedRewards] }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ slots: this.slots, appliedRewards: [...this.appliedRewards], pendingRewards: this.pendingRewards }));
       return true;
     } catch (error) { return false; }
   }
 
-  // Aplica un objeto de una recompensa una sola vez. El inventario y su recibo
-  // se escriben juntos en SAVE_KEY para que una recarga no duplique el objeto.
+  // Aplica una recompensa una sola vez. Lo que no cabe queda en una bandeja
+  // persistente dentro del mismo registro que el inventario y su recibo.
   addItemOnce(id, qty = 1, rewardId) {
     if (typeof rewardId !== 'string' || !rewardId || rewardId.length > 160) return 0;
     if (this.appliedRewards.has(rewardId)) return 0;
     const def = ITEMS[id];
     if (!def || !Number.isSafeInteger(qty) || qty <= 0) return 0;
     const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
-    const room = Math.max(0, this.maxWeight - this.weight);
-    const allowedByWeight = def.weight > 0 ? Math.floor(room / def.weight) : qty;
-    let remaining = Math.min(qty, allowedByWeight);
+    const previousPending = this.pendingRewards.map((reward) => ({ ...reward }));
+    const previousApplied = new Set(this.appliedRewards);
+    let remaining = Math.min(qty, def.weight > 0
+      ? Math.floor(Math.max(0, this.maxWeight - this.weight) / def.weight)
+      : qty);
     for (const slot of this.slots) {
       if (remaining <= 0) break;
       if (slot && slot.id === id && slot.qty < def.stack) {
@@ -220,17 +223,54 @@ export class Inventory {
         remaining -= add;
       }
     }
-    const added = Math.min(qty, allowedByWeight) - remaining;
-    // Registrar el recibo aunque el inventario esté lleno evita duplicados,
-    // pero se informa cuántos objetos realmente cupieron.
+    const added = qty - remaining;
     this.appliedRewards.add(rewardId);
+    if (remaining > 0) this.pendingRewards.push({ id, qty: remaining, rewardId });
     if (!this.save()) {
       this.slots = previousSlots;
-      this.appliedRewards.delete(rewardId);
+      this.pendingRewards = previousPending;
+      this.appliedRewards = previousApplied;
       return 0;
     }
     if (added > 0) this.emit();
     return added;
+  }
+
+  claimPendingReward(index) {
+    const reward = this.pendingRewards[index];
+    if (!reward || !ITEMS[reward.id] || !Number.isSafeInteger(reward.qty) || reward.qty <= 0) return 0;
+    const def = ITEMS[reward.id];
+    const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
+    const previousPending = this.pendingRewards.map((entry) => ({ ...entry }));
+    let remaining = Math.min(reward.qty, def.weight > 0
+      ? Math.floor(Math.max(0, this.maxWeight - this.weight) / def.weight)
+      : reward.qty);
+    for (const slot of this.slots) {
+      if (remaining <= 0) break;
+      if (slot && slot.id === reward.id && slot.qty < def.stack) {
+        const add = Math.min(def.stack - slot.qty, remaining);
+        slot.qty += add;
+        remaining -= add;
+      }
+    }
+    for (let i = 0; i < this.slots.length && remaining > 0; i++) {
+      if (!this.slots[i]) {
+        const add = Math.min(def.stack, remaining);
+        this.slots[i] = { id: reward.id, qty: add };
+        remaining -= add;
+      }
+    }
+    const claimed = reward.qty - remaining;
+    if (claimed <= 0) return 0;
+    if (remaining > 0) reward.qty = remaining;
+    else this.pendingRewards.splice(index, 1);
+    if (!this.save()) {
+      this.slots = previousSlots;
+      this.pendingRewards = previousPending;
+      return 0;
+    }
+    this.emit();
+    return claimed;
   }
 
   load() {
@@ -244,6 +284,9 @@ export class Inventory {
         if (slot && ITEMS[slot.id] && Number.isSafeInteger(slot.qty) && slot.qty > 0) this.slots[i] = { id: slot.id, qty: slot.qty };
       });
       this.appliedRewards = new Set(Array.isArray(data.appliedRewards) ? data.appliedRewards.filter((id) => typeof id === 'string' && id.length <= 160) : []);
+      this.pendingRewards = Array.isArray(data.pendingRewards)
+        ? data.pendingRewards.filter((reward) => reward && ITEMS[reward.id] && Number.isSafeInteger(reward.qty) && reward.qty > 0 && typeof reward.rewardId === 'string' && reward.rewardId.length <= 160).map((reward) => ({ id: reward.id, qty: reward.qty, rewardId: reward.rewardId }))
+        : [];
       return true;
     } catch (error) {
       return false;
