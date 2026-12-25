@@ -1854,7 +1854,6 @@ wss.on('connection', (ws) => {
       if (room && room.members.has(ws)) {
         disconnected.disconnectedAt = Date.now();
         room.watchers.delete(ws);
-        room.revision = (Number(room.revision) || 0) + 1;
         disconnected.reconnectTimer = setTimeout(() => {
           if (clients.get(ws) !== disconnected || !disconnected.disconnectedAt) return;
           leaveRoom(ws);
