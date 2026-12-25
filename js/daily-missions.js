@@ -10,6 +10,7 @@ const POOL = [
   { id: 'day', text: (n) => `Llega al día ${n}`, unit: 'día', needs: [2, 3, 5], xp: [70, 140, 260] }
 ];
 const STREAK_BONUS = 150;
+import { markMissionClaimed } from './mission-claim-guard.mjs';
 
 const weekKey = (d = new Date()) => {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -148,11 +149,8 @@ export class DailyMissions {
   complete(m) {
     // El estado reclamado se persiste antes de entregar premios: una segunda
     // actualización del juego no puede volver a pagar la misma misión.
-    if (!m || m.done) return;
+    if (!markMissionClaimed(m)) return;
     const isWeekly = !!(this.data.weekly && this.data.weekly.missions.includes(m));
-    m.done = true;
-    m.prog = m.need;
-
     const completesDailySet = !isWeekly &&
       this.data.missions.includes(m) &&
       this.data.missions.every((x) => x.done);
