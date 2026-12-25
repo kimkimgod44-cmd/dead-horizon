@@ -29,3 +29,15 @@ test('uses the isolated API only on the isolated frontend host', () => {
 test('explicit API override takes precedence and removes trailing slash', () => {
   assert.equal(resolve('dead-horizon-web.onrender.com', 'https://api.example.test/'), 'https://api.example.test');
 });
+
+test('routes isolated frontend WebSockets to isolated server only', () => {
+  const values = new Map();
+  const localStorage = { getItem(key) { return values.get(key) || null; } };
+  const context = { localStorage, window: { location: { hostname: 'dead-horizon-isolated-web.onrender.com' } }, String };
+  vm.runInNewContext(source, context, { filename: 'api-config.js' });
+  assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor-isolated-test.onrender.com');
+  context.window.location.hostname = 'dead-horizon-web.onrender.com';
+  assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor.onrender.com');
+  values.set('deadHorizon.wsUrl', 'wss://custom.example.test/');
+  assert.equal(context.__getWebSocketBase(), 'wss://custom.example.test');
+});
