@@ -2409,11 +2409,15 @@ export class LobbySystem {
   }
 
   async _cloudLoadExtra() {
-    const t = this._token(); if (!t) return;
+    const t = this._token();
+    const scope = accountScope();
+    if (!t) return;
+    const isCurrentSession = () => t === this._token() && scope === accountScope();
     try {
       const r = await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { headers: { Authorization: `Bearer ${t}` } });
-      if (!r.ok) return;
+      if (!r.ok || !isCurrentSession()) return;
       const v = (await r.json()).value;
+      if (!isCurrentSession()) return;
       if (v && typeof v === 'object') {
         if (v.duo && !this.profileExtra.duo) this.profileExtra.duo = v.duo;
         if (v.banner && (!this.profileExtra.banner || this.profileExtra.banner === 'default')) this.profileExtra.banner = v.banner;
@@ -2531,11 +2535,14 @@ export class LobbySystem {
 
   async syncStatsCloud() {
     const token = this._token();
+    const scope = accountScope();
     if (!token) return;
+    const isCurrentSession = () => token === this._token() && scope === accountScope();
     try {
       const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res || !res.ok) return;
+      if (!res || !res.ok || !isCurrentSession()) return;
       const { saves } = await res.json();
+      if (!isCurrentSession()) return;
       const row = (saves || []).find((s) => s.save_data && s.save_data.id === 'stats');
       if (!row || !row.save_data.stats) return;
       const cloud = normalizeStats(row.save_data.stats, { ...this.stats });
@@ -2574,11 +2581,14 @@ export class LobbySystem {
 
   async syncStreaksCloud() {
     const token = this._token();
+    const scope = accountScope();
     if (!token) return;
+    const isCurrentSession = () => token === this._token() && scope === accountScope();
     try {
       const res = await fetch(`${this._apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) return;
+      if (!res.ok || !isCurrentSession()) return;
       const { saves } = await res.json();
+      if (!isCurrentSession()) return;
       const row = (saves || []).find((s) => s.save_data && s.save_data.id === 'streaks');
       if (!row) { this._renderAchievements(); return; }
       const cloud = row.save_data;
