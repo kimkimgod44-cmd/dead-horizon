@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>CLONE XIT — APOCALYPSE ZERO</title>
+<title>DEAD HORIZON — APOCALYPSE ZERO</title>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/ux-pack.css">
 <script src="js/boot-diag.js"></script>
@@ -23,6 +23,17 @@
 </script>
 </head>
 <body>
+<!-- PORTADA PRINCIPAL: el acceso al juego comienza únicamente al pulsar JUGAR -->
+<section id="screen-welcome" aria-label="Bienvenida a Dead Horizon" style="position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,rgba(26,65,56,.48),transparent 55%),linear-gradient(145deg,#05090b 0%,#101a1b 55%,#070a0b 100%);color:#f2f5f3;text-align:center;font-family:Arial,sans-serif">
+ <div style="width:min(560px,100%);padding:30px 22px;border:1px solid rgba(113,220,177,.28);border-radius:22px;background:rgba(5,12,13,.82);box-shadow:0 24px 80px #0009;backdrop-filter:blur(12px)">
+  <div style="font-size:12px;letter-spacing:5px;color:#8bd9b7">SUPERVIVENCIA · ZONA 07</div>
+  <h1 style="margin:18px 0 8px;font-size:clamp(38px,10vw,64px);line-height:1;font-weight:900;letter-spacing:2px">DEAD <span style="color:#79d9ad">HORIZON</span></h1>
+  <p style="margin:0 auto 28px;max-width:390px;color:#b8c7c1;line-height:1.6">El mundo cayó. Tu supervivencia comienza aquí.</p>
+  <button id="btn-welcome-play" type="button" style="width:100%;max-width:320px;padding:17px 22px;border:0;border-radius:12px;background:linear-gradient(100deg,#9be6bd,#4fbf91);color:#07120d;font-size:17px;font-weight:900;letter-spacing:2px;cursor:pointer">▶ JUGAR</button>
+  <div style="margin-top:18px;font-size:11px;letter-spacing:2px;color:#71847c">CLONE XIT · APOCALYPSE ZERO</div>
+ </div>
+</section>
+
 <canvas id="game-canvas"></canvas>
 <div id="build-tag">Versión 178 · correcciones y rotación libre</div>
 <canvas id="rain-lens"></canvas>
