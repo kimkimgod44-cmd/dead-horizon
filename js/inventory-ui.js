@@ -64,7 +64,15 @@ export class InventoryUI {
       this.renderBag();
     });
     this.detail.addEventListener('click', (event) => {
-      const action = event.target.closest('[data-item-action]')?.dataset.itemAction;
+      const actionEl = event.target.closest('[data-item-action]');
+      const action = actionEl?.dataset.itemAction;
+      if (action === 'claim-pending') {
+        const claimed = this.inventory.claimPendingReward(Number(actionEl.dataset.pendingIndex));
+        this.showToast(claimed > 0 ? `Recogiste ${claimed} objeto(s) pendiente(s).` : 'No hay espacio suficiente en la mochila.');
+        this.selectedSlot = null;
+        this.renderBag();
+        return;
+      }
       if (!action || this.selectedSlot === null) return;
       const slot = this.inventory.slots[this.selectedSlot];
       if (!slot) return;
@@ -355,7 +363,14 @@ export class InventoryUI {
 
     const slot = this.selectedSlot !== null ? this.inventory.slots[this.selectedSlot] : null;
     if (!slot) {
-      this.detail.innerHTML = '<p class="detail-empty">Selecciona un objeto para ver sus detalles.</p>';
+      const pending = this.inventory.pendingRewards || [];
+      const pendingHtml = pending.length
+        ? `<section class="pending-rewards"><h3>RECOMPENSAS PENDIENTES (${pending.length})</h3><p>Algunos objetos no cupieron antes. Siguen guardados aquí.</p>${pending.map((reward, index) => {
+            const def = ITEMS[reward.id];
+            return `<div class="pending-reward"><span>${def.icon} ${def.name} ×${reward.qty}</span><button class="btn primary" data-item-action="claim-pending" data-pending-index="${index}">RECOGER</button></div>`;
+          }).join('')}</section>`
+        : '<p class="detail-empty">Selecciona un objeto para ver sus detalles.</p>';
+      this.detail.innerHTML = pendingHtml;
       return;
     }
     const def = ITEMS[slot.id];

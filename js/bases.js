@@ -741,25 +741,31 @@ export class BaseManager {
       }
     }
     if (Array.isArray(data.built)) {
-      for (const saved of data.built) {
+      for (const saved of data.built.slice(0, 200)) {
+        if (!saved || typeof saved !== 'object') continue;
         const def = BUILD_TYPES[saved.type];
-        if (!def) continue;
+        const x = Number(saved.x), z = Number(saved.z);
+        if (!def || !Number.isFinite(x) || !Number.isFinite(z)) continue;
+        const rotation = Number(saved.rotation);
+        const health = Number(saved.health);
+        const safeRotation = Number.isFinite(rotation) ? rotation : 0;
+        const safeHealth = Number.isFinite(health) ? Math.max(1, Math.min(def.health, health)) : def.health;
         const group = buildStructureMesh(saved.type);
-        group.position.set(saved.x, 0, saved.z);
-        group.rotation.y = saved.rotation || 0;
+        group.position.set(x, 0, z);
+        group.rotation.y = safeRotation;
         this.scene.add(group);
         const box = new THREE.Box3(
-          new THREE.Vector3(saved.x - 1.25, 0, saved.z - 1.25),
-          new THREE.Vector3(saved.x + 1.25, 2.2, saved.z + 1.25)
+          new THREE.Vector3(x - 1.25, 0, z - 1.25),
+          new THREE.Vector3(x + 1.25, 2.2, z + 1.25)
         );
         this.colliders.push(box);
         const structure = {
           id: ++this.structureId,
           type: saved.type,
-          x: saved.x,
-          z: saved.z,
-          rotation: saved.rotation || 0,
-          health: Math.max(1, Number(saved.health) || def.health),
+          x,
+          z,
+          rotation: safeRotation,
+          health: safeHealth,
           maxHealth: def.health,
           group,
           box,

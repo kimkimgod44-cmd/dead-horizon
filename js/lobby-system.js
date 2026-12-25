@@ -1,3 +1,10 @@
+import { SerialTaskQueue } from './serial-task-queue.mjs';
+import { accountScope } from './account-scope.js';
+import { getApiBase } from './api-config.js';
+import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
+import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
+import { normalizeStats } from './stats-normalizer.mjs';
+import { mergeStats } from './stats-merge.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -11,6 +18,7 @@ import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerifie
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
+const K_STATS_UPDATED = 'cloneXit.statsUpdatedAt.v1';
 const K_WEAPONS = 'cloneXit.weaponsSeen.v1';
 const K_ARMORY = 'cloneXit.armory.v1';
 const STARTER_WEAPONS = ['m1911', 'ar_15', 'm870'];
@@ -93,7 +101,7 @@ function readJSON(key, fallback) {
   return fallback;
 }
 function writeJSON(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* sin almacenamiento */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
 }
 function esc(text) {
   return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -114,8 +122,9 @@ function generateId() {
 export class LobbySystem {
   constructor(game) {
     this.game = game;
+    this._statsSaveQueue = new SerialTaskQueue();
     this.mode = localStorage.getItem(K_MODE) || 'solo';
-    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
+    this.apiBase = getApiBase();
     this.identity = this._loadIdentity();
     this.stats = this._loadStats();
     this._bindStatsPersistence();
@@ -150,8 +159,11 @@ export class LobbySystem {
       });
       this._peerBound = true;
       mp0.on('peer_achievements', (msg) => this.receiveAchievements(msg));
+      mp0.on('duo_invite_error', (msg) => this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000));
       mp0.on('duo_invite', (msg) => {
-        if (msg.to && msg.to.toLowerCase() !== this.identity.nick.toLowerCase()) return;
+        let currentUsername = this.identity.nick;
+        try { currentUsername = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || currentUsername; } catch (_) {}
+        if (msg.to && msg.to.toLowerCase() !== String(currentUsername || '').toLowerCase()) return;
         if (msg.accepted) {
           this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
           this.duoData(msg.from);
@@ -201,8 +213,6 @@ export class LobbySystem {
       if (fb) fb.hidden = false;
     }
     setTimeout(() => this.verifyPending(), 2500);
-    setTimeout(() => this.syncFriends(), 3500);
-    setInterval(() => { if (!this._inMatch()) this.syncFriends(); }, 30000);
     syncVerified(this.apiBase).then(() => { if (this.built !== false) this.renderAvatars(); });
   }
 
@@ -274,7 +284,7 @@ export class LobbySystem {
       }
       writeJSON(K_STATS, s);
     }
-    return { ...base, ...s };
+    return normalizeStats(s, { ...base, bestStreak: 0, victoryStreak: 0 });
   }
 
   _loadLeaderboard() {
@@ -286,8 +296,7 @@ export class LobbySystem {
 
   get xp() {
     const s = this.stats;
-    let bonus = 0;
-    try { bonus = Number(localStorage.getItem('cloneXit.bonusXp')) || 0; } catch (e) { /* sin datos */ }
+    const bonus = getRewardWallet().bonusXp;
     return Math.floor(s.kills * 10 + s.days * 100 + Math.floor(s.timeTotal / 60) * 5 + s.victories * 500 + bonus);
   }
 
@@ -412,10 +421,16 @@ export class LobbySystem {
       this._setSyncStatus('syncing');
       if (msg) { msg.textContent = ''; msg.className = 'pf-msg'; }
       try {
-        await this._cloudSaveStats();
+        // Primero descargar y resolver cualquier divergencia; nunca subir el estado
+        // local antes de comparar con la nube.
         await this.syncStatsCloud();
-        await this._cloudSaveStreaks();
+        if (this._pendingConflict) {
+          if (msg) { msg.textContent = 'Hay un conflicto pendiente: elige qué progreso conservar.'; msg.className = 'pf-msg'; }
+          return;
+        }
+        await this._cloudSaveStats();
         await this.syncStreaksCloud();
+        await this._cloudSaveStreaks();
         this.renderStats();
         const now = Date.now();
         try { localStorage.setItem('deadHorizon.lastSyncAt', String(now)); localStorage.removeItem('deadHorizon.cloudPending'); } catch (e) { /* sin almacenamiento */ }
@@ -1201,21 +1216,44 @@ export class LobbySystem {
       myName = (myName || me).toLowerCase();
       const latest = new Map();
       const incoming = [];
-      for (const row of rows) {
-        const from = String(row.from_name || ''); const to = String(row.to_name || '');
-        const mine = from.toLowerCase() === myName;
-        const other = mine ? to : from;
-        const k = other.toLowerCase();
-        if (!mine && row.status === 'enviada') incoming.push(other);
-        if (!latest.has(k) || row.status === 'aceptada') latest.set(k, { nick: other, status: row.status });
-      }
-      // Solo si el dueño de la cuenta lo activó: acepta las solicitudes que le llegan
+      const rebuildFriendState = (friendRows) => {
+        latest.clear();
+        incoming.length = 0;
+        for (const row of friendRows) {
+          const from = String(row.from_name || ''); const to = String(row.to_name || '');
+          const mine = from.toLowerCase() === myName;
+          const other = mine ? to : from;
+          const k = other.toLowerCase();
+          if (!mine && row.status === 'enviada') incoming.push(other);
+          if (!latest.has(k) || row.status === 'aceptada') latest.set(k, { nick: other, status: row.status });
+        }
+      };
+      rebuildFriendState(rows);
+      // Solo si el dueño de la cuenta lo activó: acepta las solicitudes que le llegan.
+      // Otra pestaña/dispositivo puede haber respondido primero; ante ese 404 se vuelve
+      // a consultar el estado del servidor en vez de conservar una solicitud obsoleta.
       if (this._autoAcceptOn()) {
+        let refreshAfterRace = false;
         for (const n of [...incoming]) {
           const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: H, body: JSON.stringify({ from: n, accept: true }) });
-          if (!r.ok) { const e = await r.json().catch(() => ({})); this.toast(e.error || ('No se pudo aceptar (error ' + r.status + ')')); continue; }
+          if (!r.ok) {
+            const e = await r.json().catch(() => ({}));
+            if (r.status === 404 && /no hay solicitud pendiente/i.test(e.error || '')) {
+              refreshAfterRace = true;
+              break;
+            }
+            this.toast(e.error || ('No se pudo aceptar (error ' + r.status + ')'));
+            continue;
+          }
           latest.set(n.toLowerCase(), { nick: n, status: 'aceptada' });
           incoming.splice(incoming.indexOf(n), 1);
+        }
+        if (refreshAfterRace) {
+          const fresh = await fetch(`${this.apiBase}/api/friends`, { headers: H });
+          if (fresh.ok) {
+            const freshRows = (await fresh.json()).friends || [];
+            rebuildFriendState(freshRows);
+          }
         }
       }
       const next = [];
@@ -1233,7 +1271,7 @@ export class LobbySystem {
     } catch (e) { /* sin red: se reintenta luego */ } finally { this._syncingFr = false; }
   }
 
-  _autoAcceptKey() { return 'cloneXit.autoAccept.v1.' + String(this.identity.nick || '').toLowerCase(); }
+  _autoAcceptKey() { return 'cloneXit.autoAccept.v1'; }
 
   _autoAcceptOn() { try { return localStorage.getItem(this._autoAcceptKey()) === '1'; } catch (e) { return false; } }
 
@@ -1265,11 +1303,23 @@ export class LobbySystem {
       <button class="btn" data-fr-ans="0" data-from="${esc(n)}" type="button">RECHAZAR</button></div>`).join('') : '';
     box.querySelectorAll('[data-fr-ans]').forEach((btn) => btn.addEventListener('click', async () => {
       const token = this._token(); if (!token) return;
+      const row = btn.closest('.fr-row');
+      const buttons = row ? [...row.querySelectorAll('[data-fr-ans]')] : [btn];
+      if (buttons.some((b) => b.disabled)) return;
+      buttons.forEach((b) => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
       try {
         const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
-        if (!r.ok) { const err = await r.json().catch(() => ({})); this.toast(err.error || ('No se pudo responder (error ' + r.status + ')')); }
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          // La solicitud pudo resolverse por aceptación automática o desde otra pestaña.
+          // En ese caso, recargar el estado real sin mostrar un falso error.
+          if (r.status !== 404 || !/no hay solicitud pendiente/i.test(err.error || '')) {
+            this.toast(err.error || ('No se pudo responder (error ' + r.status + ')'));
+          }
+        }
       } catch (e) { this.toast('Sin conexión con el servidor.'); }
-      this.syncFriends();
+      await this.syncFriends();
+      buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
     }));
   }
 
@@ -1502,9 +1552,15 @@ export class LobbySystem {
     if (!w || w.melee || this.isOwned(id)) return;
     const price = this.weaponPrice(id);
     if (this.coins < price) { this.toast(`Te faltan ${price - this.coins} monedas para comprar ${w.name}.`, 3000); return; }
-    this.setCoins(this.coins - price);
+    const balance = this.coins;
+    if (!this.setCoins(balance - price)) return false;
     this.armory.owned[id] = true;
-    writeJSON(K_ARMORY, this.armory);
+    if (!writeJSON(K_ARMORY, this.armory)) {
+      this.armory.owned[id] = false;
+      this.setCoins(balance);
+      this.toast('No se pudo guardar la compra. No se completó el cobro.', 3000);
+      return false;
+    }
     this.toast(`🔫 Compraste ${w.name} por ${price} monedas. Equípala en una ranura.`, 3600);
     this.renderWeapons();
   }
@@ -1623,17 +1679,18 @@ export class LobbySystem {
 
   // ------------------------------------------------------------------ TIENDA Y MONEDAS
   get coins() {
-    const K_COINS = 'cloneXit.coins.v1';
-    let c = parseInt(localStorage.getItem(K_COINS) || '350', 10);
-    return isNaN(c) ? 350 : c;
+    return getRewardWallet().coins;
   }
 
   setCoins(val) {
-    const K_COINS = 'cloneXit.coins.v1';
     const c = Math.max(0, Math.floor(val));
-    localStorage.setItem(K_COINS, String(c));
+    if (!setWalletCoins(c)) {
+      this.game?.depth3?.showToast?.('No se pudieron guardar las monedas. Inténtalo de nuevo.', 3000);
+      return false;
+    }
     const el = document.getElementById('shop-coins-val');
     if (el) el.textContent = `${c} MONEDAS`;
+    return true;
   }
 
   _renderGear() {
@@ -1660,8 +1717,13 @@ export class LobbySystem {
       const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
       if (!it || it.owned) return;
       if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
-      this.setCoins(this.coins - it.price);
-      it.buy();
+      if (!this.setCoins(this.coins - it.price)) return;
+      const unlocked = it.buy();
+      if (unlocked !== true) {
+        this.setCoins(this.coins + it.price);
+        this.game?.depth3?.showToast?.('No se pudo desbloquear el equipo. Se intentó revertir el cobro.', 3000);
+        return;
+      }
       this._renderGear();
       this.game?.depth3?.showToast?.(it.msg, 4000);
     }));
@@ -1799,11 +1861,20 @@ export class LobbySystem {
             this.game?.depth3?.showToast('No tienes suficientes monedas para comprar este banner.', 3000);
             return;
           }
-          this.setCoins(this.coins - cost);
+          const balance = this.coins;
+          if (!this.setCoins(balance - cost)) return;
+          const previousBanner = this.profileExtra.banner;
           unlocked.push(id);
-          writeJSON(K_UNLOCKED_BANNERS, unlocked);
           this.profileExtra.banner = id;
-          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+          if (!writeJSON(K_UNLOCKED_BANNERS, unlocked) || !writeJSON('cloneXit.profileExtra.v1', this.profileExtra)) {
+            unlocked = unlocked.filter((bannerId) => bannerId !== id);
+            this.profileExtra.banner = previousBanner;
+            writeJSON(K_UNLOCKED_BANNERS, unlocked);
+            writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+            this.setCoins(balance);
+            this.game?.depth3?.showToast?.('No se pudo guardar el banner. Se intentó revertir el cobro.', 3000);
+            return;
+          }
           this.renderShop();
           this.renderProfileExtra();
           if (this.game?.depth3?.showToast) this.game.depth3.showToast(`¡Banner ${id} comprado y equipado!`, 4000);
@@ -1830,13 +1901,18 @@ export class LobbySystem {
       btn.onclick = (e) => {
         const type = e.currentTarget.dataset.crate;
         const price = parseInt(e.currentTarget.dataset.price, 10);
-        if (this.coins < price) {
+        const inv = this.game?.inventory;
+        if (!inv || typeof inv.addItemsOnce !== 'function') {
+          this.game?.depth3?.showToast?.('El inventario no está disponible. No se realizó el cobro.', 3000);
+          return;
+        }
+        const balance = this.coins;
+        if (balance < price) {
           this.game?.depth3?.showToast(`Necesitas ${price} monedas para abrir este cofre.`, 3000);
           return;
         }
-        this.setCoins(this.coins - price);
-
-        const inv = this.game?.inventory;
+        const crateReceipt = `crate:${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
+        const crateItems = [];
         const modal = document.getElementById('crate-reward-modal');
         const titleEl = document.getElementById('crate-reward-title');
         const itemsEl = document.getElementById('crate-reward-items');
@@ -1845,28 +1921,41 @@ export class LobbySystem {
         if (type === 'common') {
           const scrap = 30 + Math.floor(Math.random() * 30);
           const ammo = 12 + Math.floor(Math.random() * 16);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_pistol', ammo); inv.addItem('bandage', 1); }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_pistol', qty: ammo }, { id: 'bandage', qty: 1 });
           rewards = [`+${scrap} Chatarra metálica`, `+${ammo} Balas 9 mm`, `+1 Vendaje limpio`];
           if (titleEl) titleEl.textContent = 'CAJA DE SUMINISTROS';
         } else if (type === 'military') {
           const scrap = 70 + Math.floor(Math.random() * 50);
           const ammo = 30 + Math.floor(Math.random() * 30);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 1); }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 1 });
           rewards = [`+${scrap} Chatarra militar`, `+${ammo} Cartuchos 5.56`, `+1 Botiquín de Trauma`];
           if (titleEl) titleEl.textContent = 'COFRE MILITAR ÉLITE';
         } else {
           const scrap = 150 + Math.floor(Math.random() * 100);
           const ammo = 60 + Math.floor(Math.random() * 40);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 2); }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 2 });
           rewards = [`+${scrap} Chatarra reforzada`, `+${ammo} Munición militar pesada`, `+2 Kits médicos completos`, `✨ Bono de EXP +100`];
-          if (this.game?.daily?.addXp) this.game.daily.addXp(100);
+          // El bono se entrega después de confirmar el lote del inventario.
           if (titleEl) titleEl.textContent = 'COFRE LEGENDARIO';
+        }
+
+        // Reserva el cobro primero. Si el lote no se puede guardar, se revierte el saldo.
+        if (!this.setCoins(balance - price)) return;
+        if (!inv.addItemsOnce(crateItems, crateReceipt)) {
+          const refunded = this.setCoins(balance);
+          this.game?.depth3?.showToast?.(refunded
+            ? 'No se pudo guardar el botín. El cobro fue revertido.'
+            : 'No se pudo guardar el botín ni revertir automáticamente el cobro. Contacta con soporte.', 4500);
+          return;
+        }
+        if (type === 'legendary' && this.game?.daily?.addXp) {
+          this.game.daily.addXp(100, `${crateReceipt}:xp`);
         }
 
         if (modal) modal.style.display = 'flex';
 
         // Aplicar clase de rareza al contenedor de la tarjeta
-        const card = modal.querySelector('.crate-card');
+        const card = modal?.querySelector('.crate-card');
         if (card) {
           card.classList.remove('rarity-common', 'rarity-military', 'rarity-legendary');
           card.classList.add(`rarity-${type}`);
@@ -1943,8 +2032,12 @@ export class LobbySystem {
         claimBtn.style.opacity = '0.5';
       } else {
         claimBtn.onclick = () => {
+          const dailyReward = addCoinsOnce(100, `daily-coins:${today}`);
+          if (!dailyReward.ok) {
+            this.game?.depth3?.showToast?.('No se pudieron guardar las monedas diarias. Inténtalo de nuevo.', 3000);
+            return;
+          }
           localStorage.setItem(K_DAILY_COINS, today);
-          this.setCoins(this.coins + 100);
           this.renderShop();
           if (this.game?.depth3?.showToast) this.game.depth3.showToast('🪙 ¡Reclamaste +100 monedas diarias!', 3500);
           if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 1200, 1.8, 0.28);
@@ -2201,19 +2294,32 @@ export class LobbySystem {
   // Reinicia el seguimiento de la partida actual (se llama al empezar)
   resetRun() {
     this._run = { kills: 0, days: 0, time: 0, distance: 0 };
+    this._runId = globalThis.crypto?.randomUUID?.() || `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     this._runCounted = false;
     this._runVictory = false;
+    this._runRewarded = false;
+    this._runDeathRecorded = false;
+    this._runDeathIds = new Set();
   }
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
-    // Recompensar con XP de partida (con límite semanal de 5,000 XP)
-    this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !extra.death);
     if (!this._run) this.resetRun();
     const r = this._run;
     kills = Math.max(0, Math.floor(kills || 0));
     days = Math.max(1, Math.floor(days || 1));
     timeSeconds = Math.max(0, Math.floor(timeSeconds || 0));
     const dist = Math.max(0, Math.floor(extra.distance || 0));
+
+    // La XP de partida se entrega una sola vez al terminar; los guardados periódicos no son victorias.
+    const isFinalResult = !!extra.victory;
+    claimMatchReward(this, isFinalResult, () =>
+      this.game?.daily?.rewardMatchXP(
+        kills,
+        Math.floor(timeSeconds / 60),
+        !!extra.victory,
+        `match:${this._runId || 'unknown'}:xp`
+      ) === true
+    );
 
     // Solo se suma lo nuevo desde la última vez: evitar dobles conteos
     const dKills = Math.max(0, kills - r.kills);
@@ -2234,23 +2340,25 @@ export class LobbySystem {
     s.maxDays = Math.max(s.maxDays, days);
     s.maxTime = Math.max(s.maxTime, timeSeconds);
 
-    if (!this._runCounted) { s.matches += 1; this._runCounted = true; }
+    const firstFinalResult = claimRunCompletion(this, isFinalResult);
+    if (firstFinalResult) s.matches += 1;
 
     if (extra.victory && !this._runVictory) {
       s.victories += 1;
       s.victoryStreak = (s.victoryStreak || 0) + 1;
       s.bestStreak = Math.max(s.bestStreak || 0, s.victoryStreak);
       this._runVictory = true;
-    } else if (extra.death) {
+    } else if (claimRunDeath(this, !!extra.death, extra.deathId)) {
       s.deaths += 1;
       s.victoryStreak = 0;
     }
 
     writeJSON(K_STATS, s);
+    try { localStorage.setItem(K_STATS_UPDATED, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
     this._recordStreak();
     this._cloudSaveStats();
 
-    if (extra.victory || extra.death) {
+    if (firstFinalResult) {
       this.leaderboard.push({
         name: this.identity.nick, kills, days,
         time: `${Math.floor(timeSeconds / 60)}m ${timeSeconds % 60}s`, timeSec: timeSeconds,
@@ -2266,17 +2374,29 @@ export class LobbySystem {
     const id = this.getId();
     const s = this.stats;
     let row = this.streaks.find((r) => r.id === id);
-    if (!row) { row = { id, name: this.identity.nick, victories: 0, best: 0, current: 0, updatedAt: Date.now() }; this.streaks.push(row); }
-    row.name = this.identity.nick;
-    row.victories = s.victories || 0;
-    row.current = s.victoryStreak || 0;
-    row.best = Math.max(row.best || 0, s.bestStreak || 0);
-    row.updatedAt = Date.now();
-    writeJSON(K_STREAKS, this.streaks);
+    const next = {
+      id,
+      name: this.identity.nick,
+      victories: s.victories || 0,
+      current: s.victoryStreak || 0,
+      best: Math.max(row?.best || 0, s.bestStreak || 0),
+      updatedAt: row?.updatedAt || Date.now()
+    };
+    const changed = !row || row.name !== next.name ||
+      Number(row.victories || 0) !== next.victories ||
+      Number(row.current || 0) !== next.current ||
+      Number(row.best || 0) !== next.best;
+    if (changed) {
+      next.updatedAt = Date.now();
+      if (row) Object.assign(row, next);
+      else this.streaks.push(next);
+      writeJSON(K_STREAKS, this.streaks);
+    }
     this._checkStreakAchievements();
     this._renderStreaks();
     this._renderAchievements();
-    this._cloudSaveStreaks();
+    // Los guardados periódicos no deben hacer que una racha antigua parezca nueva.
+    if (changed) this._cloudSaveStreaks();
   }
 
   _checkStreakAchievements() {
@@ -2337,7 +2457,7 @@ export class LobbySystem {
   }
 
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
-  _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com'; }
+  _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com'; }
   async _cloudSaveExtra() {
     const t = this._token(); if (!t) return;
     try {
@@ -2346,11 +2466,15 @@ export class LobbySystem {
   }
 
   async _cloudLoadExtra() {
-    const t = this._token(); if (!t) return;
+    const t = this._token();
+    const scope = accountScope();
+    if (!t) return;
+    const isCurrentSession = () => t === this._token() && scope === accountScope();
     try {
       const r = await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { headers: { Authorization: `Bearer ${t}` } });
-      if (!r.ok) return;
+      if (!r.ok || !isCurrentSession()) return;
       const v = (await r.json()).value;
+      if (!isCurrentSession()) return;
       if (v && typeof v === 'object') {
         if (v.duo && !this.profileExtra.duo) this.profileExtra.duo = v.duo;
         if (v.banner && (!this.profileExtra.banner || this.profileExtra.banner === 'default')) this.profileExtra.banner = v.banner;
@@ -2367,7 +2491,7 @@ export class LobbySystem {
     const box = document.getElementById('pf-sync-conflict');
     const txt = document.getElementById('pf-conflict-text');
     if (!box) return;
-    this._pendingConflict = { cloud, cloudTime };
+    this._pendingConflict = { cloud, cloudTime, scope: accountScope(), token: this._token() };
     if (txt) {
       const f = (n) => Number(n || 0).toLocaleString('es-ES');
       txt.textContent = `Teléfono: ${f(this.stats.kills)} bajas, ${f(this.stats.victories)} extracciones. Nube: ${f(cloud.kills)} bajas, ${f(cloud.victories)} extracciones. Elige qué progreso conservar.`;
@@ -2378,12 +2502,22 @@ export class LobbySystem {
 
   _resolveConflict(useCloud) {
     if (!this._pendingConflict) return;
-    const { cloud } = this._pendingConflict;
+    const pending = this._pendingConflict;
+    if (pending.scope !== accountScope() || pending.token !== this._token()) {
+      this._pendingConflict = null;
+      document.getElementById('pf-sync-conflict')?.classList.remove('show');
+      this._setSyncStatus('pending');
+      return;
+    }
+    const { cloud } = pending;
     if (useCloud) {
       const base = { ...this.stats };
       for (const [k, v] of Object.entries(cloud)) if (typeof v === 'number') base[k] = v;
-      this.stats = base;
-      try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ }
+      this.stats = normalizeStats(base, { ...base });
+      try {
+        writeJSON(K_STATS, this.stats);
+        localStorage.setItem(K_STATS_UPDATED, String(this._pendingConflict.cloudTime || Date.now()));
+      } catch (e) { /* sin almacenamiento */ }
     }
     this._pendingConflict = null;
     this._conflictResolvedAt = Date.now();
@@ -2431,57 +2565,65 @@ export class LobbySystem {
 
   // ---- Estadísticas en la nube (mismo guardado que rachas) ----
   async _cloudSaveStats() {
-    const token = this._token();
-    if (!token) return;
-    const payload = {
-      id: 'stats', label: 'Estadísticas del perfil',
-      updatedAt: new Date().toISOString(),
-      stats: this.stats,
-      identity: this.identity?.id || this.getId()
-    };
-    const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-save`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ slot: 'stats', saveData: payload })
+    // Todas las escrituras se serializan. El payload se crea al ejecutar la tarea,
+    // no al encolarla: así una petición antigua no puede terminar después y pisar
+    // en la nube las estadísticas más recientes.
+    const requestedToken = this._token();
+    const requestedScope = accountScope();
+    if (!requestedToken) return;
+    return this._statsSaveQueue.enqueue(async () => {
+      if (requestedToken !== this._token() || requestedScope !== accountScope()) return;
+      const token = requestedToken;
+      const syncTime = Date.now();
+      try { localStorage.setItem(K_STATS_UPDATED, String(syncTime)); } catch (e) { /* sin almacenamiento */ }
+      const payload = {
+        id: 'stats', label: 'Estadísticas del perfil',
+        updatedAt: new Date(syncTime).toISOString(),
+        stats: { ...this.stats },
+        identity: this.identity?.id || this.getId()
+      };
+      const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ slot: 'stats', saveData: payload })
+      });
+      if (res && res.ok) {
+        try { localStorage.setItem('deadHorizon.lastSyncAt', String(Date.now())); } catch (e) { /* sin almacenamiento */ }
+        this._setSyncStatus('ok');
+        try {
+          if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
+            localStorage.removeItem('deadHorizon.cloudPending');
+            this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
+          }
+        } catch (e) { /* sin almacenamiento */ }
+      }
     });
-    if (res && res.ok) {
-      try { localStorage.setItem('deadHorizon.lastSyncAt', String(Date.now())); } catch (e) { /* sin almacenamiento */ }
-      this._setSyncStatus('ok');
-      try {
-        if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
-          localStorage.removeItem('deadHorizon.cloudPending');
-          this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
-        }
-      } catch (e) { /* sin almacenamiento */ }
-    }
   }
 
   async syncStatsCloud() {
     const token = this._token();
+    const scope = accountScope();
     if (!token) return;
+    const isCurrentSession = () => token === this._token() && scope === accountScope();
     try {
       const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res || !res.ok) return;
+      if (!res || !res.ok || !isCurrentSession()) return;
       const { saves } = await res.json();
+      if (!isCurrentSession()) return;
       const row = (saves || []).find((s) => s.save_data && s.save_data.id === 'stats');
       if (!row || !row.save_data.stats) return;
-      const cloud = row.save_data.stats;
-      const local = this.stats;
-      const keys = ['kills', 'timeTotal', 'distance', 'victories', 'days', 'matches'];
-      const cloudAhead = keys.some((k) => (Number(cloud[k]) || 0) > (Number(local[k]) || 0) + 0);
-      const localAhead = keys.some((k) => (Number(local[k]) || 0) > (Number(cloud[k]) || 0) + 0);
-      if (cloudAhead && localAhead && !(this._conflictResolvedAt && Date.now() - this._conflictResolvedAt < 90000)) {
-        const cloudTime = Date.parse(row.save_data.updatedAt || row.updated_at || 0) || 0;
+      const cloud = normalizeStats(row.save_data.stats, { ...this.stats });
+      const local = normalizeStats(this.stats, { ...this.stats });
+      const cloudTime = Date.parse(row.save_data.updatedAt || row.updated_at || 0) || 0;
+      const localTime = Number(localStorage.getItem(K_STATS_UPDATED)) || 0;
+      const result = mergeStats(local, cloud, localTime, cloudTime);
+      if (result.cloudAhead && result.localAhead && !(this._conflictResolvedAt && Date.now() - this._conflictResolvedAt < 90000)) {
         this._showConflict(cloud, cloudTime);
         return;
       }
-      const merged = { ...local };
-      for (const [k, v] of Object.entries(cloud)) {
-        if (typeof v !== 'number') continue;
-        merged[k] = Math.max(Number(local[k]) || 0, Number(v) || 0);
-      }
-      this.stats = { ...local, ...merged };
+      this.stats = normalizeStats(result.stats, { ...local });
       writeJSON(K_STATS, this.stats);
+      if (result.useCloudCurrentStreak && cloudTime) localStorage.setItem(K_STATS_UPDATED, String(cloudTime));
       if (this.game.state === 'menu' || this.game.state === 'profile' || this.game.state === 'stats') this.renderStats();
       this._cloudSaveStats();
     } catch (e) { /* sin conexión */ }
@@ -2506,28 +2648,40 @@ export class LobbySystem {
 
   async syncStreaksCloud() {
     const token = this._token();
+    const scope = accountScope();
     if (!token) return;
+    const isCurrentSession = () => token === this._token() && scope === accountScope();
     try {
       const res = await fetch(`${this._apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) return;
+      if (!res.ok || !isCurrentSession()) return;
       const { saves } = await res.json();
+      if (!isCurrentSession()) return;
       const row = (saves || []).find((s) => s.save_data && s.save_data.id === 'streaks');
       if (!row) { this._renderAchievements(); return; }
       const cloud = row.save_data;
-      const cloudTime = Date.parse(cloud.updatedAt || row.updated_at || 0) || 0;
-      const localRow = this.streaks.find((r) => r.id === this.getId());
-      const localTime = localRow ? Date.parse(localRow.updatedAt || 0) || 0 : -1;
-      if (cloudTime > localTime) {
-        // Mezclar rachas de la nube con las de este dispositivo
-        for (const r of cloud.streaks || []) {
-          const idx = this.streaks.findIndex((x) => x.id === r.id);
-          if (idx === -1) this.streaks.push(r);
-          else if ((r.best || 0) > (this.streaks[idx].best || 0)) this.streaks[idx] = { ...this.streaks[idx], ...r };
+      for (const remote of cloud.streaks || []) {
+        if (!remote || !remote.id) continue;
+        const idx = this.streaks.findIndex((local) => local.id === remote.id);
+        if (idx === -1) {
+          this.streaks.push(remote);
+          continue;
         }
-        this.achievements = { ...(cloud.achievements || {}), ...this.achievements };
-        writeJSON(K_STREAKS, this.streaks);
-        writeJSON(K_ACH, this.achievements);
+        const local = this.streaks[idx];
+        const remoteTime = Date.parse(remote.updatedAt || 0) || 0;
+        const localTime = Date.parse(local.updatedAt || 0) || 0;
+        const latest = remoteTime > localTime ? remote : local;
+        this.streaks[idx] = {
+          ...local,
+          ...latest,
+          // Best/victory totals never decrease; current streak follows the newest event,
+          // so a reset after a loss can propagate to another device.
+          best: Math.max(Number(local.best) || 0, Number(remote.best) || 0),
+          victories: Math.max(Number(local.victories) || 0, Number(remote.victories) || 0)
+        };
       }
+      this.achievements = { ...(cloud.achievements || {}), ...this.achievements };
+      writeJSON(K_STREAKS, this.streaks);
+      writeJSON(K_ACH, this.achievements);
       this._renderStreaks();
       this._renderAchievements();
     } catch (e) { /* sin conexión */ }

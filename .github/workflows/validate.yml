@@ -1,0 +1,41 @@
+name: Validate Dead Horizon changes
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/account-isolation-and-stats]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run account, schema, reward, and stats reconciliation tests
+        run: node --test tests/*.test.cjs
+      - name: Check JWT guard syntax
+        run: node --check jwt-secret-guard.cjs
+      - name: Check backend syntax
+        run: |
+          node --check server.js
+          node --check server-ws-session.cjs
+      - name: Check account scope module syntax
+        run: node --input-type=module --check < js/account-scope.js
+      - name: Check database module syntax
+        run: node --input-type=module --check < js/database.js
+      - name: Check lobby system syntax
+        run: node --check lobby-system.js
+      - name: Check browser lobby and queue syntax
+        run: |
+          node --input-type=module --check < js/lobby-system.js
+          node --input-type=module --check < js/serial-task-queue.mjs
+          node --input-type=module --check < js/match-reward-guard.mjs
+          node --input-type=module --check < js/mission-claim-guard.mjs
+          node --input-type=module --check < js/daily-missions.js
+          node --input-type=module --check < js/stats-normalizer.mjs
+          node --input-type=module --check < js/stats-merge.mjs
+          node --input-type=module --check < js/save-system.js
+          node --input-type=module --check < js/multiplayer-client.js

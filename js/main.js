@@ -1,4 +1,5 @@
 import './account-scope.js';
+import { getApiBase } from './api-config.js';
 import { PerfLite } from './perf-lite.js';
 import { PerfAdvanced } from './perf-advanced.js';
 import { NightDark } from './night-dark.js';
@@ -564,7 +565,7 @@ class DeadHorizon {
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 4000);
-        await fetch('https://zombi-servidor.onrender.com/', { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
+        await fetch(getApiBase() + '/', { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
         clearTimeout(timer);
         pingPill.textContent = `📶 Ping: ${Math.round(performance.now() - t0)} ms`;
       } catch (e) {
@@ -2297,20 +2298,25 @@ class DeadHorizon {
     this.selectedCharacter = character;
     this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
 
-    this.deathCount = Number(data.stats?.deaths) || 0;
+    const finiteOr = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+    this.deathCount = Math.max(0, Math.floor(finiteOr(data.stats?.deaths, 0)));
     this.updateDeathHud();
     const p = data.player || {};
-    this.player.position.set(Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 16);
+    this.player.position.set(
+      finiteOr(p.x, this.player.position.x),
+      finiteOr(p.y, this.player.position.y),
+      finiteOr(p.z, this.player.position.z)
+    );
     this.player.group.position.copy(this.player.position);
-    this.player.group.rotation.y = Number(p.rotation) || 0;
+    this.player.group.rotation.y = finiteOr(p.rotation, this.player.group.rotation.y);
     this.player.model.rotation.set(0, 0, 0);
-    this.player.health = Math.max(1, Math.min(100, Number(p.health) || 100));
-    this.player.stamina = Math.max(0, Math.min(100, Number(p.stamina) || 100));
+    this.player.health = Math.max(1, Math.min(100, finiteOr(p.health, 100)));
+    this.player.stamina = Math.max(0, Math.min(100, finiteOr(p.stamina, 100)));
     this.player.alive = true;
     this.player.inVehicle = false;
     this.player.group.visible = true;
-    this.yaw = Number(p.yaw) || 0;
-    this.pitch = Number(p.pitch) || 0.18;
+    this.yaw = finiteOr(p.yaw, this.yaw || 0);
+    this.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, finiteOr(p.pitch, 0.18)));
 
     this.inventory.importData(data.inventory);
     this.equipment.importData(data.equipment);
@@ -2319,15 +2325,15 @@ class DeadHorizon {
     this.hud.classList.toggle('melee', this.melee.active);
     this.vehicles.importData(data.vehicles);
     if (data.worldGen && this.worldSettings) {
-      Object.assign(this.worldSettings.cfg, data.worldGen);
+      Object.assign(this.worldSettings.cfg, this.worldSettings.sanitize(data.worldGen));
       this.worldSettings.pull();
       this.worldSettings.apply(true);
     }
     this.environment.importData(data.world);
     this.loot.importOpened(data.loot?.opened || []);
     this.zombies.reset();
-          if (this.environment) this.environment.day = 1;
-          this.isExtracting = false;
+    // Conserva el día restaurado desde el guardado.
+    this.isExtracting = false;
           if (this.rescuePlane) {
             this.scene.remove(this.rescuePlane);
             this.rescuePlane = null;
@@ -2342,7 +2348,19 @@ class DeadHorizon {
     this.crafting.importData(data.crafting);
     this.inventoryUI.clearCraftQueue();
     this.distanceTravelled = Number(data.stats?.distance) || 0;
-    this.playTime = Number(data.playTime) || 0;
+    this.playTime = Math.max(0, Number(data.playTime) || 0);
+    // Al reanudar, el acumulador de esta sesión debe partir del progreso ya
+    // contabilizado en el perfil; de lo contrario el siguiente autosave vuelve
+    // a sumar las bajas, días, tiempo y distancia anteriores al guardado.
+    if (this.lobby) {
+      this.lobby.resetRun();
+      this.lobby._run = {
+        kills: Math.max(0, Number(this.zombies.kills) || 0),
+        days: Math.max(1, Number(this.environment?.day) || 1),
+        time: Math.floor(this.playTime),
+        distance: Math.max(0, Number(this.distanceTravelled) || 0)
+      };
+    }
     this.autoSaveTimer = 90;
     this.lastTravelPos.copy(this.player.position);
     this.hud.classList.remove('driving');
@@ -2802,6 +2820,11 @@ class DeadHorizon {
         tracerEnd = this.raycaster.ray.origin.clone().addScaledVector(this.raycaster.ray.direction, 75);
       }
       this.spawnTracer(tracerEnd);
+    }
+
+    // Sincroniza un único trazador por disparo; el daño sigue siendo local en esta versión.
+    if (this.multiplayer?.currentRoom && this.multiplayer.isConnected) {
+      this.multiplayer.sendShoot(this.raycaster.ray.origin, this.raycaster.ray.direction, weapon.id);
     }
 
     if (wallImpacts.length) this.playSurfaceHits(wallImpacts);
@@ -4561,11 +4584,23 @@ class DeadHorizon {
       }
       this.melee.update(dt, false);
       this.vehicles.updateActive(dt, this.input);
+      this.bindMultiplayerZombieSync();
       if (this.multiplayer) this.multiplayer.update(dt);
     if (this.multiplayer && !this._mpBound) {
       this._mpBound = true;
       this.multiplayer.on?.('supply_taken', (msg) => {
         this.depth3?.showToast(`${msg.name || 'Un jugador'} recogió ${msg.taken > 1 ? msg.taken + ' cajas' : 'una caja'} de suministro`, 4200);
+      });
+      this.multiplayer.on?.('player_shoot', (msg) => {
+        const origin = msg.origin;
+        const direction = msg.direction;
+        if (!origin || !direction) return;
+        const from = new THREE.Vector3(origin.x, origin.y, origin.z);
+        const dir = new THREE.Vector3(direction.x, direction.y, direction.z);
+        if (!Number.isFinite(dir.lengthSq()) || dir.lengthSq() < 0.0001) return;
+        dir.normalize();
+        const to = from.clone().addScaledVector(dir, 75);
+        this.spawnTracerLine(from, to);
       });
     }
     this.zombies.update(dt, this.audio);
@@ -4665,7 +4700,8 @@ class DeadHorizon {
         this.noiseTimer = 0.3;
       }
     }
-    if (this.multiplayer) this.multiplayer.update(dt);
+    this.bindMultiplayerZombieSync();
+      if (this.multiplayer) this.multiplayer.update(dt);
     this.zombies.update(dt, this.audio);
     this.updateCombatAudio(dt);
     this.effects.update(dt);
@@ -4703,7 +4739,7 @@ class DeadHorizon {
         this.zombies?.kills || 0,
         this.environment?.day || 1,
         Math.round(this.playTime || 0),
-        { distance: this.distanceTravelled, death: true }
+        { distance: this.distanceTravelled, death: true, deathId: `${this.lobby?._runId || 'run'}:${this.deathCount}` }
       );
       this.updateDeathHud();
       // en una sala con compañeros vivos: observarlos hasta reaparecer
@@ -4846,10 +4882,36 @@ class DeadHorizon {
       const dx = p.x - pp.x; const dz = p.z - pp.z;
       const d2 = dx * dx + dz * dz;
       if (d2 > 70 * 70) continue;
-      out.push([d2, Math.max(0, keys.indexOf(z.type)), +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), +z.model.rotation.y.toFixed(2)]);
+      out.push([d2, Math.max(0, keys.indexOf(z.type)), +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), +z.model.rotation.y.toFixed(2), z.id || null, +z.health.toFixed(1)]);
     }
     out.sort((a, b) => a[0] - b[0]);
     return out.slice(0, 40).map((a) => a.slice(1));
+  }
+
+  bindMultiplayerZombieSync() {
+    const mp = this.multiplayer;
+    if (!mp || !this.zombies || this._mpZombieSyncBound) return;
+    this._mpZombieSyncBound = true;
+    mp.getZombieSnapshot = () => this.zombieSnapshot();
+    mp.on('room_role', (role) => {
+      if (!mp.currentRoom) return;
+      this.zombies.setNetworkAuthority(!!role.isHost);
+    });
+    mp.on('zombie_state', (snapshot) => {
+      if (!mp.currentRoom || !Array.isArray(snapshot?.z)) return;
+      const isHost = !!mp.isRoomHost;
+      // Un anfitrión recién elegido recupera la última instantánea antes de simular.
+      if (isHost && !(snapshot.seq > 0)) return;
+      this.zombies.applyNetworkSnapshot(snapshot.z);
+      if (isHost) this.zombies.setNetworkAuthority(true);
+    });
+    if (mp.currentRoom) {
+      this.zombies.setNetworkAuthority(!!mp.isRoomHost);
+      if (mp.lastZombieSnapshot && (!mp.isRoomHost || mp.lastZombieSnapshot.seq > 0)) {
+        this.zombies.applyNetworkSnapshot(mp.lastZombieSnapshot.z);
+        if (mp.isRoomHost) this.zombies.setNetworkAuthority(true);
+      }
+    }
   }
 
   updateDeathHud() {

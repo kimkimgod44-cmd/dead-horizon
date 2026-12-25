@@ -8,6 +8,8 @@ export class Inventory {
     this.maxWeight = 35;
     this.slots = new Array(this.maxSlots).fill(null);
     this.listeners = [];
+    this.appliedRewards = new Set();
+    this.pendingRewards = [];
     const loaded = this.load();
     if (!loaded) {
       this.seed();
@@ -47,7 +49,7 @@ export class Inventory {
     const def = ITEMS[id];
     if (!def || qty <= 0) return 0;
     const room = Math.max(0, this.maxWeight - this.weight);
-    const allowedByWeight = def.weight > 0 ? Math.floor(room / def.weight) : qty;
+    const allowedByWeight = def.weight > 0 ? Math.floor((room + 1e-9) / def.weight) : qty;
     let remaining = Math.min(qty, allowedByWeight);
     for (const slot of this.slots) {
       if (remaining <= 0) break;
@@ -188,8 +190,147 @@ export class Inventory {
 
   save() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ slots: this.slots }));
-    } catch (error) { /* almacenamiento no disponible */ }
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ slots: this.slots, appliedRewards: [...this.appliedRewards], pendingRewards: this.pendingRewards }));
+      return true;
+    } catch (error) { return false; }
+  }
+
+  hasRewardReceipt(rewardId) {
+    return typeof rewardId === 'string' && this.appliedRewards.has(rewardId);
+  }
+
+  // Entrega un lote completo con una sola escritura: evita que un cofre quede a medias.
+  addItemsOnce(items, rewardId) {
+    if (!Array.isArray(items) || !items.length || typeof rewardId !== 'string' || !rewardId || rewardId.length > 140) return false;
+    const valid = items.every((item) => item && ITEMS[item.id] && Number.isSafeInteger(item.qty) && item.qty > 0);
+    if (!valid) return false;
+    const receiptIds = items.map((_, index) => `${rewardId}:${index}`);
+    if (receiptIds.every((id) => this.appliedRewards.has(id))) return true;
+    if (receiptIds.some((id) => this.appliedRewards.has(id))) return false;
+
+    const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
+    const previousPending = this.pendingRewards.map((entry) => ({ ...entry }));
+    const previousApplied = new Set(this.appliedRewards);
+    let placedAny = false;
+
+    for (let index = 0; index < items.length; index++) {
+      const { id, qty } = items[index];
+      const def = ITEMS[id];
+      const placeableByWeight = Math.min(qty, def.weight > 0
+        ? Math.floor((Math.max(0, this.maxWeight - this.weight) + 1e-9) / def.weight)
+        : qty);
+      let remaining = placeableByWeight;
+      for (const slot of this.slots) {
+        if (remaining <= 0) break;
+        if (slot && slot.id === id && slot.qty < def.stack) {
+          const add = Math.min(def.stack - slot.qty, remaining);
+          slot.qty += add;
+          remaining -= add;
+        }
+      }
+      for (let i = 0; i < this.slots.length && remaining > 0; i++) {
+        if (!this.slots[i]) {
+          const add = Math.min(def.stack, remaining);
+          this.slots[i] = { id, qty: add };
+          remaining -= add;
+        }
+      }
+      const pendingQty = (qty - placeableByWeight) + remaining;
+      if (qty > pendingQty) placedAny = true;
+      if (pendingQty > 0) this.pendingRewards.push({ id, qty: pendingQty, rewardId: receiptIds[index] });
+      this.appliedRewards.add(receiptIds[index]);
+    }
+
+    if (!this.save()) {
+      this.slots = previousSlots;
+      this.pendingRewards = previousPending;
+      this.appliedRewards = previousApplied;
+      return false;
+    }
+    if (placedAny) this.emit();
+    return true;
+  }
+
+  // Aplica una recompensa una sola vez. Lo que no cabe queda en una bandeja
+  // persistente dentro del mismo registro que el inventario y su recibo.
+  addItemOnce(id, qty = 1, rewardId) {
+    if (typeof rewardId !== 'string' || !rewardId || rewardId.length > 160) return 0;
+    if (this.appliedRewards.has(rewardId)) return 0;
+    const def = ITEMS[id];
+    if (!def || !Number.isSafeInteger(qty) || qty <= 0) return 0;
+    const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
+    const previousPending = this.pendingRewards.map((reward) => ({ ...reward }));
+    const previousApplied = new Set(this.appliedRewards);
+    const placeableByWeight = Math.min(qty, def.weight > 0
+      ? Math.floor((Math.max(0, this.maxWeight - this.weight) + 1e-9) / def.weight)
+      : qty);
+    let remaining = placeableByWeight;
+    for (const slot of this.slots) {
+      if (remaining <= 0) break;
+      if (slot && slot.id === id && slot.qty < def.stack) {
+        const add = Math.min(def.stack - slot.qty, remaining);
+        slot.qty += add;
+        remaining -= add;
+      }
+    }
+    for (let i = 0; i < this.slots.length && remaining > 0; i++) {
+      if (!this.slots[i]) {
+        const add = Math.min(def.stack, remaining);
+        this.slots[i] = { id, qty: add };
+        remaining -= add;
+      }
+    }
+    const pendingQty = (qty - placeableByWeight) + remaining;
+    const added = qty - pendingQty;
+    this.appliedRewards.add(rewardId);
+    if (pendingQty > 0) this.pendingRewards.push({ id, qty: pendingQty, rewardId });
+    if (!this.save()) {
+      this.slots = previousSlots;
+      this.pendingRewards = previousPending;
+      this.appliedRewards = previousApplied;
+      return 0;
+    }
+    if (added > 0) this.emit();
+    return added;
+  }
+
+  claimPendingReward(index) {
+    const reward = this.pendingRewards[index];
+    if (!reward || !ITEMS[reward.id] || !Number.isSafeInteger(reward.qty) || reward.qty <= 0) return 0;
+    const def = ITEMS[reward.id];
+    const previousSlots = this.slots.map((slot) => slot ? { ...slot } : null);
+    const previousPending = this.pendingRewards.map((entry) => ({ ...entry }));
+    const placeableByWeight = Math.min(reward.qty, def.weight > 0
+      ? Math.floor((Math.max(0, this.maxWeight - this.weight) + 1e-9) / def.weight)
+      : reward.qty);
+    let remaining = placeableByWeight;
+    for (const slot of this.slots) {
+      if (remaining <= 0) break;
+      if (slot && slot.id === reward.id && slot.qty < def.stack) {
+        const add = Math.min(def.stack - slot.qty, remaining);
+        slot.qty += add;
+        remaining -= add;
+      }
+    }
+    for (let i = 0; i < this.slots.length && remaining > 0; i++) {
+      if (!this.slots[i]) {
+        const add = Math.min(def.stack, remaining);
+        this.slots[i] = { id: reward.id, qty: add };
+        remaining -= add;
+      }
+    }
+    const pendingQty = (reward.qty - placeableByWeight) + remaining;
+    const claimed = reward.qty - pendingQty;
+    if (claimed <= 0) return 0;
+    if (pendingQty > 0) reward.qty = pendingQty;
+    else this.pendingRewards.splice(index, 1);
+    if (!this.save()) {
+      this.slots = previousSlots;
+      this.pendingRewards = previousPending;
+      return 0;
+    }
+    this.emit();
+    return claimed;
   }
 
   load() {
@@ -200,8 +341,12 @@ export class Inventory {
       if (!Array.isArray(data.slots)) return false;
       this.slots = new Array(this.maxSlots).fill(null);
       data.slots.slice(0, this.maxSlots).forEach((slot, i) => {
-        if (slot && ITEMS[slot.id] && slot.qty > 0) this.slots[i] = { id: slot.id, qty: slot.qty };
+        if (slot && ITEMS[slot.id] && Number.isSafeInteger(slot.qty) && slot.qty > 0) this.slots[i] = { id: slot.id, qty: slot.qty };
       });
+      this.appliedRewards = new Set(Array.isArray(data.appliedRewards) ? data.appliedRewards.filter((id) => typeof id === 'string' && id.length <= 160) : []);
+      this.pendingRewards = Array.isArray(data.pendingRewards)
+        ? data.pendingRewards.filter((reward) => reward && ITEMS[reward.id] && Number.isSafeInteger(reward.qty) && reward.qty > 0 && typeof reward.rewardId === 'string' && reward.rewardId.length <= 160).map((reward) => ({ id: reward.id, qty: reward.qty, rewardId: reward.rewardId }))
+        : [];
       return true;
     } catch (error) {
       return false;
@@ -213,12 +358,21 @@ export class Inventory {
   }
 
   importData(slots) {
-    this.slots = new Array(this.maxSlots).fill(null);
+    const restored = new Array(this.maxSlots).fill(null);
+    let restoredWeight = 0;
     if (Array.isArray(slots)) {
       slots.slice(0, this.maxSlots).forEach((slot, index) => {
-        if (slot && ITEMS[slot.id] && slot.qty > 0) this.slots[index] = { id: slot.id, qty: slot.qty };
+        if (!slot || !ITEMS[slot.id] || !Number.isSafeInteger(slot.qty) || slot.qty <= 0) return;
+        const def = ITEMS[slot.id];
+        const weightRoom = Math.max(0, this.maxWeight - restoredWeight);
+        const byWeight = def.weight > 0 ? Math.floor((weightRoom + 1e-9) / def.weight) : slot.qty;
+        const qty = Math.min(slot.qty, def.stack, byWeight);
+        if (qty <= 0) return;
+        restored[index] = { id: slot.id, qty };
+        restoredWeight += def.weight * qty;
       });
     }
+    this.slots = restored;
     this.save();
     this.emit();
   }

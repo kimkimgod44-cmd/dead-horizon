@@ -287,11 +287,16 @@ export class WeaponSystem {
     const map = { ammo_pistol: 'pistol', ammo_rifle: 'rifle', ammo_shotgun: 'shotgun' };
     const kind = map[type];
     if (!kind) return 0;
-    // La munición va a las armas de tu equipo que la usan
+    // Un pickup representa una cantidad total: no debe duplicarse entre armas del mismo tipo.
     const targets = this.weapons.filter((w) => this.loadout.includes(w.id) && weaponKind(w) === kind);
     if (!targets.length) return 0;
-    targets.forEach((w) => { w.reserveAmmo += amount; });
-    return amount;
+    const quantity = Number(amount);
+    if (!Number.isFinite(quantity) || quantity <= 0) return 0;
+    const added = Math.floor(quantity);
+    if (added <= 0) return 0;
+    const target = targets.includes(this.current) ? this.current : targets[0];
+    target.reserveAmmo += added;
+    return added;
   }
 
   reload() {
@@ -325,11 +330,18 @@ export class WeaponSystem {
         const weapon = this.weapons.find((item) => item.id === saved.id);
         if (!weapon) continue;
         if (saved.mods && typeof saved.mods === 'object') {
-          for (const slot of MOD_SLOTS) weapon.mods[slot] = saved.mods[slot] || null;
+          for (const slot of MOD_SLOTS) {
+            const modId = saved.mods[slot];
+            const def = ITEMS[modId];
+            weapon.mods[slot] = def && def.type === 'weapon_mod' && def.modSlot === slot && modFits(def, weapon)
+              ? modId : null;
+          }
         }
         const stats = this.getStats(weapon);
-        weapon.ammo = Math.max(0, Math.min(Number(saved.ammo) || 0, stats.magazine));
-        weapon.reserveAmmo = Math.max(0, Number(saved.reserveAmmo) || 0);
+        const ammo = Number(saved.ammo);
+        const reserveAmmo = Number(saved.reserveAmmo);
+        weapon.ammo = Number.isFinite(ammo) ? Math.max(0, Math.min(Math.floor(ammo), stats.magazine)) : 0;
+        weapon.reserveAmmo = Number.isFinite(reserveAmmo) ? Math.max(0, Math.floor(reserveAmmo)) : 0;
       }
     }
     this.saveMods();

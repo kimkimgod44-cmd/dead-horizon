@@ -44,6 +44,7 @@ export class WorldSettings {
     this.game = game;
     this.cfg = { ...DEFAULTS };
     try { Object.assign(this.cfg, JSON.parse(localStorage.getItem(K_WORLD) || '{}')); } catch (e) { /* sin datos */ }
+    this.cfg = this.sanitize(this.cfg);
     this.favs = [];
     try { this.favs = JSON.parse(localStorage.getItem(K_FAVS) || '[]'); } catch (e) { this.favs = []; }
     this.timer = null;
@@ -56,6 +57,20 @@ export class WorldSettings {
     this.apply(false);
     this.bind();
     this.renderFavs();
+  }
+
+  sanitize(values = {}) {
+    const number = (value, fallback) => Number.isFinite(Number(value)) ? Math.floor(Number(value)) : fallback;
+    const fire = ['off', 'low', 'normal', 'high'].includes(values.fire) ? values.fire : DEFAULTS.fire;
+    return {
+      radius: Math.max(1, Math.min(3, number(values.radius, DEFAULTS.radius))),
+      cars: Math.max(0, Math.min(200, number(values.cars, DEFAULTS.cars))),
+      props: Math.max(0, Math.min(200, number(values.props, DEFAULTS.props))),
+      fire,
+      seed: Math.max(0, Math.min(999999, number(values.seed, DEFAULTS.seed))),
+      structs: Math.max(1, Math.min(13, number(values.structs, DEFAULTS.structs))),
+      detail: Math.max(0, Math.min(12, number(values.detail, DEFAULTS.detail)))
+    };
   }
 
   toast(text, ms = 2400) {

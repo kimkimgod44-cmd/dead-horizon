@@ -1,11 +1,12 @@
 // Dead Horizon - Cliente de autenticación (Render + Neon + Gmail + GitHub)
 // Las cuentas nuevas deben verificarse por correo antes de poder iniciar sesión.
 import { scopeOf, accountScope } from './account-scope.js';
+import { getApiBase } from './api-config.js';
 
 export class AuthClient {
   constructor(onAuthenticated) {
     this.onAuthenticated = onAuthenticated;
-    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
+    this.apiBase = getApiBase();
     this.token = localStorage.getItem('deadHorizon.authToken');
     this.user = null;
     try {
@@ -32,14 +33,7 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
-    // Sesión ya guardada y válida: entrar directo
-    if (this.token && this.user) {
-      this.overlay.classList.add('hidden');
-      if (this.onAuthenticated) this.onAuthenticated(this.user);
-      return;
-    }
-
-    // Sin sesión previa: mostrar ventana de acceso
+    // Nunca se confía en una sesión local hasta validarla con el servidor.
     this.overlay.classList.remove('hidden');
 
     // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
@@ -77,11 +71,62 @@ export class AuthClient {
       this.handleGithubAuth();
     });
 
-    // Regreso de GitHub OAuth con ?code=...
+    // Regreso OAuth: exige el state aleatorio guardado antes de salir a GitHub.
     const urlParams = new URLSearchParams(window.location.search);
     const ghCode = urlParams.get('code');
-    if (ghCode) {
-      this.exchangeGithubCode(ghCode);
+    const ghError = urlParams.get('error');
+    if (ghError) {
+      try { sessionStorage.removeItem('deadHorizon.githubOAuthState'); } catch (_) {}
+      window.history.replaceState({}, document.title, window.location.pathname);
+      this.showMessage(ghError === 'access_denied'
+        ? 'Cancelaste el acceso con GitHub.'
+        : 'GitHub no pudo completar el acceso. Inténtalo otra vez.');
+    } else if (ghCode) {
+      const returnedState = urlParams.get('state') || '';
+      let expectedState = '';
+      try { expectedState = sessionStorage.getItem('deadHorizon.githubOAuthState') || ''; } catch (_) {}
+      try { sessionStorage.removeItem('deadHorizon.githubOAuthState'); } catch (_) {}
+      if (!expectedState || !returnedState || returnedState !== expectedState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        this.showMessage('No se pudo validar el regreso de GitHub. Inicia el acceso otra vez.');
+      } else {
+        this.exchangeGithubCode(ghCode);
+      }
+    } else if (this.token === 'test-local' && this.user?.isTest) {
+      // El modo de prueba es local por diseño y no debe validarse contra la API.
+      this.overlay.classList.add('hidden');
+      if (this.onAuthenticated) this.onAuthenticated(this.user);
+    } else if (this.token && this.user) {
+      this.validateStoredSession();
+    }
+  }
+
+  async validateStoredSession() {
+    try {
+      const response = await fetch(this.apiBase + '/api/auth/me', {
+        headers: { Authorization: `Bearer ${this.token}` }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success || !data.user) {
+        if (response.status === 401 || response.status === 403 || response.status === 404) {
+          localStorage.removeItem('deadHorizon.authToken');
+          localStorage.removeItem('deadHorizon.authUser');
+          this.token = null;
+          this.user = null;
+          this.showMessage(data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
+        } else {
+          this.showMessage(data.error || 'No se pudo comprobar la sesión. Comprueba tu conexión e inténtalo otra vez.');
+        }
+        return;
+      }
+
+      const scopeChanged = this.saveSession(this.token, data.user);
+      if (scopeChanged) return;
+      this.overlay.classList.add('hidden');
+      if (this.onAuthenticated) this.onAuthenticated(data.user);
+    } catch (_) {
+      // Fallar de forma segura: no se entra al juego con una sesión sin validar.
+      this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
     }
   }
 
@@ -219,7 +264,8 @@ export class AuthClient {
         throw new Error(data.error || 'Fallo en la autenticación');
       }
 
-      this.saveSession(data.token, data.user, this.isRegisterMode);
+      const scopeChanged = this.saveSession(data.token, data.user, this.isRegisterMode);
+      if (scopeChanged) return; // No ejecutar callbacks con el espacio de la cuenta anterior.
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (err) {
@@ -246,11 +292,19 @@ export class AuthClient {
       const cfg = await res.json();
       if (!cfg.clientId) throw new Error('GitHub no está configurado en el servidor.');
 
+      const bytes = new Uint8Array(32);
+      if (!window.crypto?.getRandomValues) throw new Error('Este navegador no permite iniciar un acceso seguro.');
+      window.crypto.getRandomValues(bytes);
+      const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      try { sessionStorage.setItem('deadHorizon.githubOAuthState', state); }
+      catch (_) { throw new Error('No se pudo guardar la validación temporal. Revisa el almacenamiento del navegador.'); }
+
       const redirectUri = window.location.origin + window.location.pathname;
       const params = new URLSearchParams({
         client_id: cfg.clientId,
         redirect_uri: redirectUri,
-        scope: 'user:email'
+        scope: 'user:email',
+        state
       });
       window.location.href = 'https://github.com/login/oauth/authorize?' + params.toString();
     } catch (err) {
@@ -270,7 +324,8 @@ export class AuthClient {
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || 'Respuesta inválida');
 
-      this.saveSession(data.token, data.user);
+      const scopeChanged = this.saveSession(data.token, data.user);
+      if (scopeChanged) return; // El reload inicializa el aislamiento antes de entrar al juego.
       window.history.replaceState({}, document.title, window.location.pathname);
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
@@ -292,6 +347,7 @@ export class AuthClient {
       try { if (fresh) sessionStorage.setItem('cx.freshScope', scopeOf(user)); } catch (e) { /* sin sesión */ }
       location.reload();
     }
+    return changed;
   }
 
   logout() {
@@ -299,6 +355,8 @@ export class AuthClient {
     localStorage.removeItem('deadHorizon.authUser');
     this.token = null;
     this.user = null;
-    this.overlay.classList.remove('hidden');
+    // Reinicia el módulo de aislamiento para que ninguna escritura posterior al
+    // cierre de sesión siga usando el espacio de la cuenta anterior.
+    location.reload();
   }
 }

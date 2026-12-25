@@ -1,6 +1,5 @@
 // CLONE XIT - Misiones diarias: 3 retos que cambian cada día, con XP de recompensa y racha diaria
 const K = 'cloneXit.daily.v1';
-const K_BONUS = 'cloneXit.bonusXp';
 const $ = (id) => document.getElementById(id);
 
 const POOL = [
@@ -10,6 +9,8 @@ const POOL = [
   { id: 'day', text: (n) => `Llega al día ${n}`, unit: 'día', needs: [2, 3, 5], xp: [70, 140, 260] }
 ];
 const STREAK_BONUS = 150;
+import { markMissionClaimed } from './mission-claim-guard.mjs';
+import { getRewardWallet, addXp as addWalletXp, addCoinsOnce } from './reward-wallet.mjs';
 
 const weekKey = (d = new Date()) => {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -48,15 +49,23 @@ export class DailyMissions {
     this.last = { kills: null, distance: null, time: null };
     this.data = this.load();
     this.ensureToday();
+    this.deliverPendingRewards();
     this.ui();
   }
 
   load() {
     try { const d = JSON.parse(localStorage.getItem(K)); if (d && Array.isArray(d.missions)) return d; } catch (e) { /* sin datos */ }
-    return { date: '', missions: [], streak: 0, lastFull: '' };
+    return { date: '', missions: [], streak: 0, lastFull: '', pendingDeliveries: [] };
   }
 
-  save() { try { localStorage.setItem(K, JSON.stringify(this.data)); } catch (e) { /* sin almacenamiento */ } }
+  save() {
+    try {
+      localStorage.setItem(K, JSON.stringify(this.data));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
   ensureWeek() {
     const key = weekKey();
@@ -84,34 +93,34 @@ export class DailyMissions {
       const raw = localStorage.getItem(K_WEEK_CAP);
       if (raw) { const p = JSON.parse(raw); if (p.week === curW) data = p; }
     } catch (_) {}
-    return data;
+    return getRewardWallet().weekly;
   }
 
-  addXp(n) {
-    const K_WEEK_CAP = 'cloneXit.weekXpCap.v1';
-    const curW = weekKey();
-    const cap = 5000; // Límite semanal de 5,000 XP
-    const record = this.getWeeklyXpEarned();
-    const available = Math.max(0, cap - record.earned);
-    if (available <= 0) {
-      this.toast(`Has alcanzado el límite semanal de XP (${cap}/${cap}). Se reinicia el próximo lunes.`);
+  addXp(n, rewardId = null) {
+    const result = addWalletXp(Math.max(0, Math.floor(Number(n) || 0)), rewardId, 5000);
+    if (!result.ok) {
+      this.toast('No se pudo guardar la XP. La recompensa seguirá pendiente.');
       return 0;
     }
-    const granted = Math.min(n, available);
-    record.earned += granted;
-    try { localStorage.setItem(K_WEEK_CAP, JSON.stringify(record)); } catch (_) {}
-    try { localStorage.setItem(K_BONUS, String((Number(localStorage.getItem(K_BONUS)) || 0) + granted)); } catch (e) { /* sin almacenamiento */ }
-    return granted;
+    if (result.amount === 0 && !result.duplicate && n > 0) {
+      this.toast('Has alcanzado el límite semanal de XP (5,000/5,000). Se reinicia el próximo lunes.');
+    }
+    return result.amount;
   }
 
   // Otorga XP al finalizar o salir de partida según desempeño
-  rewardMatchXP(kills = 0, minutes = 0, victory = false) {
+  rewardMatchXP(kills = 0, minutes = 0, victory = false, rewardId = null) {
     const base = Math.floor(kills * 12 + minutes * 8 + (victory ? 250 : 40));
-    const granted = this.addXp(base);
-    if (granted > 0) {
-      const rec = this.getWeeklyXpEarned();
-      this.toast(`🎮 Fin de partida: +${granted} XP ganada (${rec.earned}/5,000 XP esta semana).`);
+    const result = addWalletXp(base, rewardId, 5000);
+    if (!result.ok) {
+      this.toast('No se pudo guardar la XP de la partida. Se podrá reintentar.');
+      return false;
     }
+    if (result.amount > 0) {
+      const rec = this.getWeeklyXpEarned();
+      this.toast(`🎮 Fin de partida: +${result.amount} XP ganada (${rec.earned}/5,000 XP esta semana).`);
+    }
+    return true;
   }
 
   toast(t) { const d3 = this.game.depth3; if (d3 && d3.showToast) d3.showToast(t, 4200); }
@@ -146,51 +155,94 @@ export class DailyMissions {
   }
 
   complete(m) {
-    m.done = true;
-    m.prog = m.need;
-    this.addXp(m.xp);
-
-    // Otorgar cofre de botín como premio
-    const isWeekly = this.data.weekly && this.data.weekly.missions.includes(m);
-    const crateName = isWeekly ? '🎖️ Cofre Militar Élite' : '🧰 Caja de Suministros';
-    const inv = this.game.inventory;
-    if (inv) {
-      if (isWeekly) {
-        inv.addItem('scrap', 80);
-        inv.addItem('ammo_rifle', 30);
-        inv.addItem('medkit', 1);
-      } else {
-        inv.addItem('scrap', 35);
-        inv.addItem('ammo_pistol', 15);
-        inv.addItem('bandage', 1);
-      }
-    }
-    if (this.game.lobby?.setCoins) {
-      this.game.lobby.setCoins(this.game.lobby.coins + (isWeekly ? 80 : 30));
-    }
-
-    this.toast(`🎁 ¡Misión completada! Recibiste: ${crateName} (+${m.xp} XP)`);
-
-    // Si completa todas las del día, premio supremo: Cofre Legendario
-    if (this.data.missions.includes(m) && this.data.missions.every((x) => x.done)) {
+    if (!m || m.done) return;
+    const previousProgress = m.prog;
+    const previousStreak = this.data.streak;
+    const previousLastFull = this.data.lastFull;
+    if (!markMissionClaimed(m)) return;
+    const isWeekly = !!(this.data.weekly && this.data.weekly.missions.includes(m));
+    const completesDailySet = !isWeekly &&
+      this.data.missions.includes(m) &&
+      this.data.missions.every((x) => x.done);
+    if (completesDailySet && this.data.lastFull !== this.data.date) {
       const y = new Date(); y.setDate(y.getDate() - 1);
       this.data.streak = this.data.lastFull === dayKey(y) ? this.data.streak + 1 : 1;
       this.data.lastFull = this.data.date;
-      this.addXp(STREAK_BONUS);
-      if (inv) {
-        inv.addItem('scrap', 180);
-        inv.addItem('ammo_rifle', 60);
-        inv.addItem('medkit', 2);
-      }
-      if (this.game.lobby?.setCoins) {
-        this.game.lobby.setCoins(this.game.lobby.coins + 150);
-      }
-      this.toast(`👑 ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo: Cofre Legendario (+${STREAK_BONUS} XP, +150 🪙)`);
+    }
+
+    const rewardId = `${isWeekly ? 'weekly' : 'daily'}:${isWeekly ? this.data.weekly.week : this.data.date}:${m.id}`;
+    const items = isWeekly
+      ? [{ id: 'scrap', qty: 80 }, { id: 'ammo_rifle', qty: 30 }, { id: 'medkit', qty: 1 }]
+      : [{ id: 'scrap', qty: 35 }, { id: 'ammo_pistol', qty: 15 }, { id: 'bandage', qty: 1 }];
+    this.data.pendingDeliveries ||= [];
+    this.data.pendingDeliveries.push({ id: rewardId, xp: m.xp, coins: isWeekly ? 80 : 30, items });
+    if (completesDailySet) {
+      const streakId = `daily-set:${this.data.date}`;
+      this.data.pendingDeliveries.push({
+        id: streakId, xp: STREAK_BONUS, coins: 150,
+        items: [{ id: 'scrap', qty: 180 }, { id: 'ammo_rifle', qty: 60 }, { id: 'medkit', qty: 2 }]
+      });
+    }
+
+    // El estado reclamado y su bandeja de entrega se guardan juntos.
+    // Si la app se cierra, la bandeja se procesa al volver a abrir.
+    if (!this.save()) {
+      this.data.pendingDeliveries = this.data.pendingDeliveries.filter((entry) => entry.id !== rewardId && entry.id !== `daily-set:${this.data.date}`);
+      m.done = false;
+      m.prog = previousProgress;
+      this.data.streak = previousStreak;
+      this.data.lastFull = previousLastFull;
+      this.toast('No se pudo guardar la misión. Revisa el almacenamiento e inténtalo de nuevo.');
+      return;
+    }
+
+    this.deliverPendingRewards();
+    this.toast(`🎁 ¡Misión completada! Recompensa registrada: ${isWeekly ? '🎖️ Cofre Militar Élite' : '🧰 Caja de Suministros'}`);
+    if (completesDailySet) {
+      this.toast(`👑 ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo (+${STREAK_BONUS} XP, +150 🪙)`);
       if (this.game.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 1300, 2.2, 0.35);
     }
-    this.save();
     this.render();
     if (this.game.lobby && this.game.lobby.renderProfile) { try { this.game.lobby.renderProfile(); } catch (e) { /* perfil no visible */ } }
+  }
+
+  deliverPendingRewards() {
+    const pending = this.data.pendingDeliveries || [];
+    if (!pending.length) return;
+    const inv = this.game.inventory;
+    let changed = false;
+    const remaining = [];
+    for (const delivery of pending) {
+      if (!delivery || typeof delivery.id !== 'string' || !Array.isArray(delivery.items) || !inv?.addItemOnce) {
+        remaining.push(delivery);
+        continue;
+      }
+      const xp = addWalletXp(Math.max(0, Math.floor(Number(delivery.xp) || 0)), `${delivery.id}:xp`, 5000);
+      const coins = addCoinsOnce(Math.max(0, Math.floor(Number(delivery.coins) || 0)), `${delivery.id}:coins`);
+      if (!xp.ok || !coins.ok) {
+        remaining.push(delivery);
+        continue;
+      }
+      let itemsOk = true;
+      for (const item of delivery.items) {
+        if (!item || typeof item.id !== 'string' || !Number.isSafeInteger(item.qty) || item.qty <= 0) { itemsOk = false; break; }
+        // addItemOnce guarda tanto el recibo como el sobrante en el inventario.
+        const itemReceipt = `${delivery.id}:${item.id}`;
+        inv.addItemOnce(item.id, item.qty, itemReceipt);
+        if (!inv.hasRewardReceipt?.(itemReceipt)) itemsOk = false;
+      }
+      if (!itemsOk) remaining.push(delivery);
+      else changed = true;
+    }
+    if (changed || remaining.length !== pending.length) {
+      this.data.pendingDeliveries = remaining;
+      if (!this.save()) {
+        // El outbox anterior permanece en memoria si no se pudo confirmar el guardado;
+        // los recibos idempotentes evitan duplicar lo ya entregado al reintentar.
+        this.data.pendingDeliveries = pending;
+        return;
+      }
+    }
   }
 
   untilReset() {

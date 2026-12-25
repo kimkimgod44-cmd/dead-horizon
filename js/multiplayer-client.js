@@ -3,6 +3,7 @@ const PerfRoomTTL = 15 * 60 * 1000;
 import * as THREE from 'three';
 import { createSurvivor } from './characters.js';
 import { getAvatarId, rememberAvatar } from './avatars.js';
+import { getWebSocketBase } from './api-config.js';
 
 export class MultiplayerClient {
   constructor(scene, player, getAuthUser, offline = false) {
@@ -10,7 +11,7 @@ export class MultiplayerClient {
     this.scene = scene;
     this.getPlayer = typeof player === 'function' ? player : () => player;
     this.getAuthUser = getAuthUser;
-    this.serverUrl = localStorage.getItem('deadHorizon.wsUrl') || 'wss://zombi-servidor.onrender.com';
+    this.serverUrl = getWebSocketBase();
     this.socket = null;
     this.selfId = null;
     this.remotePlayers = new Map(); // id -> { mesh, data, label }
@@ -18,6 +19,7 @@ export class MultiplayerClient {
     this.sendTimer = 0;
     this.isConnected = false;
     this.currentRoom = null;
+    this.roomRevision = 0;
     this.listeners = {};
 
     if (!this.offline) this.connect();
@@ -234,6 +236,7 @@ export class MultiplayerClient {
   spectateFriend(name) { this.send({ type: 'spectate_friend', target: String(name || '').trim() }); }
   stopSpectate() { this.send({ type: 'spectate_stop' }); }
   watchZombies(on) { this.send({ type: 'spec_watch', on: !!on }); }
+  sendZombieSnapshot(z) { if (!this.isRoomHost || !this.currentRoom || !Array.isArray(z)) return false; return this.send({ type: 'zombie_state', z: z.slice(0, 40) }); }
   sendChat(text) {
     const t = String(text || '').trim();
     if (t) this.send({ type: 'chat', text: t });
@@ -246,8 +249,11 @@ export class MultiplayerClient {
     if (Array.isArray(msg.players)) msg.players.forEach((p) => { if (p && p.avatar) rememberAvatar(p.username, p.avatar); });
     if (msg.avatars) for (const [n, a] of Object.entries(msg.avatars)) rememberAvatar(n, a);
     if (msg.type === 'room_joined') {
+      if (this.currentRoom !== msg.code) this.roomRevision = 0;
       this.currentRoom = msg.code;
+      if (msg.selfId) this.selfId = msg.selfId;
       this.clearRemotePlayers();
+      if (msg.state) this.syncRoomSnapshot(msg.state);
       try {
         localStorage.setItem('cloneXit.savedRoom.v1', msg.code);
         localStorage.setItem('cloneXit.savedRoomAt.v1', String(Date.now()));
@@ -257,6 +263,7 @@ export class MultiplayerClient {
     }
     if (msg.type === 'room_left') {
       const leaving = this.currentRoom;
+      this.roomRevision = 0;
       this.currentRoom = null;
       if (leaving) { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } }
       this.streamZombies = false;
@@ -265,10 +272,37 @@ export class MultiplayerClient {
       return;
     }
     if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
-    if (msg.type === 'room_update') { this.emit('room_update', msg); return; }
-    if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
+    if (msg.type === 'room_update') {
+      if (msg.state) this.syncRoomSnapshot(msg.state);
+      this.emit('room_update', msg);
+      return;
+    }
+    if (msg.type === 'room_started') {
+      if (msg.state) this.syncRoomSnapshot(msg.state);
+      this.emit('room_started', msg);
+      return;
+    }
+    if (msg.type === 'player_disconnected') {
+      const rp = this.remotePlayers.get(msg.id);
+      if (rp) { rp.data.connected = false; rp.disconnected = true; }
+      this.emit('player_disconnected', msg);
+      return;
+    }
+    if (msg.type === 'player_reconnected') {
+      if (msg.state) this.syncRoomSnapshot(msg.state);
+      this.emit('player_reconnected', msg);
+      return;
+    }
     if (msg.type === 'room_map') { this.emit('room_map', msg); return; }
-    if (msg.type === 'room_kicked') { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } this.emit('room_kicked', msg); return; }
+    if (msg.type === 'room_kicked') {
+      this.roomRevision = 0;
+      this.currentRoom = null;
+      this.streamZombies = false;
+      try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ }
+      this.clearRemotePlayers();
+      this.emit('room_kicked', msg);
+      return;
+    }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
     if (msg.type === 'chat_msg') { this.emit('chat', msg); return; }
     if (msg.type === 'global_history') { this.emit('global_history', msg); return; }
@@ -278,14 +312,23 @@ export class MultiplayerClient {
     if (msg.type === 'dm_error') { this.emit('dm_error', msg); return; }
     if (msg.type === 'init') {
       this.selfId = msg.selfId;
-      for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
-        if (p && p.id !== this.selfId) this.spawnRemotePlayer(p);
+      if (msg.room) this.syncRoomSnapshot(msg.room);
+      else {
+        for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
+          if (p && p.id !== this.selfId) this.spawnRemotePlayer(p);
+        }
       }
       return;
     }
 
     if (msg.type === 'player_joined') {
-      if (msg.player && msg.player.id !== this.selfId) this.spawnRemotePlayer(msg.player);
+      if (msg.player && msg.player.id !== this.selfId) {
+        this.spawnRemotePlayer(msg.player);
+        const joined = this.remotePlayers.get(msg.player.id);
+        if (joined && typeof msg.player.health === 'number' && Number.isFinite(msg.player.health)) {
+          joined.health = Math.max(0, Math.min(100, msg.player.health));
+        }
+      }
       return;
     }
 
@@ -293,6 +336,7 @@ export class MultiplayerClient {
     if (msg.type === 'spectate_started') {
       this.spectating = { code: msg.code, target: msg.target, targetId: msg.targetId };
       this.currentRoom = null;
+      this.roomRevision = 0;
       this.clearRemotePlayers();
       for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
         this.spawnRemotePlayer(p);
@@ -305,6 +349,7 @@ export class MultiplayerClient {
     if (msg.type === 'spectate_error') { this.emit('spectate_error', msg); return; }
     if (msg.type === 'spectate_ended') {
       this.spectating = null;
+      this.roomRevision = 0;
       this.clearRemotePlayers();
       this.emit('spectate_ended', msg);
       return;
@@ -312,19 +357,45 @@ export class MultiplayerClient {
     if (msg.type === 'spectated_by') { this.emit('spectated_by', msg); return; }
     if (msg.type === 'spec_stream') { this.streamZombies = !!msg.on; return; }
     if (msg.type === 'spec_zombies') { this.emit('spec_zombies', msg); return; }
+    if (msg.type === 'zombie_state') { this.lastZombieSnapshot = msg; this.emit('zombie_state', msg); return; }
 
     if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
     if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
     if (msg.type === 'duo_invite') { this.emit('duo_invite', msg); return; }
+    if (msg.type === 'duo_invite_error') { this.emit('duo_invite_error', msg); return; }
 
     if (msg.type === 'player_moved') {
       const rp = this.remotePlayers.get(msg.id);
       if (rp) {
-        rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
-        if (typeof msg.health === 'number') rp.health = msg.health;
+        const incomingSeq = Number.isSafeInteger(msg.seq) ? msg.seq : null;
+        const currentSeq = Number.isSafeInteger(rp.data?.seq) ? rp.data.seq : -1;
+        if (incomingSeq !== null && incomingSeq <= currentSeq) return;
+        rp.target = {
+          x: Number.isFinite(msg.x) ? msg.x : 0,
+          y: Number.isFinite(msg.y) ? msg.y : 0,
+          z: Number.isFinite(msg.z) ? msg.z : 0,
+          yaw: Number.isFinite(msg.yaw) ? msg.yaw : 0
+        };
+        const nextHealth = typeof msg.health === 'number' && Number.isFinite(msg.health)
+          ? Math.max(0, Math.min(100, msg.health))
+          : rp.health;
+        rp.data = {
+          ...rp.data,
+          x: rp.target.x, y: rp.target.y, z: rp.target.z, yaw: rp.target.yaw,
+          ...(incomingSeq !== null ? { seq: incomingSeq } : {}),
+          ...(Number.isFinite(nextHealth) ? { health: nextHealth } : {})
+        };
+        if (Number.isFinite(nextHealth)) rp.health = nextHealth;
         rp.lastMove = Date.now();
         if (!rp.placed) { rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z); rp.mesh.rotation.y = rp.target.yaw; rp.placed = true; }
       }
+      return;
+    }
+
+    if (msg.type === 'player_shoot') {
+      const vectorOk = (v) => v && ['x', 'y', 'z'].every((k) => typeof v[k] === 'number' && Number.isFinite(v[k]));
+      if (!vectorOk(msg.origin) || !vectorOk(msg.direction)) return;
+      this.emit('player_shoot', msg);
       return;
     }
 
@@ -332,6 +403,56 @@ export class MultiplayerClient {
       this.removeRemotePlayer(msg.id);
       return;
     }
+  }
+
+  syncRoomSnapshot(state) {
+    if (!state || !Array.isArray(state.players)) return;
+    const incomingRevision = Number.isSafeInteger(state.revision) ? state.revision : null;
+    if (incomingRevision !== null && incomingRevision < this.roomRevision) return;
+    if (incomingRevision !== null) this.roomRevision = incomingRevision;
+    this.roomHostId = state.hostId || null;
+    this.isRoomHost = !!(this.selfId && this.roomHostId === this.selfId);
+    this.emit('room_role', { hostId: this.roomHostId, isHost: this.isRoomHost });
+    if (Array.isArray(state.zombies)) {
+      this.lastZombieSnapshot = { hostId: this.roomHostId, seq: state.zombieSeq || 0, z: state.zombies, snapshot: true };
+      this.emit('zombie_state', this.lastZombieSnapshot);
+    }
+    const seen = new Set();
+    for (const player of state.players) {
+      if (!player || !player.id || player.id === this.selfId) continue;
+      seen.add(player.id);
+      if (!this.remotePlayers.has(player.id)) this.spawnRemotePlayer(player);
+      const rp = this.remotePlayers.get(player.id);
+      if (!rp) continue;
+      const incomingSeq = Number.isSafeInteger(player.seq) ? player.seq : null;
+      const currentSeq = Number.isSafeInteger(rp.data?.seq) ? rp.data.seq : 0;
+      const staleState = incomingSeq !== null ? incomingSeq < currentSeq : currentSeq > 0;
+      // Una instantánea antigua solo puede actualizar presencia; no debe degradar datos recientes.
+      if (staleState) {
+        rp.disconnected = player.connected === false;
+        rp.data = { ...rp.data, connected: !rp.disconnected };
+        continue;
+      }
+      rp.data = { ...rp.data, ...player, seq: incomingSeq === null ? currentSeq : Math.max(currentSeq, incomingSeq) };
+      rp.disconnected = player.connected === false;
+      rp.data.connected = !rp.disconnected;
+      rp.target = {
+        x: Number.isFinite(player.x) ? player.x : 0,
+        y: Number.isFinite(player.y) ? player.y : 0,
+        z: Number.isFinite(player.z) ? player.z : 0,
+        yaw: Number.isFinite(player.yaw) ? player.yaw : 0
+      };
+      rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z);
+      rp.mesh.rotation.y = rp.target.yaw;
+      rp.placed = true;
+      if (typeof player.health === 'number' && Number.isFinite(player.health)) {
+        rp.health = Math.max(0, Math.min(100, player.health));
+      }
+    }
+    for (const id of Array.from(this.remotePlayers.keys())) {
+      if (!seen.has(id)) this.removeRemotePlayer(id);
+    }
+    this.emit('room_state', state);
   }
 
   spawnRemotePlayer(data) {
@@ -416,6 +537,15 @@ export class MultiplayerClient {
     if (!this.isConnected || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     const p = this.getPlayer();
     if (!p || !p.position || !p.group) return; // el jugador aún no está listo
+
+    // El anfitrión publica el estado compartido de infectados a 4 Hz.
+    if (this.isRoomHost && this.currentRoom && this.getZombieSnapshot) {
+      this._hostZombieTimer = (this._hostZombieTimer || 0) + dt;
+      if (this._hostZombieTimer >= 0.25) {
+        this._hostZombieTimer = 0;
+        try { this.sendZombieSnapshot(this.getZombieSnapshot()); } catch (e) { /* snapshot no disponible */ }
+      }
+    }
 
     // Infectados cercanos para quien nos esté viendo (4 veces por segundo)
     if (this.streamZombies && this.getZombieSnapshot) {

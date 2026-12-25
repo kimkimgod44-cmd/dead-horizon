@@ -1,4 +1,6 @@
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
+import { setWalletCoins, getRewardWallet, addCoinsOnce } from './js/reward-wallet.mjs';
+import { claimMatchReward, claimRunDeath, claimRunCompletion } from './js/match-reward-guard.mjs';
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
 import { MELEE_WEAPONS } from './melee.js';
@@ -93,7 +95,7 @@ function readJSON(key, fallback) {
   return fallback;
 }
 function writeJSON(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* sin almacenamiento */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
 }
 function esc(text) {
   return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -136,8 +138,9 @@ export class LobbySystem {
     this.syncStreaksCloud();
     this.syncStatsCloud();
     window.addEventListener('online', () => {
+      // Primero descarga y combina el progreso de esta cuenta; syncStatsCloud guarda
+      // el resultado combinado. Guardar antes podía sobrescribir la nube con datos viejos.
       this.syncStatsCloud();
-      this._cloudSaveStats();
     });
     const mp0 = this._mp && this._mp();
     if (mp0 && !this._peerBound) {
@@ -286,8 +289,7 @@ export class LobbySystem {
 
   get xp() {
     const s = this.stats;
-    let bonus = 0;
-    try { bonus = Number(localStorage.getItem('cloneXit.bonusXp')) || 0; } catch (e) { /* sin datos */ }
+    const bonus = getRewardWallet().bonusXp;
     return Math.floor(s.kills * 10 + s.days * 100 + Math.floor(s.timeTotal / 60) * 5 + s.victories * 500 + bonus);
   }
 
@@ -412,7 +414,6 @@ export class LobbySystem {
       this._setSyncStatus('syncing');
       if (msg) { msg.textContent = ''; msg.className = 'pf-msg'; }
       try {
-        await this._cloudSaveStats();
         await this.syncStatsCloud();
         await this._cloudSaveStreaks();
         await this.syncStreaksCloud();
@@ -1471,9 +1472,15 @@ export class LobbySystem {
     if (!w || w.melee || this.isOwned(id)) return;
     const price = this.weaponPrice(id);
     if (this.coins < price) { this.toast(`Te faltan ${price - this.coins} monedas para comprar ${w.name}.`, 3000); return; }
-    this.setCoins(this.coins - price);
+    const balance = this.coins;
+    if (!this.setCoins(balance - price)) return false;
     this.armory.owned[id] = true;
-    writeJSON(K_ARMORY, this.armory);
+    if (!writeJSON(K_ARMORY, this.armory)) {
+      this.armory.owned[id] = false;
+      this.setCoins(balance);
+      this.toast('No se pudo guardar la compra. No se completó el cobro.', 3000);
+      return false;
+    }
     this.toast(`🔫 Compraste ${w.name} por ${price} monedas. Equípala en una ranura.`, 3600);
     this.renderWeapons();
   }
@@ -1592,17 +1599,18 @@ export class LobbySystem {
 
   // ------------------------------------------------------------------ TIENDA Y MONEDAS
   get coins() {
-    const K_COINS = 'cloneXit.coins.v1';
-    let c = parseInt(localStorage.getItem(K_COINS) || '350', 10);
-    return isNaN(c) ? 350 : c;
+    return getRewardWallet().coins;
   }
 
   setCoins(val) {
-    const K_COINS = 'cloneXit.coins.v1';
     const c = Math.max(0, Math.floor(val));
-    localStorage.setItem(K_COINS, String(c));
+    if (!setWalletCoins(c)) {
+      this.game?.depth3?.showToast?.('No se pudieron guardar las monedas. Inténtalo de nuevo.', 3000);
+      return false;
+    }
     const el = document.getElementById('shop-coins-val');
     if (el) el.textContent = `${c} MONEDAS`;
+    return true;
   }
 
   _renderGear() {
@@ -1629,8 +1637,13 @@ export class LobbySystem {
       const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
       if (!it || it.owned) return;
       if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
-      this.setCoins(this.coins - it.price);
-      it.buy();
+      if (!this.setCoins(this.coins - it.price)) return;
+      const unlocked = it.buy();
+      if (unlocked !== true) {
+        this.setCoins(this.coins + it.price);
+        this.game?.depth3?.showToast?.('No se pudo desbloquear el equipo. Se intentó revertir el cobro.', 3000);
+        return;
+      }
       this._renderGear();
       this.game?.depth3?.showToast?.(it.msg, 4000);
     }));
@@ -1768,11 +1781,20 @@ export class LobbySystem {
             this.game?.depth3?.showToast('No tienes suficientes monedas para comprar este banner.', 3000);
             return;
           }
-          this.setCoins(this.coins - cost);
+          const balance = this.coins;
+          if (!this.setCoins(balance - cost)) return;
+          const previousBanner = this.profileExtra.banner;
           unlocked.push(id);
-          writeJSON(K_UNLOCKED_BANNERS, unlocked);
           this.profileExtra.banner = id;
-          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+          if (!writeJSON(K_UNLOCKED_BANNERS, unlocked) || !writeJSON('cloneXit.profileExtra.v1', this.profileExtra)) {
+            unlocked = unlocked.filter((bannerId) => bannerId !== id);
+            this.profileExtra.banner = previousBanner;
+            writeJSON(K_UNLOCKED_BANNERS, unlocked);
+            writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+            this.setCoins(balance);
+            this.game?.depth3?.showToast?.('No se pudo guardar el banner. Se intentó revertir el cobro.', 3000);
+            return;
+          }
           this.renderShop();
           this.renderProfileExtra();
           if (this.game?.depth3?.showToast) this.game.depth3.showToast(`¡Banner ${id} comprado y equipado!`, 4000);
@@ -1799,13 +1821,18 @@ export class LobbySystem {
       btn.onclick = (e) => {
         const type = e.currentTarget.dataset.crate;
         const price = parseInt(e.currentTarget.dataset.price, 10);
-        if (this.coins < price) {
+        const inv = this.game?.inventory;
+        if (!inv || typeof inv.addItemsOnce !== 'function') {
+          this.game?.depth3?.showToast?.('El inventario no está disponible. No se realizó el cobro.', 3000);
+          return;
+        }
+        const balance = this.coins;
+        if (balance < price) {
           this.game?.depth3?.showToast(`Necesitas ${price} monedas para abrir este cofre.`, 3000);
           return;
         }
-        this.setCoins(this.coins - price);
-
-        const inv = this.game?.inventory;
+        const crateReceipt = `crate:${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
+        const crateItems = [];
         const modal = document.getElementById('crate-reward-modal');
         const titleEl = document.getElementById('crate-reward-title');
         const itemsEl = document.getElementById('crate-reward-items');
@@ -1814,28 +1841,41 @@ export class LobbySystem {
         if (type === 'common') {
           const scrap = 30 + Math.floor(Math.random() * 30);
           const ammo = 12 + Math.floor(Math.random() * 16);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_pistol', ammo); inv.addItem('bandage', 1); }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_pistol', qty: ammo }, { id: 'bandage', qty: 1 });
           rewards = [`+${scrap} Chatarra metálica`, `+${ammo} Balas 9 mm`, `+1 Vendaje limpio`];
           if (titleEl) titleEl.textContent = 'CAJA DE SUMINISTROS';
         } else if (type === 'military') {
           const scrap = 70 + Math.floor(Math.random() * 50);
           const ammo = 30 + Math.floor(Math.random() * 30);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 1); }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 1 });
           rewards = [`+${scrap} Chatarra militar`, `+${ammo} Cartuchos 5.56`, `+1 Botiquín de Trauma`];
           if (titleEl) titleEl.textContent = 'COFRE MILITAR ÉLITE';
         } else {
           const scrap = 150 + Math.floor(Math.random() * 100);
           const ammo = 60 + Math.floor(Math.random() * 40);
-          if (inv) { inv.addItem('scrap', scrap); inv.addItem('ammo_rifle', ammo); inv.addItem('medkit', 2); }
+          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 2 });
           rewards = [`+${scrap} Chatarra reforzada`, `+${ammo} Munición militar pesada`, `+2 Kits médicos completos`, `✨ Bono de EXP +100`];
-          if (this.game?.daily?.addXp) this.game.daily.addXp(100);
+          // El bono se entrega después de confirmar el lote del inventario.
           if (titleEl) titleEl.textContent = 'COFRE LEGENDARIO';
+        }
+
+        // Reserva el cobro primero. Si el lote no se puede guardar, se revierte el saldo.
+        if (!this.setCoins(balance - price)) return;
+        if (!inv.addItemsOnce(crateItems, crateReceipt)) {
+          const refunded = this.setCoins(balance);
+          this.game?.depth3?.showToast?.(refunded
+            ? 'No se pudo guardar el botín. El cobro fue revertido.'
+            : 'No se pudo guardar el botín ni revertir automáticamente el cobro. Contacta con soporte.', 4500);
+          return;
+        }
+        if (type === 'legendary' && this.game?.daily?.addXp) {
+          this.game.daily.addXp(100, `${crateReceipt}:xp`);
         }
 
         if (modal) modal.style.display = 'flex';
 
         // Aplicar clase de rareza al contenedor de la tarjeta
-        const card = modal.querySelector('.crate-card');
+        const card = modal?.querySelector('.crate-card');
         if (card) {
           card.classList.remove('rarity-common', 'rarity-military', 'rarity-legendary');
           card.classList.add(`rarity-${type}`);
@@ -1912,8 +1952,12 @@ export class LobbySystem {
         claimBtn.style.opacity = '0.5';
       } else {
         claimBtn.onclick = () => {
+          const dailyReward = addCoinsOnce(100, `daily-coins:${today}`);
+          if (!dailyReward.ok) {
+            this.game?.depth3?.showToast?.('No se pudieron guardar las monedas diarias. Inténtalo de nuevo.', 3000);
+            return;
+          }
           localStorage.setItem(K_DAILY_COINS, today);
-          this.setCoins(this.coins + 100);
           this.renderShop();
           if (this.game?.depth3?.showToast) this.game.depth3.showToast('🪙 ¡Reclamaste +100 monedas diarias!', 3500);
           if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 1200, 1.8, 0.28);
@@ -2170,15 +2214,25 @@ export class LobbySystem {
   // Reinicia el seguimiento de la partida actual (se llama al empezar)
   resetRun() {
     this._run = { kills: 0, days: 0, time: 0, distance: 0 };
+    this._runId = globalThis.crypto?.randomUUID?.() || `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     this._runCounted = false;
     this._runVictory = false;
+    this._runRewarded = false;
+    this._runDeathRecorded = false;
   }
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
-    // Recompensar con XP de partida (con límite semanal de 5,000 XP)
-    this.game?.daily?.rewardMatchXP(kills, Math.floor(timeSeconds / 60), !extra.death);
     if (!this._run) this.resetRun();
     const r = this._run;
+    const isFinalResult = !!(extra.victory || extra.death);
+    claimMatchReward(this, isFinalResult, () =>
+      this.game?.daily?.rewardMatchXP(
+        kills,
+        Math.floor(timeSeconds / 60),
+        !!extra.victory,
+        `match:${this._runId}:xp`
+      ) === true
+    );
     kills = Math.max(0, Math.floor(kills || 0));
     days = Math.max(1, Math.floor(days || 1));
     timeSeconds = Math.max(0, Math.floor(timeSeconds || 0));
@@ -2203,14 +2257,15 @@ export class LobbySystem {
     s.maxDays = Math.max(s.maxDays, days);
     s.maxTime = Math.max(s.maxTime, timeSeconds);
 
-    if (!this._runCounted) { s.matches += 1; this._runCounted = true; }
+    const firstFinalResult = claimRunCompletion(this, isFinalResult);
+    if (firstFinalResult) s.matches += 1;
 
     if (extra.victory && !this._runVictory) {
       s.victories += 1;
       s.victoryStreak = (s.victoryStreak || 0) + 1;
       s.bestStreak = Math.max(s.bestStreak || 0, s.victoryStreak);
       this._runVictory = true;
-    } else if (extra.death) {
+    } else if (claimRunDeath(this, !!extra.death)) {
       s.deaths += 1;
       s.victoryStreak = 0;
     }
@@ -2219,7 +2274,7 @@ export class LobbySystem {
     this._recordStreak();
     this._cloudSaveStats();
 
-    if (extra.victory || extra.death) {
+    if (firstFinalResult) {
       this.leaderboard.push({
         name: this.identity.nick, kills, days,
         time: `${Math.floor(timeSeconds / 60)}m ${timeSeconds % 60}s`, timeSec: timeSeconds,

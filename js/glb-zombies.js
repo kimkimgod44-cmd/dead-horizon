@@ -76,6 +76,10 @@ function buildGlbZombie(type, config) {
     o.receiveShadow = true;
     // material propio por zombi: el destello de daño no debe afectar a todos a la vez
     o.material = o.material.clone();
+    const instanceMaterials = Array.isArray(o.material) ? o.material : [o.material];
+    for (const material of instanceMaterials) {
+      material.userData = { ...(material.userData || {}), uxZombieOwned: true };
+    }
     // sin brillo propio y menos claros: antes se veían casi blancos y "brillaban" de noche
     if (o.material.color) o.material.color.multiplyScalar(ZOMBIE_TINT);
     if (o.material.emissive) o.material.emissive.set(0x000000);
@@ -111,7 +115,7 @@ function sanitizeZombie(model, config) {
   model.userData.eyeBase = eyeBase;
   // Ojos rojos: material sin luz pero tenue (nunca supera el umbral del resplandor); se avivan al cazar
   const eyeMat = new THREE.MeshBasicMaterial({ color: eyeBase.clone().multiplyScalar(0.3) });
-  eyeMat.userData = { noReflect: true, isEye: true, uxCalm: true };
+  eyeMat.userData = { noReflect: true, isEye: true, uxCalm: true, uxZombieOwned: true };
   let hasEyes = false;
   model.traverse((o) => {
     if (!o.isMesh || !o.material) return;
@@ -158,6 +162,7 @@ function addGlbEyes(model, eyeMat) {
     const w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, r = Math.max(0.012, w * 0.075);
     for (const s of [-1, 1]) {
       const e = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), eyeMat);
+      e.userData.uxOwnedGeometry = true;
       e.position.set(s * w * 0.2, bb.min.y + h * 0.58, bb.max.z - r * 0.35);
       e.userData.noReflect = true; e.userData.isEye = true; head.add(e);
     }

@@ -11,6 +11,7 @@ export class ZombieManager {
     this.colliders = colliders;
     this.platforms = (player && player.platforms) || [];
     this.zombies = [];
+    this.zombieIdCounter = 0;
     this.kills = 0;
     this.spatialAudio = null;
     this.projectiles = [];
@@ -22,6 +23,8 @@ export class ZombieManager {
     this.hordeQueue = 0;
     this.hordeSpawnTimer = 0;
     this.hordeWave = 0;
+    this.hordeSpawnFailures = 0;
+    this.maxHordeAlive = 80;
     this.alertMaterials = this.createAlertMaterials();
     this.spawnAll();
   }
@@ -57,13 +60,69 @@ export class ZombieManager {
   }
 
   spawnAll() {
-    for (let i = 0; i < CONFIG.zombieCount; i++) {
-      const base = this.spawnPoints[i % this.spawnPoints.length];
+    const points = Array.isArray(this.spawnPoints) ? this.spawnPoints.filter((point) =>
+      point && Number.isFinite(point.x) && Number.isFinite(point.z)
+    ) : [];
+    const count = Number.isFinite(CONFIG.zombieCount) ? Math.max(0, Math.floor(CONFIG.zombieCount)) : 0;
+    if (!points.length || count === 0) return;
+    for (let i = 0; i < count; i++) {
+      const base = points[i % points.length];
       const angle = Math.random() * Math.PI * 2;
       const radius = Math.random() * 9;
       const pos = new THREE.Vector3(base.x + Math.cos(angle) * radius, 0, base.z + Math.sin(angle) * radius);
       this.spawn(pos);
     }
+  }
+
+  setNetworkAuthority(isHost) {
+    this.networkReplica = !isHost;
+    if (isHost || this._networkReplicaInitialized) return;
+    this._networkReplicaInitialized = true;
+    for (const zombie of this.zombies) {
+      this.spatialAudio?.detachZombie(zombie.model);
+      this.scene.remove(zombie.model);
+      zombie.model.userData.entity = null;
+    }
+    this.zombies = [];
+  }
+
+  applyNetworkSnapshot(rows) {
+    if (!Array.isArray(rows)) return false;
+    this.setNetworkAuthority(false);
+    const types = Object.keys(ZOMBIE_TYPES);
+    const seen = new Set();
+    for (const row of rows.slice(0, 40)) {
+      if (!Array.isArray(row) || row.length !== 7) continue;
+      const [typeIndex, x, y, z, yaw, id, health] = row;
+      if (!Number.isInteger(typeIndex) || !types[typeIndex] ||
+          ![x, y, z, yaw, health].every(Number.isFinite) ||
+          typeof id !== 'string' || !id || id.length > 80) continue;
+      seen.add(id);
+      let zombie = this.zombies.find((item) => item.id === id);
+      if (!zombie) {
+        zombie = this.spawn(new THREE.Vector3(x, y, z), types[typeIndex]);
+        zombie.id = id;
+        zombie.networkReplica = true;
+      }
+      if (zombie.type !== types[typeIndex]) continue;
+      if (!zombie.networkTarget) {
+        zombie.model.position.set(x, y, z);
+        zombie.model.rotation.y = yaw;
+      }
+      zombie.networkTarget = { position: new THREE.Vector3(x, y, z), yaw };
+      zombie.health = Math.max(0, Math.min(zombie.maxHealth, health));
+      zombie.state = 'idle';
+      zombie.alertIcon.visible = false;
+    }
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const zombie = this.zombies[i];
+      if (seen.has(zombie.id)) continue;
+      this.spatialAudio?.detachZombie(zombie.model);
+      this.scene.remove(zombie.model);
+      zombie.model.userData.entity = null;
+      this.zombies.splice(i, 1);
+    }
+    return true;
   }
 
   spawn(position, forcedType = null) {
@@ -73,14 +132,17 @@ export class ZombieManager {
     model.position.copy(position);
     model.rotation.y = Math.random() * Math.PI * 2;
     this.scene.add(model);
+    const speedFactor = 0.9 + Math.random() * 0.2;
+    const initialSpeed = config.speed * speedFactor;
     const zombie = {
+      id: `z_${Date.now().toString(36)}_${(++this.zombieIdCounter).toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       model,
       type,
       config,
       health: config.health,
       maxHealth: config.health,
-      speed: config.speed * (0.9 + Math.random() * 0.2),
-      baseSpeed: config.speed * (0.9 + Math.random() * 0.2),
+      speed: initialSpeed,
+      baseSpeed: initialSpeed,
       damage: config.damage,
       state: 'idle',
       home: position.clone(),
@@ -123,21 +185,31 @@ export class ZombieManager {
   }
 
   startHorde(count = null) {
-    if (this.hordeActive) return;
-    this.hordeWave++;
-    const size = count || Math.min(32, 12 + this.hordeWave * 3);
+    if (this.hordeActive) return false;
+    const nextWave = this.hordeWave + 1;
+    const requested = count == null ? Math.min(32, 12 + nextWave * 3) : Number(count);
+    if (!Number.isFinite(requested)) return false;
+    const size = Math.max(0, Math.min(32, Math.floor(requested)));
+    if (size === 0) return false;
+    this.hordeWave = nextWave;
     this.hordeActive = true;
     this.hordeQueue = size;
     this.hordeSpawnTimer = 0;
     if (this.onHordeStart) this.onHordeStart(size, this.hordeWave);
+    return true;
   }
 
   spawnHordeZombie() {
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 30 + Math.random() * 18;
-    const x = this.player.position.x + Math.cos(angle) * radius;
-    const z = this.player.position.z + Math.sin(angle) * radius;
-    if (!this.canStand(x, z)) return false;
+    if (this.aliveCount >= this.maxHordeAlive) return null;
+    let x = 0, z = 0, valid = false;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 30 + Math.random() * 18;
+      x = this.player.position.x + Math.cos(angle) * radius;
+      z = this.player.position.z + Math.sin(angle) * radius;
+      if (this.canStand(x, z)) { valid = true; break; }
+    }
+    if (!valid) return false;
     const type = this.hordeWave > 2 && Math.random() < 0.18 ? 'brute'
       : Math.random() < 0.28 ? 'runner'
       : Math.random() < 0.2 ? 'spitter'
@@ -198,9 +270,18 @@ export class ZombieManager {
   }
 
   damage(zombie, amount, info = {}) {
-    if (!zombie || zombie.state === 'dead') return { killed: false, damage: 0, dismembered: false };
-    const actual = Math.min(zombie.health, amount);
-    zombie.health -= amount;
+    // Las réplicas son solo visuales: ningún cliente no anfitrión decide daño o eliminaciones.
+    if (this.networkReplica) return { killed: false, damage: 0, dismembered: false };
+    const damageAmount = Number(amount);
+    if (!zombie || zombie.state === 'dead' || !Number.isFinite(damageAmount) || damageAmount <= 0) {
+      return { killed: false, damage: 0, dismembered: false };
+    }
+    const healthBefore = Number(zombie.health);
+    if (!Number.isFinite(healthBefore) || healthBefore <= 0) {
+      return { killed: false, damage: 0, dismembered: false };
+    }
+    const actual = Math.min(healthBefore, damageAmount);
+    zombie.health = Math.max(0, healthBefore - actual);
     zombie.hitFlash = 0.14;
     zombie.lastKnown = this.player.position.clone();
     zombie.alertness = 1;
@@ -228,9 +309,17 @@ export class ZombieManager {
   }
 
   reset() {
-    for (const zombie of this.zombies) this.scene.remove(zombie.model);
+    for (const zombie of this.zombies) {
+      this.spatialAudio?.detachZombie(zombie.model);
+      this.scene.remove(zombie.model);
+    }
     this.zombies = [];
-    for (const projectile of this.projectiles) this.scene.remove(projectile.mesh);
+    for (const projectile of this.projectiles) {
+      this.scene.remove(projectile.mesh);
+      projectile.mesh.geometry?.dispose();
+      const materials = Array.isArray(projectile.mesh.material) ? projectile.mesh.material : [projectile.mesh.material];
+      for (const material of materials) material?.dispose();
+    }
     this.projectiles = [];
     this.kills = 0;
     this.hordeTimer = 120;
@@ -238,7 +327,7 @@ export class ZombieManager {
     this.hordeQueue = 0;
     this.hordeSpawnTimer = 0;
     this.hordeWave = 0;
-    this.alertMaterials = this.createAlertMaterials();
+    this.hordeSpawnFailures = 0;
     this.spawnAll();
     if (this.spatialAudio) {
       for (const zombie of this.zombies) this.spatialAudio.attachZombie(zombie.model);
@@ -469,13 +558,18 @@ export class ZombieManager {
   }
 
   moveToward(zombie, targetX, targetZ, speed, dt) {
-    const dx = targetX - zombie.model.position.x;
-    const dz = targetZ - zombie.model.position.z;
+    const position = zombie?.model?.position;
+    if (!position || !Number.isFinite(targetX) || !Number.isFinite(targetZ)
+      || !Number.isFinite(position.x) || !Number.isFinite(position.z)
+      || !Number.isFinite(speed) || speed <= 0 || !Number.isFinite(dt) || dt <= 0) return Infinity;
+    const dx = targetX - position.x;
+    const dz = targetZ - position.z;
     const distance = Math.hypot(dx, dz);
+    if (!Number.isFinite(distance)) return Infinity;
     if (distance < 0.05) return 0;
     const dirX = dx / distance;
     const dirZ = dz / distance;
-    const step = speed * dt;
+    const step = speed * Math.min(dt, 0.05);
     const nx = zombie.model.position.x + dirX * step;
     const nz = zombie.model.position.z + dirZ * step;
     if (this.canStand(nx, zombie.model.position.z)) zombie.model.position.x = nx;
@@ -493,20 +587,41 @@ export class ZombieManager {
   }
 
   updateProjectiles(dt) {
+    if (!Number.isFinite(dt) || dt <= 0 || !this.player?.position) return;
+    const playerPosition = this.player.position;
+    const playerValid = Number.isFinite(playerPosition.x)
+      && Number.isFinite(playerPosition.y) && Number.isFinite(playerPosition.z);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      const valid = p?.mesh?.position && p.velocity
+        && Number.isFinite(p.life)
+        && Number.isFinite(p.damage) && p.damage > 0
+        && Number.isFinite(p.velocity.x) && Number.isFinite(p.velocity.y)
+        && Number.isFinite(p.velocity.z)
+        && Number.isFinite(p.mesh.position.x)
+        && Number.isFinite(p.mesh.position.y)
+        && Number.isFinite(p.mesh.position.z);
+      if (!valid) {
+        if (p?.mesh) this.scene.remove(p.mesh);
+        p?.mesh?.geometry?.dispose();
+        const materials = Array.isArray(p?.mesh?.material) ? p.mesh.material : [p?.mesh?.material];
+        for (const material of materials) material?.dispose();
+        this.projectiles.splice(i, 1);
+        continue;
+      }
       p.life -= dt;
       p.velocity.y -= 4.2 * dt;
       p.mesh.position.addScaledVector(p.velocity, dt);
-      const dx = p.mesh.position.x - this.player.position.x;
-      const dy = p.mesh.position.y - (this.player.position.y + 1.1);
-      const dz = p.mesh.position.z - this.player.position.z;
-      const hit = Math.hypot(dx, dy, dz) < 0.85;
+      const dx = p.mesh.position.x - playerPosition.x;
+      const dy = p.mesh.position.y - (playerPosition.y + 1.1);
+      const dz = p.mesh.position.z - playerPosition.z;
+      const hit = playerValid && Math.hypot(dx, dy, dz) < 0.85;
       if (hit && !this.player.inVehicle) this.player.damage(p.damage, p.mesh.position);
       if (hit || p.life <= 0 || p.mesh.position.y < 0) {
         this.scene.remove(p.mesh);
-        p.mesh.geometry.dispose();
-        p.mesh.material.dispose();
+        p.mesh.geometry?.dispose();
+        const materials = Array.isArray(p.mesh.material) ? p.mesh.material : [p.mesh.material];
+        for (const material of materials) material?.dispose();
         this.projectiles.splice(i, 1);
       }
     }
@@ -514,7 +629,23 @@ export class ZombieManager {
 
   update(dt, audio) {
     this.audio = audio;
-    if (this.paused) return; // dentro de una casa no hay infectados
+    if (this.paused || !Number.isFinite(dt) || dt <= 0) return; // evita avanzar sistemas con delta inválido
+    dt = Math.min(dt, 0.05); // limita saltos de simulación al reanudar una pestaña o dispositivo lento
+    if (this.networkReplica) {
+      const blend = 1 - Math.exp(-14 * dt);
+      for (const zombie of this.zombies) {
+        const target = zombie.networkTarget;
+        if (target) {
+          zombie.model.position.lerp(target.position, blend);
+          let yawDelta = target.yaw - zombie.model.rotation.y;
+          while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+          while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+          zombie.model.rotation.y += yawDelta * blend;
+        }
+        this.animateZombie(zombie, dt);
+      }
+      return;
+    }
     if (!this.hordeActive) {
       this.hordeTimer -= dt;
       if (this.hordeTimer <= 0) {
@@ -525,7 +656,17 @@ export class ZombieManager {
       this.hordeSpawnTimer -= dt;
       if (this.hordeQueue > 0 && this.hordeSpawnTimer <= 0) {
         this.hordeSpawnTimer = 0.32;
-        if (this.spawnHordeZombie()) this.hordeQueue--;
+        const spawned = this.spawnHordeZombie();
+        if (spawned === true) {
+          this.hordeQueue--;
+          this.hordeSpawnFailures = 0;
+        } else if (spawned === false) {
+          this.hordeSpawnFailures++;
+          if (this.hordeSpawnFailures >= 16) {
+            this.hordeQueue = 0;
+            this.hordeSpawnFailures = 0;
+          }
+        }
       }
       if (this.hordeQueue <= 0 && !this.zombies.some((z) => z.inHorde && z.state !== 'dead')) {
         this.hordeActive = false;
@@ -548,12 +689,17 @@ export class ZombieManager {
         continue;
       }
       if (z.bleedTime > 0) {
-        z.bleedTime -= dt;
-        z.health -= z.bleedDps * dt;
+        const frameTime = Number.isFinite(dt) && dt > 0 ? dt : 0;
+        const bleedDps = Number.isFinite(z.bleedDps) && z.bleedDps > 0 ? z.bleedDps : 0;
+        z.bleedTime = Math.max(0, z.bleedTime - frameTime);
+        if (bleedDps > 0 && Number.isFinite(z.health) && z.health > 0) {
+          z.health = Math.max(0, z.health - bleedDps * frameTime);
+        }
         if (z.health <= 0) {
           this.kill(z, false);
           continue;
         }
+        if (z.bleedTime <= 0) z.bleedDps = 0;
       }
       if (z.hitFlash > 0) {
         z.hitFlash -= dt;
@@ -697,6 +843,29 @@ export class ZombieManager {
 
       this.updateAlertIcon(z);
       this.animateZombie(z, dt);
+    }
+    this.pruneDeadZombies();
+  }
+
+  pruneDeadZombies() {
+    const corpseLifetime = 20;
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const zombie = this.zombies[i];
+      if (zombie.state !== 'dead' || !Number.isFinite(zombie.deadTimer)
+        || zombie.deadTimer < corpseLifetime) continue;
+      this.spatialAudio?.detachZombie(zombie.model);
+      this.scene.remove(zombie.model);
+      if (zombie.alertIcon) zombie.model.remove(zombie.alertIcon);
+      zombie.model.traverse((object) => {
+        if (object.userData?.uxOwnedGeometry) object.geometry?.dispose();
+        if (!object.isMesh || !object.material) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) {
+          if (material?.userData?.uxZombieOwned) material.dispose();
+        }
+      });
+      zombie.model.userData.entity = null;
+      this.zombies.splice(i, 1);
     }
   }
 

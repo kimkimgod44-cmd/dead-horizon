@@ -158,16 +158,17 @@ export class MeleeSystem {
     const weapon = this.current;
     const cost = heavy ? weapon.heavyStamina : weapon.stamina;
     this.player.stamina = Math.max(0, this.player.stamina - cost);
-    if (heavy) this.comboStep = 0;
-    const comboMultiplier = heavy ? 1 : 1 + this.comboStep * 0.16;
+    const attackCombo = heavy ? 0 : this.comboStep;
+    const comboMultiplier = heavy ? 1 : 1 + attackCombo * 0.16;
     this.cooldown = heavy ? weapon.heavySpeed : weapon.speed;
     this.swingDuration = this.cooldown;
     this.swingTime = this.cooldown;
-    this.comboStep = heavy ? 0 : (this.comboStep + 1) % 3;
+    this.comboStep = heavy ? 0 : (attackCombo + 1) % 3;
     this.comboTimer = 1.25;
     this.audio?.meleeSwing(heavy);
     if (this.player && typeof this.player.triggerCombatAction === 'function') {
-      this.player.triggerCombatAction(heavy, this.comboStep, this.cooldown);
+      // La animación debe usar el golpe que acaba de comenzar, no el siguiente del combo.
+      this.player.triggerCombatAction(heavy, attackCombo, this.cooldown);
     }
 
     const targets = [];

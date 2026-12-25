@@ -92,7 +92,9 @@ export class MissionManager {
 
   addProgress(amount = 1) {
     if (!this.active || this.finished) return;
-    this.progress = Math.min(this.active.target, this.progress + amount);
+    const delta = Number(amount);
+    if (!Number.isFinite(delta) || delta <= 0) return;
+    this.progress = Math.min(this.active.target, Math.max(0, this.progress) + Math.floor(delta));
     if (this.progress >= this.active.target) this.advance();
     else this.notify();
   }
@@ -124,12 +126,18 @@ export class MissionManager {
   }
 
   importData(data) {
-    if (!data) return;
-    this.index = Math.max(0, Math.min(MISSIONS.length, Number(data.index) || 0));
-    this.progress = Math.max(0, Number(data.progress) || 0);
-    this.completed = Array.isArray(data.completed) ? [...data.completed] : [];
-    this.finished = Boolean(data.finished) || this.index >= MISSIONS.length;
+    if (!data || typeof data !== 'object') return;
+    const index = Number(data.index);
+    this.index = Number.isFinite(index) ? Math.max(0, Math.min(MISSIONS.length, Math.floor(index))) : 0;
+    const knownIds = new Set(MISSIONS.map((mission) => mission.id));
+    this.completed = Array.isArray(data.completed)
+      ? [...new Set(data.completed.filter((id) => typeof id === 'string' && knownIds.has(id)))]
+      : [];
+    this.finished = data.finished === true || this.index >= MISSIONS.length;
     this.active = this.finished ? null : MISSIONS[this.index];
+    const progress = Number(data.progress);
+    this.progress = this.active && Number.isFinite(progress)
+      ? Math.max(0, Math.min(this.active.target, progress)) : 0;
     this.notify();
   }
 }
