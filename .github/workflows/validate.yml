@@ -1,0 +1,24 @@
+name: Validate Dead Horizon changes
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/account-isolation-and-stats]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend syntax
+        run: node --check server.js
+      - name: Check account scope module syntax
+        run: node --input-type=module --check < js/account-scope.js
+      - name: Check database module syntax
+        run: node --input-type=module --check < js/database.js
+      - name: Check lobby system syntax
+        run: node --check lobby-system.js
