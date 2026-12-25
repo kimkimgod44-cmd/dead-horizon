@@ -1911,7 +1911,7 @@ export class LobbySystem {
         if (modal) modal.style.display = 'flex';
 
         // Aplicar clase de rareza al contenedor de la tarjeta
-        const card = modal.querySelector('.crate-card');
+        const card = modal?.querySelector('.crate-card');
         if (card) {
           card.classList.remove('rarity-common', 'rarity-military', 'rarity-legendary');
           card.classList.add(`rarity-${type}`);
