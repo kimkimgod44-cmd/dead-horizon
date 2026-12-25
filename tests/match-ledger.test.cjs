@@ -152,3 +152,36 @@ test('oversized ledgers are rejected instead of silently dropping runs', async (
   }
   assert.throws(() => mergeMatchLedgers(createMatchLedger(), { version: 1, legacy: {}, runs }), /máximo/i);
 });
+
+
+test('legacy recovery is denied when another account owns the device data', async () => {
+  const { canAdoptLegacy, collectLegacyCopies } = await import('../js/legacy-adoption-guard.mjs');
+  assert.equal(canAdoptLegacy('uYumiTikt', 'uKary305', true), false);
+  const copies = collectLegacyCopies(
+    ['stats', 'inventory'],
+    (key) => key === 'stats' ? 'YUMI_PROGRESS' : 'YUMI_ITEMS',
+    () => null,
+    'uKary305'
+  );
+  assert.deepEqual(copies, []);
+});
+
+test('legacy recovery requires matching identity when no owner is recorded', async () => {
+  const { canAdoptLegacy } = await import('../js/legacy-adoption-guard.mjs');
+  assert.equal(canAdoptLegacy('', 'uYumiTikt', false), false);
+  assert.equal(canAdoptLegacy(null, 'uYumiTikt', true), true);
+});
+
+test('legacy recovery copies only missing account keys and never overwrites scoped progress', async () => {
+  const { canAdoptLegacy, collectLegacyCopies } = await import('../js/legacy-adoption-guard.mjs');
+  const legacy = new Map([['stats', 'OLD_STATS'], ['inventory', 'OLD_ITEMS']]);
+  const scoped = new Map([['stats@uYumiTikt', 'CURRENT_STATS']]);
+  assert.equal(canAdoptLegacy('uYumiTikt', 'uYumiTikt', true), true);
+  const copies = collectLegacyCopies(
+    ['stats', 'inventory'],
+    (key) => legacy.has(key) ? legacy.get(key) : null,
+    (key) => scoped.has(key) ? scoped.get(key) : null,
+    'uYumiTikt'
+  );
+  assert.deepEqual(copies, [{ key: 'inventory', destination: 'inventory@uYumiTikt', value: 'OLD_ITEMS' }]);
+});
