@@ -94,6 +94,7 @@ export function adoptLegacy() {
 }
 window.__cxAdoptLegacy = adoptLegacy;
 export const accountScope = () => scope;
+export const ownsLegacyData = () => !!(scope && adopted && raw(OWNER_KEY) === scope);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('#btn-adopt-legacy');
