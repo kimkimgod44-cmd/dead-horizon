@@ -1,3 +1,5 @@
+import { canAdoptLegacy, collectLegacyCopies } from './legacy-adoption-guard.mjs';
+
 // CLONE XIT - Datos separados por cuenta: cada cuenta guarda su propio perfil, ID, amigos, progreso e inventario.
 // Debe ser el PRIMER módulo que se carga: reemplaza las lecturas/escrituras de localStorage antes de que nadie las use.
 const orig = {
@@ -86,22 +88,17 @@ export function adoptLegacy() {
   if (!scope) return false;
   const owner = raw(OWNER_KEY);
   // Nunca permitir que una cuenta copie datos que ya pertenecen a otra.
-  if (owner && owner !== scope) return false;
-  // Sin propietario registrado, solo se permite recuperar datos si la identidad antigua coincide.
-  if (!owner && !shouldAdopt(currentUser(), scope)) return false;
+  if (!canAdoptLegacy(owner, scope, shouldAdopt(currentUser(), scope))) return false;
 
-  let n = 0;
-  for (const key of PER_ACCOUNT) {
-    const old = orig.get.call(localStorage, key);
-    const destination = key + '@' + scope;
-    // No sobrescribir progreso que esta cuenta ya tenga separado.
-    if (old !== null && orig.get.call(localStorage, destination) === null) {
-      orig.set.call(localStorage, destination, old);
-      n++;
-    }
-  }
-  if (n > 0 && !owner) put(OWNER_KEY, scope);
-  return n > 0;
+  const copies = collectLegacyCopies(
+    PER_ACCOUNT,
+    (key) => orig.get.call(localStorage, key),
+    (key) => orig.get.call(localStorage, key),
+    scope
+  );
+  for (const copy of copies) orig.set.call(localStorage, copy.destination, copy.value);
+  if (copies.length > 0 && !owner) put(OWNER_KEY, scope);
+  return copies.length > 0;
 }
 window.__cxAdoptLegacy = adoptLegacy;
 export const accountScope = () => scope;
