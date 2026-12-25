@@ -1639,7 +1639,7 @@ export class LobbySystem {
       if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
       if (!this.setCoins(this.coins - it.price)) return;
       const unlocked = it.buy();
-      if (unlocked === false) {
+      if (unlocked !== true) {
         this.setCoins(this.coins + it.price);
         this.game?.depth3?.showToast?.('No se pudo desbloquear el equipo. Se intentó revertir el cobro.', 3000);
         return;
