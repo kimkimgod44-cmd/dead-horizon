@@ -256,7 +256,12 @@ export class ZombieManager {
   reset() {
     for (const zombie of this.zombies) this.scene.remove(zombie.model);
     this.zombies = [];
-    for (const projectile of this.projectiles) this.scene.remove(projectile.mesh);
+    for (const projectile of this.projectiles) {
+      this.scene.remove(projectile.mesh);
+      projectile.mesh.geometry?.dispose();
+      const materials = Array.isArray(projectile.mesh.material) ? projectile.mesh.material : [projectile.mesh.material];
+      for (const material of materials) material?.dispose();
+    }
     this.projectiles = [];
     this.kills = 0;
     this.hordeTimer = 120;
