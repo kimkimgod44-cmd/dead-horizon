@@ -200,9 +200,16 @@ export class ZombieManager {
   }
 
   damage(zombie, amount, info = {}) {
-    if (!zombie || zombie.state === 'dead') return { killed: false, damage: 0, dismembered: false };
-    const actual = Math.min(zombie.health, amount);
-    zombie.health -= amount;
+    const damageAmount = Number(amount);
+    if (!zombie || zombie.state === 'dead' || !Number.isFinite(damageAmount) || damageAmount <= 0) {
+      return { killed: false, damage: 0, dismembered: false };
+    }
+    const healthBefore = Number(zombie.health);
+    if (!Number.isFinite(healthBefore) || healthBefore <= 0) {
+      return { killed: false, damage: 0, dismembered: false };
+    }
+    const actual = Math.min(healthBefore, damageAmount);
+    zombie.health = Math.max(0, healthBefore - actual);
     zombie.hitFlash = 0.14;
     zombie.lastKnown = this.player.position.clone();
     zombie.alertness = 1;
