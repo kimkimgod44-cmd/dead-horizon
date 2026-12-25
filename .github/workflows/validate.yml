@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Run account, schema, reward, and stats reconciliation tests
         run: node --test tests/*.test.cjs
+      - name: Check JWT guard syntax
+        run: node --check jwt-secret-guard.cjs
       - name: Check backend syntax
         run: node --check server.js
       - name: Check account scope module syntax
