@@ -4584,6 +4584,17 @@ class DeadHorizon {
       this.multiplayer.on?.('supply_taken', (msg) => {
         this.depth3?.showToast(`${msg.name || 'Un jugador'} recogió ${msg.taken > 1 ? msg.taken + ' cajas' : 'una caja'} de suministro`, 4200);
       });
+      this.multiplayer.on?.('player_shoot', (msg) => {
+        const origin = msg.origin;
+        const direction = msg.direction;
+        if (!origin || !direction) return;
+        const from = new THREE.Vector3(origin.x, origin.y, origin.z);
+        const dir = new THREE.Vector3(direction.x, direction.y, direction.z);
+        if (!Number.isFinite(dir.lengthSq()) || dir.lengthSq() < 0.0001) return;
+        dir.normalize();
+        const to = from.clone().addScaledVector(dir, 75);
+        this.spawnTracerLine(from, to);
+      });
     }
     this.zombies.update(dt, this.audio);
       this.updateCombatAudio(dt);
