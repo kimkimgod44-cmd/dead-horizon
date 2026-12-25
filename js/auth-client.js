@@ -299,6 +299,8 @@ export class AuthClient {
     localStorage.removeItem('deadHorizon.authUser');
     this.token = null;
     this.user = null;
-    this.overlay.classList.remove('hidden');
+    // Reinicia el módulo de aislamiento para que ninguna escritura posterior al
+    // cierre de sesión siga usando el espacio de la cuenta anterior.
+    location.reload();
   }
 }
