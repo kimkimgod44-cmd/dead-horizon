@@ -73,14 +73,16 @@ export class ZombieManager {
     model.position.copy(position);
     model.rotation.y = Math.random() * Math.PI * 2;
     this.scene.add(model);
+    const speedFactor = 0.9 + Math.random() * 0.2;
+    const initialSpeed = config.speed * speedFactor;
     const zombie = {
       model,
       type,
       config,
       health: config.health,
       maxHealth: config.health,
-      speed: config.speed * (0.9 + Math.random() * 0.2),
-      baseSpeed: config.speed * (0.9 + Math.random() * 0.2),
+      speed: initialSpeed,
+      baseSpeed: initialSpeed,
       damage: config.damage,
       state: 'idle',
       home: position.clone(),
