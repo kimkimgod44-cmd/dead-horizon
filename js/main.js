@@ -4583,6 +4583,7 @@ class DeadHorizon {
       }
       this.melee.update(dt, false);
       this.vehicles.updateActive(dt, this.input);
+      this.bindMultiplayerZombieSync();
       if (this.multiplayer) this.multiplayer.update(dt);
     if (this.multiplayer && !this._mpBound) {
       this._mpBound = true;
@@ -4698,7 +4699,8 @@ class DeadHorizon {
         this.noiseTimer = 0.3;
       }
     }
-    if (this.multiplayer) this.multiplayer.update(dt);
+    this.bindMultiplayerZombieSync();
+      if (this.multiplayer) this.multiplayer.update(dt);
     this.zombies.update(dt, this.audio);
     this.updateCombatAudio(dt);
     this.effects.update(dt);
@@ -4883,6 +4885,32 @@ class DeadHorizon {
     }
     out.sort((a, b) => a[0] - b[0]);
     return out.slice(0, 40).map((a) => a.slice(1));
+  }
+
+  bindMultiplayerZombieSync() {
+    const mp = this.multiplayer;
+    if (!mp || !this.zombies || this._mpZombieSyncBound) return;
+    this._mpZombieSyncBound = true;
+    mp.getZombieSnapshot = () => this.zombieSnapshot();
+    mp.on('room_role', (role) => {
+      if (!mp.currentRoom) return;
+      this.zombies.setNetworkAuthority(!!role.isHost);
+    });
+    mp.on('zombie_state', (snapshot) => {
+      if (!mp.currentRoom || !Array.isArray(snapshot?.z)) return;
+      const isHost = !!mp.isRoomHost;
+      // Un anfitrión recién elegido recupera la última instantánea antes de simular.
+      if (isHost && !(snapshot.seq > 0)) return;
+      this.zombies.applyNetworkSnapshot(snapshot.z);
+      if (isHost) this.zombies.setNetworkAuthority(true);
+    });
+    if (mp.currentRoom) {
+      this.zombies.setNetworkAuthority(!!mp.isRoomHost);
+      if (mp.lastZombieSnapshot && (!mp.isRoomHost || mp.lastZombieSnapshot.seq > 0)) {
+        this.zombies.applyNetworkSnapshot(mp.lastZombieSnapshot.z);
+        if (mp.isRoomHost) this.zombies.setNetworkAuthority(true);
+      }
+    }
   }
 
   updateDeathHud() {
