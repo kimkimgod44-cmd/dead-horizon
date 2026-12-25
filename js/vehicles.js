@@ -128,13 +128,22 @@ export class VehicleManager {
     const originals = this.vehicles.filter((v) => v.persistent);
     data.forEach((saved, index) => {
       const v = originals[index];
-      if (!v) return;
-      v.group.position.set(Number(saved.x) || 0, 0, Number(saved.z) || 0);
-      v.heading = Number(saved.heading) || 0;
+      if (!v || !saved || typeof saved !== 'object') return;
+      // Los guardados antiguos o parcialmente dañados no deben teletransportar
+      // vehículos al origen ni vaciar combustible/vida por campos ausentes.
+      const x = Number(saved.x);
+      const z = Number(saved.z);
+      const heading = Number(saved.heading);
+      const fuel = Number(saved.fuel);
+      const health = Number(saved.health);
+      if (Number.isFinite(x) && Number.isFinite(z)) {
+        v.group.position.set(x, 0, z);
+      }
+      if (Number.isFinite(heading)) v.heading = heading;
       v.dyn.heading = v.heading;
       v.dyn.vx = 0; v.dyn.vz = 0; v.dyn.yaw = 0;
-      v.fuel = clamp(Number(saved.fuel) || 0, 0, 100);
-      v.health = clamp(Number(saved.health) || 0, 0, 100);
+      if (Number.isFinite(fuel)) v.fuel = clamp(fuel, 0, 100);
+      if (Number.isFinite(health)) v.health = clamp(health, 0, 100);
       v.speed = 0;
       this._applyPose(v, 0);
     });
