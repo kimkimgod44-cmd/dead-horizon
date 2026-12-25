@@ -14,8 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run account isolation regression tests
-        run: node --test tests/account-scope.test.cjs
+      - name: Run account isolation and schema guard tests
+        run: node --test tests/*.test.cjs
       - name: Check backend syntax
         run: node --check server.js
       - name: Check account scope module syntax
