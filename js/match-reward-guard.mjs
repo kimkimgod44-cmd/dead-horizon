@@ -8,8 +8,18 @@ export function claimMatchReward(state, isFinalResult, deliver = () => true) {
   return true;
 }
 
-export function claimRunDeath(state, isDeath) {
-  if (!isDeath || state._runDeathRecorded) return false;
+export function claimRunDeath(state, isDeath, deathId) {
+  if (!isDeath) return false;
+  // Las reapariciones permiten varias muertes dentro de una misma partida.
+  // El identificador evita contar dos veces el mismo evento de muerte.
+  if (deathId !== undefined && deathId !== null) {
+    if (!state._runDeathIds) state._runDeathIds = new Set();
+    if (state._runDeathIds.has(deathId)) return false;
+    state._runDeathIds.add(deathId);
+    return true;
+  }
+  // Compatibilidad con llamadas antiguas sin identificador.
+  if (state._runDeathRecorded) return false;
   state._runDeathRecorded = true;
   return true;
 }
