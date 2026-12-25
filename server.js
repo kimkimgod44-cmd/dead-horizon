@@ -8,6 +8,7 @@ const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
+const { createRateLimiter } = require('./server-rate-limit.cjs');
 const { validateUsersSchema } = require('./db-schema-guard.cjs');
 require('dotenv').config();
 
@@ -25,8 +26,27 @@ const GAME_URL = (process.env.GAME_URL || APP_URL).replace(/\/$/, '');
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;   // el enlace caduca en 24 h
 const RESEND_COOLDOWN_MS = 60 * 1000;        // no reenviar más de 1 vez por minuto
 
+// Render termina TLS en su proxy; confiar solo en el salto inmediato permite usar la IP real del cliente.
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json({ limit: '5mb' })); // las partidas guardadas pueden pesar más de 100 KB
+
+// Límites independientes para frenar intentos automatizados sin afectar las rutas de juego.
+const registerRateLimit = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 8,
+  message: 'Demasiados intentos de registro desde esta conexión. Intenta más tarde.'
+});
+const loginRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  message: 'Demasiados intentos de inicio de sesión. Espera unos minutos.'
+});
+const githubAuthRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: 'Demasiados intentos de autenticación. Intenta más tarde.'
+});
 
 // ========================================================
 // 1. BASE DE DATOS GLOBAL: NEON POSTGRESQL (Tablas y Rankings)
@@ -355,7 +375,7 @@ async function sendWelcomeEmail(user) {
 }
 
 // Registro con Gmail: crea la cuenta NO verificada y envía el correo
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', registerRateLimit, async (req, res) => {
   const body = req.body || {};
   const email = String(body.email || '').trim().toLowerCase();
   const handle = String(body.handle || '').trim();
@@ -456,7 +476,7 @@ app.get('/api/auth/verify', async (req, res) => {
 });
 
 // Login: exige cuenta verificada; si no lo está, reenvía el correo (con cooldown)
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginRateLimit, async (req, res) => {
   const body = req.body || {};
   const ident = String(body.identifier || body.email || body.handle || '').trim();
   const password = String(body.password || '');
@@ -488,7 +508,7 @@ app.get('/api/auth/github/config', (req, res) => {
 });
 
 // Autenticación con GitHub OAuth: solo acepta correos verificados en GitHub
-app.post('/api/auth/github', async (req, res) => {
+app.post('/api/auth/github', githubAuthRateLimit, async (req, res) => {
   const { code } = req.body || {};
   if (!code) return res.status(400).json({ error: 'Código OAuth requerido' });
   if (!requireDB(res)) return;
