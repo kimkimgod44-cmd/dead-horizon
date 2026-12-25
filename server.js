@@ -1576,6 +1576,10 @@ wss.on('connection', (ws) => {
         if (!friendship.rows.length) {
           return sendTo(ws, { type: 'spectate_error', error: 'Solo puedes ver partidas de jugadores que sean tus amigos.' });
         }
+        // Revalidar ambos sockets después del await para no adjuntar conexiones cerradas o movidas.
+        if (clients.get(ws) !== me || ws.readyState !== WebSocket.OPEN ||
+            clients.get(targetWs) !== target || target.room !== troom.code ||
+            rooms.get(troom.code) !== troom) return;
       } catch (err) {
         return sendTo(ws, { type: 'spectate_error', error: 'No se pudo verificar la amistad.' });
       }
@@ -1652,17 +1656,17 @@ wss.on('connection', (ws) => {
       try {
         if (process.env.DATABASE_URL && me.accountId) {
           const r = await pool.query(
-            `SELECT u.username FROM clan_members m
+            `SELECT m2.user_id FROM clan_members m
              JOIN clan_members m2 ON m2.clan_id = m.clan_id
-             JOIN users u ON u.id = m2.user_id
              WHERE m.user_id = $1`, [me.accountId]);
-          allowed = new Set(r.rows.map((x) => String(x.username).toLowerCase()));
+          allowed = new Set(r.rows.map((x) => Number(x.user_id)));
         }
       } catch (e) { /* sin clan */ }
       if (!allowed.size) return;
       const out = JSON.stringify({ ...msg, from: me.username, user: me.username });
       for (const [w, c] of clients) {
-        if (w !== ws && w.readyState === WebSocket.OPEN && allowed.has(String(c.username).toLowerCase())) w.send(out);
+        if (w !== ws && w.readyState === WebSocket.OPEN &&
+            c.authenticated && allowed.has(Number(c.accountId))) w.send(out);
       }
       return;
     }
