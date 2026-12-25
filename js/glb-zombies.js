@@ -115,7 +115,7 @@ function sanitizeZombie(model, config) {
   model.userData.eyeBase = eyeBase;
   // Ojos rojos: material sin luz pero tenue (nunca supera el umbral del resplandor); se avivan al cazar
   const eyeMat = new THREE.MeshBasicMaterial({ color: eyeBase.clone().multiplyScalar(0.3) });
-  eyeMat.userData = { noReflect: true, isEye: true, uxCalm: true };
+  eyeMat.userData = { noReflect: true, isEye: true, uxCalm: true, uxZombieOwned: true };
   let hasEyes = false;
   model.traverse((o) => {
     if (!o.isMesh || !o.material) return;
