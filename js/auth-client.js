@@ -34,7 +34,7 @@ export class AuthClient {
     if (!this.overlay) return;
 
     // Nunca se confía en una sesión local hasta validarla con el servidor.
-    this.overlay.classList.remove('hidden');
+    // La portada se muestra primero; el formulario aparece al pulsar JUGAR.\n    this.overlay.classList.add('hidden');\n    document.getElementById('btn-welcome-play')?.addEventListener('click', () => {\n      document.getElementById('screen-welcome')?.remove();\n      this.overlay.classList.remove('hidden');\n      document.getElementById('auth-email')?.focus();\n    });
 
     // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
     const testBtn = document.getElementById('btn-auth-test');
