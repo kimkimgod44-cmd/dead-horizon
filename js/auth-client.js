@@ -74,7 +74,14 @@ export class AuthClient {
     // Regreso OAuth: exige el state aleatorio guardado antes de salir a GitHub.
     const urlParams = new URLSearchParams(window.location.search);
     const ghCode = urlParams.get('code');
-    if (ghCode) {
+    const ghError = urlParams.get('error');
+    if (ghError) {
+      try { sessionStorage.removeItem('deadHorizon.githubOAuthState'); } catch (_) {}
+      window.history.replaceState({}, document.title, window.location.pathname);
+      this.showMessage(ghError === 'access_denied'
+        ? 'Cancelaste el acceso con GitHub.'
+        : 'GitHub no pudo completar el acceso. Inténtalo otra vez.');
+    } else if (ghCode) {
       const returnedState = urlParams.get('state') || '';
       let expectedState = '';
       try { expectedState = sessionStorage.getItem('deadHorizon.githubOAuthState') || ''; } catch (_) {}
