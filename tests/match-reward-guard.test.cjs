@@ -46,3 +46,16 @@ test('counts a death only once for the same run', async () => {
   run._runDeathRecorded = false;
   assert.equal(claimRunDeath(run, true), true);
 });
+
+
+test('counts completed matches once and ignores periodic progress saves', async () => {
+  const { claimRunCompletion } = await import('../js/match-reward-guard.mjs');
+  const run = { _runCounted: false };
+  assert.equal(claimRunCompletion(run, false), false);
+  assert.equal(run._runCounted, false);
+  assert.equal(claimRunCompletion(run, true), true);
+  assert.equal(claimRunCompletion(run, true), false);
+  assert.equal(run._runCounted, true);
+  run._runCounted = false;
+  assert.equal(claimRunCompletion(run, true), true);
+});
