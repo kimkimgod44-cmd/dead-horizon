@@ -41,7 +41,7 @@ function shouldAdopt(user, scope) {
   try { fresh = sessionStorage.getItem('cx.freshScope') || ''; } catch (e) { /* sin sesión */ }
   if (fresh === scope) return false;                 // cuenta recién creada: empieza limpia
   const old = legacyIdentity();
-  if (!old) return true;                            // no había perfil previo: hereda lo que haya
+  if (!old) return false;                           // sin identidad verificable, no heredar datos antiguos
   const fold = (s) => String(s).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1');
   const same = (a, b) => a && b && fold(a) === fold(b);
   return same(old.id, user.playerId) || same(old.nick, user.username) || same(old.name, user.handle) || same(old.nick, user.handle);
