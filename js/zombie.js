@@ -254,7 +254,10 @@ export class ZombieManager {
   }
 
   reset() {
-    for (const zombie of this.zombies) this.scene.remove(zombie.model);
+    for (const zombie of this.zombies) {
+      this.spatialAudio?.detachZombie(zombie.model);
+      this.scene.remove(zombie.model);
+    }
     this.zombies = [];
     for (const projectile of this.projectiles) {
       this.scene.remove(projectile.mesh);
@@ -780,6 +783,7 @@ export class ZombieManager {
       const zombie = this.zombies[i];
       if (zombie.state !== 'dead' || !Number.isFinite(zombie.deadTimer)
         || zombie.deadTimer < corpseLifetime) continue;
+      this.spatialAudio?.detachZombie(zombie.model);
       this.scene.remove(zombie.model);
       if (zombie.alertIcon) zombie.model.remove(zombie.alertIcon);
       zombie.model.traverse((object) => {
