@@ -9,6 +9,14 @@ function count(value) {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
+function timestamp(value) {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0 || n > 8_640_000_000_000_000) {
+    throw new RangeError('La fecha del registro no es válida.');
+  }
+  return n;
+}
+
 function cleanLegacy(input = {}) {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const out = {};
@@ -46,7 +54,7 @@ function cleanRun(input, expectedId) {
     victory: input.victory === true
   };
   for (const key of COUNTERS) run[key] = count(input[key]);
-  run.endedAt = count(input.endedAt);
+  run.endedAt = timestamp(input.endedAt || 0);
   return run;
 }
 
@@ -60,7 +68,7 @@ function normalizeLedger(input) {
   if (ids.length > MAX_RUNS) throw new RangeError('El registro supera el máximo de partidas.');
   const runs = {};
   for (const id of ids.sort()) runs[id] = cleanRun(input.runs[id], id);
-  const streakUpdatedAt = input.streakUpdatedAt === undefined ? 0 : count(input.streakUpdatedAt);
+  const streakUpdatedAt = input.streakUpdatedAt === undefined ? 0 : timestamp(input.streakUpdatedAt);
   const streakEventId = input.streakEventId === undefined ? '' : input.streakEventId;
   if (typeof streakEventId !== 'string' || streakEventId.length > 160) throw new TypeError('El identificador de racha no es válido.');
   const normalized = { version: 1, legacy: cleanLegacy(input.legacy), streakUpdatedAt, streakEventId, runs };
