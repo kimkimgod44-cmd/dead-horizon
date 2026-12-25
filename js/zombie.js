@@ -57,8 +57,13 @@ export class ZombieManager {
   }
 
   spawnAll() {
-    for (let i = 0; i < CONFIG.zombieCount; i++) {
-      const base = this.spawnPoints[i % this.spawnPoints.length];
+    const points = Array.isArray(this.spawnPoints) ? this.spawnPoints.filter((point) =>
+      point && Number.isFinite(point.x) && Number.isFinite(point.z)
+    ) : [];
+    const count = Number.isFinite(CONFIG.zombieCount) ? Math.max(0, Math.floor(CONFIG.zombieCount)) : 0;
+    if (!points.length || count === 0) return;
+    for (let i = 0; i < count; i++) {
+      const base = points[i % points.length];
       const angle = Math.random() * Math.PI * 2;
       const radius = Math.random() * 9;
       const pos = new THREE.Vector3(base.x + Math.cos(angle) * radius, 0, base.z + Math.sin(angle) * radius);
@@ -125,13 +130,18 @@ export class ZombieManager {
   }
 
   startHorde(count = null) {
-    if (this.hordeActive) return;
-    this.hordeWave++;
-    const size = count || Math.min(32, 12 + this.hordeWave * 3);
+    if (this.hordeActive) return false;
+    const nextWave = this.hordeWave + 1;
+    const requested = count == null ? Math.min(32, 12 + nextWave * 3) : Number(count);
+    if (!Number.isFinite(requested)) return false;
+    const size = Math.max(0, Math.min(32, Math.floor(requested)));
+    if (size === 0) return false;
+    this.hordeWave = nextWave;
     this.hordeActive = true;
     this.hordeQueue = size;
     this.hordeSpawnTimer = 0;
     if (this.onHordeStart) this.onHordeStart(size, this.hordeWave);
+    return true;
   }
 
   spawnHordeZombie() {
