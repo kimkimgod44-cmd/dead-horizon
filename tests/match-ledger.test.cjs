@@ -65,6 +65,12 @@ test('prototype-sensitive run keys are rejected', async () => {
   assert.throws(() => aggregateMatchLedger(ledger));
 });
 
+test('oversized death event lists are rejected before deduplication', async () => {
+  const { aggregateMatchLedger } = await import('../js/match-ledger.mjs');
+  const repeated = Array.from({ length: 1001 }, () => 'same-death');
+  assert.throws(() => aggregateMatchLedger({ version: 1, legacy: {}, runs: { A: { runId: 'A', deathIds: repeated } } }), /límite/i);
+});
+
 test('oversized ledgers are rejected instead of silently dropping runs', async () => {
   const { mergeMatchLedgers, createMatchLedger } = await import('../js/match-ledger.mjs');
   const runs = {};
