@@ -107,6 +107,7 @@ async function initDB() {
       ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS handle VARCHAR(16);
       CREATE UNIQUE INDEX IF NOT EXISTS users_handle_uq ON users (lower(handle)) WHERE handle IS NOT NULL;
+      CREATE UNIQUE INDEX IF NOT EXISTS users_github_id_uq ON users (github_id) WHERE github_id IS NOT NULL;
       CREATE INDEX IF NOT EXISTS users_lower_username_idx ON users (lower(username));
       CREATE INDEX IF NOT EXISTS users_lower_player_id_idx ON users (lower(player_id));
 
@@ -531,10 +532,15 @@ app.get('/api/auth/github/config', (req, res) => {
   res.json({ clientId: process.env.GITHUB_CLIENT_ID || null });
 });
 
-// Autenticación con GitHub OAuth: solo acepta correos verificados en GitHub
+// Autenticación con GitHub OAuth: solo acepta correos verificados en GitHub.
 app.post('/api/auth/github', githubAuthRateLimit, async (req, res) => {
   const { code } = req.body || {};
-  if (!code) return res.status(400).json({ error: 'Código OAuth requerido' });
+  if (typeof code !== 'string' || !code || code.length > 2048) {
+    return res.status(400).json({ error: 'Código OAuth no válido.' });
+  }
+  if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) {
+    return res.status(503).json({ error: 'El acceso con GitHub aún no está configurado en el servidor.' });
+  }
   if (!requireDB(res)) return;
 
   try {
@@ -547,43 +553,71 @@ app.post('/api/auth/github', githubAuthRateLimit, async (req, res) => {
         code
       })
     });
-    const tokenData = await tokenRes.json();
-    if (tokenData.error || !tokenData.access_token) {
-      throw new Error(tokenData.error_description || 'no se obtuvo token de GitHub');
+    const tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || tokenData.error || !tokenData.access_token) {
+      return res.status(401).json({ error: 'GitHub no pudo validar el inicio de sesión. Inténtalo otra vez.' });
     }
 
     const gh = { Authorization: `Bearer ${tokenData.access_token}`, 'User-Agent': 'dead-horizon-server', Accept: 'application/vnd.github+json' };
-
-    const userRes = await fetch('https://api.github.com/user', { headers: gh });
+    const [userRes, emailsRes] = await Promise.all([
+      fetch('https://api.github.com/user', { headers: gh }),
+      fetch('https://api.github.com/user/emails', { headers: gh })
+    ]);
+    if (!userRes.ok || !emailsRes.ok) {
+      return res.status(401).json({ error: 'No se pudo confirmar tu identidad con GitHub.' });
+    }
     const ghUser = await userRes.json();
-
-    // Pedimos los correos de la cuenta y tomamos solo uno verificado por GitHub
-    const emailsRes = await fetch('https://api.github.com/user/emails', { headers: gh });
     const emails = await emailsRes.json();
-    const verifiedEmail = Array.isArray(emails)
-      ? (emails.find(e => e.primary && e.verified) || emails.find(e => e.verified))
-      : null;
-    if (!verifiedEmail) {
-      throw new Error('tu cuenta de GitHub no tiene un correo verificado. Verifícalo en github.com/settings/emails.');
+    if (!Number.isSafeInteger(Number(ghUser.id)) || Number(ghUser.id) <= 0 || !Array.isArray(emails)) {
+      return res.status(401).json({ error: 'GitHub devolvió datos de cuenta no válidos.' });
     }
 
-    const email = verifiedEmail.email.toLowerCase();
-    const username = ghUser.name || ghUser.login;
-    const githubId = String(ghUser.id);
+    const verifiedEmail = emails.find(e => e && e.primary && e.verified && typeof e.email === 'string')
+      || emails.find(e => e && e.verified && typeof e.email === 'string');
+    if (!verifiedEmail) {
+      return res.status(403).json({ error: 'Tu cuenta de GitHub no tiene un correo verificado.' });
+    }
 
+    const email = verifiedEmail.email.trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return res.status(401).json({ error: 'GitHub no devolvió un correo válido.' });
+    }
+    const githubId = String(ghUser.id);
+    const fallbackName = String(ghUser.login || 'Superviviente').slice(0, 100);
+
+    // Solo se vincula por correo cuando GitHub confirma que ese correo está verificado.
+    // Un GitHub ID nunca puede apropiarse de otra cuenta ya vinculada.
     const q = await pool.query(
       `INSERT INTO users (email, username, github_id, verified)
        VALUES ($1, $2, $3, true)
-       ON CONFLICT (email) DO UPDATE SET github_id = $3, verified = true
-       RETURNING id`,
-      [email, username, githubId]
+       ON CONFLICT (email) DO UPDATE
+         SET github_id = EXCLUDED.github_id, verified = true
+         WHERE users.github_id IS NULL OR users.github_id = EXCLUDED.github_id
+       RETURNING id, email, username, handle, player_id`,
+      [email, fallbackName, githubId]
     );
-    const userId = q.rows[0].id;
+    if (!q.rows.length) {
+      return res.status(409).json({ error: 'Ese correo ya está vinculado a otra cuenta de GitHub. No se modificó ninguna cuenta.' });
+    }
 
-    const token = jwt.sign({ id: userId, email, username }, JWT_SECRET, { expiresIn: '30d' });
-    res.json({ success: true, token, user: { id: userId, email, username } });
+    const user = q.rows[0];
+    const token = jwt.sign({
+      id: user.id, email: user.email, username: user.username, handle: user.handle || null
+    }, JWT_SECRET, { expiresIn: '30d' });
+    res.json({
+      success: true,
+      token,
+      user: {
+        id: user.id, email: user.email, username: user.username,
+        handle: user.handle || null, playerId: user.player_id || null
+      }
+    });
   } catch (err) {
-    res.status(500).json({ error: 'Error autenticando con GitHub: ' + err.message });
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Esta cuenta de GitHub ya está vinculada a otro usuario.' });
+    }
+    console.error('Error autenticando con GitHub:', err.message);
+    res.status(500).json({ error: 'No se pudo completar el acceso con GitHub.' });
   }
 });
 
