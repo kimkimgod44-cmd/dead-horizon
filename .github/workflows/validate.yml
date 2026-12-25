@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run account, schema, match reward, and stats normalization tests
+      - name: Run account, schema, reward, and stats reconciliation tests
         run: node --test tests/*.test.cjs
       - name: Check backend syntax
         run: node --check server.js
@@ -30,4 +30,5 @@ jobs:
           node --input-type=module --check < js/serial-task-queue.mjs
           node --input-type=module --check < js/match-reward-guard.mjs
           node --input-type=module --check < js/stats-normalizer.mjs
+          node --input-type=module --check < js/stats-merge.mjs
           node --input-type=module --check < js/save-system.js
