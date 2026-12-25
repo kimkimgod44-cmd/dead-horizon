@@ -2575,7 +2575,6 @@ export class LobbySystem {
       if (requestedToken !== this._token() || requestedScope !== accountScope()) return;
       const token = requestedToken;
       const syncTime = Date.now();
-      try { localStorage.setItem(K_STATS_UPDATED, String(syncTime)); } catch (e) { /* sin almacenamiento */ }
       const payload = {
         id: 'stats', label: 'Estadísticas del perfil',
         updatedAt: new Date(syncTime).toISOString(),
@@ -2587,15 +2586,24 @@ export class LobbySystem {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ slot: 'stats', saveData: payload })
       });
+
+      // Solo avanzar el reloj local cuando el servidor confirmó el guardado.
+      // Un 409 significa que la nube tiene una versión más reciente: no fingir
+      // que el estado local ya se sincronizó ni alterar su marca temporal.
+      if (token !== this._token() || requestedScope !== accountScope()) return;
       if (res && res.ok) {
-        try { localStorage.setItem('deadHorizon.lastSyncAt', String(Date.now())); } catch (e) { /* sin almacenamiento */ }
-        this._setSyncStatus('ok');
         try {
-          if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
-            localStorage.removeItem('deadHorizon.cloudPending');
-            this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
-          }
+          localStorage.setItem(K_STATS_UPDATED, String(syncTime));
+          localStorage.setItem('deadHorizon.lastSyncAt', String(syncTime));
+          localStorage.removeItem('deadHorizon.cloudPending');
         } catch (e) { /* sin almacenamiento */ }
+        this._setSyncStatus('ok', syncTime);
+        if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
+          this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
+        }
+      } else if (res && res.status === 409) {
+        try { localStorage.setItem('deadHorizon.cloudPending', '1'); } catch (e) { /* sin almacenamiento */ }
+        this._setSyncStatus('pending');
       }
     });
   }
