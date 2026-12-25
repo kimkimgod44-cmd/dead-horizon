@@ -184,15 +184,19 @@ export class DailyMissions {
 
     const inv = this.game.inventory;
     const xpGranted = this.addXp(m.xp);
+    const rewardId = `${isWeekly ? 'weekly' : 'daily'}:${isWeekly ? this.data.weekly.week : this.data.date}:${m.id}`;
     if (inv) {
+      const addOnce = (id, qty) => inv.addItemOnce
+        ? inv.addItemOnce(id, qty, `${rewardId}:${id}`)
+        : inv.addItem(id, qty);
       if (isWeekly) {
-        inv.addItem('scrap', 80);
-        inv.addItem('ammo_rifle', 30);
-        inv.addItem('medkit', 1);
+        addOnce('scrap', 80);
+        addOnce('ammo_rifle', 30);
+        addOnce('medkit', 1);
       } else {
-        inv.addItem('scrap', 35);
-        inv.addItem('ammo_pistol', 15);
-        inv.addItem('bandage', 1);
+        addOnce('scrap', 35);
+        addOnce('ammo_pistol', 15);
+        addOnce('bandage', 1);
       }
     }
     if (this.game.lobby?.setCoins) {
@@ -205,9 +209,13 @@ export class DailyMissions {
     if (completesDailySet) {
       const streakXp = this.addXp(STREAK_BONUS);
       if (inv) {
-        inv.addItem('scrap', 180);
-        inv.addItem('ammo_rifle', 60);
-        inv.addItem('medkit', 2);
+        const streakId = `daily-set:${this.data.date}`;
+        const addOnce = (id, qty) => inv.addItemOnce
+          ? inv.addItemOnce(id, qty, `${streakId}:${id}`)
+          : inv.addItem(id, qty);
+        addOnce('scrap', 180);
+        addOnce('ammo_rifle', 60);
+        addOnce('medkit', 2);
       }
       if (this.game.lobby?.setCoins) {
         this.game.lobby.setCoins(this.game.lobby.coins + 150);
