@@ -2613,7 +2613,7 @@ export class LobbySystem {
       this.matchLedger = createMatchLedger(this.stats);
       this._streakUpdatedAt = 0;
       this._streakEventId = '';
-      writeJSON(K_MATCH_LEDGER, this.matchLedger);
+      if (!writeJSON(K_MATCH_LEDGER, this.matchLedger)) this._setSyncStatus('pending');
     }
     return this.matchLedger;
   }
@@ -2647,7 +2647,9 @@ export class LobbySystem {
         streakEventId: this._streakEventId || '',
         runs: { [this._runId]: run }
       });
-      return writeJSON(K_MATCH_LEDGER, this.matchLedger);
+      const saved = writeJSON(K_MATCH_LEDGER, this.matchLedger);
+      if (!saved) this._setSyncStatus('pending');
+      return saved;
     } catch (err) {
       this._setSyncStatus('pending');
       return false;
