@@ -557,12 +557,17 @@ export class ZombieManager {
         continue;
       }
       if (z.bleedTime > 0) {
-        z.bleedTime -= dt;
-        z.health -= z.bleedDps * dt;
+        const frameTime = Number.isFinite(dt) && dt > 0 ? dt : 0;
+        const bleedDps = Number.isFinite(z.bleedDps) && z.bleedDps > 0 ? z.bleedDps : 0;
+        z.bleedTime = Math.max(0, z.bleedTime - frameTime);
+        if (bleedDps > 0 && Number.isFinite(z.health) && z.health > 0) {
+          z.health = Math.max(0, z.health - bleedDps * frameTime);
+        }
         if (z.health <= 0) {
           this.kill(z, false);
           continue;
         }
+        if (z.bleedTime <= 0) z.bleedDps = 0;
       }
       if (z.hitFlash > 0) {
         z.hitFlash -= dt;
