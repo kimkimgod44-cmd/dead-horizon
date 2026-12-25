@@ -1,4 +1,5 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
+import { accountScope } from './account-scope.js';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
