@@ -1706,9 +1706,10 @@ wss.on('connection', (ws) => {
       const coords = [msg.x, msg.y, msg.z, msg.yaw];
       if (!coords.every((v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 100000)) return;
       me.x = msg.x; me.y = msg.y; me.z = msg.z; me.yaw = msg.yaw;
+      me.stateSeq = Number.isSafeInteger(me.stateSeq) ? me.stateSeq + 1 : 1;
       if (typeof msg.health === 'number' && Number.isFinite(msg.health)) me.health = Math.max(0, Math.min(100, msg.health));
       const action = typeof msg.action === 'string' ? msg.action.slice(0, 24) : 'idle';
-      const movedPayload = { type: 'player_moved', id: me.id, x: me.x, y: me.y, z: me.z, yaw: me.yaw, action, health: me.health };
+      const movedPayload = { type: 'player_moved', id: me.id, seq: me.stateSeq, x: me.x, y: me.y, z: me.z, yaw: me.yaw, action, health: me.health };
       broadcastRoom(room, movedPayload, ws);
       sendSpectators(room, movedPayload);
       return;
