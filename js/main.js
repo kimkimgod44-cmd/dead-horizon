@@ -2326,8 +2326,8 @@ class DeadHorizon {
     this.environment.importData(data.world);
     this.loot.importOpened(data.loot?.opened || []);
     this.zombies.reset();
-          if (this.environment) this.environment.day = 1;
-          this.isExtracting = false;
+    // Conserva el día restaurado desde el guardado.
+    this.isExtracting = false;
           if (this.rescuePlane) {
             this.scene.remove(this.rescuePlane);
             this.rescuePlane = null;
