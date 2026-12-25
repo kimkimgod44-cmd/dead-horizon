@@ -419,10 +419,16 @@ export class LobbySystem {
       this._setSyncStatus('syncing');
       if (msg) { msg.textContent = ''; msg.className = 'pf-msg'; }
       try {
-        await this._cloudSaveStats();
+        // Primero descargar y resolver cualquier divergencia; nunca subir el estado
+        // local antes de comparar con la nube.
         await this.syncStatsCloud();
-        await this._cloudSaveStreaks();
+        if (this._pendingConflict) {
+          if (msg) { msg.textContent = 'Hay un conflicto pendiente: elige qué progreso conservar.'; msg.className = 'pf-msg'; }
+          return;
+        }
+        await this._cloudSaveStats();
         await this.syncStreaksCloud();
+        await this._cloudSaveStreaks();
         this.renderStats();
         const now = Date.now();
         try { localStorage.setItem('deadHorizon.lastSyncAt', String(now)); localStorage.removeItem('deadHorizon.cloudPending'); } catch (e) { /* sin almacenamiento */ }
@@ -2435,7 +2441,7 @@ export class LobbySystem {
     const box = document.getElementById('pf-sync-conflict');
     const txt = document.getElementById('pf-conflict-text');
     if (!box) return;
-    this._pendingConflict = { cloud, cloudTime };
+    this._pendingConflict = { cloud, cloudTime, scope: accountScope(), token: this._token() };
     if (txt) {
       const f = (n) => Number(n || 0).toLocaleString('es-ES');
       txt.textContent = `Teléfono: ${f(this.stats.kills)} bajas, ${f(this.stats.victories)} extracciones. Nube: ${f(cloud.kills)} bajas, ${f(cloud.victories)} extracciones. Elige qué progreso conservar.`;
@@ -2446,7 +2452,14 @@ export class LobbySystem {
 
   _resolveConflict(useCloud) {
     if (!this._pendingConflict) return;
-    const { cloud } = this._pendingConflict;
+    const pending = this._pendingConflict;
+    if (pending.scope !== accountScope() || pending.token !== this._token()) {
+      this._pendingConflict = null;
+      document.getElementById('pf-sync-conflict')?.classList.remove('show');
+      this._setSyncStatus('pending');
+      return;
+    }
+    const { cloud } = pending;
     if (useCloud) {
       const base = { ...this.stats };
       for (const [k, v] of Object.entries(cloud)) if (typeof v === 'number') base[k] = v;
@@ -2505,9 +2518,12 @@ export class LobbySystem {
     // Todas las escrituras se serializan. El payload se crea al ejecutar la tarea,
     // no al encolarla: así una petición antigua no puede terminar después y pisar
     // en la nube las estadísticas más recientes.
+    const requestedToken = this._token();
+    const requestedScope = accountScope();
+    if (!requestedToken) return;
     return this._statsSaveQueue.enqueue(async () => {
-      const token = this._token();
-      if (!token) return;
+      if (requestedToken !== this._token() || requestedScope !== accountScope()) return;
+      const token = requestedToken;
       const syncTime = Date.now();
       try { localStorage.setItem(K_STATS_UPDATED, String(syncTime)); } catch (e) { /* sin almacenamiento */ }
       const payload = {
