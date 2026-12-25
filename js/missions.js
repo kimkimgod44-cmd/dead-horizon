@@ -92,7 +92,9 @@ export class MissionManager {
 
   addProgress(amount = 1) {
     if (!this.active || this.finished) return;
-    this.progress = Math.min(this.active.target, this.progress + amount);
+    const delta = Number(amount);
+    if (!Number.isFinite(delta) || delta <= 0) return;
+    this.progress = Math.min(this.active.target, Math.max(0, this.progress) + Math.floor(delta));
     if (this.progress >= this.active.target) this.advance();
     else this.notify();
   }
