@@ -212,8 +212,6 @@ export class LobbySystem {
       if (fb) fb.hidden = false;
     }
     setTimeout(() => this.verifyPending(), 2500);
-    setTimeout(() => this.syncFriends(), 3500);
-    setInterval(() => { if (!this._inMatch()) this.syncFriends(); }, 30000);
     syncVerified(this.apiBase).then(() => { if (this.built !== false) this.renderAvatars(); });
   }
 
@@ -1272,7 +1270,7 @@ export class LobbySystem {
     } catch (e) { /* sin red: se reintenta luego */ } finally { this._syncingFr = false; }
   }
 
-  _autoAcceptKey() { return 'cloneXit.autoAccept.v1.' + String(this.identity.nick || '').toLowerCase(); }
+  _autoAcceptKey() { return 'cloneXit.autoAccept.v1'; }
 
   _autoAcceptOn() { try { return localStorage.getItem(this._autoAcceptKey()) === '1'; } catch (e) { return false; } }
 
