@@ -123,7 +123,7 @@ export class LobbySystem {
     this.game = game;
     this._statsSaveQueue = new SerialTaskQueue();
     this.mode = localStorage.getItem(K_MODE) || 'solo';
-    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com';
+    this.apiBase = localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com';
     this.identity = this._loadIdentity();
     this.stats = this._loadStats();
     this._bindStatsPersistence();
@@ -2420,7 +2420,7 @@ export class LobbySystem {
   }
 
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
-  _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://zombi-servidor.onrender.com'; }
+  _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com'; }
   async _cloudSaveExtra() {
     const t = this._token(); if (!t) return;
     try {
