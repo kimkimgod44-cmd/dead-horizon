@@ -11,6 +11,7 @@ const nodemailer = require('nodemailer');
 const { createRateLimiter } = require('./server-rate-limit.cjs');
 const { validateUsersSchema } = require('./db-schema-guard.cjs');
 const { createDatabaseConfig } = require('./server-db-config.cjs');
+const { resolveSocketIdentity } = require('./server-ws-auth.cjs');
 require('dotenv').config();
 
 const app = express();
@@ -1391,12 +1392,20 @@ wss.on('connection', (ws) => {
       const suppliedToken = String(msg.token || '').trim();
       if (suppliedToken) {
         try {
-          const payload = jwt.verify(suppliedToken, JWT_SECRET);
-          const accountId = Number(payload.id);
-          const accountName = String(payload.username || '').trim();
-          if (!Number.isSafeInteger(accountId) || accountId <= 0 || !accountName) throw new Error('Invalid account identity');
-          me.accountId = accountId;
-          me.username = accountName.slice(0, 40);
+          if (!dbReady) throw new Error('Database unavailable');
+          const identity = await resolveSocketIdentity(suppliedToken, {
+            verify: (token) => jwt.verify(token, JWT_SECRET),
+            findUser: async (accountId) => {
+              const result = await pool.query(
+                'SELECT id, username FROM users WHERE id = $1 LIMIT 1',
+                [accountId]
+              );
+              return result.rows[0] || null;
+            }
+          });
+          if (clients.get(ws) !== me || ws.readyState !== WebSocket.OPEN) return;
+          me.accountId = identity.accountId;
+          me.username = identity.username;
           me.authenticated = true;
         } catch (e) {
           sendTo(ws, { type: 'auth_error', error: 'Sesión no válida. Vuelve a iniciar sesión.' });
