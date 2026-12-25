@@ -1126,6 +1126,50 @@ app.get('/api/friends', async (req, res) => {
   }
 });
 
+// Eliminar una amistad o solicitud: siempre se resuelve por IDs de cuenta, nunca por nombre ambiguo.
+app.post('/api/friends/remove', async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  const name = String((req.body || {}).name || '').trim();
+  if (!name || name.length > 40) return res.status(400).json({ error: 'Jugador no válido.' });
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const target = await client.query(
+      'SELECT id FROM users WHERE lower(username) = lower($1) ORDER BY id LIMIT 2',
+      [name]
+    );
+    if (target.rows.length !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'No se encontró una cuenta única para ese jugador.' });
+    }
+    const targetId = Number(target.rows[0].id);
+    if (!Number.isSafeInteger(targetId) || targetId <= 0 || targetId === Number(auth.id)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'No puedes eliminar esa relación.' });
+    }
+    const firstId = Math.min(Number(auth.id), targetId);
+    const secondId = Math.max(Number(auth.id), targetId);
+    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [firstId, secondId]);
+    const removed = await client.query(
+      `DELETE FROM friend_requests
+       WHERE (from_user_id = $1 AND to_user_id = $2)
+          OR (from_user_id = $2 AND to_user_id = $1)
+       RETURNING id`,
+      [auth.id, targetId]
+    );
+    await client.query('COMMIT');
+    res.json({ success: true, removed: removed.rowCount || 0 });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (_) {} }
+    res.status(500).json({ error: 'No se pudo eliminar la amistad.' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
 app.post('/api/friends/respond', async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
