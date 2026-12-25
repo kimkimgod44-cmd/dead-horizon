@@ -18,6 +18,7 @@ export class MultiplayerClient {
     this.sendTimer = 0;
     this.isConnected = false;
     this.currentRoom = null;
+    this.roomRevision = 0;
     this.listeners = {};
 
     if (!this.offline) this.connect();
@@ -246,6 +247,7 @@ export class MultiplayerClient {
     if (Array.isArray(msg.players)) msg.players.forEach((p) => { if (p && p.avatar) rememberAvatar(p.username, p.avatar); });
     if (msg.avatars) for (const [n, a] of Object.entries(msg.avatars)) rememberAvatar(n, a);
     if (msg.type === 'room_joined') {
+      if (this.currentRoom !== msg.code) this.roomRevision = 0;
       this.currentRoom = msg.code;
       if (msg.selfId) this.selfId = msg.selfId;
       this.clearRemotePlayers();
@@ -259,6 +261,7 @@ export class MultiplayerClient {
     }
     if (msg.type === 'room_left') {
       const leaving = this.currentRoom;
+      this.roomRevision = 0;
       this.currentRoom = null;
       if (leaving) { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } }
       this.streamZombies = false;
@@ -344,6 +347,10 @@ export class MultiplayerClient {
     if (msg.type === 'player_moved') {
       const rp = this.remotePlayers.get(msg.id);
       if (rp) {
+        const incomingSeq = Number.isSafeInteger(msg.seq) ? msg.seq : null;
+        const currentSeq = Number.isSafeInteger(rp.data?.seq) ? rp.data.seq : -1;
+        if (incomingSeq !== null && incomingSeq <= currentSeq) return;
+        if (incomingSeq !== null) rp.data.seq = incomingSeq;
         rp.target = { x: Number(msg.x) || 0, y: Number(msg.y) || 0, z: Number(msg.z) || 0, yaw: Number(msg.yaw) || 0 };
         if (typeof msg.health === 'number') rp.health = msg.health;
         rp.lastMove = Date.now();
@@ -360,6 +367,9 @@ export class MultiplayerClient {
 
   syncRoomSnapshot(state) {
     if (!state || !Array.isArray(state.players)) return;
+    const incomingRevision = Number.isSafeInteger(state.revision) ? state.revision : null;
+    if (incomingRevision !== null && incomingRevision < this.roomRevision) return;
+    if (incomingRevision !== null) this.roomRevision = incomingRevision;
     const seen = new Set();
     for (const player of state.players) {
       if (!player || !player.id || player.id === this.selfId) continue;
@@ -367,7 +377,7 @@ export class MultiplayerClient {
       if (!this.remotePlayers.has(player.id)) this.spawnRemotePlayer(player);
       const rp = this.remotePlayers.get(player.id);
       if (!rp) continue;
-      rp.data = { ...rp.data, ...player };
+      rp.data = { ...rp.data, ...player, seq: Number.isSafeInteger(player.seq) ? player.seq : (rp.data?.seq || 0) };
       rp.disconnected = player.connected === false;
       rp.target = {
         x: Number(player.x) || 0,
