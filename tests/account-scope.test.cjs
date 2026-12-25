@@ -6,11 +6,11 @@ const vm = require('node:vm');
 
 const helperSource = fs.readFileSync(path.join(__dirname, '../js/legacy-adoption-guard.mjs'), 'utf8')
   .replace(/^export /gm, '');
-const source = helperSource + '\\n' +
+const source = helperSource + '\n' +
   fs.readFileSync(path.join(__dirname, '../js/account-scope.js'), 'utf8')
-    .replace(/^import .*legacy-adoption-guard\\.mjs.*;\\s*$/m, '')
+    .replace(/^import .*legacy-adoption-guard.*;\r?\n/m, '')
     .replace(/^export /gm, '') +
-  '\\nglobalThis.__accountScopeTest = { accountScope };';
+  '\nglobalThis.__accountScopeTest = { accountScope };';
 
 function bootAccount(shared, user) {
   class Storage {
