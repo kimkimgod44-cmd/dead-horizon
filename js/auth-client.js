@@ -75,6 +75,10 @@ export class AuthClient {
     const ghCode = urlParams.get('code');
     if (ghCode) {
       this.exchangeGithubCode(ghCode);
+    } else if (this.token === 'test-local' && this.user?.isTest) {
+      // El modo de prueba es local por diseño y no debe validarse contra la API.
+      this.overlay.classList.add('hidden');
+      if (this.onAuthenticated) this.onAuthenticated(this.user);
     } else if (this.token && this.user) {
       this.validateStoredSession();
     }
