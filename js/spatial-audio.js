@@ -9,6 +9,8 @@ export class SpatialAudio {
     this.ctx = null;
     this.buffers = {};
     this.ready = false;
+    this._transientAudio = new Set();
+    this._delayedAudioTimers = new Set();
   }
 
   init() {
@@ -203,11 +205,15 @@ export class SpatialAudio {
   }
 
   playSurfaceImpact(position, material = 'concrete', volume = 1) {
-    if (!this.ready) return;
+    if (!this.ready || !Number.isFinite(volume) || volume <= 0) return;
     const buffer = this.buffers['hit_' + material] || this.buffers.hit_concrete;
     this.playAt(position, buffer, 0.9 * volume, 4, 1.5, 0.92 + Math.random() * 0.16);
     if ((material === 'metal' || material === 'concrete') && Math.random() < (material === 'metal' ? 0.4 : 0.2)) {
-      setTimeout(() => this.playAt(position, this.buffers.ricochet, 0.35 * volume, 5, 1.4, 0.85 + Math.random() * 0.3), 40);
+      const timer = setTimeout(() => {
+        this._delayedAudioTimers.delete(timer);
+        if (this.ready) this.playAt(position, this.buffers.ricochet, 0.35 * volume, 5, 1.4, 0.85 + Math.random() * 0.3);
+      }, 40);
+      this._delayedAudioTimers.add(timer);
     }
   }
 
@@ -292,34 +298,72 @@ export class SpatialAudio {
     return this.occlusionFn(position);
   }
 
+  _cleanupTransientAudio(entry) {
+    if (!entry || entry.cleaned) return;
+    entry.cleaned = true;
+    if (entry.timer) clearTimeout(entry.timer);
+    this._transientAudio.delete(entry);
+    try {
+      if (entry.sound.isPlaying) entry.sound.stop();
+    } catch (e) { /* fuente ya detenida */ }
+    try {
+      if (entry.sound.parent) entry.sound.parent.remove(entry.sound);
+    } catch (e) { /* nodo ya retirado */ }
+    try { entry.sound.disconnect(); } catch (e) { /* nodo ya desconectado */ }
+    try { entry.filter?.disconnect(); } catch (e) { /* filtro ya desconectado */ }
+    try {
+      if (entry.holder.parent) entry.holder.parent.remove(entry.holder);
+    } catch (e) { /* contenedor ya retirado */ }
+  }
+
+  // Limpia únicamente sonidos temporales y rebotes pendientes; no toca sonidos compartidos.
+  cleanupTransientAudio() {
+    for (const timer of this._delayedAudioTimers) clearTimeout(timer);
+    this._delayedAudioTimers.clear();
+    for (const entry of [...this._transientAudio]) this._cleanupTransientAudio(entry);
+  }
+
   playAt(position, buffer, volume, refDistance, rolloff, rate = 1) {
-    if (!this.ready) return;
+    if (!this.ready || !position ||
+        !Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z) ||
+        !buffer || !Number.isFinite(buffer.duration) || buffer.duration <= 0) return;
+
+    const safeRate = Number.isFinite(rate) && rate > 0 ? Math.min(rate, 4) : 1;
+    const safeVolume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0;
+    const safeRefDistance = Number.isFinite(refDistance) && refDistance > 0 ? refDistance : 1;
+    const safeRolloff = Number.isFinite(rolloff) && rolloff >= 0 ? rolloff : 1;
     const holder = new THREE.Object3D();
     holder.position.copy(position);
-    this.scene.add(holder);
     const sound = new THREE.PositionalAudio(this.listener);
-    sound.setBuffer(buffer);
-    sound.setRefDistance(refDistance);
-    sound.setMaxDistance(80);
-    sound.setRolloffFactor(rolloff);
-    const occ = this.getOcclusion(position);
     let occFilter = null;
-    if (occ.blocked) {
-      occFilter = this.ctx.createBiquadFilter();
-      occFilter.type = 'lowpass';
-      occFilter.frequency.value = occ.cutoff;
-      sound.setFilter(occFilter);
+    const entry = { holder, sound, filter: null, timer: null, cleaned: false };
+
+    try {
+      sound.setBuffer(buffer);
+      sound.setRefDistance(safeRefDistance);
+      sound.setMaxDistance(80);
+      sound.setRolloffFactor(safeRolloff);
+      const occ = this.getOcclusion(position) || { blocked: false, vol: 1 };
+      if (occ.blocked) {
+        occFilter = this.ctx.createBiquadFilter();
+        occFilter.type = 'lowpass';
+        occFilter.frequency.value = Number.isFinite(occ.cutoff) ? Math.max(20, occ.cutoff) : 22000;
+        sound.setFilter(occFilter);
+        entry.filter = occFilter;
+      }
+      const occlusionVolume = Number.isFinite(occ.vol) ? Math.max(0, Math.min(1, occ.vol)) : 1;
+      sound.setVolume(safeVolume * occlusionVolume);
+      sound.setPlaybackRate(safeRate);
+      holder.add(sound);
+      this.scene.add(holder);
+      this._transientAudio.add(entry);
+      sound.play();
+
+      const duration = Math.min(30000, Math.max(100, (buffer.duration / safeRate) * 1000 + 120));
+      entry.timer = setTimeout(() => this._cleanupTransientAudio(entry), duration);
+    } catch (error) {
+      this._cleanupTransientAudio(entry);
     }
-    sound.setVolume(volume * occ.vol);
-    sound.setPlaybackRate(rate);
-    holder.add(sound);
-    sound.play();
-    const duration = (buffer.duration / rate) * 1000 + 120;
-    setTimeout(() => {
-      sound.stop();
-      this.scene.remove(holder);
-      sound.disconnect();
-    }, duration);
   }
 }
 
