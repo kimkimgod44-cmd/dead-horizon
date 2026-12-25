@@ -2355,10 +2355,14 @@ export class LobbySystem {
       s.victories += 1;
       s.victoryStreak = (s.victoryStreak || 0) + 1;
       s.bestStreak = Math.max(s.bestStreak || 0, s.victoryStreak);
+      this._streakUpdatedAt = Date.now();
+      this._streakEventId = `${this._runId}:victory`;
       this._runVictory = true;
     } else if (claimRunDeath(this, !!extra.death, extra.deathId)) {
       s.deaths += 1;
       s.victoryStreak = 0;
+      this._streakUpdatedAt = Date.now();
+      this._streakEventId = typeof extra.deathId === 'string' ? extra.deathId : `${this._runId}:death`;
       countedDeath = true;
     }
     if (countedDeath) {
@@ -2591,18 +2595,24 @@ export class LobbySystem {
       this._matchLedgerScope = scope;
       this.stats = this._loadStats();
       this.matchLedger = null;
+      this._streakUpdatedAt = 0;
+      this._streakEventId = '';
     }
     if (this.matchLedger) return this.matchLedger;
     const stored = readJSON(K_MATCH_LEDGER, null);
     if (stored) {
       try {
         this.matchLedger = mergeMatchLedgers(createMatchLedger(), stored);
+        this._streakUpdatedAt = this.matchLedger.streakUpdatedAt;
+        this._streakEventId = this.matchLedger.streakEventId;
       } catch (err) {
         this._setSyncStatus('pending');
         return null; // No reemplazar un registro local dañado sin recuperar sus datos.
       }
     } else {
       this.matchLedger = createMatchLedger(this.stats);
+      this._streakUpdatedAt = 0;
+      this._streakEventId = '';
       writeJSON(K_MATCH_LEDGER, this.matchLedger);
     }
     return this.matchLedger;
@@ -2630,8 +2640,11 @@ export class LobbySystem {
           bestKills: this.stats.bestKills || 0,
           maxDays: this.stats.maxDays || 0,
           maxTime: this.stats.maxTime || 0,
-          bestStreak: this.stats.bestStreak || 0
+          bestStreak: this.stats.bestStreak || 0,
+          victoryStreak: this.stats.victoryStreak || 0
         },
+        streakUpdatedAt: this._streakUpdatedAt || 0,
+        streakEventId: this._streakEventId || '',
         runs: { [this._runId]: run }
       });
       return writeJSON(K_MATCH_LEDGER, this.matchLedger);
@@ -2665,12 +2678,12 @@ export class LobbySystem {
         const merged = mergeMatchLedgers(local, data.ledger);
         this.matchLedger = merged;
         writeJSON(K_MATCH_LEDGER, merged);
-        const currentStreak = this.stats.victoryStreak || 0;
+        this._streakUpdatedAt = merged.streakUpdatedAt;
+        this._streakEventId = merged.streakEventId;
         const currentBestStreak = this.stats.bestStreak || 0;
         const aggregate = aggregateMatchLedger(merged);
         this.stats = normalizeStats({
           ...aggregate,
-          victoryStreak: currentStreak,
           bestStreak: Math.max(currentBestStreak, aggregate.bestStreak || 0)
         }, { ...this.stats });
         writeJSON(K_STATS, this.stats);
