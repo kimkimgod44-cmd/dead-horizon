@@ -57,7 +57,14 @@ export class DailyMissions {
     return { date: '', missions: [], streak: 0, lastFull: '' };
   }
 
-  save() { try { localStorage.setItem(K, JSON.stringify(this.data)); } catch (e) { /* sin almacenamiento */ } }
+  save() {
+    try {
+      localStorage.setItem(K, JSON.stringify(this.data));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
   ensureWeek() {
     const key = weekKey();
@@ -149,6 +156,8 @@ export class DailyMissions {
   complete(m) {
     // El estado reclamado se persiste antes de entregar premios: una segunda
     // actualización del juego no puede volver a pagar la misma misión.
+    if (!m || m.done) return;
+    const previousProgress = m.prog;
     if (!markMissionClaimed(m)) return;
     const isWeekly = !!(this.data.weekly && this.data.weekly.missions.includes(m));
     const completesDailySet = !isWeekly &&
@@ -160,9 +169,14 @@ export class DailyMissions {
       this.data.lastFull = this.data.date;
     }
 
-    // Guardar primero evita duplicar XP, monedas y objetos si el frame vuelve
-    // a procesar la misma misión tras una interrupción o actualización.
-    this.save();
+    // No se entrega ninguna recompensa si el estado reclamado no pudo persistirse.
+    // Así evitamos pagar una misión cuyo bloqueo no sobreviviría a una recarga.
+    if (!this.save()) {
+      m.done = false;
+      m.prog = previousProgress;
+      this.toast('No se pudo guardar la misión. Revisa el almacenamiento e inténtalo de nuevo.');
+      return;
+    }
 
     const inv = this.game.inventory;
     const xpGranted = this.addXp(m.xp);
