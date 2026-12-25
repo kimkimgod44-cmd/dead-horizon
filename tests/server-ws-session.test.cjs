@@ -12,7 +12,7 @@ const client = (accountId, id, extra = {}) => ({
 
 test('reconnect restores the same player ID, room slot and state inside grace window', () => {
   const oldSocket = sock(3), newSocket = sock();
-  const oldClient = client(7, 'p_old', { room: 'ROOM1', disconnectedAt: 1000 });
+  const oldClient = client(7, 'p_old', { room: 'ROOM1', disconnectedAt: 1000, stateSeq: 19 });
   const newClient = client(7, 'p_new');
   const room = { code: 'ROOM1', host: 'p_old', members: new Set([oldSocket]), spectators: new Set(), watchers: new Set(), revision: 1 };
   const clients = new Map([[oldSocket, oldClient], [newSocket, newClient]]);
