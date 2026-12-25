@@ -4879,7 +4879,7 @@ class DeadHorizon {
       const dx = p.x - pp.x; const dz = p.z - pp.z;
       const d2 = dx * dx + dz * dz;
       if (d2 > 70 * 70) continue;
-      out.push([d2, Math.max(0, keys.indexOf(z.type)), +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), +z.model.rotation.y.toFixed(2)]);
+      out.push([d2, Math.max(0, keys.indexOf(z.type)), +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), +z.model.rotation.y.toFixed(2), z.id || null, +z.health.toFixed(1)]);
     }
     out.sort((a, b) => a[0] - b[0]);
     return out.slice(0, 40).map((a) => a.slice(1));
