@@ -181,6 +181,21 @@ async function initDB() {
         status VARCHAR(12) DEFAULT 'enviada',
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE friend_requests ADD COLUMN IF NOT EXISTS from_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE;
+      ALTER TABLE friend_requests ADD COLUMN IF NOT EXISTS to_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE;
+      // Backfill only when a legacy username identifies exactly one account.
+      UPDATE friend_requests fr SET from_user_id = u.id
+      FROM users u
+      WHERE fr.from_user_id IS NULL
+        AND lower(fr.from_name) = lower(u.username)
+        AND (SELECT COUNT(*) FROM users x WHERE lower(x.username) = lower(fr.from_name)) = 1;
+      UPDATE friend_requests fr SET to_user_id = u.id
+      FROM users u
+      WHERE fr.to_user_id IS NULL
+        AND lower(fr.to_name) = lower(u.username)
+        AND (SELECT COUNT(*) FROM users x WHERE lower(x.username) = lower(fr.to_name)) = 1;
+      CREATE INDEX IF NOT EXISTS friend_requests_from_user_idx ON friend_requests (from_user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS friend_requests_to_user_idx ON friend_requests (to_user_id, created_at DESC);
       ALTER TABLE users ADD COLUMN IF NOT EXISTS coins INTEGER DEFAULT 350;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_id VARCHAR(20) DEFAULT 'default';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_claim DATE;
@@ -904,12 +919,16 @@ app.post('/api/friends/request', async (req, res) => {
     client = await pool.connect();
     await client.query('BEGIN');
     const recipient = await client.query(
-      'SELECT id, username FROM users WHERE lower(username) = lower($1) LIMIT 1',
+      'SELECT id, username FROM users WHERE lower(username) = lower($1) ORDER BY id LIMIT 2',
       [to]
     );
     if (!recipient.rows.length) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'No existe ese jugador.' });
+    }
+    if (recipient.rows.length !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Ese apodo no identifica una cuenta única.' });
     }
     const target = recipient.rows[0];
     if (Number(target.id) === Number(auth.id)) {
@@ -922,10 +941,10 @@ app.post('/api/friends/request', async (req, res) => {
     await client.query('SELECT pg_advisory_xact_lock($1, $2)', [firstId, secondId]);
     const existing = await client.query(
       `SELECT status, from_name, to_name FROM friend_requests
-       WHERE (lower(from_name) = lower($1) AND lower(to_name) = lower($2))
-          OR (lower(from_name) = lower($2) AND lower(to_name) = lower($1))
+       WHERE (from_user_id = $1 AND to_user_id = $2)
+          OR (from_user_id = $2 AND to_user_id = $1)
        ORDER BY created_at DESC LIMIT 1`,
-      [auth.username, target.username]
+      [auth.id, target.id]
     );
     if (existing.rows.length) {
       const row = existing.rows[0];
@@ -941,8 +960,8 @@ app.post('/api/friends/request', async (req, res) => {
       }
     }
     await client.query(
-      'INSERT INTO friend_requests (from_name, to_name, status) VALUES ($1, $2, \'enviada\')',
-      [auth.username, target.username]
+      'INSERT INTO friend_requests (from_user_id, to_user_id, from_name, to_name, status) VALUES ($1, $2, $3, $4, \'enviada\')',
+      [auth.id, target.id, auth.username, target.username]
     );
     await client.query('COMMIT');
     return res.json({ success: true, status: 'enviada' });
@@ -1095,8 +1114,8 @@ app.get('/api/friends', async (req, res) => {
   try {
     const r = await pool.query(
       `SELECT from_name, to_name, status FROM friend_requests
-       WHERE lower(from_name) = lower($1) OR lower(to_name) = lower($1)
-       ORDER BY created_at DESC LIMIT 200`, [auth.username]);
+       WHERE from_user_id = $1 OR to_user_id = $1
+       ORDER BY created_at DESC LIMIT 200`, [auth.id]);
     res.json({ friends: r.rows });
   } catch (err) {
     res.status(500).json({ error: 'No se pudieron cargar los amigos.' });
@@ -1110,10 +1129,17 @@ app.post('/api/friends/respond', async (req, res) => {
   const from = String((req.body || {}).from || '');
   const accept = !!(req.body || {}).accept;
   try {
+    const sender = await pool.query(
+      'SELECT id FROM users WHERE lower(username) = lower($1) ORDER BY id LIMIT 2',
+      [from]
+    );
+    if (sender.rows.length !== 1) {
+      return res.status(404).json({ error: 'No hay una cuenta única para esa solicitud.' });
+    }
     const r = await pool.query(
       `UPDATE friend_requests SET status = $3
-       WHERE lower(from_name) = lower($1) AND lower(to_name) = lower($2) AND status = 'enviada' RETURNING id`,
-      [from, auth.username, accept ? 'aceptada' : 'rechazada']);
+       WHERE from_user_id = $1 AND to_user_id = $2 AND status = 'enviada' RETURNING id`,
+      [sender.rows[0].id, auth.id, accept ? 'aceptada' : 'rechazada']);
     if (!r.rows.length) return res.status(404).json({ error: 'No hay solicitud pendiente de ese jugador.' });
     res.json({ success: true, status: accept ? 'aceptada' : 'rechazada' });
   } catch (err) {
@@ -1532,10 +1558,10 @@ wss.on('connection', (ws) => {
         const friendship = await pool.query(
           `SELECT 1 FROM friend_requests
            WHERE status = 'aceptada'
-             AND ((lower(from_name) = lower($1) AND lower(to_name) = lower($2))
-               OR (lower(from_name) = lower($2) AND lower(to_name) = lower($1)))
+             AND ((from_user_id = $1 AND to_user_id = $2)
+               OR (from_user_id = $2 AND to_user_id = $1))
            LIMIT 1`,
-          [target.username, me.username]
+          [target.accountId, me.accountId]
         );
         if (!friendship.rows.length) {
           return sendTo(ws, { type: 'spectate_error', error: 'Solo puedes ver partidas de jugadores que sean tus amigos.' });
