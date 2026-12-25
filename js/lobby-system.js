@@ -158,6 +158,7 @@ export class LobbySystem {
       });
       this._peerBound = true;
       mp0.on('peer_achievements', (msg) => this.receiveAchievements(msg));
+      mp0.on('duo_invite_error', (msg) => this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000));
       mp0.on('duo_invite', (msg) => {
         if (msg.to && msg.to.toLowerCase() !== this.identity.nick.toLowerCase()) return;
         if (msg.accepted) {
