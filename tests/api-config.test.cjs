@@ -35,7 +35,7 @@ test('routes isolated frontend WebSockets to isolated server only', () => {
   const localStorage = { getItem(key) { return values.get(key) || null; } };
   const context = { localStorage, window: { location: { hostname: 'dead-horizon-isolated-web.onrender.com' } }, String };
   vm.runInNewContext(source, context, { filename: 'api-config.js' });
-  assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor-isolated-test.onrender.com');
+  assert.equal(context.__getWebSocketBase(), 'wss://dead-horizon-isolated-test.onrender.com');
   context.window.location.hostname = 'dead-horizon-web.onrender.com';
   assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor.onrender.com');
   values.set('deadHorizon.wsUrl', 'wss://custom.example.test/');
