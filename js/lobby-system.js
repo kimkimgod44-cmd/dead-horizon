@@ -421,14 +421,11 @@ export class LobbySystem {
       this._setSyncStatus('syncing');
       if (msg) { msg.textContent = ''; msg.className = 'pf-msg'; }
       try {
-        // Primero descargar y resolver cualquier divergencia; nunca subir el estado
-        // local antes de comparar con la nube.
-        await this.syncStatsCloud();
-        if (this._pendingConflict) {
-          if (msg) { msg.textContent = 'Hay un conflicto pendiente: elige qué progreso conservar.'; msg.className = 'pf-msg'; }
+        const synced = await this.syncStatsCloud();
+        if (!synced) {
+          if (msg) { msg.textContent = 'No se pudo completar la sincronización. El progreso sigue guardado en este dispositivo.'; msg.className = 'pf-msg error'; }
           return;
         }
-        await this._cloudSaveStats();
         await this.syncStreaksCloud();
         await this._cloudSaveStreaks();
         this.renderStats();
@@ -2377,8 +2374,8 @@ export class LobbySystem {
       this._ledgerRun.endedAt = Date.now();
     }
 
-    writeJSON(K_STATS, s);
     this._recordMatchLedger();
+    writeJSON(K_STATS, s);
     try { localStorage.setItem(K_STATS_UPDATED, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
     this._recordStreak();
     this.syncMatchLedgerCloud();
@@ -2627,7 +2624,16 @@ export class LobbySystem {
       endedAt: this._ledgerRun.endedAt
     };
     try {
-      this.matchLedger = mergeMatchLedgers(ledger, { version: 1, legacy: {}, runs: { [this._runId]: run } });
+      this.matchLedger = mergeMatchLedgers(ledger, {
+        version: 1,
+        legacy: {
+          bestKills: this.stats.bestKills || 0,
+          maxDays: this.stats.maxDays || 0,
+          maxTime: this.stats.maxTime || 0,
+          bestStreak: this.stats.bestStreak || 0
+        },
+        runs: { [this._runId]: run }
+      });
       return writeJSON(K_MATCH_LEDGER, this.matchLedger);
     } catch (err) {
       this._setSyncStatus('pending');
