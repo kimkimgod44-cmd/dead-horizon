@@ -3,6 +3,7 @@ const PerfRoomTTL = 15 * 60 * 1000;
 import * as THREE from 'three';
 import { createSurvivor } from './characters.js';
 import { getAvatarId, rememberAvatar } from './avatars.js';
+import { getWebSocketBase } from './api-config.js';
 
 export class MultiplayerClient {
   constructor(scene, player, getAuthUser, offline = false) {
@@ -10,7 +11,7 @@ export class MultiplayerClient {
     this.scene = scene;
     this.getPlayer = typeof player === 'function' ? player : () => player;
     this.getAuthUser = getAuthUser;
-    this.serverUrl = localStorage.getItem('deadHorizon.wsUrl') || 'wss://zombi-servidor.onrender.com';
+    this.serverUrl = getWebSocketBase();
     this.socket = null;
     this.selfId = null;
     this.remotePlayers = new Map(); // id -> { mesh, data, label }
