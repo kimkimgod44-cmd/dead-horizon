@@ -12,6 +12,7 @@ const { createRateLimiter } = require('./server-rate-limit.cjs');
 const { validateUsersSchema } = require('./db-schema-guard.cjs');
 const { createDatabaseConfig } = require('./server-db-config.cjs');
 const { resolveSocketIdentity } = require('./server-ws-auth.cjs');
+const { findUniqueSocketRecipient } = require('./server-ws-routing.cjs');
 require('dotenv').config();
 
 const app = express();
@@ -1666,8 +1667,31 @@ wss.on('connection', (ws) => {
       return;
     }
     if (msg.type === 'clan_war_start') {
-      const out = JSON.stringify({ ...msg, user: me.username });
-      for (const w of clients.keys()) if (w !== ws && w.readyState === WebSocket.OPEN) w.send(out);
+      if (!me.authenticated || !Number.isSafeInteger(Number(me.accountId))) return;
+      try {
+        // Solo el líder puede iniciar una guerra; la notificación queda dentro de su clan.
+        const leader = await pool.query(
+          `SELECT c.id FROM clans c
+           JOIN clan_members m ON m.clan_id = c.id AND m.user_id = c.leader_id
+           WHERE c.leader_id = $1 AND m.user_id = $1 LIMIT 1`,
+          [me.accountId]
+        );
+        if (!leader.rows.length) return;
+        const members = await pool.query(
+          'SELECT user_id FROM clan_members WHERE clan_id = $1',
+          [leader.rows[0].id]
+        );
+        const memberIds = new Set(members.rows.map((row) => Number(row.user_id)));
+        const out = JSON.stringify({ ...msg, user: me.username, clanId: Number(leader.rows[0].id) });
+        for (const [w, client] of clients) {
+          if (w !== ws && w.readyState === WebSocket.OPEN &&
+              client.authenticated && memberIds.has(Number(client.accountId))) {
+            w.send(out);
+          }
+        }
+      } catch (err) {
+        sendTo(ws, { type: 'clan_error', error: 'No se pudo verificar el clan.' });
+      }
       return;
     }
     // Logros públicos: se reenvían a la sala
@@ -1682,13 +1706,18 @@ wss.on('connection', (ws) => {
       const vroom = me.room ? rooms.get(me.room) : null;
       if (!vroom) return;
       if (JSON.stringify(msg.data || {}).length > 8000) return;
-      const to = String(msg.to || '');
-      for (const w of vroom.members) {
-        const c = clients.get(w);
-        if (c && c.username === to && w !== ws && w.readyState === WebSocket.OPEN) {
-          w.send(JSON.stringify({ type: 'rtc_signal', from: me.username, data: msg.data }));
+      const recipient = findUniqueSocketRecipient(
+        Array.from(vroom.members, (w) => [w, clients.get(w)]),
+        {
+          sender: ws,
+          targetId: String(msg.toId || ''),
+          targetUsername: String(msg.to || ''),
+          openState: WebSocket.OPEN
         }
-      }
+      );
+      if (!recipient) return;
+      const [targetWs] = recipient;
+      sendTo(targetWs, { type: 'rtc_signal', from: me.username, fromId: me.id, data: msg.data });
       return;
     }
 
