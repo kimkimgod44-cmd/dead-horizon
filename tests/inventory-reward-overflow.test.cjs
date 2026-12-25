@@ -75,7 +75,8 @@ test('crate batch is persisted in one operation and overflow remains claimable',
     { id: 'bandage', qty: 2 }
   ], 'crate:test-001'), true);
   assert.equal(writes, before + 1);
-  assert.equal(inventory.pendingRewards.reduce((sum, reward) => sum + reward.qty, 0), 12);
+  assert.equal(inventory.count('scrap'), 1);
+  assert.equal(inventory.pendingRewards.reduce((sum, reward) => sum + reward.qty, 0), 11);
   assert.equal(inventory.addItemsOnce([
     { id: 'scrap', qty: 10 },
     { id: 'bandage', qty: 2 }
