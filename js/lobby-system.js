@@ -1,5 +1,5 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
-import { setWalletCoins, getRewardWallet } from './reward-wallet.mjs';
+import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
 import { claimMatchReward } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { mergeStats } from './stats-merge.mjs';
@@ -1988,7 +1988,8 @@ export class LobbySystem {
         claimBtn.style.opacity = '0.5';
       } else {
         claimBtn.onclick = () => {
-          if (!setWalletCoins(this.coins + 100)) {
+          const dailyReward = addCoinsOnce(100, `daily-coins:${today}`);
+          if (!dailyReward.ok) {
             this.game?.depth3?.showToast?.('No se pudieron guardar las monedas diarias. Inténtalo de nuevo.', 3000);
             return;
           }
