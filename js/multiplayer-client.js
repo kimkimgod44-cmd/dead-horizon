@@ -247,7 +247,9 @@ export class MultiplayerClient {
     if (msg.avatars) for (const [n, a] of Object.entries(msg.avatars)) rememberAvatar(n, a);
     if (msg.type === 'room_joined') {
       this.currentRoom = msg.code;
+      if (msg.selfId) this.selfId = msg.selfId;
       this.clearRemotePlayers();
+      if (msg.state) this.syncRoomSnapshot(msg.state);
       try {
         localStorage.setItem('cloneXit.savedRoom.v1', msg.code);
         localStorage.setItem('cloneXit.savedRoomAt.v1', String(Date.now()));
@@ -265,8 +267,27 @@ export class MultiplayerClient {
       return;
     }
     if (msg.type === 'room_list') { this.emit('room_list', msg); return; }
-    if (msg.type === 'room_update') { this.emit('room_update', msg); return; }
-    if (msg.type === 'room_started') { this.emit('room_started', msg); return; }
+    if (msg.type === 'room_update') {
+      if (msg.state) this.syncRoomSnapshot(msg.state);
+      this.emit('room_update', msg);
+      return;
+    }
+    if (msg.type === 'room_started') {
+      if (msg.state) this.syncRoomSnapshot(msg.state);
+      this.emit('room_started', msg);
+      return;
+    }
+    if (msg.type === 'player_disconnected') {
+      const rp = this.remotePlayers.get(msg.id);
+      if (rp) { rp.data.connected = false; rp.disconnected = true; }
+      this.emit('player_disconnected', msg);
+      return;
+    }
+    if (msg.type === 'player_reconnected') {
+      if (msg.state) this.syncRoomSnapshot(msg.state);
+      this.emit('player_reconnected', msg);
+      return;
+    }
     if (msg.type === 'room_map') { this.emit('room_map', msg); return; }
     if (msg.type === 'room_kicked') { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } this.emit('room_kicked', msg); return; }
     if (msg.type === 'room_error') { this.emit('room_error', msg); return; }
@@ -278,8 +299,11 @@ export class MultiplayerClient {
     if (msg.type === 'dm_error') { this.emit('dm_error', msg); return; }
     if (msg.type === 'init') {
       this.selfId = msg.selfId;
-      for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
-        if (p && p.id !== this.selfId) this.spawnRemotePlayer(p);
+      if (msg.room) this.syncRoomSnapshot(msg.room);
+      else {
+        for (const p of (Array.isArray(msg.players) ? msg.players : [])) {
+          if (p && p.id !== this.selfId) this.spawnRemotePlayer(p);
+        }
       }
       return;
     }
@@ -332,6 +356,34 @@ export class MultiplayerClient {
       this.removeRemotePlayer(msg.id);
       return;
     }
+  }
+
+  syncRoomSnapshot(state) {
+    if (!state || !Array.isArray(state.players)) return;
+    const seen = new Set();
+    for (const player of state.players) {
+      if (!player || !player.id || player.id === this.selfId) continue;
+      seen.add(player.id);
+      if (!this.remotePlayers.has(player.id)) this.spawnRemotePlayer(player);
+      const rp = this.remotePlayers.get(player.id);
+      if (!rp) continue;
+      rp.data = { ...rp.data, ...player };
+      rp.disconnected = player.connected === false;
+      rp.target = {
+        x: Number(player.x) || 0,
+        y: Number(player.y) || 0,
+        z: Number(player.z) || 0,
+        yaw: Number(player.yaw) || 0
+      };
+      rp.mesh.position.set(rp.target.x, rp.target.y, rp.target.z);
+      rp.mesh.rotation.y = rp.target.yaw;
+      rp.placed = true;
+      if (typeof player.health === 'number') rp.health = player.health;
+    }
+    for (const id of Array.from(this.remotePlayers.keys())) {
+      if (!seen.has(id)) this.removeRemotePlayer(id);
+    }
+    this.emit('room_state', state);
   }
 
   spawnRemotePlayer(data) {
