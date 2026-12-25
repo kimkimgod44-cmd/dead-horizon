@@ -1,6 +1,7 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { claimMatchReward } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
+import { mergeStats } from './stats-merge.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -14,6 +15,7 @@ import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerifie
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
+const K_STATS_UPDATED = 'cloneXit.statsUpdatedAt.v1';
 const K_WEAPONS = 'cloneXit.weaponsSeen.v1';
 const K_ARMORY = 'cloneXit.armory.v1';
 const STARTER_WEAPONS = ['m1911', 'ar_15', 'm870'];
@@ -2256,6 +2258,7 @@ export class LobbySystem {
     }
 
     writeJSON(K_STATS, s);
+    try { localStorage.setItem(K_STATS_UPDATED, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
     this._recordStreak();
     this._cloudSaveStats();
 
@@ -2391,8 +2394,11 @@ export class LobbySystem {
     if (useCloud) {
       const base = { ...this.stats };
       for (const [k, v] of Object.entries(cloud)) if (typeof v === 'number') base[k] = v;
-      this.stats = base;
-      try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ }
+      this.stats = normalizeStats(base, { ...base });
+      try {
+        writeJSON(K_STATS, this.stats);
+        localStorage.setItem(K_STATS_UPDATED, String(this._pendingConflict.cloudTime || Date.now()));
+      } catch (e) { /* sin almacenamiento */ }
     }
     this._pendingConflict = null;
     this._conflictResolvedAt = Date.now();
@@ -2481,21 +2487,16 @@ export class LobbySystem {
       if (!row || !row.save_data.stats) return;
       const cloud = normalizeStats(row.save_data.stats, { ...this.stats });
       const local = normalizeStats(this.stats, { ...this.stats });
-      const keys = ['kills', 'timeTotal', 'distance', 'victories', 'days', 'matches'];
-      const cloudAhead = keys.some((k) => (Number(cloud[k]) || 0) > (Number(local[k]) || 0) + 0);
-      const localAhead = keys.some((k) => (Number(local[k]) || 0) > (Number(cloud[k]) || 0) + 0);
-      if (cloudAhead && localAhead && !(this._conflictResolvedAt && Date.now() - this._conflictResolvedAt < 90000)) {
-        const cloudTime = Date.parse(row.save_data.updatedAt || row.updated_at || 0) || 0;
+      const cloudTime = Date.parse(row.save_data.updatedAt || row.updated_at || 0) || 0;
+      const localTime = Number(localStorage.getItem(K_STATS_UPDATED)) || 0;
+      const result = mergeStats(local, cloud, localTime, cloudTime);
+      if (result.cloudAhead && result.localAhead && !(this._conflictResolvedAt && Date.now() - this._conflictResolvedAt < 90000)) {
         this._showConflict(cloud, cloudTime);
         return;
       }
-      const merged = { ...local };
-      for (const [k, v] of Object.entries(cloud)) {
-        if (typeof v !== 'number') continue;
-        merged[k] = Math.max(Number(local[k]) || 0, Number(v) || 0);
-      }
-      this.stats = { ...local, ...merged };
+      this.stats = normalizeStats(result.stats, { ...local });
       writeJSON(K_STATS, this.stats);
+      if (result.useCloudCurrentStreak && cloudTime) localStorage.setItem(K_STATS_UPDATED, String(cloudTime));
       if (this.game.state === 'menu' || this.game.state === 'profile' || this.game.state === 'stats') this.renderStats();
       this._cloudSaveStats();
     } catch (e) { /* sin conexión */ }
