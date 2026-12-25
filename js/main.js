@@ -2821,6 +2821,11 @@ class DeadHorizon {
       this.spawnTracer(tracerEnd);
     }
 
+    // Sincroniza un único trazador por disparo; el daño sigue siendo local en esta versión.
+    if (this.multiplayer?.currentRoom && this.multiplayer.isConnected) {
+      this.multiplayer.sendShoot(this.raycaster.ray.origin, this.raycaster.ray.direction, weapon.id);
+    }
+
     if (wallImpacts.length) this.playSurfaceHits(wallImpacts);
 
     if (anyHit) {
