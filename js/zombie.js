@@ -781,6 +781,15 @@ export class ZombieManager {
       if (zombie.state !== 'dead' || !Number.isFinite(zombie.deadTimer)
         || zombie.deadTimer < corpseLifetime) continue;
       this.scene.remove(zombie.model);
+      if (zombie.alertIcon) zombie.model.remove(zombie.alertIcon);
+      zombie.model.traverse((object) => {
+        if (object.userData?.uxOwnedGeometry) object.geometry?.dispose();
+        if (!object.isMesh || !object.material) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) {
+          if (material?.userData?.uxZombieOwned) material.dispose();
+        }
+      });
       zombie.model.userData.entity = null;
       this.zombies.splice(i, 1);
     }
