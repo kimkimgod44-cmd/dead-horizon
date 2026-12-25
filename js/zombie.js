@@ -267,6 +267,8 @@ export class ZombieManager {
   }
 
   damage(zombie, amount, info = {}) {
+    // Las réplicas son solo visuales: ningún cliente no anfitrión decide daño o eliminaciones.
+    if (this.networkReplica) return { killed: false, damage: 0, dismembered: false };
     const damageAmount = Number(amount);
     if (!zombie || zombie.state === 'dead' || !Number.isFinite(damageAmount) || damageAmount <= 0) {
       return { killed: false, damage: 0, dismembered: false };
