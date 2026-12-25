@@ -51,7 +51,7 @@ export class GameDatabase {
   constructor() {
     this.db = null;
     this.ready = false;
-    this.fallbackKey = 'deadHorizon.saves.fallback.v1';
+    this.fallbackKey = 'deadHorizon.saves.fallback.v1' + (accountScope() ? '@' + accountScope() : '');
     this.dbName = scopedDatabaseName();
   }
 
@@ -59,7 +59,7 @@ export class GameDatabase {
     // La base antigua no tenía separación por cuenta. Solo la cuenta identificada
     // como dueña de los datos locales puede heredarlos; nunca se copian a cuentas nuevas.
     if (!accountScope() || !ownsLegacyData()) return;
-    const marker = 'deadHorizon.dbMigrated.v1';
+    const marker = 'deadHorizon.dbMigrated.v1@' + accountScope();
     if (localStorage.getItem(marker) === '1') return;
     let legacy = null;
     try {
