@@ -84,12 +84,23 @@ Storage.prototype.removeItem = function (key) {
 // Por si la cuenta no heredó sus datos: copia los datos antiguos del dispositivo a la cuenta actual
 export function adoptLegacy() {
   if (!scope) return false;
+  const owner = raw(OWNER_KEY);
+  // Nunca permitir que una cuenta copie datos que ya pertenecen a otra.
+  if (owner && owner !== scope) return false;
+  // Sin propietario registrado, solo se permite recuperar datos si la identidad antigua coincide.
+  if (!owner && !shouldAdopt(currentUser(), scope)) return false;
+
   let n = 0;
   for (const key of PER_ACCOUNT) {
     const old = orig.get.call(localStorage, key);
-    if (old !== null) { orig.set.call(localStorage, key + '@' + scope, old); n++; }
+    const destination = key + '@' + scope;
+    // No sobrescribir progreso que esta cuenta ya tenga separado.
+    if (old !== null && orig.get.call(localStorage, destination) === null) {
+      orig.set.call(localStorage, destination, old);
+      n++;
+    }
   }
-  put(OWNER_KEY, scope);
+  if (n > 0 && !owner) put(OWNER_KEY, scope);
   return n > 0;
 }
 window.__cxAdoptLegacy = adoptLegacy;
@@ -99,7 +110,7 @@ export const ownsLegacyData = () => !!(scope && adopted && raw(OWNER_KEY) === sc
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('#btn-adopt-legacy');
   if (!b) return;
-  if (!window.confirm('Esto copiará a ESTA cuenta los datos antiguos guardados en este dispositivo (perfil, amigos, progreso, inventario). ¿Continuar?')) return;
+  if (!window.confirm('Esto recuperará únicamente datos antiguos cuya identidad coincida con esta cuenta. No sobrescribirá datos existentes ni copiará datos de otra cuenta. ¿Continuar?')) return;
   if (adoptLegacy()) { alert('Datos copiados. El juego se reiniciará.'); location.reload(); }
   else alert('No había datos antiguos que copiar.');
 });
