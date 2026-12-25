@@ -19,16 +19,46 @@ function cleanLegacy(input = {}) {
 }
 
 function cleanRun(input, expectedId) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new TypeError('Cada partida debe ser un objeto válido.');
+  }
   const runId = String(input.runId || '').trim();
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(runId) || runId !== expectedId) return null;
-  const deaths = Array.isArray(input.deathIds)
-    ? [...new Set(input.deathIds.filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 160))].sort().slice(0, MAX_DEATH_IDS)
-    : [];
-  const run = { runId, deathIds: deaths, completed: input.completed === true, victory: input.victory === true };
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(runId) || runId !== expectedId) {
+    throw new TypeError('El identificador de partida no es válido.');
+  }
+  if (input.deathIds !== undefined && !Array.isArray(input.deathIds)) {
+    throw new TypeError('Los identificadores de muerte deben ser una lista.');
+  }
+  const rawDeaths = input.deathIds || [];
+  if (rawDeaths.some((id) => typeof id !== 'string' || !id.length || id.length > 160)) {
+    throw new TypeError('Hay un identificador de muerte no válido.');
+  }
+  const deaths = [...new Set(rawDeaths)].sort();
+  if (deaths.length > MAX_DEATH_IDS) {
+    throw new RangeError('La partida supera el límite de eventos de muerte.');
+  }
+  const run = {
+    runId,
+    deathIds: deaths,
+    completed: input.completed === true || input.victory === true,
+    victory: input.victory === true
+  };
   for (const key of COUNTERS) run[key] = count(input[key]);
   run.endedAt = count(input.endedAt);
   return run;
+}
+
+function normalizeLedger(input) {
+  if (input == null) return createMatchLedger();
+  if (!input || typeof input !== 'object' || Array.isArray(input) || input.version !== 1 ||
+      !input.runs || typeof input.runs !== 'object' || Array.isArray(input.runs)) {
+    throw new TypeError('El formato del registro de partidas no es compatible.');
+  }
+  const ids = Object.keys(input.runs);
+  if (ids.length > MAX_RUNS) throw new RangeError('El registro supera el máximo de partidas.');
+  const runs = {};
+  for (const id of ids.sort()) runs[id] = cleanRun(input.runs[id], id);
+  return { version: 1, legacy: cleanLegacy(input.legacy), runs };
 }
 
 export function createMatchLedger(legacyStats = {}) {
@@ -36,29 +66,39 @@ export function createMatchLedger(legacyStats = {}) {
 }
 
 // Same-run snapshots are high-water marks; distinct run IDs remain independent.
+// Invalid/oversized ledgers are rejected instead of silently dropping progress.
 export function mergeMatchLedgers(left, right) {
-  const a = left && left.version === 1 && left.runs && typeof left.runs === 'object' ? left : createMatchLedger();
-  const b = right && right.version === 1 && right.runs && typeof right.runs === 'object' ? right : createMatchLedger();
-  const legacyA = cleanLegacy(a.legacy);
-  const legacyB = cleanLegacy(b.legacy);
+  const a = normalizeLedger(left);
+  const b = normalizeLedger(right);
   const legacy = {};
-  for (const key of [...LEGACY_COUNTERS, 'bestKills', 'maxDays', 'maxTime']) legacy[key] = Math.max(legacyA[key], legacyB[key]);
+  for (const key of [...LEGACY_COUNTERS, 'bestKills', 'maxDays', 'maxTime']) {
+    legacy[key] = Math.max(a.legacy[key], b.legacy[key]);
+  }
 
   const runs = {};
-  const ids = new Set([...Object.keys(a.runs), ...Object.keys(b.runs)]);
-  for (const id of [...ids].sort().slice(0, MAX_RUNS)) {
-    const runA = cleanRun(a.runs[id], id);
-    const runB = cleanRun(b.runs[id], id);
-    if (!runA && !runB) continue;
-    const base = runA || runB;
-    const other = runB || runA;
-    const merged = { ...base };
-    for (const key of COUNTERS) merged[key] = Math.max(base[key], other[key]);
-    merged.deathIds = [...new Set([...base.deathIds, ...other.deathIds])].sort().slice(0, MAX_DEATH_IDS);
-    merged.completed = base.completed || other.completed;
-    merged.victory = base.victory || other.victory;
-    merged.endedAt = Math.max(base.endedAt, other.endedAt);
-    runs[id] = merged;
+  const ids = [...new Set([...Object.keys(a.runs), ...Object.keys(b.runs)])].sort();
+  if (ids.length > MAX_RUNS) throw new RangeError('La combinación supera el máximo de partidas.');
+  for (const id of ids) {
+    const runA = a.runs[id];
+    const runB = b.runs[id];
+    if (!runA || !runB) {
+      runs[id] = runA || runB;
+      continue;
+    }
+    runs[id] = {
+      runId: id,
+      deathIds: [...new Set([...runA.deathIds, ...runB.deathIds])].sort(),
+      completed: runA.completed || runB.completed,
+      victory: runA.victory || runB.victory,
+      kills: Math.max(runA.kills, runB.kills),
+      days: Math.max(runA.days, runB.days),
+      timeSeconds: Math.max(runA.timeSeconds, runB.timeSeconds),
+      distance: Math.max(runA.distance, runB.distance),
+      endedAt: Math.max(runA.endedAt, runB.endedAt)
+    };
+    if (runs[id].deathIds.length > MAX_DEATH_IDS) {
+      throw new RangeError('La combinación supera el máximo de eventos de muerte por partida.');
+    }
   }
   return { version: 1, legacy, runs };
 }
