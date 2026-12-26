@@ -26,6 +26,7 @@ const WIDGETS = [
   { id: 'top', label: 'Objetivo', sel: '.hud-top' },
   { id: 'weapon', label: 'Arma', sel: '.weapon-panel' },
   { id: 'mission', label: 'Misiones', sel: '#mission-hud' },
+  { id: 'vehicle', label: 'Panel del vehículo', sel: '#vehicle-hud' },
   { id: 'horde', label: 'Horda', sel: '#horde-hud' },
   { id: 'bottom', label: 'Controles', sel: '.hud-bottom' },
   { id: 'joystick', label: 'Joystick', sel: '#joystick' },
