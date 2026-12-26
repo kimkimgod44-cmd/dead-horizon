@@ -395,6 +395,7 @@ class DeadHorizon {
 
     this.bindUI();
     this.bindAccessibilitySettings();
+    this.bindCollisionDebugSetting();
     const promptEl = document.getElementById('interact-prompt');
     if (promptEl) {
       promptEl.addEventListener('click', (e) => {
@@ -876,6 +877,9 @@ class DeadHorizon {
       if (e.code === 'F8') {
         e.preventDefault();
         this.toggleCollisionDebug();
+        try { localStorage.setItem('deadHorizon.collisionDebug', this._collisionDebugEnabled ? '1' : '0'); } catch (_) {}
+        const option = document.getElementById('opt-collision-debug');
+        if (option) option.checked = this._collisionDebugEnabled;
         return;
       }
       if (e.code === 'F9') {
@@ -1697,6 +1701,19 @@ class DeadHorizon {
         this.applyAccessibilitySettings();
       });
     }
+  }
+
+  bindCollisionDebugSetting() {
+    const input = document.getElementById('opt-collision-debug');
+    if (!input) return;
+    let enabled = false;
+    try { enabled = localStorage.getItem('deadHorizon.collisionDebug') === '1'; } catch (_) {}
+    input.checked = enabled;
+    input.addEventListener('change', () => {
+      try { localStorage.setItem('deadHorizon.collisionDebug', input.checked ? '1' : '0'); } catch (_) {}
+      if (this._collisionDebugEnabled !== input.checked) this.toggleCollisionDebug();
+    });
+    if (enabled && !this._collisionDebugEnabled) this.toggleCollisionDebug();
   }
 
   applyAccessibilitySettings() {
