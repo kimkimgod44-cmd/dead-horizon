@@ -1125,21 +1125,27 @@ export class LobbySystem {
   createDuo() {
     const mp = this._mp && this._mp();
     const list = mp && mp.remotePlayers ? [...mp.remotePlayers.values()] : [];
-    if (!list.length) { this.game.depth3?.showToast('No hay nadie en la sala para formar un dúo.', 3000); return; }
-    // Elegir al jugador más cercano para que el dúo sea dinámico de verdad
-    const p = this.game.player?.position;
-    let best = list[0], bestD = Infinity;
-    for (const rp of list) {
-      if (!rp.mesh || !p) continue;
-      const d = Math.hypot(rp.mesh.position.x - p.x, rp.mesh.position.z - p.z);
-      if (d < bestD) { bestD = d; best = rp; }
+    if (!mp || !mp.currentRoom || !mp.isConnected || !list.length) {
+      this.game.depth3?.showToast('No hay compañeros conectados en tu sala para invitar a un dúo.', 3000);
+      return;
     }
-    const nick = best.data?.username || 'Compañero';
-    this.profileExtra.duo = { nick, id: best.data?.id || null, since: Date.now() };
-    writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
-    this.renderDuo();
-    mp.send?.({ type: 'duo_request', from: this.identity.nick });
-    this.game.depth3?.showToast(`DÚO DINÁMICO CREADO CON ${nick}. Manténganse juntos para sobrevivir.`, 4200);
+    if (this.profileExtra.duo) {
+      this.game.depth3?.showToast('Ya tienes un dúo dinámico activo.', 3000);
+      return;
+    }
+    const position = this.game.player?.position;
+    let best = null, bestDistance = Infinity;
+    for (const remote of list) {
+      if (!remote.mesh || !position) continue;
+      const distance = Math.hypot(remote.mesh.position.x - position.x, remote.mesh.position.z - position.z);
+      if (distance < bestDistance) { bestDistance = distance; best = remote; }
+    }
+    const nick = best?.data?.username;
+    if (!nick) {
+      this.game.depth3?.showToast('No se pudo identificar al compañero más cercano.', 3000);
+      return;
+    }
+    this.inviteDuo(nick);
   }
 
   renderPeerAchievements() {
