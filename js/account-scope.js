@@ -1,3 +1,5 @@
+import { canAdoptLegacy, collectLegacyCopies } from './legacy-adoption-guard.mjs';
+
 // CLONE XIT - Datos separados por cuenta: cada cuenta guarda su propio perfil, ID, amigos, progreso e inventario.
 // Debe ser el PRIMER módulo que se carga: reemplaza las lecturas/escrituras de localStorage antes de que nadie las use.
 const orig = {
@@ -10,7 +12,7 @@ const put = (k, v) => { try { orig.set.call(localStorage, k, v); } catch (e) { /
 
 // Claves que pertenecen a la cuenta (todo lo demás son ajustes del dispositivo y se comparte)
 const PER_ACCOUNT = new Set([
-  'cloneXit.identity.v1', 'cloneXit.autoAccept.v1', 'cloneXit.stats.v1', 'cloneXit.statsUpdatedAt.v1', 'cloneXit.weaponsSeen.v1', 'cloneXit.armory.v1', 'cloneXit.loadout.v1', 'cloneXit.weaponLevels.v1', 'cloneXit.friends.v1', 'cloneXit.leaderboard.v2',
+  'cloneXit.identity.v1', 'cloneXit.autoAccept.v1', 'cloneXit.stats.v1', 'cloneXit.matchLedger.v1', 'cloneXit.statsUpdatedAt.v1', 'cloneXit.weaponsSeen.v1', 'cloneXit.armory.v1', 'cloneXit.loadout.v1', 'cloneXit.weaponLevels.v1', 'cloneXit.friends.v1', 'cloneXit.leaderboard.v2',
   'cloneXit.streaks.v1', 'cloneXit.achievements.v1', 'cloneXit.achv95.v1', 'deadHorizon.stash.v1', 'cloneXit.bosses.v1', 'cloneXit.nvUnlocked.v1', 'cloneXit.suppressor.v1', 'cloneXit.suppressorOn.v1', 'cloneXit.peerAchievements.v1', 'cloneXit.profileExtra.v1', 'cloneXit.squadLeader.v1', 'cloneXit.clanChat.v1', 'cloneXit.myClan.v1', 'cloneXit.coins.v1', 'cloneXit.rewardWallet.v1', 'cloneXit.unlockedBanners.v1', 'cloneXit.lastRankSeen', 'cloneXit.clans.v1', 'cloneXit.dailyCoinsClaim.v1', 'cloneXit.squadRewardWeek.v1', 'cloneXit.stash.v1',
   'cloneXit.duoProgress.v1', 'cloneXit.avatar.v1', 'cloneXit.bonusXp', 'cloneXit.daily.v1', 'cloneXit.weekXpCap.v1', 'cloneXit.achTrack.v1', 'cloneXit.skills.v1',
   'cloneXit.status.v1', 'cloneXit.profession.v1', 'cloneXit.power.v1', 'cloneXit.loot.v1',
@@ -41,7 +43,7 @@ function shouldAdopt(user, scope) {
   try { fresh = sessionStorage.getItem('cx.freshScope') || ''; } catch (e) { /* sin sesión */ }
   if (fresh === scope) return false;                 // cuenta recién creada: empieza limpia
   const old = legacyIdentity();
-  if (!old) return true;                            // no había perfil previo: hereda lo que haya
+  if (!old) return false;                           // sin identidad verificable, no heredar datos antiguos
   const fold = (s) => String(s).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1');
   const same = (a, b) => a && b && fold(a) === fold(b);
   return same(old.id, user.playerId) || same(old.nick, user.username) || same(old.name, user.handle) || same(old.nick, user.handle);
@@ -84,13 +86,19 @@ Storage.prototype.removeItem = function (key) {
 // Por si la cuenta no heredó sus datos: copia los datos antiguos del dispositivo a la cuenta actual
 export function adoptLegacy() {
   if (!scope) return false;
-  let n = 0;
-  for (const key of PER_ACCOUNT) {
-    const old = orig.get.call(localStorage, key);
-    if (old !== null) { orig.set.call(localStorage, key + '@' + scope, old); n++; }
-  }
-  put(OWNER_KEY, scope);
-  return n > 0;
+  const owner = raw(OWNER_KEY);
+  // Nunca permitir que una cuenta copie datos que ya pertenecen a otra.
+  if (!canAdoptLegacy(owner, scope, shouldAdopt(currentUser(), scope))) return false;
+
+  const copies = collectLegacyCopies(
+    PER_ACCOUNT,
+    (key) => orig.get.call(localStorage, key),
+    (key) => orig.get.call(localStorage, key),
+    scope
+  );
+  for (const copy of copies) orig.set.call(localStorage, copy.destination, copy.value);
+  if (copies.length > 0 && !owner) put(OWNER_KEY, scope);
+  return copies.length > 0;
 }
 window.__cxAdoptLegacy = adoptLegacy;
 export const accountScope = () => scope;
@@ -99,7 +107,7 @@ export const ownsLegacyData = () => !!(scope && adopted && raw(OWNER_KEY) === sc
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('#btn-adopt-legacy');
   if (!b) return;
-  if (!window.confirm('Esto copiará a ESTA cuenta los datos antiguos guardados en este dispositivo (perfil, amigos, progreso, inventario). ¿Continuar?')) return;
+  if (!window.confirm('Esto recuperará únicamente datos antiguos cuya identidad coincida con esta cuenta. No sobrescribirá datos existentes ni copiará datos de otra cuenta. ¿Continuar?')) return;
   if (adoptLegacy()) { alert('Datos copiados. El juego se reiniciará.'); location.reload(); }
   else alert('No había datos antiguos que copiar.');
 });

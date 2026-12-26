@@ -4,7 +4,7 @@ import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
-import { mergeStats } from './stats-merge.mjs';
+import { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } from './match-ledger.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -19,6 +19,7 @@ import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerifie
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
 const K_STATS_UPDATED = 'cloneXit.statsUpdatedAt.v1';
+const K_MATCH_LEDGER = 'cloneXit.matchLedger.v1';
 const K_WEAPONS = 'cloneXit.weaponsSeen.v1';
 const K_ARMORY = 'cloneXit.armory.v1';
 const STARTER_WEAPONS = ['m1911', 'ar_15', 'm870'];
@@ -127,6 +128,8 @@ export class LobbySystem {
     this.apiBase = getApiBase();
     this.identity = this._loadIdentity();
     this.stats = this._loadStats();
+    this._matchLedgerScope = accountScope();
+    this.matchLedger = this._loadMatchLedger();
     this._bindStatsPersistence();
     this.weaponsSeen = readJSON(K_WEAPONS, {});
     this.armory = readJSON(K_ARMORY, { owned: {} }) || { owned: {} };
@@ -144,10 +147,7 @@ export class LobbySystem {
     setInterval(() => { if (!document.hidden && !this._inMatch()) this.syncFriends(); }, 25000);
     this.syncStreaksCloud();
     this.syncStatsCloud();
-    window.addEventListener('online', () => {
-      this.syncStatsCloud();
-      this._cloudSaveStats();
-    });
+    window.addEventListener('online', () => this.syncStatsCloud());
     const mp0 = this._mp && this._mp();
     if (mp0 && !this._peerBound) {
       mp0.on('player_joined', (msg) => {
@@ -421,14 +421,11 @@ export class LobbySystem {
       this._setSyncStatus('syncing');
       if (msg) { msg.textContent = ''; msg.className = 'pf-msg'; }
       try {
-        // Primero descargar y resolver cualquier divergencia; nunca subir el estado
-        // local antes de comparar con la nube.
-        await this.syncStatsCloud();
-        if (this._pendingConflict) {
-          if (msg) { msg.textContent = 'Hay un conflicto pendiente: elige qué progreso conservar.'; msg.className = 'pf-msg'; }
+        const synced = await this.syncStatsCloud();
+        if (!synced) {
+          if (msg) { msg.textContent = 'No se pudo completar la sincronización. El progreso sigue guardado en este dispositivo.'; msg.className = 'pf-msg error'; }
           return;
         }
-        await this._cloudSaveStats();
         await this.syncStreaksCloud();
         await this._cloudSaveStreaks();
         this.renderStats();
@@ -697,9 +694,14 @@ export class LobbySystem {
 
   claimIdentity() {
     try {
+      // Las reclamaciones deben ir ligadas a la sesión autenticada; nunca confiar
+      // en un player ID enviado por el navegador.
+      const token = this._token();
+      if (!token) return;
       fetch(`${this.apiBase}/api/identity/claim`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: this.identity.id, name: this.identity.name, nick: this.identity.nick })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name: this.identity.name, nick: this.identity.nick })
       }).catch(() => {});
     } catch (e) { /* sin red */ }
   }
@@ -2292,9 +2294,20 @@ export class LobbySystem {
   }
 
   // Reinicia el seguimiento de la partida actual (se llama al empezar)
-  resetRun() {
-    this._run = { kills: 0, days: 0, time: 0, distance: 0 };
+  resetRun(baseline = {}) {
+    // Al reanudar una partida, los contadores actuales son el punto de partida,
+    // no progreso nuevo que deba volver a sumarse al registro.
+    this._run = {
+      kills: Math.max(0, Math.floor(Number(baseline.kills) || 0)),
+      days: Math.max(0, Math.floor(Number(baseline.days) || 0)),
+      time: Math.max(0, Math.floor(Number(baseline.time) || 0)),
+      distance: Math.max(0, Math.floor(Number(baseline.distance) || 0))
+    };
     this._runId = globalThis.crypto?.randomUUID?.() || `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    this._runScope = accountScope();
+    // Un segmento nuevo empieza en cero, incluso al reanudar una partida guardada.
+    // _run conserva el baseline del juego para calcular solo el progreso posterior.
+    this._ledgerRun = { kills: 0, days: 0, timeSeconds: 0, distance: 0, deathIds: new Set(), completed: false, victory: false, endedAt: 0 };
     this._runCounted = false;
     this._runVictory = false;
     this._runRewarded = false;
@@ -2304,6 +2317,7 @@ export class LobbySystem {
 
   recordMatchResult(kills, days, timeSeconds, extra = {}) {
     if (!this._run) this.resetRun();
+    if (this._runScope !== accountScope()) return;
     const r = this._run;
     kills = Math.max(0, Math.floor(kills || 0));
     days = Math.max(1, Math.floor(days || 1));
@@ -2330,6 +2344,11 @@ export class LobbySystem {
     r.days = Math.max(r.days, days);
     r.time = Math.max(r.time, timeSeconds);
     r.distance = Math.max(r.distance, dist);
+    if (!this._ledgerRun) this._ledgerRun = { kills: 0, days: 0, timeSeconds: 0, distance: 0, deathIds: new Set(), completed: false, victory: false, endedAt: 0 };
+    this._ledgerRun.kills += dKills;
+    this._ledgerRun.days += dDays;
+    this._ledgerRun.timeSeconds += dTime;
+    this._ledgerRun.distance += dDist;
 
     const s = this.stats;
     s.kills += dKills;
@@ -2343,20 +2362,39 @@ export class LobbySystem {
     const firstFinalResult = claimRunCompletion(this, isFinalResult);
     if (firstFinalResult) s.matches += 1;
 
+    let countedDeath = false;
     if (extra.victory && !this._runVictory) {
       s.victories += 1;
       s.victoryStreak = (s.victoryStreak || 0) + 1;
       s.bestStreak = Math.max(s.bestStreak || 0, s.victoryStreak);
+      this._streakUpdatedAt = Date.now();
+      this._streakEventId = `${this._runId}:victory`;
       this._runVictory = true;
     } else if (claimRunDeath(this, !!extra.death, extra.deathId)) {
       s.deaths += 1;
       s.victoryStreak = 0;
+      this._streakUpdatedAt = Date.now();
+      this._streakEventId = typeof extra.deathId === 'string' ? extra.deathId : `${this._runId}:death`;
+      countedDeath = true;
+    }
+    if (countedDeath) {
+      const deathId = typeof extra.deathId === 'string' && extra.deathId.length
+        ? extra.deathId
+        : `${this._runId}:death-${this._ledgerRun.deathIds.size + 1}`;
+      this._ledgerRun.deathIds.add(deathId);
+    }
+    if (firstFinalResult) this._ledgerRun.completed = true;
+    if (extra.victory) {
+      this._ledgerRun.completed = true;
+      this._ledgerRun.victory = true;
+      this._ledgerRun.endedAt = Date.now();
     }
 
+    this._recordMatchLedger();
     writeJSON(K_STATS, s);
     try { localStorage.setItem(K_STATS_UPDATED, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
     this._recordStreak();
-    this._cloudSaveStats();
+    this.syncMatchLedgerCloud();
 
     if (firstFinalResult) {
       this.leaderboard.push({
@@ -2457,7 +2495,7 @@ export class LobbySystem {
   }
 
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
-  _apiBase() { return localStorage.getItem('deadHorizon.apiUrl') || 'https://dead-horizon-isolated-test.onrender.com'; }
+  _apiBase() { return getApiBase(); }
   async _cloudSaveExtra() {
     const t = this._token(); if (!t) return;
     try {
@@ -2526,7 +2564,7 @@ export class LobbySystem {
     if (msg) { msg.textContent = useCloud ? 'Se conservó el progreso de la nube.' : 'Se conservó el progreso del teléfono.'; msg.className = 'pf-msg ok'; }
     this.renderStats();
     this.renderProfile();
-    this._cloudSaveStats();
+    this.syncMatchLedgerCloud();
     const now = Date.now();
     try { localStorage.setItem('deadHorizon.lastSyncAt', String(now)); } catch (e) { /* sin almacenamiento */ }
     this._setSyncStatus('ok', now);
@@ -2563,70 +2601,128 @@ export class LobbySystem {
     return null;
   }
 
-  // ---- Estadísticas en la nube (mismo guardado que rachas) ----
-  async _cloudSaveStats() {
-    // Todas las escrituras se serializan. El payload se crea al ejecutar la tarea,
-    // no al encolarla: así una petición antigua no puede terminar después y pisar
-    // en la nube las estadísticas más recientes.
-    const requestedToken = this._token();
-    const requestedScope = accountScope();
-    if (!requestedToken) return;
+  _loadMatchLedger() {
+    const scope = accountScope();
+    if (this._matchLedgerScope !== scope) {
+      this._matchLedgerScope = scope;
+      this.stats = this._loadStats();
+      this.matchLedger = null;
+      this._streakUpdatedAt = 0;
+      this._streakEventId = '';
+    }
+    if (this.matchLedger) return this.matchLedger;
+    const stored = readJSON(K_MATCH_LEDGER, null);
+    if (stored) {
+      try {
+        this.matchLedger = mergeMatchLedgers(createMatchLedger(), stored);
+        this._streakUpdatedAt = this.matchLedger.streakUpdatedAt;
+        this._streakEventId = this.matchLedger.streakEventId;
+      } catch (err) {
+        this._setSyncStatus('pending');
+        return null; // No reemplazar un registro local dañado sin recuperar sus datos.
+      }
+    } else {
+      this.matchLedger = createMatchLedger(this.stats);
+      this._streakUpdatedAt = 0;
+      this._streakEventId = '';
+      if (!writeJSON(K_MATCH_LEDGER, this.matchLedger)) this._setSyncStatus('pending');
+    }
+    return this.matchLedger;
+  }
+
+  _recordMatchLedger() {
+    if (this._runScope !== accountScope() || !this._runId || !this._ledgerRun) return false;
+    const ledger = this._loadMatchLedger();
+    if (!ledger) return false;
+    const run = {
+      runId: this._runId,
+      kills: this._ledgerRun.kills,
+      days: this._ledgerRun.days,
+      timeSeconds: this._ledgerRun.timeSeconds,
+      distance: this._ledgerRun.distance,
+      deathIds: [...this._ledgerRun.deathIds],
+      completed: this._ledgerRun.completed,
+      victory: this._ledgerRun.victory,
+      endedAt: this._ledgerRun.endedAt
+    };
+    try {
+      this.matchLedger = mergeMatchLedgers(ledger, {
+        version: 1,
+        legacy: {
+          bestKills: this.stats.bestKills || 0,
+          maxDays: this.stats.maxDays || 0,
+          maxTime: this.stats.maxTime || 0,
+          bestStreak: this.stats.bestStreak || 0,
+          victoryStreak: this.stats.victoryStreak || 0
+        },
+        streakUpdatedAt: this._streakUpdatedAt || 0,
+        streakEventId: this._streakEventId || '',
+        runs: { [this._runId]: run }
+      });
+      const saved = writeJSON(K_MATCH_LEDGER, this.matchLedger);
+      if (!saved) this._setSyncStatus('pending');
+      return saved;
+    } catch (err) {
+      this._setSyncStatus('pending');
+      return false;
+    }
+  }
+
+  async syncMatchLedgerCloud() {
+    const token = this._token();
+    const scope = accountScope();
+    if (!token) return false;
+    const isCurrentSession = () => token === this._token() && scope === accountScope();
     return this._statsSaveQueue.enqueue(async () => {
-      if (requestedToken !== this._token() || requestedScope !== accountScope()) return;
-      const token = requestedToken;
-      const syncTime = Date.now();
-      try { localStorage.setItem(K_STATS_UPDATED, String(syncTime)); } catch (e) { /* sin almacenamiento */ }
-      const payload = {
-        id: 'stats', label: 'Estadísticas del perfil',
-        updatedAt: new Date(syncTime).toISOString(),
-        stats: { ...this.stats },
-        identity: this.identity?.id || this.getId()
-      };
-      const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-save`, {
+      if (!isCurrentSession()) return false;
+      const local = this._loadMatchLedger();
+      if (!local) return false;
+      const res = await this._cloudFetch(`${this._apiBase()}/api/saves/match-ledger`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ slot: 'stats', saveData: payload })
+        body: JSON.stringify({ ledger: local })
       });
-      if (res && res.ok) {
-        try { localStorage.setItem('deadHorizon.lastSyncAt', String(Date.now())); } catch (e) { /* sin almacenamiento */ }
-        this._setSyncStatus('ok');
+      if (!res || !res.ok || !isCurrentSession()) {
+        this._setSyncStatus('pending');
+        return false;
+      }
+      try {
+        const data = await res.json();
+        if (!isCurrentSession() || !data?.success || !data?.ledger) return false;
+        // El progreso puede cambiar mientras la petición está en vuelo.
+        // Fusionar la respuesta con el registro local más reciente evita que una
+        // respuesta antigua borre progreso creado durante la sincronización.
+        const latestLocal = this._loadMatchLedger();
+        if (!latestLocal || !isCurrentSession()) return false;
+        const merged = mergeMatchLedgers(latestLocal, data.ledger);
+        this.matchLedger = merged;
+        writeJSON(K_MATCH_LEDGER, merged);
+        this._streakUpdatedAt = merged.streakUpdatedAt;
+        this._streakEventId = merged.streakEventId;
+        const currentBestStreak = this.stats.bestStreak || 0;
+        const aggregate = aggregateMatchLedger(merged);
+        this.stats = normalizeStats({
+          ...aggregate,
+          bestStreak: Math.max(currentBestStreak, aggregate.bestStreak || 0)
+        }, { ...this.stats });
+        writeJSON(K_STATS, this.stats);
+        const now = Date.now();
         try {
-          if (localStorage.getItem('deadHorizon.cloudPending') === '1') {
-            localStorage.removeItem('deadHorizon.cloudPending');
-            this.game.depth3?.showToast('Conexión recuperada: progreso sincronizado.', 3000);
-          }
+          localStorage.setItem('deadHorizon.lastSyncAt', String(now));
+          localStorage.removeItem('deadHorizon.cloudPending');
         } catch (e) { /* sin almacenamiento */ }
+        this._setSyncStatus('ok', now);
+        if (this.game.state === 'menu' || this.game.state === 'profile' || this.game.state === 'stats') this.renderStats();
+        return true;
+      } catch (err) {
+        this._setSyncStatus('pending');
+        return false;
       }
     });
   }
 
   async syncStatsCloud() {
-    const token = this._token();
-    const scope = accountScope();
-    if (!token) return;
-    const isCurrentSession = () => token === this._token() && scope === accountScope();
-    try {
-      const res = await this._cloudFetch(`${this._apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res || !res.ok || !isCurrentSession()) return;
-      const { saves } = await res.json();
-      if (!isCurrentSession()) return;
-      const row = (saves || []).find((s) => s.save_data && s.save_data.id === 'stats');
-      if (!row || !row.save_data.stats) return;
-      const cloud = normalizeStats(row.save_data.stats, { ...this.stats });
-      const local = normalizeStats(this.stats, { ...this.stats });
-      const cloudTime = Date.parse(row.save_data.updatedAt || row.updated_at || 0) || 0;
-      const localTime = Number(localStorage.getItem(K_STATS_UPDATED)) || 0;
-      const result = mergeStats(local, cloud, localTime, cloudTime);
-      if (result.cloudAhead && result.localAhead && !(this._conflictResolvedAt && Date.now() - this._conflictResolvedAt < 90000)) {
-        this._showConflict(cloud, cloudTime);
-        return;
-      }
-      this.stats = normalizeStats(result.stats, { ...local });
-      writeJSON(K_STATS, this.stats);
-      if (result.useCloudCurrentStreak && cloudTime) localStorage.setItem(K_STATS_UPDATED, String(cloudTime));
-      if (this.game.state === 'menu' || this.game.state === 'profile' || this.game.state === 'stats') this.renderStats();
-      this._cloudSaveStats();
-    } catch (e) { /* sin conexión */ }
+    return this.syncMatchLedgerCloud();
   }
 
   async _cloudSaveStreaks() {

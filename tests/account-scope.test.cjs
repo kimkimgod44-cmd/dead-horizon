@@ -4,8 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../js/account-scope.js'), 'utf8')
-  .replace(/^export /gm, '') +
+const helperSource = fs.readFileSync(path.join(__dirname, '../js/legacy-adoption-guard.mjs'), 'utf8')
+  .replace(/^export /gm, '');
+const source = helperSource + '\n' +
+  fs.readFileSync(path.join(__dirname, '../js/account-scope.js'), 'utf8')
+    .replace(/^import .*legacy-adoption-guard.*;\r?\n/m, '')
+    .replace(/^export /gm, '') +
   '\nglobalThis.__accountScopeTest = { accountScope };';
 
 function bootAccount(shared, user) {
@@ -30,7 +34,7 @@ function bootAccount(shared, user) {
     String
   };
   vm.runInNewContext(source, context, { filename: 'account-scope.js' });
-  return { localStorage, scope: context.__accountScopeTest.accountScope() };
+  return { localStorage, scope: context.__accountScopeTest.accountScope(), adoptLegacy: context.window.__cxAdoptLegacy };
 }
 
 test('separa estadísticas y datos de dos cuentas en el mismo dispositivo', () => {
@@ -93,4 +97,25 @@ test('separa la preferencia de autoaceptar solicitudes entre cuentas', () => {
   const accountAReloaded = bootAccount(shared, { id: 101, username: 'JugadorA' });
   assert.equal(accountAReloaded.localStorage.getItem('cloneXit.autoAccept.v1'), '1');
   assert.equal(accountB.localStorage.getItem('cloneXit.autoAccept.v1'), '0');
+});
+
+
+test('una cuenta distinta no puede adoptar datos cuyo propietario ya está registrado', () => {
+  const shared = new Map();
+  shared.set('cloneXit.scopeOwner', 'u101');
+  shared.set('cloneXit.stats.v1', JSON.stringify({ kills: 99 }));
+  const other = bootAccount(shared, { id: 202, username: 'Kary305' });
+  assert.equal(other.adoptLegacy(), false);
+  assert.equal(shared.has('cloneXit.stats.v1@u202'), false);
+  assert.equal(shared.get('cloneXit.scopeOwner'), 'u101');
+});
+
+test('la recuperación de la misma cuenta no sobrescribe su progreso separado', () => {
+  const shared = new Map();
+  shared.set('cloneXit.scopeOwner', 'u101');
+  shared.set('cloneXit.stats.v1', JSON.stringify({ kills: 99 }));
+  shared.set('cloneXit.stats.v1@u101', JSON.stringify({ kills: 120 }));
+  const owner = bootAccount(shared, { id: 101, username: 'YumiTikt' });
+  assert.equal(owner.adoptLegacy(), false);
+  assert.deepEqual(JSON.parse(shared.get('cloneXit.stats.v1@u101')), { kills: 120 });
 });
