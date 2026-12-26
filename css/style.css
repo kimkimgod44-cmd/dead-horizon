@@ -3115,3 +3115,14 @@ body.diagnostic-mode .perf-live {
   #vehicle-hud { top:76px!important; left:50%!important; transform:translateX(-50%)!important; }
   .weapon-panel { bottom:calc(8px + env(safe-area-inset-bottom))!important; }
 }
+
+/* Panel de objetivo actual: texto, distancia y recompensa */
+.objective { min-width:0; max-width:min(44vw,360px); }
+.objective-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;
+  color:var(--acid); font-size:7px; line-height:1.2; letter-spacing:.55px; }
+.objective-meta span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#objective-reward { text-align:right; }
+@media (max-width:760px) {
+  .objective { max-width:52vw; }
+  .objective-meta { gap:5px; font-size:6px; }
+}
