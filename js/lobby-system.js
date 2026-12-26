@@ -1935,6 +1935,10 @@ export class LobbySystem {
       });
     }
 
+    // Reaplica al juego los desbloqueos que ya constan en el servidor al cambiar de dispositivo o sesión.
+    if (state?.owned?.includes('nv') && sights && !sights.nvUnlocked) sights.unlockNight();
+    if (state?.owned?.includes('sup') && fm && !fm.unlocked) fm.unlockSuppressor();
+
     const canBuy = validSession && !!state;
     grid.innerHTML = GEAR.map((it) => {
       const owned = it.owned;
