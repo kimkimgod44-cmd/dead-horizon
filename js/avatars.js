@@ -47,7 +47,14 @@ const K_VERIFIED = 'cloneXit.verifiedList.v1';
 
 export function getAvatarId() {
   try { const v = localStorage.getItem(K_AVATAR); if (AVATARS.some((a) => a.id === v)) return v; } catch (e) { /* sin almacenamiento */ }
-  return AVATARS[0].id;
+  // Valor por defecto estable y distinto por cuenta; una elección manual siempre tiene prioridad.
+  try {
+    const user = JSON.parse(localStorage.getItem('deadHorizon.authUser') || 'null') || {};
+    const identity = String(user.id ?? user.playerId ?? user.username ?? user.handle ?? 'guest');
+    let hash = 2166136261;
+    for (let i = 0; i < identity.length; i++) hash = Math.imul(hash ^ identity.charCodeAt(i), 16777619);
+    return AVATARS[(hash >>> 0) % AVATARS.length].id;
+  } catch (e) { return AVATARS[0].id; }
 }
 
 export function setAvatarId(id) {

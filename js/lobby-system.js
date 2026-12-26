@@ -134,7 +134,11 @@ export class LobbySystem {
     this.weaponsSeen = readJSON(K_WEAPONS, {});
     this.armory = readJSON(K_ARMORY, { owned: {} }) || { owned: {} };
     if (!this.armory.owned) this.armory.owned = {};
-    this.friends = readJSON(K_FRIENDS, []);
+    // La lista de amistades nunca se hidrata desde localStorage: el servidor es la fuente de verdad.
+    this.friends = [];
+    this.incomingRequests = [];
+    this.outgoingRequests = [];
+    try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
     this._searchCache = new Map();
     this.leaderboard = this._loadLeaderboard();
     this.streaks = readJSON(K_STREAKS, []) || [];
@@ -1144,7 +1148,7 @@ export class LobbySystem {
     if (realNick.toLowerCase() === String(this.identity.nick || '').toLowerCase()) { say('No puedes añadirte a ti mismo.', true); return; }
 
     const key = realNick.toLowerCase();
-    const existing = this.friends.find((f) => f.key === key || (realId && f.id === realId));
+    const existing = [...this.friends, ...(this.outgoingRequests || []), ...(this.incomingRequests || []).map((nick) => ({ key: String(nick).toLowerCase(), nick, status: 'recibida' }))].find((f) => f.key === key || (realId && f.id === realId));
     if (existing) {
       const stateMsg = {
         aceptada: 'Ya son amigos. No hace falta enviar otra solicitud.',
@@ -1163,35 +1167,36 @@ export class LobbySystem {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ to: realNick })
       });
-      if (!r.ok) {
-        const e = await r.json().catch(() => ({}));
-        say(e.error || 'No se pudo enviar la solicitud.', true);
+      const result = await r.json().catch(() => ({}));
+      if (!r.ok || result.success !== true) {
+        say(result.error || `No se pudo enviar la solicitud (HTTP ${r.status}).`, true);
         return;
       }
-    } catch (_) {
-      say('No se pudo enviar la solicitud. Revisa tu conexión.', true);
+    } catch (error) {
+      say(error?.message || 'No se pudo enviar la solicitud. Revisa tu conexión.', true);
       return;
     }
-    this.friends.push({ key, id: realId, nick: realNick, addedAt: Date.now(), status: 'enviada' });
-    writeJSON(K_FRIENDS, this.friends);
     input.value = '';
+    await this.syncFriends();
     say('✓ Solicitud enviada. Queda pendiente hasta que la acepte.', false);
-    this.renderFriends();
     this.renderLobby();
   }
 
   async removeFriend(key) {
-    const f = this.friends.find((x) => x.key === key);
+    const f = [...(this.friends || []), ...(this.outgoingRequests || [])].find((x) => x.key === key);
     const token = this._token();
     if (!f || !token) { this.toast('Inicia sesión para eliminar.'); return; }
     try {
-      const r = await fetch(`${this.apiBase}/api/friends/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ name: f.nick || f.key }) });
-      if (!r.ok) throw new Error('remove');
-    } catch (e) { this.toast('No se pudo eliminar. Inténtalo de nuevo.'); return; }
-    this.friends = this.friends.filter((f) => f.key !== key);
-    writeJSON(K_FRIENDS, this.friends);
-    if (this.game && this.game.multiplayer && this.game.multiplayer.syncFriends) this.game.multiplayer.syncFriends();
-    this.renderFriends();
+      const r = await fetch(`${this.apiBase}/api/friends/remove`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name: f.nick || f.key })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || data.success !== true) throw new Error(data.error || `No se pudo eliminar (HTTP ${r.status}).`);
+    } catch (e) { this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.'); return; }
+    await this.syncFriends();
+    if (this.game?.multiplayer?.syncFriends) this.game.multiplayer.syncFriends();
     this.renderLobby();
   }
 
@@ -1200,77 +1205,66 @@ export class LobbySystem {
 
   async syncFriends() {
     const token = this._token();
-    if (!token || this._syncingFr) return;
+    if (!token) {
+      this.friends = []; this.incomingRequests = []; this.outgoingRequests = [];
+      try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
+      this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
+      return;
+    }
+    if (this._syncingFr) return;
     this._syncingFr = true;
+    const scope = accountScope();
     const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-    try {
-      for (const f of this.friends) {
-        if (f.status !== 'pendiente') continue;
-        const r = await fetch(`${this.apiBase}/api/friends/request`, { method: 'POST', headers: H, body: JSON.stringify({ to: f.nick || f.id }) });
-        if (r.ok) f.status = 'enviada';
-      }
+    const fetchRows = async () => {
       const res = await fetch(`${this.apiBase}/api/friends`, { headers: H });
-      if (!res.ok) return;
-      const rows = (await res.json()).friends || [];
-      const me = String(this.identity.nick || '').toLowerCase();
-      let myName = '';
-      try { myName = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || ''; } catch (e) { /* sin datos */ }
-      myName = (myName || me).toLowerCase();
-      const latest = new Map();
-      const incoming = [];
-      const rebuildFriendState = (friendRows) => {
-        latest.clear();
-        incoming.length = 0;
-        for (const row of friendRows) {
-          const from = String(row.from_name || ''); const to = String(row.to_name || '');
-          const mine = from.toLowerCase() === myName;
-          const other = mine ? to : from;
-          const k = other.toLowerCase();
-          if (!mine && row.status === 'enviada') incoming.push(other);
-          if (!latest.has(k) || row.status === 'aceptada') latest.set(k, { nick: other, status: row.status });
-        }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `No se pudieron cargar los amigos (HTTP ${res.status}).`);
+      return Array.isArray(data.friends) ? data.friends : [];
+    };
+    const buildState = (rows, myName) => {
+      const latest = new Map(), provisional = /^CX-0000-[A-Z0-9]{4}$/i;
+      for (const row of rows) {
+        const from = String(row.from_name || '').trim(), to = String(row.to_name || '').trim();
+        const mine = from.toLowerCase() === myName, other = mine ? to : from;
+        if (!other || provisional.test(other)) continue;
+        const key = other.toLowerCase();
+        if (!latest.has(key)) latest.set(key, { key, nick: other, id: '', status: String(row.status || ''), mine });
+      }
+      const values = [...latest.values()];
+      return {
+        friends: values.filter(x => x.status === 'aceptada').map(({key,nick,id}) => ({key,nick,id,status:'aceptada'})),
+        outgoing: values.filter(x => x.mine && x.status === 'enviada').map(({key,nick,id}) => ({key,nick,id,status:'enviada'})),
+        incoming: values.filter(x => !x.mine && x.status === 'enviada').map(x => x.nick)
       };
-      rebuildFriendState(rows);
-      // Solo si el dueño de la cuenta lo activó: acepta las solicitudes que le llegan.
-      // Otra pestaña/dispositivo puede haber respondido primero; ante ese 404 se vuelve
-      // a consultar el estado del servidor en vez de conservar una solicitud obsoleta.
-      if (this._autoAcceptOn()) {
-        let refreshAfterRace = false;
-        for (const n of [...incoming]) {
-          const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: H, body: JSON.stringify({ from: n, accept: true }) });
-          if (!r.ok) {
-            const e = await r.json().catch(() => ({}));
-            if (r.status === 404 && /no hay solicitud pendiente/i.test(e.error || '')) {
-              refreshAfterRace = true;
-              break;
-            }
-            this.toast(e.error || ('No se pudo aceptar (error ' + r.status + ')'));
-            continue;
-          }
-          latest.set(n.toLowerCase(), { nick: n, status: 'aceptada' });
-          incoming.splice(incoming.indexOf(n), 1);
-        }
-        if (refreshAfterRace) {
-          const fresh = await fetch(`${this.apiBase}/api/friends`, { headers: H });
-          if (fresh.ok) {
-            const freshRows = (await fresh.json()).friends || [];
-            rebuildFriendState(freshRows);
+    };
+    try {
+      let rows = await fetchRows();
+      if (token !== this._token() || scope !== accountScope()) return;
+      let myName = '';
+      try { myName = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || ''; } catch (_) {}
+      myName = String(myName || this.identity.nick || '').toLowerCase();
+      let state = buildState(rows, myName);
+      if (this._autoAcceptOn() && state.incoming.length) {
+        for (const nick of state.incoming) {
+          const response = await fetch(`${this.apiBase}/api/friends/respond`, {
+            method: 'POST', headers: H, body: JSON.stringify({ from: nick, accept: true })
+          });
+          if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            if (!(response.status === 404 && /no hay solicitud pendiente/i.test(error.error || ''))) this.toast(error.error || `No se pudo aceptar a ${nick} (HTTP ${response.status}).`);
           }
         }
+        rows = await fetchRows();
+        if (token !== this._token() || scope !== accountScope()) return;
+        state = buildState(rows, myName);
       }
-      const next = [];
-      for (const [k, v] of latest) {
-        if (incoming.some((n) => n.toLowerCase() === k) && v.status === 'enviada') continue;
-        if (v.status === 'rechazada' && !this.friends.some((f) => f.key === k)) continue;
-        const old = this.friends.find((f) => f.key === k);
-        next.push({ key: k, id: old?.id || '', nick: v.nick, addedAt: old?.addedAt || Date.now(), status: v.status });
-      }
-      this.friends = next;
-      this.incomingRequests = [...new Set(incoming)];
-      writeJSON(K_FRIENDS, this.friends);
-      this.renderFriends();
-      this.renderIncoming();
-    } catch (e) { /* sin red: se reintenta luego */ } finally { this._syncingFr = false; }
+      if (token !== this._token() || scope !== accountScope()) return;
+      this.friends = state.friends; this.outgoingRequests = state.outgoing; this.incomingRequests = state.incoming;
+      try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
+      this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
+    } catch (e) {
+      this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
+    } finally { this._syncingFr = false; }
   }
 
   _autoAcceptKey() { return 'cloneXit.autoAccept.v1'; }
@@ -1343,8 +1337,9 @@ export class LobbySystem {
       const me = (this.identity && this.identity.nick ? this.identity.nick : '').toLowerCase();
       let myName = '';
       try { myName = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || ''; } catch (e) { /* sin datos */ }
-      const friendNicks = new Set((this.friends || []).map((f) => String(f.nick || '').toLowerCase()).filter(Boolean));
-      const friendIds = new Set((this.friends || []).map((f) => String(f.id || '').toLowerCase()).filter(Boolean));
+      const allRelations = [...(this.friends || []), ...(this.outgoingRequests || [])];
+      const friendNicks = new Set(allRelations.map((f) => String(f.nick || '').toLowerCase()).filter(Boolean));
+      const friendIds = new Set(allRelations.map((f) => String(f.id || '').toLowerCase()).filter(Boolean));
       const others = (data.users || []).filter((u) => u.nick && u.nick.toLowerCase() !== myName.toLowerCase() && u.nick.toLowerCase() !== me
         && !friendNicks.has(u.nick.toLowerCase()) && !(u.id && friendIds.has(String(u.id).toLowerCase())));
       if (!others.length) {
@@ -1425,59 +1420,38 @@ export class LobbySystem {
     if (!this._presenceTimer) this._presenceTimer = setInterval(() => { if (!this._inMatch()) this._paintPresence(); }, 2500);
     const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
     set('fr-my-id', this.identity.id);
-    const list = document.getElementById('fr-list');
-    if (!list) return;
-    this._renderAutoAccept(list);
-    // Limpiar cuentas fantasma de prueba previas (como Roberto de prueba)
-    if (this.friends.some((f) => f.key === 'roberto' || f.nick?.toLowerCase() === 'roberto')) {
-      this.friends = this.friends.filter((f) => f.key !== 'roberto' && f.nick?.toLowerCase() !== 'roberto');
-      writeJSON(K_FRIENDS, this.friends);
-    }
-    if (!this.friends.length) {
-      list.innerHTML = '<p class="fr-empty">Aún no tienes amigos. Comparte tu ID o añade el de un compañero.</p>';
-      return;
-    }
-    const labels = { pendiente: 'Pendiente de envío', enviada: 'Solicitud enviada', aceptada: 'Amigos', rechazada: 'Rechazada' };
-    this.loadRecentAccounts();
-    const row = (f) => {
-      const resend = f.status === 'rechazada'
-        ? `<button class="btn primary" data-resend="${esc(f.key)}" type="button">REINTENTAR</button>`
-        : '';
-      return `
-      <div class="fr-row">
-        <div style="position:relative;display:inline-block;">
-          ${avatarChip(f.nick || f.id, 'md')}
-          <span class="status-dot" data-presence-nick="${esc(f.nick || '')}"></span>
-        </div>
-        <div class="fr-info"><b>${esc(f.nick || f.id)}${isVerified(f) ? ' ' + verifiedBadge() : ''}</b><small>${esc(f.id || 'ID por resolver')}</small></div>
-        <span class="fr-status st-${esc(f.status)}">${esc(labels[f.status] || f.status)}</span>
-        ${resend}
-        ${f.nick && f.status === 'aceptada' ? `<button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>` : ''}
-        <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button>
-      </div>`;
-    };
-    const ok = this.friends.filter((f) => f.status === 'aceptada');
-    const rest = this.friends.filter((f) => f.status !== 'aceptada');
-    list.innerHTML = (ok.length ? ok.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados.</p>')
-      + (rest.length ? '<p class="fr-recent-title">Solicitudes enviadas</p>' + rest.map(row).join('') : '');
-    list.querySelectorAll('[data-resend]').forEach((btn) => {
-      btn.addEventListener('click', () => this.resendFriend(btn.dataset.resend));
-    });
+    const list = document.getElementById('fr-list'); if (!list) return;
+    this._renderAutoAccept(list); this.loadRecentAccounts();
+    const accepted = (this.friends || []).filter(f => f.status === 'aceptada' && f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
+    const row = f => `
+      <div class="fr-row"><div style="position:relative;display:inline-block;">${avatarChip(f.nick || f.id, 'md')}<span class="status-dot" data-presence-nick="${esc(f.nick || '')}"></span></div>
+      <div class="fr-info"><b>${esc(f.nick || 'Jugador')}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
+      <span class="fr-status st-aceptada">Amigos</span>
+      <button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>
+      <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button></div>`;
+    list.innerHTML = accepted.length ? accepted.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados. Comparte tu ID o añade el de un compañero.</p>';
     this._paintPresence();
   }
 
+  renderOutgoing() {
+    const list = document.getElementById('fr-list'); if (!list) return;
+    let box = document.getElementById('fr-outgoing');
+    if (!box) { box = document.createElement('div'); box.id = 'fr-outgoing'; list.parentNode.insertBefore(box, list.nextSibling); }
+    const rows = (this.outgoingRequests || []).filter(f => f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
+    box.innerHTML = rows.length ? '<p class="fr-recent-title">Solicitudes enviadas</p>' + rows.map(f => `
+      <div class="fr-row"><div class="fr-info"><b>${esc(f.nick)}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
+      <span class="fr-status st-enviada">Solicitud enviada</span><button class="btn" data-remove="${esc(f.key)}" type="button">CANCELAR</button></div>`).join('') : '';
+    box.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => this.removeFriend(btn.dataset.remove)));
+  }
+
   resendFriend(key) {
-    const f = this.friends.find((x) => x.key === key);
+    const f = (this.outgoingRequests || []).find(x => x.key === key);
     if (!f) return;
-    f.status = 'pendiente';
-    writeJSON(K_FRIENDS, this.friends);
-    if (this.game && this.game.multiplayer && this.game.multiplayer.syncFriends) this.game.multiplayer.syncFriends();
-    this.toast('Reintentando solicitud a ' + (f.nick || f.id));
-    this.renderFriends();
+    this.toast('La solicitud ya está registrada en el servidor.');
     this.syncFriends();
   }
 
-  // ------------------------------------------------------------------ estadísticas y rango
+  // ---------- estadísticas y rango
   renderStats() {
     const s = this.stats;
     const kd = s.deaths > 0 ? (s.kills / s.deaths).toFixed(1) : String(s.kills);
