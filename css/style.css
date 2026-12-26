@@ -3126,3 +3126,20 @@ body.diagnostic-mode .perf-live {
   .objective { max-width:52vw; }
   .objective-meta { gap:5px; font-size:6px; }
 }
+
+.room-difficulty { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:10px; letter-spacing:.6px; }
+.room-difficulty select { min-width:110px; padding:8px 10px; border:1px solid rgba(190,210,180,.25); border-radius:7px; background:#111a14; color:#e7eee5; }
+.room-browser-row { align-items:flex-start; gap:10px; }
+.room-browser-row .fr-info { min-width:0; flex:1; }
+.room-browser-row .fr-info small { white-space:normal; line-height:1.35; }
+.room-browser-row .room-browser-players { color:#9ea99d; margin-top:3px; }
+
+#screen-lobby .room-status-bar { flex-wrap:wrap; justify-content:flex-start; gap:8px 14px; }
+#screen-lobby .room-status-bar > div { flex:1 1 88px; min-width:0; }
+#screen-lobby .room-difficulty { min-width:0; grid-column:1 / -1; justify-content:space-between; }
+#screen-lobby .room-difficulty select { flex:1; max-width:180px; }
+@media (max-width:699px) {
+  #screen-lobby .room-status-bar > div { flex:1 1 calc(33.333% - 12px); }
+  #screen-lobby .room-browser-row { align-items:center; }
+  #screen-lobby .room-browser-row .fr-info small { font-size:9px; }
+}

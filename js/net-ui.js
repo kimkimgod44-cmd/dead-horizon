@@ -89,7 +89,7 @@ export class NetUI {
       if (b) this.pickFriend(b.dataset.friend);
       if (e.target.closest('[data-go-friends]')) { this.closeChat(); this.game.showScreen('friends'); }
     });
-    on('btn-create-room', 'click', () => { if (this._need()) { this.lobby.setGameMode('multiplayer'); this.mp.createRoom(); } });
+    on('btn-create-room', 'click', () => { if (this._need()) { this.lobby.setGameMode('multiplayer'); this.mp.createRoom(this.$('room-difficulty')?.value || 'normal'); } });
 
     // Compartir el código de sala por mensaje (WhatsApp, etc.)
     on('btn-room-share', 'click', async () => {
@@ -219,10 +219,11 @@ export class NetUI {
     mp.on('room_left', (m) => this._onRoomLeft(m));
     mp.on('room_update', (m) => this._onRoomUpdate(m));
     mp.on('room_list', (m) => { this.rooms = m.rooms || []; this._syncRoomFromList(); this.renderWorlds(); });
+    mp.on('ping', () => this.renderWorlds());
     mp.on('room_map', (m) => { if (this.lobby.activeRoom) { this.lobby.activeRoom.map = m.map; this._roomSystem((m.by || 'El anfitrión') + ' eligió el mapa ' + ((ROOM_MAPS[m.map] || {}).name || m.map)); this.renderRoom(); } });
     mp.on('room_kicked', (m) => { this.toast('Fuiste expulsado de la sala por ' + (m.by || 'el anfitrión') + '.'); });
     mp.on('room_error', (m) => this.toast(m.error || 'No se pudo entrar a la sala.'));
-    mp.on('room_started', () => { this._roomSystem('La partida está por comenzar…'); });
+    mp.on('room_started', (m) => { if (this.lobby.activeRoom) { this.lobby.activeRoom.started = true; this.renderRoom(); } this._roomSystem('La partida está por comenzar…'); });
     mp.on('chat', (m) => this._onRoomChat(m));
     mp.on('global_history', (m) => {
       this.gMsgs = (m.messages || []).map((x) => this._toMsg(x.username, x.text, x.ts));
@@ -373,7 +374,7 @@ export class NetUI {
   // ------------------------------------------------------------ salas
   _onRoomJoined(m) {
     const first = !this.lobby.activeRoom || this.lobby.activeRoom.code !== m.code;
-    this.lobby.activeRoom = { code: m.code, host: m.host, map: m.map || 'original', players: [...new Set(m.players || [])] };
+    this.lobby.activeRoom = { code: m.code, host: m.host, mode: m.mode || 'cooperativo', difficulty: m.difficulty || 'normal', map: m.map || 'original', started: !!m.started, players: [...new Set(m.players || [])] };
     this.lobby.setGameMode('multiplayer');
     if (first) {
       this.roomMsgs = [];
@@ -403,6 +404,9 @@ export class NetUI {
     if (Array.isArray(m.players)) this.lobby.activeRoom.players = [...new Set(m.players)];
     if (m.host) this.lobby.activeRoom.host = m.host;
     if (m.map) this.lobby.activeRoom.map = m.map;
+    if (m.mode) this.lobby.activeRoom.mode = m.mode;
+    if (m.difficulty) this.lobby.activeRoom.difficulty = m.difficulty;
+    if (typeof m.started === 'boolean') this.lobby.activeRoom.started = m.started;
     this.renderRoom();
   }
 
@@ -445,6 +449,10 @@ export class NetUI {
     set('lobby-room-leader', room ? (room.host || '—') : '—');
     const mi = ROOM_MAPS[(room && room.map) || 'original'] || ROOM_MAPS.original;
     set('lobby-room-map', room ? mi.name : '—');
+    set('lobby-room-mode', room ? 'Cooperativo' : '—');
+    set('lobby-room-difficulty', room ? ({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' }[room.difficulty] || 'Normal') : '—');
+    const pingFresh = this.mp && this.mp.lastPingAt && Date.now() - this.mp.lastPingAt < 30000;
+    set('lobby-room-ping', pingFresh ? Math.round(this.mp.pingMs) + ' ms' : '—');
     const card = this.$('lobby-room-mapcard');
     const isHost = !!(room && room.host && String(room.host).toLowerCase() === this.me().toLowerCase());
     if (card) {
@@ -455,7 +463,7 @@ export class NetUI {
       const chg = card.querySelector('.rmc-change'); if (chg) chg.hidden = !isHost;
       const note = card.querySelector('.rmc-note'); if (note) note.textContent = isHost ? 'Tú eliges el mapa de la sala.' : 'El anfitrión elige el mapa.';
     }
-    set('lobby-room-state', room ? 'En sala' : (this.connected ? 'Conectado' : 'Desconectado'));
+    set('lobby-room-state', room ? (room.started ? 'En partida' : 'En sala') : (this.connected ? 'Conectado' : 'Desconectado'));
     const list = this.$('lobby-players-list');
     if (list) {
       if (!room) {
@@ -491,15 +499,23 @@ export class NetUI {
     const rooms = this.rooms || [];
     if (!rooms.length) { box.innerHTML = '<p class="fr-empty">No hay salas activas. Crea una y aparecerá aquí.</p>'; return; }
     const cur = this.lobby.activeRoom;
+    const pingFresh = this.mp && this.mp.lastPingAt && Date.now() - this.mp.lastPingAt < 30000;
+    const pingLabel = pingFresh ? `Ping servidor: ${Math.round(this.mp.pingMs)} ms` : 'Ping servidor: —';
+    const difficultyName = (value) => ({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' }[value] || 'Normal');
     box.innerHTML = rooms.map((r) => {
       const mine = cur && cur.code === r.code;
-      const full = r.count >= 8;
+      const maxPlayers = Number(r.maxPlayers) || 8;
+      const full = r.count >= maxPlayers;
       const action = mine ? '<span class="cx-tag you">tu sala</span>'
         : full ? '<span class="cx-tag">llena</span>'
         : `<button class="btn" data-join-room="${esc(r.code)}" type="button">UNIRSE</button>`;
-      return `<div class="fr-row">
+      const status = r.started ? 'En partida' : 'Esperando';
+      return `<div class="fr-row room-browser-row">
         <span class="fr-avatar">🌐</span>
-        <div class="fr-info"><b>${esc(r.code)}</b><small>${r.count}/8 · ${esc((r.names || []).join(', '))}</small></div>
+        <div class="fr-info"><b>${esc(r.code)} · ${esc(r.host || 'Sin anfitrión')}</b>
+          <small>${r.count}/${maxPlayers} jugadores · ${esc(r.mode === 'cooperativo' ? 'Cooperativo' : (r.mode || 'Cooperativo'))} · ${esc(difficultyName(r.difficulty))} · ${esc(ROOM_MAPS[r.map]?.name || 'Mundo original')} · ${esc(status)} · ${esc(pingLabel)}</small>
+          <small class="room-browser-players">${esc((r.names || []).join(', '))}</small>
+        </div>
         ${action}
       </div>`;
     }).join('');

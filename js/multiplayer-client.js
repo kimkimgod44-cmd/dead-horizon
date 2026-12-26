@@ -20,6 +20,8 @@ export class MultiplayerClient {
     this.isConnected = false;
     this.currentRoom = null;
     this.roomRevision = 0;
+    this.pingMs = null;
+    this.lastPingAt = 0;
     this.listeners = {};
 
     if (!this.offline) this.connect();
@@ -120,15 +122,21 @@ export class MultiplayerClient {
   startRoom() { this.send({ type: 'room_start' }); }
   // Mantiene viva la conexión y la sala aunque no haya nadie jugando
   startKeepAlive() {
-    if (this._keepAliveTimer) return;
-    this._keepAliveTimer = setInterval(() => {
-      try {
-        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-          this.socket.send(JSON.stringify({ type: 'ping', t: Date.now() }));
-        }
-      } catch (e) { /* socket cerrado */ }
-      try { fetch(this.serverUrl.replace(/^ws/, 'http').replace(/\/ws.*$/, '/'), { method: 'HEAD', cache: 'no-store' }).catch(() => {}); } catch (e) { /* sin red */ }
-    }, 90000);
+    if (!this._keepAliveTimer) {
+      this._keepAliveTimer = setInterval(() => {
+        try {
+          if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+            const t = Date.now();
+            this.socket.send(JSON.stringify({ type: 'ping', t }));
+          }
+        } catch (e) { /* socket cerrado */ }
+      }, 15000);
+    }
+    if (!this._healthTimer) {
+      this._healthTimer = setInterval(() => {
+        try { fetch(this.serverUrl.replace(/^ws/, 'http').replace(/\/ws.*$/, '/'), { method: 'HEAD', cache: 'no-store' }).catch(() => {}); } catch (e) { /* sin red */ }
+      }, 90000);
+    }
   }
 
   // La sala guardada caduca a los 15 minutos
@@ -202,7 +210,7 @@ export class MultiplayerClient {
     return true;
   }
 
-  createRoom() { let map = 'original'; try { map = localStorage.getItem('cloneXit.map.v1') || 'original'; } catch (e) { /* sin almacenamiento */ } this.send({ type: 'room_create', map }); }
+  createRoom(difficulty = 'normal') { let map = 'original'; try { map = localStorage.getItem('cloneXit.map.v1') || 'original'; } catch (e) { /* sin almacenamiento */ } this.send({ type: 'room_create', map, difficulty }); }
   kickPlayer(name) { this.send({ type: 'room_kick', name: String(name || '') }); }
   setRoomMap(map) { this.send({ type: 'room_map', map }); }
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
@@ -243,6 +251,15 @@ export class MultiplayerClient {
   }
 
   handleMessage(msg) {
+    if (msg.type === 'pong') {
+      const sentAt = Number(msg.t);
+      if (Number.isSafeInteger(sentAt) && sentAt > 0) {
+        this.pingMs = Math.max(0, Date.now() - sentAt);
+        this.lastPingAt = Date.now();
+        this.emit('ping', { ms: this.pingMs });
+      }
+      return;
+    }
     // fotos de perfil de los demás jugadores (las reenvía el servidor)
     if (msg.avatar) rememberAvatar(msg.username || msg.from, msg.avatar);
     if (msg.player && msg.player.avatar) rememberAvatar(msg.player.username, msg.player.avatar);

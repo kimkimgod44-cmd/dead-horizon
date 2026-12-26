@@ -997,12 +997,16 @@
         <div><small>CÓDIGO DE SALA</small><strong id="lobby-room-code">SIN SALA</strong></div>
         <div><small>LÍDER</small><b id="lobby-room-leader">—</b></div>
         <div><small>MAPA</small><b id="lobby-room-map">—</b></div>
+        <div><small>MODO</small><b id="lobby-room-mode">—</b></div>
+        <div><small>DIFICULTAD</small><b id="lobby-room-difficulty">—</b></div>
+        <div><small>PING</small><b id="lobby-room-ping">—</b></div>
         <div><small>ESTADO</small><b id="lobby-room-state">Desconectado</b></div>
         <div><small>TIEMPO DE SALA</small><b id="lobby-room-ttl">—</b></div>
       </div>
       <div class="room-cols">
         <div class="room-col">
           <div class="room-actions">
+            <label class="room-difficulty"><span>DIFICULTAD</span><select id="room-difficulty"><option value="facil">Fácil</option><option value="normal" selected>Normal</option><option value="dificil">Difícil</option></select></label>
             <button id="btn-create-room" class="btn primary" type="button">CREAR NUEVA SALA</button>
             <button id="btn-room-copy" class="btn" type="button" disabled>COPIAR CÓDIGO</button>
             <button id="btn-room-share" class="btn" type="button" disabled>COMPARTIR SALA</button>
