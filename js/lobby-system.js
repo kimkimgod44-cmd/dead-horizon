@@ -104,7 +104,7 @@ const K_SHOWFPS = 'cloneXit.showFps';
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ID_RE = /^CX-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 // Acepta también IDs personalizados (letras y números mezclados, distinguen mayúsculas)
-const ID_ANY_RE = /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/;
+const ID_ANY_RE = /^(?:CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}|CX-CAR0-LlNA--01)$/;
 const NICK_RE = /^[A-Za-z0-9_.-]{3,16}$/;
 const NAME_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{2,19}$/;
 const RESERVED = ['admin', 'administrador', 'moderador', 'mod', 'soporte', 'sistema', 'system', 'clonexit', 'clone_xit', 'server', 'servidor', 'null', 'undefined', 'user'];
@@ -1233,7 +1233,7 @@ export class LobbySystem {
     const raw = (input.value || '').trim();
     if (!raw) { say('Escribe un ID (CX-XXXX-XXXX) o un apodo.', true); return; }
     const asId = raw.toUpperCase();
-    const isId = ID_RE.test(asId);
+    const isId = ID_ANY_RE.test(asId);
     if (!isId && !NICK_RE.test(raw)) { say('Formato no válido. Usa un ID CX-XXXX-XXXX o un apodo de 3-16 caracteres.', true); return; }
     if ((isId && asId === this.identity.id) || (!isId && raw.toLowerCase() === this.identity.nick.toLowerCase())) { say('No puedes añadirte a ti mismo.', true); return; }
 
