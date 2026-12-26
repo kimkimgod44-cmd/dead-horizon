@@ -2,6 +2,7 @@ import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
 import { compareSaveProgress } from './save-conflict.mjs';
+import { trackTelemetry } from './telemetry.js';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
@@ -89,7 +90,11 @@ export class SaveSystem {
     try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
   }
   setSyncStatus(status, error = null) {
+    const previous = this._lastSyncStatus;
     this._lastSyncStatus = status;
+    if ((status === 'offline' || status === 'error') && previous !== status) {
+      trackTelemetry('save_failure', { category: status === 'offline' ? 'offline' : 'server' });
+    }
     try {
       window.dispatchEvent(new CustomEvent('deadHorizon:save-status', {
         detail: { status, message: error ? String(error.message || error).slice(0, 180) : '' }
