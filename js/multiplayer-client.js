@@ -58,7 +58,14 @@ export class MultiplayerClient {
         // Si había una sala guardada, volver a entrar automáticamente tras reconectar
         const saved = this.savedRoom();
         if (saved && !this.currentRoom) {
-          setTimeout(() => { try { this.joinRoom(saved); } catch (e) { /* sin sala */ } }, 900);
+          clearTimeout(this._savedRoomRejoinTimer);
+          this._savedRoomRejoinTimer = setTimeout(() => {
+            this._savedRoomRejoinTimer = null;
+            // El usuario puede haber abandonado la sala durante la espera.
+            if (this.isConnected && !this.currentRoom && this.savedRoom() === saved) {
+              try { this.joinRoom(saved); } catch (e) { /* sin sala */ }
+            }
+          }, 900);
         }
       });
 
@@ -217,7 +224,12 @@ export class MultiplayerClient {
   kickPlayer(name) { this.send({ type: 'room_kick', name: String(name || '') }); }
   setRoomMap(map) { this.send({ type: 'room_map', map }); }
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
-  leaveRoom() { this.send({ type: 'room_leave' }); }
+  leaveRoom() {
+    clearTimeout(this._savedRoomRejoinTimer);
+    this._savedRoomRejoinTimer = null;
+    this.clearSavedRoom();
+    return this.send({ type: 'room_leave' });
+  }
   listRooms() { this.send({ type: 'room_list' }); }
   // Avisa al servidor de mi foto de perfil para que los demás la vean
   sendProfile() { this.send({ type: 'set_profile', avatar: getAvatarId() }); }
