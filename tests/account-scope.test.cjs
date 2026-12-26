@@ -193,3 +193,18 @@ test('separa el registro de partidas, fecha de sincronización y ranking local e
     assert.equal(accountB.localStorage.getItem(key), 'B:' + key, key + ' debe conservar B');
   }
 });
+
+
+test('separa el clan seleccionado entre cuentas', () => {
+  const shared = new Map();
+  const accountA = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  accountA.localStorage.setItem('cloneXit.myClan.v1', 'clan-alpha');
+
+  const accountB = bootAccount(shared, { id: 202, username: 'JugadorB' });
+  assert.equal(accountB.localStorage.getItem('cloneXit.myClan.v1'), null);
+  accountB.localStorage.setItem('cloneXit.myClan.v1', 'clan-beta');
+
+  const accountAReloaded = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  assert.equal(accountAReloaded.localStorage.getItem('cloneXit.myClan.v1'), 'clan-alpha');
+  assert.equal(accountB.localStorage.getItem('cloneXit.myClan.v1'), 'clan-beta');
+});
