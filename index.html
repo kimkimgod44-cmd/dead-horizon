@@ -1409,6 +1409,7 @@
     <div class="panel-spacer"></div>
   </div>
   <div class="leaderboard-card">
+    <div class="lead-filter-bar"><span>RANKING LOCAL · ESTE DISPOSITIVO</span></div>
     <div class="lead-filter-bar">
       <span>Ordenar por:</span>
       <button class="btn-lead-filter active" data-sort="kills">💀 KILLS</button>
@@ -1420,10 +1421,23 @@
     </div>
     <div id="leaderboard-rows" class="lead-list-container"></div>
   </div>
+  <div class="leaderboard-card" style="margin-top:14px;">
+    <div class="lead-filter-bar">
+      <span>🌐 TOP GLOBAL · SERVIDOR</span>
+      <span id="global-leaderboard-status" style="margin-left:auto;font-size:11px;color:#a8baa5;">Esperando conexión…</span>
+    </div>
+    <div class="lead-header-row">
+      <span>RANGO</span><span>SUPERVIVIENTE</span><span>BAJAS</span><span>OLA</span><span>TIEMPO</span>
+    </div>
+    <div id="global-leaderboard-rows" class="lead-list-container">
+      <div class="lead-empty">Abre esta pantalla para cargar el ranking global.</div>
+    </div>
+    <p class="lead-disclaimer">Los datos globales son registros enviados por clientes y todavía no están verificados mediante simulación autoritativa del servidor.</p>
+  </div>
   <div class="leaderboard-card" style="margin-top:14px;border-color:rgba(199,255,61,0.45);">
     <div class="lead-filter-bar">
-      <span>🎖️ TOP ESCUADRONES GLOBALES (CO-OP)</span>
-      <span style="margin-left:auto;font-size:11px;color:#c7ff3d;">SALAS MULTIJUGADOR</span>
+      <span>🎖️ TOP ESCUADRONES (EN PREPARACIÓN)</span>
+      <span style="margin-left:auto;font-size:11px;color:#c7ff3d;">SIN RESULTADOS VALIDADOS</span>
     </div>
     <div class="lead-header-row">
       <span>RANGO</span><span>ESCUADRÓN</span><span>MIEMBROS</span><span>BAJAS EQUIPO</span><span>SECTOR / TIEMPO</span>
@@ -1431,10 +1445,10 @@
     <div id="squad-leaderboard-rows" class="lead-list-container"></div>
     <div class="squad-weekly-box" style="margin-top:12px;padding:12px;background:rgba(20,32,24,0.7);border-radius:10px;border:1px dashed rgba(199,255,61,0.4);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
       <div>
-        <strong style="color:#ffd453;display:block;font-size:13px;letter-spacing:0.8px;">🎁 RECOMPENSA SEMANAL DE ESCUADRÓN (TOP 1-3)</strong>
-        <small style="color:#a8baa5;font-size:11px;">Premio: 250 Chatarra militar + 2 Botiquines de Trauma + Skin de Arma Dorada</small>
+        <strong style="color:#ffd453;display:block;font-size:13px;letter-spacing:0.8px;">RECOMPENSAS DE ESCUADRÓN DESACTIVADAS</strong>
+        <small style="color:#a8baa5;font-size:11px;">Se activarán cuando las posiciones y premios se validen en el servidor.</small>
       </div>
-      <button id="btn-claim-squad-reward" class="btn primary" type="button" style="padding:6px 14px;font-size:11px;letter-spacing:1px;">RECLAMAR RECOMPENSA</button>
+      <button id="btn-claim-squad-reward" class="btn primary" type="button" disabled aria-disabled="true" style="padding:6px 14px;font-size:11px;letter-spacing:1px;">NO DISPONIBLE</button>
     </div>
   </div>
 
