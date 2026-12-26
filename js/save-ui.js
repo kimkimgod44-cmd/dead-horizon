@@ -16,6 +16,9 @@ export class SaveUI {
       this.render();
     });
     window.addEventListener('deadHorizon:save-status', (event) => {
+      // Un resultado tardío de una instancia anterior no debe pintar el estado
+      // de sincronización de la cuenta que esté abierta ahora.
+      if (event.detail?.scope !== this.saveSystem.database.scope) return;
       this._status = event.detail?.status || 'pending';
       this.paintStatus();
     });
