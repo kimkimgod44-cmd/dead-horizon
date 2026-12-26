@@ -53,7 +53,9 @@ let scope = '';
 let adopted = false;
 function resolve() {
   const user = currentUser();
-  scope = scopeOf(user);
+  const nextScope = scopeOf(user);
+  if (nextScope !== scope) adopted = false;
+  scope = nextScope;
   if (!scope) return;
   if (shouldAdopt(user, scope)) {
     adopted = true;
@@ -62,7 +64,12 @@ function resolve() {
 }
 resolve();
 
-const scoped = (key) => (scope && PER_ACCOUNT.has(key) ? key + '@' + scope : key);
+// La sesión puede cambiar en otra pestaña sin recargar esta. Recalcular el
+// propietario antes de cada acceso evita mezclar el token nuevo con datos viejos.
+const scoped = (key) => {
+  resolve();
+  return scope && PER_ACCOUNT.has(key) ? key + '@' + scope : key;
+};
 
 Storage.prototype.getItem = function (key) {
   if (this !== localStorage) return orig.get.call(this, key);
@@ -101,8 +108,12 @@ export function adoptLegacy() {
   return copies.length > 0;
 }
 window.__cxAdoptLegacy = adoptLegacy;
-export const accountScope = () => scope;
-export const ownsLegacyData = () => !!(scope && adopted && raw(OWNER_KEY) === scope);
+export const accountScope = () => { resolve(); return scope; };
+export const ownsLegacyData = () => { resolve(); return !!(scope && adopted && raw(OWNER_KEY) === scope); };
+
+window.addEventListener?.('storage', (event) => {
+  if (!event || event.key === 'deadHorizon.authUser' || event.key === null) resolve();
+});
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('#btn-adopt-legacy');
