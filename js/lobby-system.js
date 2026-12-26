@@ -1666,6 +1666,14 @@ export class LobbySystem {
     return data;
   }
 
+  _invalidateClanCache() {
+    this._serverClans = null;
+    this._serverMyClan = null;
+    this._serverClansToken = null;
+    this._serverClansScope = null;
+    this._renderClanChatMessages?.();
+  }
+
   async _syncClans(force = false) {
     const token = this._token();
     const scope = accountScope();
@@ -2390,6 +2398,7 @@ export class LobbySystem {
           try {
             await this._clanApi('/api/clans/join', { method: 'POST', token: joinToken, body: { clanId } });
             if (!isCurrentSession()) return;
+            this._invalidateClanCache();
             await this._syncClans(true);
             if (isCurrentSession()) {
               this.renderClans();
@@ -2414,6 +2423,7 @@ export class LobbySystem {
       try {
         await this._clanApi('/api/clans/leave', { method: 'POST', token: leaveToken, body: {} });
         if (!isCurrentSession()) return;
+        this._invalidateClanCache();
         await this._syncClans(true);
         if (isCurrentSession()) {
           this.renderClans();
@@ -2465,6 +2475,7 @@ export class LobbySystem {
         await this._clanApi('/api/clans', { method: 'POST', token: createToken, body: { name, tag, desc: 'Hermandad fundada recientemente.' } });
         created = true;
         if (!isCurrentSession()) return;
+        this._invalidateClanCache();
         await this._syncClans(true);
         if (isCurrentSession()) {
           this.renderClans();
