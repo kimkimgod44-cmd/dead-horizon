@@ -1,6 +1,7 @@
 import './account-scope.js';
 import { trackTelemetry } from './telemetry.js';
 import { getApiBase } from './api-config.js';
+import { getShopState } from './shop-api.mjs';
 import { PerfLite } from './perf-lite.js';
 import { PerfAdvanced } from './perf-advanced.js';
 import { NightDark } from './night-dark.js';
@@ -185,6 +186,31 @@ class DeadHorizon {
         if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
       }
       if (this.saveSystem && !user.isTest) this.saveSystem.syncFromCloud();
+
+      // Recupera desbloqueos comprados en el servidor sin confiar en precios ni saldos locales.
+      // Solo aplica concesiones; no revoca desbloqueos locales obtenidos jugando (loot/fabricación).
+      if (!user.isTest && this.auth?.token) {
+        const sessionToken = this.auth.token;
+        const accountId = String(user.id || '');
+        getShopState({ apiBase: getApiBase(), token: sessionToken })
+          .then((shop) => {
+            // Descarta respuestas tardías si la sesión cambió mientras cargaba la tienda.
+            if (this.auth?.token !== sessionToken || String(this.auth?.user?.id || '') !== accountId) return;
+            const owned = new Set(shop.owned);
+            if (owned.has('nv') && this.sights) {
+              this.sights.nvUnlocked = true;
+              this.sights.paint();
+              document.dispatchEvent(new CustomEvent('cx-optic-changed', { detail: 'night' }));
+            }
+            if (owned.has('sup') && this.fireModes) {
+              this.fireModes.unlocked = true;
+              this.fireModes.on = true;
+              this.fireModes.paint();
+            }
+          })
+          .catch((err) => console.warn('No se pudieron recuperar los desbloqueos de la tienda:', err));
+      }
+
       console.log('Superviviente autenticado:', user.username);
       const userTag = document.querySelector('.menu-status');
       if (userTag) userTag.innerHTML = `<span class="dot"></span> ID: <b>${user.username}</b> · ${user.isTest ? 'MODO PRUEBA LOCAL' : 'NEON CLOUD'}`;
