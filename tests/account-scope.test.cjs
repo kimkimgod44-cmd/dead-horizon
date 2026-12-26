@@ -119,3 +119,30 @@ test('la recuperación de la misma cuenta no sobrescribe su progreso separado', 
   assert.equal(owner.adoptLegacy(), false);
   assert.deepEqual(JSON.parse(shared.get('cloneXit.stats.v1@u101')), { kills: 120 });
 });
+
+
+test('separa economía, mapa y sala guardada entre cuentas', () => {
+  const shared = new Map();
+  const keys = [
+    'cloneXit.savedRoomAt.v1',
+    'cloneXit.savedRoomFrozen.v1',
+    'cloneXit.savedRoomRemain.v1',
+    'cloneXit.savedRoom.v1',
+    'cloneXit.map.v1',
+    'cloneXit.eco.v1'
+  ];
+  const accountA = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  for (const key of keys) accountA.localStorage.setItem(key, 'A:' + key);
+
+  const accountB = bootAccount(shared, { id: 202, username: 'JugadorB' });
+  for (const key of keys) {
+    assert.equal(accountB.localStorage.getItem(key), null, key + ' no debe heredarse');
+    accountB.localStorage.setItem(key, 'B:' + key);
+  }
+
+  const accountAReloaded = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  for (const key of keys) {
+    assert.equal(accountAReloaded.localStorage.getItem(key), 'A:' + key, key + ' debe conservar A');
+    assert.equal(accountB.localStorage.getItem(key), 'B:' + key, key + ' debe conservar B');
+  }
+});
