@@ -46,10 +46,15 @@ export function preloadZombieModels() {
     templates[key] = addRealism(gltf.scene, 0.5);
   };
   const loadWithTextureFallback = (key, url) => new Promise((resolve) => {
-    loader.load(url, (gltf) => {
-      keepModel(key, gltf);
+    let settled = false;
+    const finish = (gltf) => {
+      if (settled) return;
+      settled = true;
+      if (gltf) keepModel(key, gltf);
       resolve();
-    }, undefined, async (err) => {
+    };
+    loader.load(url, (gltf) => finish(gltf), undefined, async (err) => {
+      if (settled) return;
       console.warn('Modelo de zombi: reintentando sin texturas incompatibles:', key, err && err.message);
       try {
         const response = await fetch(url, { cache: 'force-cache' });
@@ -59,16 +64,15 @@ export function preloadZombieModels() {
         const absoluteUrl = new URL(url, window.location.href);
         const basePath = new URL('.', absoluteUrl).href;
         loader.parse(fallback, basePath, (gltf) => {
-          keepModel(key, gltf);
+          finish(gltf);
           console.info('Modelo de zombi cargado con materiales difusos:', key);
-          resolve();
         }, (parseError) => {
           console.warn('No se pudo cargar el modelo ni siquiera sin texturas:', key, parseError && parseError.message);
-          resolve();
+          finish(null);
         });
       } catch (fallbackError) {
         console.warn('Modelo de zombi no cargado:', key, fallbackError && fallbackError.message);
-        resolve();
+        finish(null);
       }
     });
   });
