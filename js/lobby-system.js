@@ -2684,7 +2684,12 @@ export class LobbySystem {
       try {
         const data = await res.json();
         if (!isCurrentSession() || !data?.success || !data?.ledger) return false;
-        const merged = mergeMatchLedgers(local, data.ledger);
+        // El progreso puede cambiar mientras la petición está en vuelo.
+        // Fusionar la respuesta con el registro local más reciente evita que una
+        // respuesta antigua borre progreso creado durante la sincronización.
+        const latestLocal = this._loadMatchLedger();
+        if (!latestLocal || !isCurrentSession()) return false;
+        const merged = mergeMatchLedgers(latestLocal, data.ledger);
         this.matchLedger = merged;
         writeJSON(K_MATCH_LEDGER, merged);
         this._streakUpdatedAt = merged.streakUpdatedAt;
