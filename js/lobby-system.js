@@ -2433,8 +2433,14 @@ export class LobbySystem {
         this.game?.depth3?.showToast?.('Necesitas 100 piezas de chatarra para fundar un clan.', 3200);
         return;
       }
-      if (typeof inventory.removeItem !== 'function' || inventory.removeItem('scrap', 100) === false) {
+      if (typeof inventory.removeItem !== 'function') {
         this.game?.depth3?.showToast?.('No se pudo reservar la chatarra para fundar el clan.', 3200);
+        return;
+      }
+      const reservedScrap = inventory.removeItem('scrap', 100);
+      if (reservedScrap !== 100) {
+        if (reservedScrap > 0) inventory.addItem?.('scrap', reservedScrap);
+        this.game?.depth3?.showToast?.('No se pudo reservar toda la chatarra para fundar el clan.', 3200);
         return;
       }
       createBtn.disabled = true;
