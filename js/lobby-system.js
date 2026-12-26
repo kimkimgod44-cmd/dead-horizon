@@ -207,7 +207,8 @@ export class LobbySystem {
     this._bindSettings();
     this.renderLobby();
     this.renderSettingsAccount();
-    this.applyShowFps(localStorage.getItem(K_SHOWFPS) !== '0');
+    // El contador solo se muestra cuando el usuario lo activa como diagnóstico.
+    this.applyShowFps(localStorage.getItem(K_SHOWFPS) === '1');
     this._renderModeState();
     try {
       this.preview = new LobbyPreview(game, document.getElementById('lobby-preview'), document.getElementById('lobby-fallback'));
@@ -2241,7 +2242,7 @@ export class LobbySystem {
     }
     const showFps = document.getElementById('opt-show-fps');
     if (showFps) {
-      showFps.checked = localStorage.getItem(K_SHOWFPS) !== '0';
+      showFps.checked = localStorage.getItem(K_SHOWFPS) === '1';
       showFps.addEventListener('change', () => this.applyShowFps(showFps.checked));
     }
     document.getElementById('btn-logout')?.addEventListener('click', () => {
