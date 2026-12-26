@@ -522,6 +522,8 @@ class DeadHorizon {
   camK() { return (this.camBobLevel ?? 60) / 100 * 1.6; }
 
   clearMatchHud() {
+    // Cerrar el editor elimina sus listeners globales de arrastre.
+    if (this.hudEditor?.editing) this.hudEditor.close();
     // Salir de un vehículo antes de ocultar el HUD evita dejar controles de conducción flotando.
     if (this.vehicles?.active) this.exitVehicle();
     this.input.enabled = false;
@@ -1814,15 +1816,18 @@ class DeadHorizon {
   }
 
   onHudEditorClosed() {
-    // El HUD debe seguir visible al volver: antes showScreen('pause') lo ocultaba y al reanudar
-    // quedaban sin verse los botones y sin poder moverse.
-    this.hud.classList.add('active');
+    // El HUD solo se restaura cuando la partida continúa activa.
     if (this.state === 'paused') {
+      this.hud.classList.add('active');
       Object.values(this.screens).forEach((s) => s.classList.remove('active'));
       this.screens.pause.classList.add('active');
       this.input.enabled = false;
-    } else {
+    } else if (this.state === 'playing') {
+      this.hud.classList.add('active');
       this.input.enabled = true;
+    } else {
+      this.hud.classList.remove('active');
+      this.input.enabled = false;
     }
     try { this.input.joystick.x = 0; this.input.joystick.y = 0; } catch (e) { /* sin joystick */ }
   }
