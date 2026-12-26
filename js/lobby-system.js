@@ -1,5 +1,6 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
+import { ID_ALPHABET, ID_RE, ID_ANY_RE } from './player-id.mjs';
 import { createSessionGuard } from './session-scope-guard.mjs';
 import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet } from './reward-wallet.mjs';
@@ -101,10 +102,6 @@ const STREAK_ACHIEVEMENTS = [
 const K_MODE = 'deadHorizon.gameMode.v1';
 const K_SHOWFPS = 'cloneXit.showFps';
 
-const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const ID_RE = /^CX-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
-// Acepta también IDs personalizados (letras y números mezclados, distinguen mayúsculas)
-const ID_ANY_RE = /^(?:CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}|CX-CAR0-LlNA--01)$/;
 const NICK_RE = /^[A-Za-z0-9_.-]{3,16}$/;
 const NAME_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{2,19}$/;
 const RESERVED = ['admin', 'administrador', 'moderador', 'mod', 'soporte', 'sistema', 'system', 'clonexit', 'clone_xit', 'server', 'servidor', 'null', 'undefined', 'user'];
