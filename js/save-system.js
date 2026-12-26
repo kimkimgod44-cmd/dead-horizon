@@ -77,8 +77,12 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
-    if (session.token) this.setSyncStatus('pending');
-    this.uploadCloud(data, session);
+    // La escritura pertenece a la base de la sesión que la inició. Si la cuenta
+    // cambió mientras IndexedDB terminaba, no alteramos el estado de la sesión nueva.
+    if (session.token === this.token() && session.scope === accountScope()) {
+      this.setSyncStatus('pending');
+      this.uploadCloud(data, session);
+    }
     return data;
   }
 
