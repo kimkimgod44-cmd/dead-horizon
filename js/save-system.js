@@ -101,7 +101,7 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
-    this._notifySavesUpdated('local-save');
+    if (session.scope === accountScope()) this._notifySavesUpdated('local-save');
     // La escritura pertenece a la base de la sesión que la inició. Si la cuenta
     // cambió mientras IndexedDB terminaba, no alteramos el estado de la sesión nueva.
     if (session.token && session.token === this.token() && session.scope === accountScope()) {
@@ -216,12 +216,14 @@ export class SaveSystem {
         const local = localById.get(cloud.id);
         if (!local || compareSaveProgress(local, cloud) < 0) {
           await this.database.put(cloud);
+          if (session.token !== this.token() || session.scope !== accountScope()) return false;
           savesChanged = true;
           continue;
         }
         if (uploadLocal) {
           const winner = { ...local, updatedAt: new Date().toISOString() };
           await this.database.put(winner);
+          if (session.token !== this.token() || session.scope !== accountScope()) return false;
           savesChanged = true;
           if (!await this.uploadCloud(winner, session, false)) allUploaded = false;
         }
