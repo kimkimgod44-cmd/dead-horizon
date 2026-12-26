@@ -3256,9 +3256,22 @@ class DeadHorizon {
     });
     document.getElementById('kill-text').textContent = this.zombies.kills;
     const alive = this.zombies.aliveCount;
+    const tracker = this.missions?.tracker;
     document.getElementById('objective-text').textContent = this.zombies.hordeActive
       ? `HORDA ACTIVA · ${alive} infectados en el sector`
-      : (alive > 0 ? `Sobrevive · ${alive} infectados en el sector` : 'Sector despejado · busca suministros');
+      : (tracker?.objective || (alive > 0 ? `Sobrevive · ${alive} infectados en el sector` : 'Sector despejado · busca suministros'));
+    const mission = this.missions?.active;
+    const distanceEl = document.getElementById('objective-distance');
+    const rewardEl = document.getElementById('objective-reward');
+    if (distanceEl) {
+      const target = mission?.type === 'reach' ? this.bases?.shelters?.find((s) => s.id === 'alpha') : null;
+      const distance = target ? Math.round(Math.hypot(this.player.position.x - target.x, this.player.position.z - target.z)) : null;
+      distanceEl.textContent = distance === null ? 'DISTANCIA —' : `DISTANCIA ${distance} m`;
+    }
+    if (rewardEl) {
+      const rewards = mission?.rewards?.map((item) => `${ITEMS[item.id]?.icon || ''}${item.qty}`).join(' ') || '—';
+      rewardEl.textContent = `RECOMPENSA ${rewards}`;
+    }
     const hordeEl = document.getElementById('horde-hud');
     const hordeTimerEl = document.getElementById('horde-timer');
     if (hordeEl && hordeTimerEl) {
