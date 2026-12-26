@@ -3198,3 +3198,49 @@ body.diagnostic-mode .perf-live {
   font-size: 10px;
   line-height: 1.45;
 }
+
+
+/* Ajuste de conducción para móviles en horizontal y pantallas bajas. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.driving .car-controls {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    z-index: 85;
+    gap: 5px;
+  }
+  body.driving .car-left {
+    left: max(8px, env(safe-area-inset-left));
+  }
+  body.driving .car-right {
+    right: max(8px, env(safe-area-inset-right));
+  }
+  body.driving .car-btn {
+    width: 52px;
+    min-height: 44px;
+    height: 44px;
+    padding: 3px;
+    border-radius: 10px;
+    font-size: 19px;
+    line-height: 1;
+  }
+  body.driving .car-btn small {
+    margin-top: 1px;
+    font-size: 7px;
+    line-height: 1;
+  }
+  body.driving #car-drive .car-turbo,
+  body.driving #car-drive .car-exit-touch {
+    width: 74px;
+    min-width: 74px;
+    min-height: 40px;
+    height: 40px;
+    font-size: 11px;
+  }
+  body.driving #car-drive .car-exit-touch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 86;
+    touch-action: manipulation;
+  }
+}
