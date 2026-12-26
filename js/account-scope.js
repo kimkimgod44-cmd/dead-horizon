@@ -92,6 +92,7 @@ Storage.prototype.removeItem = function (key) {
 
 // Por si la cuenta no heredó sus datos: copia los datos antiguos del dispositivo a la cuenta actual
 export function adoptLegacy() {
+  resolve();
   if (!scope) return false;
   const owner = raw(OWNER_KEY);
   // Nunca permitir que una cuenta copie datos que ya pertenecen a otra.
