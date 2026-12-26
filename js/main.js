@@ -764,6 +764,7 @@ class DeadHorizon {
     document.getElementById('build-rotate').addEventListener('click', () => this.bases.rotate());
     document.getElementById('build-place').addEventListener('click', () => this.bases.placeStructure());
     document.getElementById('btn-exit-vehicle')?.addEventListener('click', () => this.exitVehicle());
+    document.getElementById('btn-car-exit-touch')?.addEventListener('click', () => this.exitVehicle());
     document.getElementById('build-pieces').addEventListener('click', (event) => {
       const card = event.target.closest('[data-build]');
       if (!card) return;
@@ -2614,7 +2615,7 @@ class DeadHorizon {
   updateVehicleCamera(dt) {
     const vehicle = this.vehicles.active;
     if (!vehicle) return;
-    if (this.firstPerson) {
+    if (this.firstPerson && !this.drivingVehicle) {
       const view = this.vehicles.cabinView(vehicle);
       this.camera.position.copy(view.pos);
       const sway = Math.sin(this.playTime * 9) * 0.004 * Math.min(1, Math.abs(vehicle.speed) / 10);
