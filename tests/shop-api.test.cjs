@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-let getShopState, buyShopItem, equipShopBanner, claimDailyShopCoins;
+let getShopCatalog, getShopState, buyShopItem, equipShopBanner, claimDailyShopCoins;
 test.before(async () => {
-  ({ getShopState, buyShopItem, equipShopBanner, claimDailyShopCoins } = await import('../js/shop-api.mjs'));
+  ({ getShopCatalog, getShopState, buyShopItem, equipShopBanner, claimDailyShopCoins } = await import('../js/shop-api.mjs'));
 });
 
 function fakeFetch(payload, status = 200) {
@@ -51,4 +51,14 @@ test('rejects missing sessions, malformed item IDs, and server errors', async ()
   await assert.rejects(buyShopItem('../coins', { ...base, fetchImpl: async () => {} }), /Artículo no válido/);
   const f = fakeFetch({ error: 'No tienes suficientes monedas.' }, 402);
   await assert.rejects(buyShopItem('neon', { ...base, fetchImpl: f.fetchImpl }), /No tienes suficientes monedas/);
+});
+
+test('loads canonical catalog and rejects duplicate or malformed items', async () => {
+  const items = [{ id: 'neon', name: 'Cyberpunk Neón', price: 200, category: 'banner', description: 'Perfil', css: 'linear-gradient(...)' }];
+  const f = fakeFetch({ items });
+  assert.deepEqual(await getShopCatalog({ ...base, fetchImpl: f.fetchImpl }), items);
+  const duplicate = fakeFetch({ items: [...items, ...items] });
+  await assert.rejects(getShopCatalog({ ...base, fetchImpl: duplicate.fetchImpl }), /duplicados/);
+  const invalid = fakeFetch({ items: [{ ...items[0], price: -1 }] });
+  await assert.rejects(getShopCatalog({ ...base, fetchImpl: invalid.fetchImpl }), /catálogo.*no es válido/i);
 });
