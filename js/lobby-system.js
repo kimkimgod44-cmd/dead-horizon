@@ -703,7 +703,7 @@ export class LobbySystem {
     for (const field of changed) {
       if (next[field].toLowerCase() === this.identity[field].toLowerCase()) continue;
       const result = await this.checkAvailable(field, next[field]);
-      if (!isCurrentSession()) return;
+      if (!isCurrentSession()) { if (btn) btn.disabled = false; return; }
       if (result.offline) offline = true;
       else if (!result.available) {
         show(field === 'nick' ? nickMsg : nameMsg, field === 'nick' ? 'Ese apodo ya está en uso.' : 'Ese nombre ya está en uso.', true);
@@ -712,7 +712,7 @@ export class LobbySystem {
         return;
       }
     }
-    if (!isCurrentSession()) return;
+    if (!isCurrentSession()) { if (btn) btn.disabled = false; return; }
     for (const field of changed) {
       this.identity[field] = next[field];
       this.identity.pending = { ...(this.identity.pending || {}), [field]: offline };
