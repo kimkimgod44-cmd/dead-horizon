@@ -1017,8 +1017,17 @@ export class LobbySystem {
 
     const friends = (this.friends || []).filter((f) => f.nick && f.status === 'aceptada').map((f) => f.nick);
     const hasFriends = friends.length > 0;
+    const pending = this.pendingDuoInvite;
+    const pendingHtml = pending ? `<div class="duo-card" style="border-color:#c7ff3d;margin-bottom:8px;">
+      <div>
+        <small style="color:#c7ff3d;">INVITACIÓN DE DÚO RECIBIDA</small>
+        <b>${esc(pending.from)}</b>
+        <small>${pending.accepting ? 'Esperando confirmación del servidor…' : 'Te invitó a formar un dúo dinámico.'}</small>
+      </div>
+      <button class="btn primary" type="button" id="btn-duo-accept" ${pending.accepting ? 'disabled' : ''}>${pending.accepting ? 'CONFIRMANDO…' : 'ACEPTAR INVITACIÓN'}</button>
+    </div>` : '';
 
-    box.innerHTML = `<div class="duo-card">
+    box.innerHTML = `${pendingHtml}<div class="duo-card">
       <div>
         <small>❤️ DÚO DINÁMICO ENTRE AMIGOS</small>
         <b>${hasFriends ? 'Selecciona a un amigo de tu lista' : 'Agrega amigos primero'}</b>
@@ -1035,6 +1044,7 @@ export class LobbySystem {
       </div>
     </div>` : '<div style="padding:6px 10px;color:#8c9d8c;font-size:11px;">Ve a la pestaña Amigos para agregar compañeros a tu lista.</div>'}`;
 
+    document.getElementById('btn-duo-accept')?.addEventListener('click', () => this.acceptDuoInvite());
     document.getElementById('btn-duo-invite')?.addEventListener('click', () => {
       const nick = document.getElementById('pf-duo-select')?.value;
       if (nick) this.inviteDuo(nick);
@@ -1044,11 +1054,10 @@ export class LobbySystem {
   // Invitar a un jugador concreto de la sala
   inviteDuo(nick) {
     const mp = this._mp && this._mp();
-    if (!mp || !mp.currentRoom) { this.game.depth3?.showToast('Para invitar a un dúo, ambos deben estar en la misma sala.', 3200); return; }
+    if (!mp || !mp.currentRoom || !mp.isConnected) { this.game.depth3?.showToast('Para invitar a un dúo, ambos deben estar conectados en la misma sala.', 3200); return; }
     if (!nick) return;
-    mp.send?.({ type: 'duo_invite', from: this.identity.nick, to: nick });
-    this.game.depth3?.showToast(`Invitación de dúo enviada a ${nick}.`, 3400);
     this._lastDuoInvite = { nick, at: Date.now() };
+    mp.send?.({ type: 'duo_invite', to: nick });
   }
 
   receiveDuoInvite(msg) {
@@ -1061,13 +1070,21 @@ export class LobbySystem {
 
   acceptDuoInvite() {
     const p = this.pendingDuoInvite;
-    if (!p) return;
-    this.profileExtra.duo = { nick: p.from, id: null, since: Date.now() };
-    writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
-    this.pendingDuoInvite = null;
-    this._mp()?.send?.({ type: 'duo_invite', from: this.identity.nick, to: p.from, accepted: true });
+    const mp = this._mp && this._mp();
+    if (!p || p.accepting) return;
+    if (Date.now() - p.at > 60_000) {
+      this.pendingDuoInvite = null;
+      this.renderDuo();
+      this.game.depth3?.showToast('La invitación de dúo venció. Pide una nueva invitación.', 3200);
+      return;
+    }
+    if (!mp || !mp.currentRoom || !mp.isConnected) {
+      this.game.depth3?.showToast('Entra a la misma sala que tu amigo para aceptar la invitación.', 3200);
+      return;
+    }
+    p.accepting = true;
     this.renderDuo();
-    this.game.depth3?.showToast(`DÚO DINÁMICO FORMADO CON ${p.from}.`, 4000);
+    mp.send?.({ type: 'duo_invite', to: p.from, accepted: true });
   }
 
   createDuo() {
