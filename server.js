@@ -736,6 +736,69 @@ app.post('/api/leaderboard/submit', leaderboardSubmitRateLimit, async (req, res)
   }
 });
 
+// Registro de partidas: la clave de almacenamiento siempre se deriva del usuario autenticado.
+app.post('/api/saves/match-ledger', cloudSaveRateLimit, async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  if (!Number.isSafeInteger(Number(auth.id)) || Number(auth.id) <= 0) {
+    return res.status(401).json({ error: 'La sesión no identifica una cuenta válida.' });
+  }
+  const incoming = req.body && req.body.ledger;
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+    return res.status(400).json({ error: 'Falta un registro de partidas válido.' });
+  }
+  try {
+    if (Buffer.byteLength(JSON.stringify(incoming), 'utf8') > 900_000) {
+      return res.status(413).json({ error: 'El registro de partidas supera el tamaño permitido.' });
+    }
+    const { createMatchLedger, mergeMatchLedgers } = await import('./js/match-ledger.mjs');
+    // La misma normalización estricta del cliente rechaza contadores, IDs y fechas inválidos.
+    const validatedIncoming = mergeMatchLedgers(createMatchLedger(), incoming);
+    const client = await pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      // Serializa escrituras incluso cuando todavía no existe una fila para esta cuenta.
+      await client.query('SELECT pg_advisory_xact_lock(742019, $1::integer)', [Number(auth.id)]);
+      const current = await client.query(
+        'SELECT save_data FROM cloud_saves WHERE user_id = $1 AND save_slot = $2 FOR UPDATE',
+        [auth.id, 'match-ledger']
+      );
+      let merged = validatedIncoming;
+      if (current.rows[0]?.save_data) {
+        const stored = current.rows[0].save_data.ledger || current.rows[0].save_data;
+        merged = mergeMatchLedgers(stored, validatedIncoming);
+      }
+      if (Buffer.byteLength(JSON.stringify(merged), 'utf8') > 900_000) {
+        throw Object.assign(new Error('El registro combinado supera el tamaño permitido.'), { statusCode: 413 });
+      }
+      await client.query(
+        `INSERT INTO cloud_saves (user_id, save_slot, save_data, updated_at)
+         VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+         ON CONFLICT (user_id, save_slot) DO UPDATE
+         SET save_data = EXCLUDED.save_data, updated_at = CURRENT_TIMESTAMP`,
+        [auth.id, 'match-ledger', JSON.stringify({ version: 1, ledger: merged })]
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return res.json({ success: true, ledger: merged });
+    } finally {
+      if (!committed) {
+        try { await client.query('ROLLBACK'); } catch (_) { /* conservar error original */ }
+      }
+      client.release();
+    }
+  } catch (err) {
+    if (err instanceof TypeError || err instanceof RangeError) {
+      return res.status(400).json({ error: err.message });
+    }
+    if (err.statusCode === 413) return res.status(413).json({ error: err.message });
+    console.error('Error en /api/saves/match-ledger:', err.message);
+    return res.status(500).json({ error: 'No se pudo sincronizar el registro de partidas.' });
+  }
+});
+
 // Guardado y carga en la nube (cualquier cuenta con sesión válida)
 app.post('/api/saves/cloud-save', cloudSaveRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
