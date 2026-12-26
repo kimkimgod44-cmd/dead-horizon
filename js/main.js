@@ -134,6 +134,10 @@ class DeadHorizon {
     this.shakeIntensity = 1.2;
     this.panelOpacity = 0.55;
     this.fpsThreshold = 20;
+    this._collisionDebugEnabled = false;
+    this._collisionDebugTimer = 0;
+    this._collisionDebugGroup = null;
+    this._collisionDebugHelpers = new Map();
     this.yaw = 0;
     this.pitch = 0.18;
     this.shootCooldown = 0;
@@ -849,6 +853,11 @@ class DeadHorizon {
     document.getElementById('btn-skip-cinematic')?.addEventListener('click', () => this.stopCinematic());
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
+      if (e.code === 'F8') {
+        e.preventDefault();
+        this.toggleCollisionDebug();
+        return;
+      }
       if (this.isCinematic && (e.code === 'Space' || e.code === 'Escape')) {
         this.stopCinematic();
       }
@@ -2865,6 +2874,54 @@ class DeadHorizon {
     this.updateHUD();
   }
 
+  toggleCollisionDebug() {
+    this._collisionDebugEnabled = !this._collisionDebugEnabled;
+    if (!this._collisionDebugEnabled) {
+      if (this._collisionDebugGroup) this.scene.remove(this._collisionDebugGroup);
+      for (const helper of this._collisionDebugHelpers.values()) {
+        helper.geometry?.dispose();
+        if (Array.isArray(helper.material)) helper.material.forEach(m => m.dispose());
+        else helper.material?.dispose();
+      }
+      this._collisionDebugHelpers.clear();
+      this._collisionDebugGroup = null;
+      this.depth3?.showToast?.('Depuración de colisiones: desactivada', 2200);
+      return;
+    }
+    this._collisionDebugGroup = new THREE.Group();
+    this._collisionDebugGroup.name = 'dead-horizon-collision-debug';
+    this.scene.add(this._collisionDebugGroup);
+    this.updateCollisionDebug(0, true);
+    this.depth3?.showToast?.('Depuración de colisiones: activa · F8 para ocultar', 3200);
+  }
+
+  updateCollisionDebug(dt = 0, force = false) {
+    if (!this._collisionDebugEnabled || !this._collisionDebugGroup) return;
+    this._collisionDebugTimer -= Math.max(0, Number(dt) || 0);
+    if (!force && this._collisionDebugTimer > 0) return;
+    this._collisionDebugTimer = 0.5;
+    const boxes = Array.isArray(this.world?.colliders) ? this.world.colliders : [];
+    const live = new Set(boxes);
+    for (const [box, helper] of this._collisionDebugHelpers) {
+      if (live.has(box)) continue;
+      this._collisionDebugGroup.remove(helper);
+      helper.geometry?.dispose();
+      if (Array.isArray(helper.material)) helper.material.forEach(m => m.dispose());
+      else helper.material?.dispose();
+      this._collisionDebugHelpers.delete(box);
+    }
+    for (const box of boxes) {
+      if (this._collisionDebugHelpers.has(box)) continue;
+      const helper = new THREE.Box3Helper(box, 0xff5548);
+      helper.material.depthTest = false;
+      helper.material.transparent = true;
+      helper.material.opacity = 0.92;
+      helper.renderOrder = 999;
+      this._collisionDebugGroup.add(helper);
+      this._collisionDebugHelpers.set(box, helper);
+    }
+  }
+
   classifyCollider(box) {
     const w = box.max.x - box.min.x;
     const d = box.max.z - box.min.z;
@@ -4411,6 +4468,7 @@ class DeadHorizon {
   }
 
   update(dt) {
+    this.updateCollisionDebug(dt);
     if (this.state === 'paused') return;
     if (this.state === 'menu') {
       // Lobby: solo se actualiza lo del lobby. El mundo y sus sistemas esperan a que se elija jugar.
