@@ -2,6 +2,7 @@ import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
+import { getShopState, buyShopItem } from './shop-api.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } from './match-ledger.mjs';
@@ -123,6 +124,9 @@ function generateId() {
 export class LobbySystem {
   constructor(game) {
     this.game = game;
+    this._serverShopState = null;
+    this._serverShopToken = null;
+    this._serverShopStatePromise = null;
     this._statsSaveQueue = new SerialTaskQueue();
     this.mode = localStorage.getItem(K_MODE) || 'solo';
     this.apiBase = getApiBase();
@@ -1689,39 +1693,94 @@ export class LobbySystem {
     return true;
   }
 
+  async _ensureServerShopState(token, force = false) {
+    if (!token || token === 'test-local') throw new Error('Inicia sesión para comprar equipo sincronizado.');
+    if (!force && this._serverShopState && this._serverShopToken === token) return this._serverShopState;
+    if (!force && this._serverShopStatePromise && this._serverShopToken === token) return this._serverShopStatePromise;
+
+    this._serverShopToken = token;
+    this._serverShopState = null;
+    const promise = getShopState({ apiBase: this.apiBase, token }).then((state) => {
+      if (this.game?.auth?.token !== token) throw new Error('La sesión cambió durante la consulta.');
+      this._serverShopState = state;
+      return state;
+    }).finally(() => {
+      if (this._serverShopToken === token) this._serverShopStatePromise = null;
+    });
+    this._serverShopStatePromise = promise;
+    return promise;
+  }
+
   _renderGear() {
     const grid = document.getElementById('shop-gear-grid');
     if (!grid) return;
+    const auth = this.game?.auth;
+    const token = auth?.token;
+    const user = auth?.user;
+    const validSession = !!token && token !== 'test-local' && !user?.isTest;
     const sights = this.game.sights, fm = this.game.fireModes;
+    const state = validSession && this._serverShopToken === token ? this._serverShopState : null;
+    const loading = validSession && !state;
     const GEAR = [
-      { id: 'nv', icon: '◉', color: '#39ff6b', bg: 'radial-gradient(circle,#0f3a1c,#030a05)', name: 'Mira nocturna 3×', price: 350, owned: !!(sights && sights.nvUnlocked),
+      { id: 'nv', icon: '◉', color: '#39ff6b', bg: 'radial-gradient(circle,#0f3a1c,#030a05)', name: 'Mira nocturna 3×', price: 350, owned: !!(sights && sights.nvUnlocked) || !!state?.owned.includes('nv'),
         desc: 'Visión nocturna: ves a los infectados en la oscuridad. También se encuentra en cajas militares e industriales, se fabrica en la mesa de trabajo y hay 5 en la caja de la base.',
-        buy: () => sights && sights.unlockNight(), msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
-      { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked),
+        activate: () => { if (sights && !sights.nvUnlocked) sights.unlockNight(); return !!sights?.nvUnlocked; }, msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
+      { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked) || !!state?.owned.includes('sup'),
         desc: 'Sirve para todas las armas de fuego. Activo: el ruido de los disparos baja un 70 % y el daño un 8 %. También se encuentra en cajas y se fabrica en la mesa de trabajo.',
-        buy: () => fm && fm.unlockSuppressor(), msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
+        activate: () => { if (fm && !fm.unlocked) fm.unlockSuppressor(); return !!fm?.unlocked; }, msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
     ];
-    grid.innerHTML = GEAR.map((it) => `<div style="background:#131c18;border:1px solid ${it.owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+
+    if (validSession && !state && !this._serverShopStatePromise) {
+      this._ensureServerShopState(token).then(() => this._renderGear()).catch((err) => {
+        console.warn('No se pudo cargar el estado de la tienda:', err);
+        if (this.game?.auth?.token === token) {
+          grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo conectar con la tienda. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-shop-retry>REINTENTAR</button>';
+          grid.querySelector('[data-shop-retry]')?.addEventListener('click', () => {
+            this._ensureServerShopState(token, true).then(() => this._renderGear()).catch(() => this._renderGear());
+          });
+        }
+      });
+    }
+
+    const canBuy = validSession && !!state;
+    grid.innerHTML = GEAR.map((it) => {
+      const owned = it.owned;
+      const label = owned ? 'DESBLOQUEADO ✓' : loading ? 'CARGANDO…' : !validSession ? 'INICIA SESIÓN' : !state ? 'NO DISPONIBLE' : 'COMPRAR';
+      return `<div style="background:#131c18;border:1px solid ${owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
       <div style="height:55px;border-radius:8px;background:${it.bg};border:1px solid ${it.color}55;display:grid;place-items:center;font-size:26px;color:${it.color};">${it.icon}</div>
       <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${it.name}</strong>
       <small style="color:#8c9d8c;font-size:10px;">${it.desc}</small></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
         <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${it.price}</span>
-        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${it.owned ? 'disabled' : ''}>${it.owned ? 'DESBLOQUEADO ✓' : 'COMPRAR'}</button>
-      </div></div>`).join('');
-    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', () => {
+        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${owned || !canBuy ? 'disabled' : ''}>${label}</button>
+      </div></div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', async () => {
       const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
-      if (!it || it.owned) return;
-      if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
-      if (!this.setCoins(this.coins - it.price)) return;
-      const unlocked = it.buy();
-      if (unlocked !== true) {
-        this.setCoins(this.coins + it.price);
-        this.game?.depth3?.showToast?.('No se pudo desbloquear el equipo. Se intentó revertir el cobro.', 3000);
+      if (!it || it.owned || btn.disabled || btn.dataset.pending === '1') return;
+      const purchaseToken = this.game?.auth?.token;
+      if (!purchaseToken || purchaseToken !== token || !this._serverShopState) {
+        this.game?.depth3?.showToast?.('La tienda no está sincronizada. Vuelve a intentarlo.', 3000);
         return;
       }
-      this._renderGear();
-      this.game?.depth3?.showToast?.(it.msg, 4000);
+      btn.dataset.pending = '1';
+      btn.disabled = true;
+      btn.textContent = 'PROCESANDO…';
+      try {
+        // El servidor decide precio, saldo y propiedad; el cliente solo envía el ID del artículo.
+        const result = await buyShopItem(it.id, { apiBase: this.apiBase, token: purchaseToken });
+        if (this.game?.auth?.token !== purchaseToken) return;
+        this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...this._serverShopState.owned, result.itemId])] };
+        if (!it.activate()) throw new Error('Compra confirmada, pero el equipo no pudo activarse localmente. Vuelve a abrir el inventario.');
+        this._renderGear();
+        this.game?.depth3?.showToast?.(it.msg, 4000);
+      } catch (err) {
+        if (this.game?.auth?.token === purchaseToken) {
+          this.game?.depth3?.showToast?.(err.message || 'No se pudo completar la compra.', 3500);
+          this._renderGear();
+        }
+      }
     }));
   }
 
