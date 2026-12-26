@@ -80,8 +80,8 @@ export class SuspensionBody {
           w.contact = false;
         }
       }
-      pAcc += longAcc * 0.11 + this.extPitch;
-      rAcc += latAcc * 0.16 + this.extRoll;
+      pAcc += longAcc * 0.16 + this.extPitch;
+      rAcc += latAcc * 0.22 + this.extRoll;
       this.vy += accY * h;
       this.y += this.vy * h;
       this.pitchRate += pAcc * h;
@@ -155,12 +155,15 @@ export class CarDynamics {
     // agarre lateral
     const grip = this.grip * surfaceGrip * (handbrake ? 0.22 : 1);
     l *= Math.exp(-grip * dt);
-    // giro (modelo bicicleta)
-    const speedFactor = 1 / (1 + Math.abs(f) * 0.035);
+    // Giro tipo bicicleta: sin pivote sobre el sitio y con límite ligado a velocidad y agarre.
+    const speed = Math.abs(f);
+    const speedFactor = 1 / (1 + speed * 0.035);
     const steerAngle = steer * this.maxSteer * 1.3 * speedFactor;
-    const yawLimit = 2.4;
-    const yawTarget = Math.max(-yawLimit, Math.min(yawLimit, (f * Math.tan(steerAngle)) / this.wheelBase));
-    this.yaw += (yawTarget - this.yaw) * Math.min(1, dt * 14);
+    const gripRatio = Math.max(0.3, Math.min(1.05, grip / Math.max(0.01, this.grip)));
+    const yawLimit = Math.min(1.1, 0.12 + speed * 0.065) * gripRatio;
+    const rawYaw = speed < 1.3 ? 0 : (f * Math.tan(steerAngle)) / this.wheelBase;
+    const yawTarget = Math.max(-yawLimit, Math.min(yawLimit, rawYaw));
+    this.yaw += (yawTarget - this.yaw) * Math.min(1, dt * 6.5);
     this.heading += this.yaw * dt;
     // el derrape: una parte del giro se convierte en velocidad lateral
     if (handbrake && Math.abs(f) > 4) l += -this.yaw * f * 0.22 * dt * 3;
