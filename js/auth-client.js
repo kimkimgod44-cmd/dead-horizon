@@ -36,20 +36,6 @@ export class AuthClient {
     // Nunca se confía en una sesión local hasta validarla con el servidor.
     this.overlay.classList.remove('hidden');
 
-    // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
-    const testBtn = document.getElementById('btn-auth-test');
-    const testBox = document.getElementById('auth-test-box');
-    testBtn?.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (testBox) { testBox.classList.toggle('open'); document.getElementById('auth-test-pass')?.focus(); }
-    });
-    const goTest = () => {
-      const pass = (document.getElementById('auth-test-pass')?.value || '');
-      if (pass !== 'Yk') { this.showMessage('Contraseña de prueba incorrecta.'); return; }
-      this.startTestMode();
-    };
-    document.getElementById('auth-test-go')?.addEventListener('click', (e) => { e.preventDefault(); goTest(); });
-    document.getElementById('auth-test-pass')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goTest(); } });
 
     this.tabLogin?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -92,10 +78,6 @@ export class AuthClient {
       } else {
         this.exchangeGithubCode(ghCode);
       }
-    } else if (this.token === 'test-local' && this.user?.isTest) {
-      // El modo de prueba es local por diseño y no debe validarse contra la API.
-      this.overlay.classList.add('hidden');
-      if (this.onAuthenticated) this.onAuthenticated(this.user);
     } else if (this.token && this.user) {
       this.validateStoredSession();
     }
@@ -130,15 +112,6 @@ export class AuthClient {
     }
   }
 
-  // Cuenta local de pruebas: sin servidor, sin sincronización en la nube
-  startTestMode() {
-    const user = { id: 'test', username: 'test-prueba', handle: 'test', email: 'test@local', isTest: true };
-    const changed = scopeOf(user) !== scopeOf(this.user);
-    this.saveSession('test-local', user);
-    if (changed) return; // la página se recarga y entra directo con la sesión guardada
-    this.overlay.classList.add('hidden');
-    if (this.onAuthenticated) this.onAuthenticated(user);
-  }
 
   showMessage(text, isError = true) {
     this.errorMsg.textContent = text;
