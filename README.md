@@ -573,20 +573,15 @@ dead_horizon/
 
 ## Estado real del proyecto
 
-Esta entrega es la **Fase 3 jugable**: incluye streaming, modelos GLB animados, combate con tres armas de fuego y base preparada para compilar en Android. No es un videojuego AAA ni incluye todavía
-los 1.000 km², 7.000 elementos, vehículos conducibles, garaje, inventario avanzado,
-misiones o compilación APK. Los modelos son originales y procedurales (capsulas,
-cilindros y esferas con materiales PBR), no cubos placeholder.
+Dead Horizon es una aplicación web 3D en evolución, publicada como sitio estático y conectada a una API Node/Express con PostgreSQL/Neon. La base actual incluye:
 
-Las siguientes fases deben añadirse sobre esta base sin romper lo existente:
+- Ciudad por sectores, clima, niebla, escombros, props y colisiones.
+- Zombis con IA y modelos GLB; población y partículas limitadas por calidad.
+- Vehículos, garaje, inventario, equipo, armas, misiones y guardado local.
+- Inicio de sesión, perfiles, amistades, salas multijugador y sincronización en la nube.
+- Interfaz móvil, controles táctiles y editor de HUD.
 
-2. Streaming del mundo por sectores, LOD e instancing avanzado.
-3. Modelos GLB originales, mezclador de animaciones y escalada.
-4. Tipos de zombis, navegación A* y hordas dinámicas.
-5. Vehículos conducibles con suspensión y garaje 3D.
-6. Inventario, equipo y personalización persistente.
-7. Misiones, refugios, construcción y guardado.
-8. Empaquetado Android (Capacitor o WebView) y perfilado térmico.
+No se deben considerar aceptados los objetivos de rendimiento, estabilidad de red o compatibilidad hasta completar las pruebas manuales en dispositivos reales. En particular, **30 FPS estables en Android de gama media aún requieren medición**.
 
 ## Compilar el APK
 
@@ -618,9 +613,44 @@ Los sectores se generan de forma determinista: la misma coordenada produce siemp
 Al alejarse, los sectores fuera del radio se descargan de la escena y sus colisiones se retiran.
 Las geometrías y materiales compartidos permanecen en caché para evitar regeneraciones costosas.
 
-## Rendimiento en Android
+## Rendimiento y diagnóstico en Android
 
-- Calidad baja: pixel ratio 1, sin sombras.
-- Calidad media: pixel ratio máximo 1.5.
-- Calidad alta: pixel ratio máximo 2.
-- El mundo usa instancing para escombros y limita luces point a las farolas.
+- Presets: Automático recomendado, Bajo, Suave, Medio, Estándar, Alto y Máximo.
+- Los presets ajustan resolución, sombras, distancia, reflejos, niebla, límite de zombis y presupuesto de partículas.
+- La opción Automático recomienda Bajo/Medio/Alto según memoria, núcleos y tipo de dispositivo.
+- Al poner la pestaña en segundo plano se detiene el bucle de render y se suspende el audio.
+- El contador FPS/MEM está oculto por defecto; actívalo solo al diagnosticar.
+- En partida, pulsa **F8** para mostrar/ocultar los contornos de colisión. Este modo es de diagnóstico y puede reducir los FPS.
+- El editor de HUD permite mover y escalar joystick, botones táctiles y paneles, incluido el panel del vehículo.
+
+## Sprint de estabilidad — 25/26 de diciembre de 2026
+
+### Cambios publicados
+
+- El arranque del juego espera correctamente a DOMContentLoaded o inicia de inmediato si el DOM ya está listo.
+- La salida al menú limpia el HUD y los controles del vehículo.
+- El panel del vehículo tiene un botón **BAJAR** y busca una posición libre al salir.
+- La dirección del vehículo limita la guiñada a baja velocidad y suaviza la respuesta; la suspensión visual añade cabeceo y balanceo.
+- Las amistades se consultan en el servidor; amigos aceptados, solicitudes enviadas y recibidas se muestran por separado.
+- Los IDs provisionales CX-0000-XXXX se filtran de las relaciones visibles.
+- Los guardados se escriben primero localmente, reintentan sincronización y resuelven conflictos por progreso y fecha.
+- Los diagnósticos anónimos son opcionales y están desactivados por defecto.
+
+### Pruebas manuales pendientes
+
+1. Abrir la web, pulsar **JUGAR** y comprobar que el juego inicia sin quedarse en screen-boot.
+2. Entrar/salir de cada vehículo en garaje y fuera, detenido y en movimiento, y con el vehículo dañado.
+3. Abrir Amigos con dos cuentas distintas en el mismo navegador; confirmar que no se mezclan amigos, solicitudes ni IDs provisionales.
+4. Revisar HUD en vertical y horizontal; salir de la partida y comprobar que no quedan controles flotantes.
+5. Usar F8 para recorrer los lugares que antes bloqueaban el paso y revisar objetos sin colisión.
+6. Probar una partida sin conexión, cerrar el navegador, volver a conectarse y confirmar que el progreso local se sincroniza sin sobrescribir una versión más avanzada.
+7. Entrar, salir y reconectar a una sala multijugador.
+8. Medir FPS durante varios minutos en Android con presets Bajo y Medio.
+
+### Publicación
+
+- Frontend: https://dead-horizon-web.onrender.com
+- Backend: https://zombi-servidor.onrender.com
+- Health check: https://zombi-servidor.onrender.com/api/health
+
+Los merges a main despliegan automáticamente en Render. **No se requiere migración de Neon para este sprint.**
