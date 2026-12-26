@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rotatedAabbExtents } from './collider-aabb.mjs';
 import { CONFIG } from './config.js';
 import { buildLandmarks } from './landmarks.js';
 import { applyWind, noiseCanvases, shoreFoamData, WIND, WIND_K } from './wind.js';
@@ -912,10 +913,11 @@ export function buildWorld(scene) {
       const toneList = ['#505951', '#5d5d52', '#4a5553', '#61594e', '#46514b'];
       let elementCount = 0;
 
-      const addCollider = (x, z, w, d, h) => {
+      const addCollider = (x, z, w, d, h, yaw = 0) => {
+        const extents = rotatedAabbExtents(w, d, yaw);
         const box = new THREE.Box3(
-          new THREE.Vector3(x - w / 2, 0, z - d / 2),
-          new THREE.Vector3(x + w / 2, h + 1.5, z + d / 2)
+          new THREE.Vector3(x - extents.x, 0, z - extents.z),
+          new THREE.Vector3(x + extents.x, h + 1.5, z + extents.z)
         );
         colliderBoxes.push(box);
         this.colliders.push(box);
@@ -1070,7 +1072,7 @@ export function buildWorld(scene) {
         car.position.set(cxPos, terrainH(cxPos, czPos), czPos);
         car.rotation.y = rng() * Math.PI;
         group.add(car);
-        addCollider(cxPos, czPos, 2.4, 4.4, 2.0);
+        addCollider(cxPos, czPos, 2.4, 4.4, 2.0, car.rotation.y);
         elementCount++;
       }
 
@@ -1118,12 +1120,12 @@ export function buildWorld(scene) {
       const items = [[], [], []];
       let solid = 0;
       const push = (variant, x, y, z, sx, sy, sz, yaw, tone) => items[variant].push({ x, y, z, sx, sy, sz, yaw, tone });
-      const solidBox = (x, z, width, depth, minY, maxY) => {
-        // Las rocas son elípticas: usar profundidad propia evita cajas cuadradas
-        // invisibles que bloqueen zonas donde no existe geometría.
+      const solidBox = (x, z, width, depth, minY, maxY, yaw = 0) => {
+        // La caja sigue la huella girada de la roca para evitar bloqueos invisibles.
+        const extents = rotatedAabbExtents(width, depth, yaw);
         const box = new THREE.Box3(
-          new THREE.Vector3(x - width / 2, minY, z - depth / 2),
-          new THREE.Vector3(x + width / 2, maxY, z + depth / 2)
+          new THREE.Vector3(x - extents.x, minY, z - extents.z),
+          new THREE.Vector3(x + extents.x, maxY, z + extents.z)
         );
         colliderBoxes.push(box); this.colliders.push(box); solid++;
       };
@@ -1138,16 +1140,19 @@ export function buildWorld(scene) {
         if (s > 0.2) size *= 1.4;
         const y = terrainH(x, z);
         const v = Math.floor(r3 * 3);
-        push(v, x, y - 0.18 * size, z, size, size * (0.8 + r4 * 0.5), size * (0.85 + r4 * 0.4), r3 * 6.28, 0.62 + r4 * 0.38);
+        const rockDepth = size * (0.85 + r4 * 0.4);
+        const rockHeight = size * (0.8 + r4 * 0.5);
+        const yaw = r3 * 6.28;
+        const rockCenterY = y - 0.18 * size;
+        push(v, x, rockCenterY, z, size, rockHeight, rockDepth, yaw, 0.62 + r4 * 0.38);
         if (size > 1.9 && solid < 4) {
-          const rockHeight = size * (0.8 + r4 * 0.5);
-          const rockCenterY = y - 0.18 * size;
           solidBox(
             x, z,
             size * 1.15,
-            size * (0.85 + r4 * 0.4) * 1.15,
+            rockDepth * 1.15,
             rockCenterY - rockHeight / 2,
-            rockCenterY + rockHeight / 2
+            rockCenterY + rockHeight / 2,
+            yaw
           );
         }
       }
@@ -1170,8 +1175,16 @@ export function buildWorld(scene) {
             const size = 3.4 + rng() * 3.6;
             const y = terrainH(px, pz);
             const v = rng() < 0.65 ? 1 : 0;
-            push(v, px, y - 0.3 * size, pz, size * 1.1, size * (1.0 + rng() * 0.7), size, Math.atan2(nx, nz) + (rng() - 0.5) * 0.8, 0.55 + rng() * 0.3);
-            if (solid < 6) solidBox(px, y, pz, size * 1.7, size * 1.4);
+            const rockX = size * 1.1;
+            const rockY = size * (1.0 + rng() * 0.7);
+            const rockZ = size;
+            const yaw = Math.atan2(nx, nz) + (rng() - 0.5) * 0.8;
+            const rockCenterY = y - 0.3 * size;
+            push(v, px, rockCenterY, pz, rockX, rockY, rockZ, yaw, 0.55 + rng() * 0.3);
+            if (solid < 6) {
+              solidBox(px, pz, rockX * 1.5, rockZ * 1.4,
+                rockCenterY - rockY / 2, rockCenterY + rockY / 2, yaw);
+            }
           }
           // piedras caídas al pie de la pared
           for (let k = 0; k < 5; k++) {
