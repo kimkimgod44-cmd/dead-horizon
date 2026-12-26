@@ -23,6 +23,19 @@ function validCoins(value) {
   return Number.isSafeInteger(value) && value >= 0 && value <= MAX_COINS;
 }
 
+export async function getShopCatalog(options) {
+  const data = await request('/api/shop/catalog', options);
+  if (!Array.isArray(data.items) || !data.items.every((item) =>
+    item && typeof item.id === 'string' && /^[a-z0-9_]{1,40}$/.test(item.id) &&
+    typeof item.name === 'string' && Number.isSafeInteger(item.price) && item.price > 0 &&
+    ['banner', 'gear'].includes(item.category) && typeof item.description === 'string' &&
+    (item.css === null || typeof item.css === 'string')
+  )) throw new Error('El catálogo de la tienda no es válido.');
+  const ids = data.items.map((item) => item.id);
+  if (new Set(ids).size !== ids.length) throw new Error('El catálogo contiene artículos duplicados.');
+  return data.items.map((item) => ({ ...item }));
+}
+
 export async function getShopState(options) {
   const data = await request('/api/shop/state', options);
   if (!validCoins(data.coins) || !Array.isArray(data.owned) ||
