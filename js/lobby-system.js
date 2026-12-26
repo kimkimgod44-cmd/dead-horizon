@@ -1763,6 +1763,10 @@ export class LobbySystem {
       if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
       this._serverShopState = state;
       this._paintServerShopBalance(state.coins);
+      if (state.banner && state.banner !== 'default' && this.profileExtra?.banner !== state.banner) {
+        this.profileExtra.banner = state.banner;
+        writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+      }
       return state;
     }).finally(() => {
       if (this._serverShopStatePromise === promise) this._serverShopStatePromise = null;
