@@ -2289,8 +2289,15 @@ export class LobbySystem {
   }
 
   // Reinicia el seguimiento de la partida actual (se llama al empezar)
-  resetRun() {
-    this._run = { kills: 0, days: 0, time: 0, distance: 0 };
+  resetRun(baseline = {}) {
+    // Al reanudar una partida, los contadores actuales son el punto de partida,
+    // no progreso nuevo que deba volver a sumarse al registro.
+    this._run = {
+      kills: Math.max(0, Math.floor(Number(baseline.kills) || 0)),
+      days: Math.max(0, Math.floor(Number(baseline.days) || 0)),
+      time: Math.max(0, Math.floor(Number(baseline.time) || 0)),
+      distance: Math.max(0, Math.floor(Number(baseline.distance) || 0))
+    };
     this._runId = globalThis.crypto?.randomUUID?.() || `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     this._runScope = accountScope();
     // Un segmento nuevo empieza en cero, incluso al reanudar una partida guardada.
