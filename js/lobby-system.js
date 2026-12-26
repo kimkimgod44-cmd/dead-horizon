@@ -672,6 +672,10 @@ export class LobbySystem {
   }
 
   async saveProfile() {
+    const sessionToken = this._token();
+    const sessionScope = accountScope();
+    const isCurrentSession = () => sessionToken === this._token() && sessionScope === accountScope();
+    const identityAtStart = { ...this.identity };
     const nickInput = document.getElementById('pf-nick-input');
     const nameInput = document.getElementById('pf-name-input');
     const msg = document.getElementById('pf-save-msg');
@@ -689,7 +693,8 @@ export class LobbySystem {
     }
     if (invalid) return;
 
-    const changed = ['nick', 'name'].filter((f) => next[f].toLowerCase() !== this.identity[f].toLowerCase() || next[f] !== this.identity[f]);
+    if (!isCurrentSession()) return;
+    const changed = ['nick', 'name'].filter((f) => next[f].toLowerCase() !== identityAtStart[f].toLowerCase() || next[f] !== identityAtStart[f]);
     if (!changed.length) { show(msg, 'No hay cambios que guardar.'); return; }
 
     if (btn) btn.disabled = true;
@@ -698,6 +703,7 @@ export class LobbySystem {
     for (const field of changed) {
       if (next[field].toLowerCase() === this.identity[field].toLowerCase()) continue;
       const result = await this.checkAvailable(field, next[field]);
+      if (!isCurrentSession()) return;
       if (result.offline) offline = true;
       else if (!result.available) {
         show(field === 'nick' ? nickMsg : nameMsg, field === 'nick' ? 'Ese apodo ya está en uso.' : 'Ese nombre ya está en uso.', true);
@@ -706,6 +712,7 @@ export class LobbySystem {
         return;
       }
     }
+    if (!isCurrentSession()) return;
     for (const field of changed) {
       this.identity[field] = next[field];
       this.identity.pending = { ...(this.identity.pending || {}), [field]: offline };
@@ -1251,9 +1258,10 @@ export class LobbySystem {
       this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
       return;
     }
-    if (this._syncingFr) return;
-    this._syncingFr = true;
     const scope = accountScope();
+    if (this._syncingFr && this._syncingFrScope === scope) return;
+    this._syncingFr = true;
+    this._syncingFrScope = scope;
     const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
     const fetchRows = async () => {
       const res = await fetch(`${this.apiBase}/api/friends`, { headers: H });
@@ -1308,7 +1316,12 @@ export class LobbySystem {
       this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
     } catch (e) {
       if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
-    } finally { this._syncingFr = false; }
+    } finally {
+      if (this._syncingFrScope === scope) {
+        this._syncingFr = false;
+        this._syncingFrScope = null;
+      }
+    }
   }
 
   _autoAcceptKey() { return 'cloneXit.autoAccept.v1'; }
@@ -2597,7 +2610,7 @@ export class LobbySystem {
     const t = this._token();
     const scope = accountScope();
     if (!t || !scope) return;
-    const isCurrentSession = () => t === this._token() && scope === accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, t, scope);
     if (!isCurrentSession()) return;
     const value = JSON.stringify({ value: this.profileExtra });
     try {
@@ -2617,7 +2630,7 @@ export class LobbySystem {
     const t = this._token();
     const scope = accountScope();
     if (!t) return;
-    const isCurrentSession = () => t === this._token() && scope === accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, t, scope);
     try {
       const r = await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { headers: { Authorization: `Bearer ${t}` } });
       if (!r.ok || !isCurrentSession()) return;
@@ -2871,18 +2884,22 @@ export class LobbySystem {
   async _cloudSaveStreaks() {
     this._loadMatchLedger();
     const token = this._token();
-    if (!token) return;
+    const scope = accountScope();
+    if (!token || !scope) return;
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
     const payload = {
       id: 'streaks', label: 'Rachas y logros', updatedAt: new Date().toISOString(),
       streaks: this.streaks, achievements: this.achievements,
       identity: this.identity?.id || this.getId()
     };
     try {
+      if (!isCurrentSession()) return;
       await fetch(`${this._apiBase()}/api/saves/cloud-save`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ slot: 'streaks', saveData: payload })
       });
+      if (!isCurrentSession()) return;
     } catch (e) { /* sin conexión: queda solo en el dispositivo */ }
   }
 
@@ -2891,7 +2908,7 @@ export class LobbySystem {
     const token = this._token();
     const scope = accountScope();
     if (!token) return;
-    const isCurrentSession = () => token === this._token() && scope === accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
     try {
       const res = await fetch(`${this._apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok || !isCurrentSession()) return;
