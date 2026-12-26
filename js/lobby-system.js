@@ -1184,6 +1184,7 @@ export class LobbySystem {
   async removeFriend(key) {
     const f = [...(this.friends || []), ...(this.outgoingRequests || [])].find((x) => x.key === key);
     const token = this._token();
+    const scope = accountScope();
     if (!f || !token) { this.toast('Inicia sesión para eliminar.'); return; }
     try {
       const r = await fetch(`${this.apiBase}/api/friends/remove`, {
@@ -1192,8 +1193,13 @@ export class LobbySystem {
         body: JSON.stringify({ name: f.nick || f.key })
       });
       const data = await r.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!r.ok || data.success !== true) throw new Error(data.error || `No se pudo eliminar (HTTP ${r.status}).`);
-    } catch (e) { this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.'); return; }
+    } catch (e) {
+      if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.');
+      return;
+    }
+    if (token !== this._token() || scope !== accountScope()) return;
     await this.syncFriends();
     if (this.game?.multiplayer?.syncFriends) this.game.multiplayer.syncFriends();
     this.renderLobby();
@@ -1253,6 +1259,7 @@ export class LobbySystem {
           if (token !== this._token() || scope !== accountScope()) return;
           if (!response.ok) {
             const error = await response.json().catch(() => ({}));
+            if (token !== this._token() || scope !== accountScope()) return;
             if (!(response.status === 404 && /no hay solicitud pendiente/i.test(error.error || ''))) this.toast(error.error || `No se pudo aceptar a ${nick} (HTTP ${response.status}).`);
           }
         }
@@ -1301,21 +1308,27 @@ export class LobbySystem {
       <button class="btn" data-fr-ans="0" data-from="${esc(n)}" type="button">RECHAZAR</button></div>`).join('') : '';
     box.querySelectorAll('[data-fr-ans]').forEach((btn) => btn.addEventListener('click', async () => {
       const token = this._token(); if (!token) return;
+      const scope = accountScope();
       const row = btn.closest('.fr-row');
       const buttons = row ? [...row.querySelectorAll('[data-fr-ans]')] : [btn];
       if (buttons.some((b) => b.disabled)) return;
       buttons.forEach((b) => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
       try {
         const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
+        if (token !== this._token() || scope !== accountScope()) return;
         if (!r.ok) {
           const err = await r.json().catch(() => ({}));
+          if (token !== this._token() || scope !== accountScope()) return;
           // La solicitud pudo resolverse por aceptación automática o desde otra pestaña.
           // En ese caso, recargar el estado real sin mostrar un falso error.
           if (r.status !== 404 || !/no hay solicitud pendiente/i.test(err.error || '')) {
             this.toast(err.error || ('No se pudo responder (error ' + r.status + ')'));
           }
         }
-      } catch (e) { this.toast('Sin conexión con el servidor.'); }
+      } catch (e) {
+        if (token === this._token() && scope === accountScope()) this.toast('Sin conexión con el servidor.');
+      }
+      if (token !== this._token() || scope !== accountScope()) return;
       await this.syncFriends();
       buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
     }));
