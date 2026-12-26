@@ -1327,10 +1327,11 @@ export class LobbySystem {
         }
       } catch (e) {
         if (token === this._token() && scope === accountScope()) this.toast('Sin conexión con el servidor.');
+      } finally {
+        buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
       }
       if (token !== this._token() || scope !== accountScope()) return;
       await this.syncFriends();
-      buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
     }));
   }
 
