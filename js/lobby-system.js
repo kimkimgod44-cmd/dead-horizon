@@ -2460,8 +2460,10 @@ export class LobbySystem {
         return;
       }
       createBtn.disabled = true;
+      let created = false;
       try {
         await this._clanApi('/api/clans', { method: 'POST', token: createToken, body: { name, tag, desc: 'Hermandad fundada recientemente.' } });
+        created = true;
         if (!isCurrentSession()) return;
         await this._syncClans(true);
         if (isCurrentSession()) {
@@ -2469,10 +2471,12 @@ export class LobbySystem {
           this.game?.depth3?.showToast?.(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
         }
       } catch (error) {
-        // Nunca devolver recursos usando el inventario de una cuenta distinta.
+        // Nunca devolver recursos usando el inventario de una cuenta distinta ni reembolsar una creación confirmada.
         if (isCurrentSession()) {
-          inventory.addItem?.('scrap', 100);
-          this.game?.depth3?.showToast?.(error.message || 'No se pudo fundar el clan.', 3500);
+          if (!created) inventory.addItem?.('scrap', 100);
+          this.game?.depth3?.showToast?.(created
+            ? 'Clan creado, pero no se pudo actualizar la lista. Pulsa reintentar.'
+            : (error.message || 'No se pudo fundar el clan.'), 3500);
           this.renderClans();
         }
       } finally {
