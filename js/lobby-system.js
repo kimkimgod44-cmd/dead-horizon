@@ -2542,16 +2542,26 @@ export class LobbySystem {
   }
 
   // Petición con reintentos automáticos ante fallos de red o servidor
-  async _cloudFetch(url, options = {}, tries = 3) {
+  async _cloudFetch(url, options = {}, tries = 3, isCurrentSession = () => true) {
     let wait = 1200;
     for (let i = 0; i < tries; i++) {
+      // Una sincronización antigua no debe reintentar ni cambiar el estado de otra cuenta.
+      if (!isCurrentSession()) return null;
       try {
         const res = await fetch(url, options);
+        if (!isCurrentSession()) return null;
         if (res.ok || (res.status < 500 && res.status !== 429)) return res;
-      } catch (e) { /* red caída: se reintenta */ }
-      if (i < tries - 1) await new Promise((r) => setTimeout(r, wait));
+      } catch (e) {
+        if (!isCurrentSession()) return null;
+        /* red caída: se reintenta */
+      }
+      if (i < tries - 1) {
+        await new Promise((r) => setTimeout(r, wait));
+        if (!isCurrentSession()) return null;
+      }
       wait *= 2;
     }
+    if (!isCurrentSession()) return null;
     try { localStorage.setItem('deadHorizon.cloudPending', '1'); } catch (e) { /* sin almacenamiento */ }
     this._setSyncStatus('pending');
     return null;
@@ -2637,8 +2647,9 @@ export class LobbySystem {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ ledger: local })
-      });
-      if (!res || !res.ok || !isCurrentSession()) {
+      }, 3, isCurrentSession);
+      if (!isCurrentSession()) return false;
+      if (!res || !res.ok) {
         this._setSyncStatus('pending');
         return false;
       }
