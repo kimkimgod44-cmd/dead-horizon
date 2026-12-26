@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run account, schema, reward, and stats reconciliation tests
+      - name: Run automated Node regression tests
         run: node --test tests/*.test.cjs
       - name: Check JWT guard syntax
         run: node --check jwt-secret-guard.cjs
