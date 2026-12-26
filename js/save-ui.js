@@ -8,10 +8,11 @@ export class SaveUI {
     this.isOpen = false;
     this._renderVersion = 0;
     this._storageCount = 0;
+    this._busy = false;
     this._status = saveSystem._lastSyncStatus || 'pending';
     window.addEventListener('deadHorizon:saves-updated', (event) => {
       // Ignora eventos tardíos de otra sesión/cuenta.
-      if (!this.isOpen || event.detail?.scope !== this.saveSystem.database.scope) return;
+      if (!this.isOpen || this._busy || event.detail?.scope !== this.saveSystem.database.scope) return;
       this.render();
     });
     window.addEventListener('deadHorizon:save-status', (event) => {
@@ -49,7 +50,17 @@ export class SaveUI {
   async render() {
     if (!this.slotsEl || !this.isOpen) return;
     const version = ++this._renderVersion;
-    const saves = await this.saveSystem.list();
+    let saves;
+    try {
+      saves = await this.saveSystem.list();
+    } catch (error) {
+      if (!this.isOpen || version !== this._renderVersion) return;
+      this.slotsEl.textContent = 'No se pudieron leer las partidas locales. Tus datos no se han eliminado; vuelve a intentarlo.';
+      this._status = 'error';
+      this.paintStatus();
+      if (this.statusEl) this.statusEl.title = String(error?.message || error).slice(0, 180);
+      return;
+    }
     if (!this.isOpen || version !== this._renderVersion) return;
     const byId = new Map(saves.map((save) => [save.id, save]));
     this._storageCount = saves.length;
@@ -97,19 +108,21 @@ export class SaveUI {
     if (!this.slotsEl || this._bound) return;
     this._bound = true;
     this.slotsEl.addEventListener('click', async (event) => {
+      if (this._busy) return;
       const loadBtn = event.target.closest('[data-load]');
       const saveBtn = event.target.closest('[data-save]');
       const deleteBtn = event.target.closest('[data-delete]');
-      if (loadBtn) {
-        if (this.callbacks.onLoad) await this.callbacks.onLoad(loadBtn.dataset.load);
-        await this.render();
-      } else if (saveBtn) {
-        if (!this.allowSave) return;
-        if (this.callbacks.onSave) await this.callbacks.onSave(saveBtn.dataset.save);
-        await this.render();
-      } else if (deleteBtn) {
-        if (this.callbacks.onDelete) await this.callbacks.onDelete(deleteBtn.dataset.delete);
-        await this.render();
+      if (!loadBtn && !saveBtn && !deleteBtn) return;
+      if (saveBtn && !this.allowSave) return;
+      this._busy = true;
+      this.slotsEl.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+      try {
+        if (loadBtn && this.callbacks.onLoad) await this.callbacks.onLoad(loadBtn.dataset.load);
+        else if (saveBtn && this.callbacks.onSave) await this.callbacks.onSave(saveBtn.dataset.save);
+        else if (deleteBtn && this.callbacks.onDelete) await this.callbacks.onDelete(deleteBtn.dataset.delete);
+      } finally {
+        this._busy = false;
+        if (this.isOpen) await this.render();
       }
     });
   }
