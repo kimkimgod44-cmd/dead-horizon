@@ -95,3 +95,42 @@ test('rebind increments room revision and preserves the host slot without duplic
   assert.equal(clients.has(oldSocket), false);
   assert.equal(clients.get(newSocket).id, 'p_old');
 });
+
+
+test('disconnecting host promotes a connected member and keeps that host after original host reconnects', () => {
+  const oldHostSocket = sock(3), nextHostSocket = sock(), returningSocket = sock();
+  const oldHost = client(1, 'p1', { room: 'ROOM3', disconnectedAt: 1000 });
+  const nextHost = client(2, 'p2', { room: 'ROOM3' });
+  const returning = client(1, 'p_new');
+  const room = {
+    code: 'ROOM3', host: 'p2',
+    members: new Set([oldHostSocket, nextHostSocket]),
+    spectators: new Set(), watchers: new Set(), revision: 3
+  };
+  const clients = new Map([
+    [oldHostSocket, oldHost],
+    [nextHostSocket, nextHost],
+    [returningSocket, returning]
+  ]);
+
+  assert.equal(electRoomHost(room, clients, 'p1'), 'p2');
+  const resumed = rebindDisconnectedSession({
+    socket: returningSocket, client: returning, clients,
+    rooms: new Map([['ROOM3', room]]), now: 2000
+  });
+
+  assert.ok(resumed);
+  assert.equal(room.host, 'p2');
+  assert.equal(electRoomHost(room, clients, room.host), 'p2');
+  assert.equal(room.members.has(returningSocket), true);
+  assert.equal(room.members.has(oldHostSocket), false);
+});
+
+test('host election returns null when every room member is disconnected', () => {
+  const a = sock(3), b = sock(3);
+  const clients = new Map([
+    [a, client(1, 'p1', { disconnectedAt: 100 })],
+    [b, client(2, 'p2', { disconnectedAt: 200 })]
+  ]);
+  assert.equal(electRoomHost({ members: new Set([a, b]) }, clients, 'p1'), null);
+});

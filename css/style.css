@@ -1891,11 +1891,17 @@ body.fps-hidden #fps-counter, body.fps-hidden #fps-alert { display: none !import
 .car-left { left: 22px; }
 .car-right { right: 22px; flex-direction: column; }
 body.driving .car-controls { display: flex; }
+body.driving #mobile-controls { display: block !important; }
+body.driving #hud { pointer-events: auto; }
+body.driving #vehicle-hud { position: fixed; z-index: 70; left: 12px; top: 12px; width: min(190px, 46vw); }
 body.hud-editing .car-controls { display: flex !important; }
-.car-btn { width: 68px; height: 68px; border-radius: 16px; font-size: 28px; font-weight: 700;
+.car-btn { width: 68px; min-height: 68px; height: auto; padding: 7px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius: 16px; font-size: 25px; font-weight: 700;
   color: var(--hud-accent, #dff3ea); background: var(--hud-bg, rgba(18,32,28,.62));
   border: 2px solid var(--hud-accent, rgba(127,224,192,.45));
   backdrop-filter: blur(4px); touch-action: none; user-select: none; -webkit-user-select: none; }
+.car-btn small { display:block; font:700 9px/1.1 'Barlow Condensed',sans-serif; letter-spacing:.7px; color:inherit; white-space:nowrap; }
+.car-btn.car-turbo { min-height:48px; }
+.car-btn.car-exit-touch { min-height:48px; width:auto; min-width:84px; border-color:rgba(220,220,210,.65); background:rgba(45,48,46,.88); color:#f1f1eb; font-size:13px; }
 .car-btn.pressed { background: color-mix(in srgb, var(--hud-accent, #7fe0c0) 35%, transparent); transform: scale(.94); }
 @media (max-width: 480px) { .car-btn { width: 58px; height: 58px; font-size: 24px; } .car-controls { bottom: 24px; } }
 
@@ -2334,6 +2340,9 @@ body.perf-flat *, body.perf-flat *::before, body.perf-flat *::after { backdrop-f
 /* Conducción: los botones del auto reciben toques (el HUD tiene pointer-events:none) y el joystick se oculta */
 .car-controls, .car-btn { pointer-events: auto; }
 body.driving #joystick { display: none !important; }
+body.driving .touch-actions { display:none !important; }
+body.driving #car-steer, body.driving #car-drive { display:flex !important; }
+body.driving #btn-exit-vehicle { display:block; min-height:42px; font-size:14px; }
 .car-btn.car-turbo { width: auto; min-width: 68px; height: 46px; font-size: 13px; letter-spacing: 1px; position: relative; overflow: hidden; color: #fff; border-color: #ff9a2e; }
 .car-btn.car-turbo::before { content: ''; position: absolute; left: 0; bottom: 0; height: 100%; width: var(--fill, 100%); background: linear-gradient(90deg, rgba(255,120,20,.55), rgba(255,210,70,.55)); z-index: 0; }
 .car-btn.car-turbo span { position: relative; z-index: 1; }
@@ -3142,4 +3151,96 @@ body.diagnostic-mode .perf-live {
   #screen-lobby .room-status-bar > div { flex:1 1 calc(33.333% - 12px); }
   #screen-lobby .room-browser-row { align-items:center; }
   #screen-lobby .room-browser-row .fr-info small { font-size:9px; }
+}
+
+
+/* Pulido visual del sprint: paleta apagada aplicada solo al render 3D.
+   Los menús y el HUD conservan sus colores y contraste de lectura. */
+#game-canvas {
+  filter: saturate(.74) contrast(1.035) brightness(.96);
+}
+
+/* Salida táctil del vehículo: siempre identificable y separada del acelerador. */
+#car-drive .car-exit-touch {
+  min-width: 72px;
+  min-height: 48px;
+  border: 1px solid rgba(224, 196, 151, .72);
+  background: rgba(62, 43, 31, .94);
+  color: #f4e8d6;
+  font-weight: 800;
+  letter-spacing: .04em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .38);
+}
+#car-drive .car-exit-touch:active {
+  background: rgba(104, 66, 43, .98);
+  transform: scale(.96);
+}
+#car-drive .car-btn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+
+/* Estados honestos para rankings sin datos o sin conexión */
+.lead-empty {
+  padding: 18px 12px;
+  color: #a8baa5;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.lead-disclaimer {
+  margin: 10px 2px 0;
+  color: #8f9d8b;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+
+/* Ajuste de conducción para móviles en horizontal y pantallas bajas. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.driving .car-controls {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    z-index: 85;
+    gap: 5px;
+  }
+  body.driving .car-left {
+    left: max(8px, env(safe-area-inset-left));
+  }
+  body.driving .car-right {
+    right: max(8px, env(safe-area-inset-right));
+  }
+  body.driving .car-btn {
+    width: 52px;
+    min-height: 44px;
+    height: 44px;
+    padding: 3px;
+    border-radius: 10px;
+    font-size: 19px;
+    line-height: 1;
+  }
+  body.driving .car-btn small {
+    margin-top: 1px;
+    font-size: 7px;
+    line-height: 1;
+  }
+  body.driving #car-drive .car-turbo,
+  body.driving #car-drive .car-exit-touch {
+    width: 74px;
+    min-width: 74px;
+    min-height: 40px;
+    height: 40px;
+    font-size: 11px;
+  }
+  body.driving #car-drive .car-exit-touch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 86;
+    touch-action: manipulation;
+  }
 }

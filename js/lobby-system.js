@@ -2,6 +2,7 @@ import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
+import { getShopState, buyShopItem } from './shop-api.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } from './match-ledger.mjs';
@@ -57,7 +58,29 @@ const BANNERS = [
   { id: 'img16', name: 'Animado 16', css: "url('assets/banners/img16.webp') center/cover no-repeat", img: 'assets/banners/img16.webp' },
   { id: 'img17', name: 'Horizonte 17', css: "url('assets/banners/img17.jpg') center/cover no-repeat", img: 'assets/banners/img17.jpg' },
   { id: 'img18', name: 'Animado 18', css: "url('assets/banners/img18.webp') center/cover no-repeat", img: 'assets/banners/img18.webp' },
-  { id: 'img19', name: 'Horizonte 19', css: "url('assets/banners/img19.jpg') center/cover no-repeat", img: 'assets/banners/img19.jpg' }
+  { id: 'img19', name: 'Horizonte 19', css: "url('assets/banners/img19.jpg') center/cover no-repeat", img: 'assets/banners/img19.jpg' },
+  { id: 'img20', name: 'Ojo Carmesí', css: "url('assets/banners/img20.webp') center/cover no-repeat", img: 'assets/banners/img20.webp' },
+  { id: 'img21', name: 'Cielo Ártico', css: "url('assets/banners/img21.webp') center/cover no-repeat", img: 'assets/banners/img21.webp' },
+  { id: 'img22', name: 'Corte Escarlata', css: "url('assets/banners/img22.webp') center/cover no-repeat", img: 'assets/banners/img22.webp' },
+  { id: 'img23', name: 'Mirada Rosa', css: "url('assets/banners/img23.webp') center/cover no-repeat", img: 'assets/banners/img23.webp' },
+  { id: 'img24', name: 'Manga Doble', css: "url('assets/banners/img24.webp') center/cover no-repeat", img: 'assets/banners/img24.webp' },
+  { id: 'img25', name: 'Ojos de Neón', css: "url('assets/banners/img25.webp') center/cover no-repeat", img: 'assets/banners/img25.webp' },
+  { id: 'img26', name: 'Sombra del Cuervo', css: "url('assets/banners/img26.webp') center/cover no-repeat", img: 'assets/banners/img26.webp' },
+  { id: 'img27', name: 'Espada Silenciosa', css: "url('assets/banners/img27.webp') center/cover no-repeat", img: 'assets/banners/img27.webp' },
+  { id: 'img28', name: 'Ojo Rojo', css: "url('assets/banners/img28.webp') center/cover no-repeat", img: 'assets/banners/img28.webp' },
+  { id: 'img29', name: 'Aurora Azul', css: "url('assets/banners/img29.webp') center/cover no-repeat", img: 'assets/banners/img29.webp' },
+  { id: 'img30', name: 'Ciudad Helada', css: "url('assets/banners/img30.webp') center/cover no-repeat", img: 'assets/banners/img30.webp' },
+  { id: 'img31', name: 'Gatos Nocturnos', css: "url('assets/banners/img31.webp') center/cover no-repeat", img: 'assets/banners/img31.webp' },
+  { id: 'img32', name: 'Bosque Glacial', css: "url('assets/banners/img32.webp') center/cover no-repeat", img: 'assets/banners/img32.webp' },
+  { id: 'img33', name: 'Ecos de Acero', css: "url('assets/banners/img33.webp') center/cover no-repeat", img: 'assets/banners/img33.webp' },
+  { id: 'img34', name: 'Noche Sumergida', css: "url('assets/banners/img34.webp') center/cover no-repeat", img: 'assets/banners/img34.webp' },
+  { id: 'img35', name: 'Pulso Carmesí', css: "url('assets/banners/img35.webp') center/cover no-repeat", img: 'assets/banners/img35.webp' },
+  { id: 'img36', name: 'Sombra Carmesí', css: "url('assets/banners/img36.webp') center/cover no-repeat", img: 'assets/banners/img36.webp' },
+  { id: 'img37', name: 'Llama Azul', css: "url('assets/banners/img37.webp') center/cover no-repeat", img: 'assets/banners/img37.webp' },
+  { id: 'img38', name: 'Cuervo de Ceniza', css: "url('assets/banners/img38.webp') center/cover no-repeat", img: 'assets/banners/img38.webp' },
+  { id: 'img39', name: 'Niebla Monocroma', css: "url('assets/banners/img39.webp') center/cover no-repeat", img: 'assets/banners/img39.webp' },
+  { id: 'img40', name: 'Horizonte en Llamas', css: "url('assets/banners/img40.webp') center/cover no-repeat", img: 'assets/banners/img40.webp' },
+  { id: 'img41', name: 'Energía Azul', css: "url('assets/banners/img41.webp') center/cover no-repeat", img: 'assets/banners/img41.webp' }
 ];
 export const PROFILE_BANNERS = BANNERS;
 
@@ -123,6 +146,9 @@ function generateId() {
 export class LobbySystem {
   constructor(game) {
     this.game = game;
+    this._serverShopState = null;
+    this._serverShopToken = null;
+    this._serverShopStatePromise = null;
     this._statsSaveQueue = new SerialTaskQueue();
     this.mode = localStorage.getItem(K_MODE) || 'solo';
     this.apiBase = getApiBase();
@@ -380,7 +406,7 @@ export class LobbySystem {
     else if (name === 'stats') { this.renderStats(); this.syncStatsCloud(); }
     else if (name === 'rank') this.renderRank();
     else if (name === 'weapons') this.renderWeapons();
-    else if (name === 'leaderboard') { this._renderLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
+    else if (name === 'leaderboard') { this._renderLeaderboard(); this._loadGlobalLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
     else if (name === 'clans') this.renderClans();
@@ -459,11 +485,20 @@ export class LobbySystem {
       if (val.length < 3) return;
       _frPrefetchTimer = setTimeout(async () => {
         const k = val.toLowerCase();
+        const token = this._token();
+        const scope = accountScope();
+        const sessionKey = `${scope}:${token || 'guest'}`;
+        if (this._searchCacheSessionKey !== sessionKey) {
+          this._searchCache?.clear();
+          this._searchCacheSessionKey = sessionKey;
+        }
         if (this._searchCache && this._searchCache.has(k)) return;
         try {
           const res = await fetch(`${this.apiBase}/api/users/search?q=${encodeURIComponent(val)}`);
+          if (token !== this._token() || scope !== accountScope()) return;
           if (res.ok) {
             const d = await res.json();
+            if (token !== this._token() || scope !== accountScope()) return;
             this._searchCache.set(k, d);
           }
         } catch (_) {}
@@ -500,30 +535,9 @@ export class LobbySystem {
       this.renderWeapons();
     });
 
-    document.getElementById('btn-claim-squad-reward')?.addEventListener('click', () => {
-      const claimedKey = 'cloneXit.squadRewardWeek.v1';
-      const thisWeek = Math.floor(Date.now() / (7 * 24 * 3600 * 1000));
-      const lastClaimed = parseInt(localStorage.getItem(claimedKey) || '0', 10);
-      const btn = document.getElementById('btn-claim-squad-reward');
-      if (lastClaimed >= thisWeek) {
-        if (this.game?.depth3?.showToast) this.game.depth3.showToast('Ya reclamaste la recompensa de tu escuadrón para esta semana.', 3200);
-        else alert('Ya reclamaste la recompensa de tu escuadrón para esta semana.');
-        return;
-      }
-      localStorage.setItem(claimedKey, String(thisWeek));
-      if (btn) { btn.textContent = 'RECLAMADO ✓'; btn.disabled = true; btn.style.opacity = '0.6'; }
-      // Otorgar suministros a la cuenta
-      const inv = this.game?.inventory;
-      if (inv) {
-        inv.addItem('scrap', 250);
-        inv.addItem('medkit', 2);
-      }
-      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.22, 1200, 1.8, 0.25);
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast('🎖️ ¡Recompensa de Escuadrón reclamada! (+250 Chatarra, +2 Botiquines)', 4500);
-      else alert('¡Recompensa de Escuadrón reclamada exitosamente!');
-    });
+    // No se conceden recompensas de escuadrón desde el cliente; falta validación de resultados en servidor.
 
-        document.getElementById('btn-start-clan-war')?.addEventListener('click', () => {
+    document.getElementById('btn-start-clan-war')?.addEventListener('click', () => {
       const select = document.getElementById('clan-war-rival-select');
       const rivalName = select ? select.options[select.selectedIndex].text : 'Clan rival';
       const status = document.getElementById('clan-war-status');
@@ -1121,8 +1135,14 @@ export class LobbySystem {
     if (!token) { say('Inicia sesión con tu cuenta para enviar solicitudes.', true); return; }
     let realNick = raw;
     let realId = isId ? asId : '';
-    const cacheKey = raw.toLowerCase();
+    const scope = accountScope();
+    const sessionKey = `${scope}:${token}`;
     if (!this._searchCache) this._searchCache = new Map();
+    if (this._searchCacheSessionKey !== sessionKey) {
+      this._searchCache.clear();
+      this._searchCacheSessionKey = sessionKey;
+    }
+    const cacheKey = raw.toLowerCase();
     let data = this._searchCache.get(cacheKey);
     if (!data) {
       say('Buscando cuenta...', false);
@@ -1133,6 +1153,7 @@ export class LobbySystem {
         clearTimeout(timeout);
         if (!res.ok) throw new Error('search');
         data = await res.json();
+        if (token !== this._token() || scope !== accountScope()) return;
         this._searchCache.set(cacheKey, data);
         setTimeout(() => this._searchCache.delete(cacheKey), 45000);
       } catch (_) {
@@ -1140,6 +1161,7 @@ export class LobbySystem {
         return;
       }
     }
+    if (token !== this._token() || scope !== accountScope()) return;
     if (!data || data.found !== true || !data.user) {
       say('Esa cuenta no existe en el servidor. Verifica el nombre o ID.', true);
       return;
@@ -1169,14 +1191,16 @@ export class LobbySystem {
         body: JSON.stringify({ to: realNick })
       });
       const result = await r.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!r.ok || result.success !== true) {
         say(result.error || `No se pudo enviar la solicitud (HTTP ${r.status}).`, true);
         return;
       }
     } catch (error) {
-      say(error?.message || 'No se pudo enviar la solicitud. Revisa tu conexión.', true);
+      if (token === this._token() && scope === accountScope()) say(error?.message || 'No se pudo enviar la solicitud. Revisa tu conexión.', true);
       return;
     }
+    if (token !== this._token() || scope !== accountScope()) return;
     input.value = '';
     await this.syncFriends();
     say('✓ Solicitud enviada. Queda pendiente hasta que la acepte.', false);
@@ -1186,6 +1210,7 @@ export class LobbySystem {
   async removeFriend(key) {
     const f = [...(this.friends || []), ...(this.outgoingRequests || [])].find((x) => x.key === key);
     const token = this._token();
+    const scope = accountScope();
     if (!f || !token) { this.toast('Inicia sesión para eliminar.'); return; }
     try {
       const r = await fetch(`${this.apiBase}/api/friends/remove`, {
@@ -1194,8 +1219,13 @@ export class LobbySystem {
         body: JSON.stringify({ name: f.nick || f.key })
       });
       const data = await r.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!r.ok || data.success !== true) throw new Error(data.error || `No se pudo eliminar (HTTP ${r.status}).`);
-    } catch (e) { this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.'); return; }
+    } catch (e) {
+      if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.');
+      return;
+    }
+    if (token !== this._token() || scope !== accountScope()) return;
     await this.syncFriends();
     if (this.game?.multiplayer?.syncFriends) this.game.multiplayer.syncFriends();
     this.renderLobby();
@@ -1248,11 +1278,14 @@ export class LobbySystem {
       let state = buildState(rows, myName);
       if (this._autoAcceptOn() && state.incoming.length) {
         for (const nick of state.incoming) {
+          if (token !== this._token() || scope !== accountScope()) return;
           const response = await fetch(`${this.apiBase}/api/friends/respond`, {
             method: 'POST', headers: H, body: JSON.stringify({ from: nick, accept: true })
           });
+          if (token !== this._token() || scope !== accountScope()) return;
           if (!response.ok) {
             const error = await response.json().catch(() => ({}));
+            if (token !== this._token() || scope !== accountScope()) return;
             if (!(response.status === 404 && /no hay solicitud pendiente/i.test(error.error || ''))) this.toast(error.error || `No se pudo aceptar a ${nick} (HTTP ${response.status}).`);
           }
         }
@@ -1265,7 +1298,7 @@ export class LobbySystem {
       try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
       this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
     } catch (e) {
-      this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
+      if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
     } finally { this._syncingFr = false; }
   }
 
@@ -1301,23 +1334,30 @@ export class LobbySystem {
       <button class="btn" data-fr-ans="0" data-from="${esc(n)}" type="button">RECHAZAR</button></div>`).join('') : '';
     box.querySelectorAll('[data-fr-ans]').forEach((btn) => btn.addEventListener('click', async () => {
       const token = this._token(); if (!token) return;
+      const scope = accountScope();
       const row = btn.closest('.fr-row');
       const buttons = row ? [...row.querySelectorAll('[data-fr-ans]')] : [btn];
       if (buttons.some((b) => b.disabled)) return;
       buttons.forEach((b) => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
       try {
         const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
+        if (token !== this._token() || scope !== accountScope()) return;
         if (!r.ok) {
           const err = await r.json().catch(() => ({}));
+          if (token !== this._token() || scope !== accountScope()) return;
           // La solicitud pudo resolverse por aceptación automática o desde otra pestaña.
           // En ese caso, recargar el estado real sin mostrar un falso error.
           if (r.status !== 404 || !/no hay solicitud pendiente/i.test(err.error || '')) {
             this.toast(err.error || ('No se pudo responder (error ' + r.status + ')'));
           }
         }
-      } catch (e) { this.toast('Sin conexión con el servidor.'); }
+      } catch (e) {
+        if (token === this._token() && scope === accountScope()) this.toast('Sin conexión con el servidor.');
+      } finally {
+        buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
+      }
+      if (token !== this._token() || scope !== accountScope()) return;
       await this.syncFriends();
-      buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
     }));
   }
 
@@ -1333,8 +1373,11 @@ export class LobbySystem {
     }
     box.innerHTML = '<p class="fr-empty">Cargando cuentas...</p>';
     try {
+      const scope = accountScope();
       const res = await fetch(`${this.apiBase}/api/users/recent`, { headers: { Authorization: `Bearer ${token}` } });
+      if (token !== this._token() || scope !== accountScope()) return;
       const data = await res.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!res.ok) throw new Error(data.error || 'No se pudieron cargar las cuentas.');
       const me = (this.identity && this.identity.nick ? this.identity.nick : '').toLowerCase();
       let myName = '';
@@ -1357,7 +1400,7 @@ export class LobbySystem {
         </div>`).join('');
       this._paintPresence();
     } catch (err) {
-      box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
+      if (token === this._token()) box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
     }
   }
 
@@ -1672,39 +1715,105 @@ export class LobbySystem {
     return true;
   }
 
+  _paintServerShopBalance(coins, status = 'SYNC') {
+    const el = document.getElementById('shop-server-coins-val');
+    if (!el) return;
+    el.textContent = Number.isSafeInteger(coins) && coins >= 0 ? `🪙 ${coins} · ${status}` : status;
+  }
+
+  async _ensureServerShopState(token, force = false) {
+    if (!token || token === 'test-local') throw new Error('Inicia sesión para comprar equipo sincronizado.');
+    if (!force && this._serverShopState && this._serverShopToken === token) return this._serverShopState;
+    if (!force && this._serverShopStatePromise && this._serverShopToken === token) return this._serverShopStatePromise;
+
+    this._serverShopToken = token;
+    this._serverShopState = null;
+    const promise = getShopState({ apiBase: this.apiBase, token }).then((state) => {
+      if (this.game?.auth?.token !== token) throw new Error('La sesión cambió durante la consulta.');
+      this._serverShopState = state;
+      this._paintServerShopBalance(state.coins);
+      return state;
+    }).finally(() => {
+      if (this._serverShopToken === token) this._serverShopStatePromise = null;
+    });
+    this._serverShopStatePromise = promise;
+    return promise;
+  }
+
   _renderGear() {
     const grid = document.getElementById('shop-gear-grid');
     if (!grid) return;
+    const auth = this.game?.auth;
+    const token = auth?.token;
+    const user = auth?.user;
+    const validSession = !!token && token !== 'test-local' && !user?.isTest;
+    if (!validSession) this._paintServerShopBalance(null, 'INICIA SESIÓN');
+    else if (this._serverShopToken !== token || !this._serverShopState) this._paintServerShopBalance(null, 'CARGANDO');
     const sights = this.game.sights, fm = this.game.fireModes;
+    const state = validSession && this._serverShopToken === token ? this._serverShopState : null;
+    const loading = validSession && !state;
     const GEAR = [
-      { id: 'nv', icon: '◉', color: '#39ff6b', bg: 'radial-gradient(circle,#0f3a1c,#030a05)', name: 'Mira nocturna 3×', price: 350, owned: !!(sights && sights.nvUnlocked),
+      { id: 'nv', icon: '◉', color: '#39ff6b', bg: 'radial-gradient(circle,#0f3a1c,#030a05)', name: 'Mira nocturna 3×', price: 350, owned: !!(sights && sights.nvUnlocked) || !!state?.owned.includes('nv'),
         desc: 'Visión nocturna: ves a los infectados en la oscuridad. También se encuentra en cajas militares e industriales, se fabrica en la mesa de trabajo y hay 5 en la caja de la base.',
-        buy: () => sights && sights.unlockNight(), msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
-      { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked),
+        activate: () => { if (sights && !sights.nvUnlocked) sights.unlockNight(); return !!sights?.nvUnlocked; }, msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
+      { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked) || !!state?.owned.includes('sup'),
         desc: 'Sirve para todas las armas de fuego. Activo: el ruido de los disparos baja un 70 % y el daño un 8 %. También se encuentra en cajas y se fabrica en la mesa de trabajo.',
-        buy: () => fm && fm.unlockSuppressor(), msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
+        activate: () => { if (fm && !fm.unlocked) fm.unlockSuppressor(); return !!fm?.unlocked; }, msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
     ];
-    grid.innerHTML = GEAR.map((it) => `<div style="background:#131c18;border:1px solid ${it.owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+
+    if (validSession && !state && !this._serverShopStatePromise) {
+      this._ensureServerShopState(token).then(() => this._renderGear()).catch((err) => {
+        console.warn('No se pudo cargar el estado de la tienda:', err);
+        if (this.game?.auth?.token === token) {
+          this._paintServerShopBalance(null, 'SIN CONEXIÓN');
+          grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo conectar con la tienda. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-shop-retry>REINTENTAR</button>';
+          grid.querySelector('[data-shop-retry]')?.addEventListener('click', () => {
+            this._ensureServerShopState(token, true).then(() => this._renderGear()).catch(() => this._renderGear());
+          });
+        }
+      });
+    }
+
+    const canBuy = validSession && !!state;
+    grid.innerHTML = GEAR.map((it) => {
+      const owned = it.owned;
+      const label = owned ? 'DESBLOQUEADO ✓' : loading ? 'CARGANDO…' : !validSession ? 'INICIA SESIÓN' : !state ? 'NO DISPONIBLE' : 'COMPRAR';
+      return `<div style="background:#131c18;border:1px solid ${owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
       <div style="height:55px;border-radius:8px;background:${it.bg};border:1px solid ${it.color}55;display:grid;place-items:center;font-size:26px;color:${it.color};">${it.icon}</div>
       <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${it.name}</strong>
       <small style="color:#8c9d8c;font-size:10px;">${it.desc}</small></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
         <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${it.price}</span>
-        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${it.owned ? 'disabled' : ''}>${it.owned ? 'DESBLOQUEADO ✓' : 'COMPRAR'}</button>
-      </div></div>`).join('');
-    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', () => {
+        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${owned || !canBuy ? 'disabled' : ''}>${label}</button>
+      </div></div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', async () => {
       const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
-      if (!it || it.owned) return;
-      if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
-      if (!this.setCoins(this.coins - it.price)) return;
-      const unlocked = it.buy();
-      if (unlocked !== true) {
-        this.setCoins(this.coins + it.price);
-        this.game?.depth3?.showToast?.('No se pudo desbloquear el equipo. Se intentó revertir el cobro.', 3000);
+      if (!it || it.owned || btn.disabled || btn.dataset.pending === '1') return;
+      const purchaseToken = this.game?.auth?.token;
+      if (!purchaseToken || purchaseToken !== token || !this._serverShopState) {
+        this.game?.depth3?.showToast?.('La tienda no está sincronizada. Vuelve a intentarlo.', 3000);
         return;
       }
-      this._renderGear();
-      this.game?.depth3?.showToast?.(it.msg, 4000);
+      btn.dataset.pending = '1';
+      btn.disabled = true;
+      btn.textContent = 'PROCESANDO…';
+      try {
+        // El servidor decide precio, saldo y propiedad; el cliente solo envía el ID del artículo.
+        const result = await buyShopItem(it.id, { apiBase: this.apiBase, token: purchaseToken });
+        if (this.game?.auth?.token !== purchaseToken) return;
+        this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...this._serverShopState.owned, result.itemId])] };
+        this._paintServerShopBalance(result.coins);
+        if (!it.activate()) throw new Error('Compra confirmada, pero el equipo no pudo activarse localmente. Vuelve a abrir el inventario.');
+        this._renderGear();
+        this.game?.depth3?.showToast?.(it.msg, 4000);
+      } catch (err) {
+        if (this.game?.auth?.token === purchaseToken) {
+          this.game?.depth3?.showToast?.(err.message || 'No se pudo completar la compra.', 3500);
+          this._renderGear();
+        }
+      }
     }));
   }
 
@@ -1789,7 +1898,7 @@ export class LobbySystem {
   _renderShopLegacy() {
     this._renderGear();
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = `${this.coins} MONEDAS`;
+    if (el) el.textContent = `${this.coins} MONEDAS LOCALES`;
 
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
     let unlocked = readJSON(K_UNLOCKED_BANNERS, ['default', 'blood']);
@@ -2474,9 +2583,21 @@ export class LobbySystem {
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
   _apiBase() { return getApiBase(); }
   async _cloudSaveExtra() {
-    const t = this._token(); if (!t) return;
+    const t = this._token();
+    const scope = accountScope();
+    if (!t || !scope) return;
+    const isCurrentSession = () => t === this._token() && scope === accountScope();
+    if (!isCurrentSession()) return;
+    const value = JSON.stringify({ value: this.profileExtra });
     try {
-      await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ value: this.profileExtra }) });
+      if (!isCurrentSession()) return;
+      await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+        body: value
+      });
+      // La respuesta de una sesión anterior nunca debe desencadenar más trabajo local.
+      if (!isCurrentSession()) return;
     } catch (e) { /* sin red */ }
   }
 
@@ -2563,16 +2684,26 @@ export class LobbySystem {
   }
 
   // Petición con reintentos automáticos ante fallos de red o servidor
-  async _cloudFetch(url, options = {}, tries = 3) {
+  async _cloudFetch(url, options = {}, tries = 3, isCurrentSession = () => true) {
     let wait = 1200;
     for (let i = 0; i < tries; i++) {
+      // Una sincronización antigua no debe reintentar ni cambiar el estado de otra cuenta.
+      if (!isCurrentSession()) return null;
       try {
         const res = await fetch(url, options);
+        if (!isCurrentSession()) return null;
         if (res.ok || (res.status < 500 && res.status !== 429)) return res;
-      } catch (e) { /* red caída: se reintenta */ }
-      if (i < tries - 1) await new Promise((r) => setTimeout(r, wait));
+      } catch (e) {
+        if (!isCurrentSession()) return null;
+        /* red caída: se reintenta */
+      }
+      if (i < tries - 1) {
+        await new Promise((r) => setTimeout(r, wait));
+        if (!isCurrentSession()) return null;
+      }
       wait *= 2;
     }
+    if (!isCurrentSession()) return null;
     try { localStorage.setItem('deadHorizon.cloudPending', '1'); } catch (e) { /* sin almacenamiento */ }
     this._setSyncStatus('pending');
     return null;
@@ -2658,8 +2789,9 @@ export class LobbySystem {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ ledger: local })
-      });
-      if (!res || !res.ok || !isCurrentSession()) {
+      }, 3, isCurrentSession);
+      if (!isCurrentSession()) return false;
+      if (!res || !res.ok) {
         this._setSyncStatus('pending');
         return false;
       }
@@ -2780,36 +2912,68 @@ export class LobbySystem {
 
 
   _loadSquadLeaderboard() {
-    let list = readJSON(K_SQUAD_LEADER, null);
-    if (!list || !list.length) {
-      list = [
-        { name: 'Alpha Wolfpack', members: ['YUMI-CREADOR', 'Ghost_99', 'Nova_K'], kills: 142, sector: 'Sector 09 · Zona Cero', time: '48m 20s', verified: true },
-        { name: 'Night Stalkers', members: ['Viper_X', 'Shadow_01'], kills: 118, sector: 'Sector 07 · Distrito Norte', time: '41m 15s', verified: false },
-        { name: 'Escuadrón Fénix', members: ['Ronin_7', 'Marauder', 'Talon'], kills: 96, sector: 'Sector 04 · Refugio', time: '35m 40s', verified: false },
-        { name: 'Last Stand Duo', members: ['Aoi_Blade', 'Ren_Fist'], kills: 84, sector: 'Sector 02 · Periferia', time: '29m 12s', verified: false },
-        { name: 'Biohazard Unit', members: ['Hazmat_4', 'Doc_Miller'], kills: 62, sector: 'Sector 01 · Hospital', time: '22m 50s', verified: false }
-      ];
-      writeJSON(K_SQUAD_LEADER, list);
-    }
-    return list;
+    // No se inventan equipos: el ranking de escuadrones aún no tiene API validada.
+    return [];
   }
 
   _renderSquadLeaderboard() {
-    const list = this._loadSquadLeaderboard();
     const container = document.getElementById('squad-leaderboard-rows');
     if (!container) return;
-    container.innerHTML = list.map((sq, idx) => `
-      <div class="lead-row ${idx === 0 ? 'first' : ''}">
-        <span class="lead-rank">#${idx + 1}</span>
-        <span class="lead-name">
-          <strong style="color:${idx === 0 ? '#ffd453' : '#f1f5ee'}">⚔️ ${esc(sq.name)} ${sq.verified ? '⭐' : ''}</strong>
-          <small>Miembros: ${esc(sq.members.join(', '))}</small>
-        </span>
-        <span class="lead-val" style="font-size:11px;color:#9fe870;">👥 ${sq.members.length} jug.</span>
-        <span class="lead-val kills" style="font-weight:700;">💀 ${sq.kills} kills</span>
-        <span class="lead-val time" style="font-size:11px;">📍 ${esc(sq.sector)} · ⏱ ${esc(sq.time)}</span>
-      </div>
-    `).join('');
+    container.innerHTML = '<div class="lead-empty">El ranking de escuadrones todavía no está disponible. Se mostrará cuando el servidor pueda validar sus resultados.</div>';
+  }
+
+  async _loadGlobalLeaderboard() {
+    const container = document.getElementById('global-leaderboard-rows');
+    const status = document.getElementById('global-leaderboard-status');
+    if (!container) return;
+    const requestId = (this._globalLeaderboardRequestId || 0) + 1;
+    this._globalLeaderboardRequestId = requestId;
+    if (status) status.textContent = 'Conectando con el servidor…';
+    container.innerHTML = '<div class="lead-empty">Cargando clasificación global…</div>';
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
+    try {
+      const response = await fetch(`${this._apiBase()}/api/leaderboard`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (requestId !== this._globalLeaderboardRequestId) return;
+      const rows = Array.isArray(payload?.leaderboard) ? payload.leaderboard : [];
+      const safeRows = rows.filter((row) =>
+        row && typeof row.username === 'string' &&
+        Number.isSafeInteger(Number(row.kills)) && Number(row.kills) >= 0 &&
+        Number.isSafeInteger(Number(row.wave_reached)) && Number(row.wave_reached) >= 1 &&
+        Number.isSafeInteger(Number(row.survived_time)) && Number(row.survived_time) >= 0
+      ).slice(0, 25);
+      if (!safeRows.length) {
+        container.innerHTML = '<div class="lead-empty">Todavía no hay resultados globales registrados.</div>';
+      } else {
+        container.innerHTML = safeRows.map((row, index) => {
+          const seconds = Number(row.survived_time);
+          const duration = seconds >= 3600
+            ? `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`
+            : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+          return `<div class="lead-row ${index === 0 ? 'first' : ''}">
+            <span class="lead-rank">#${index + 1}</span>
+            <span class="lead-name"><strong>${esc(row.username)}</strong><small>Registro recibido por el servidor · No verificado</small></span>
+            <span class="lead-val kills">💀 ${Number(row.kills).toLocaleString('es-MX')}</span>
+            <span class="lead-val days">🌊 Ola ${Number(row.wave_reached).toLocaleString('es-MX')}</span>
+            <span class="lead-val time">⏱ ${esc(duration)}</span>
+          </div>`;
+        }).join('');
+      }
+      if (status) status.textContent = 'Datos del servidor · Los resultados aún no tienen verificación antitrampas.';
+    } catch (error) {
+      if (requestId !== this._globalLeaderboardRequestId) return;
+      container.innerHTML = '<div class="lead-empty">No se pudo conectar al ranking global. Tu progreso local no se modificó.</div>';
+      if (status) status.textContent = 'Servidor no disponible. Intenta de nuevo al volver a abrir esta pantalla.';
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
   }
 
   _renderLeaderboard(sortBy = 'kills') {

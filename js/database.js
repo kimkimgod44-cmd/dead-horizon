@@ -51,7 +51,8 @@ export class GameDatabase {
   constructor() {
     this.db = null;
     this.ready = false;
-    this.fallbackKey = 'deadHorizon.saves.fallback.v1' + (accountScope() ? '@' + accountScope() : '');
+    // account-scope.js ya aplica el sufijo de cuenta a localStorage; no duplicarlo aquí.
+    this.fallbackKey = 'deadHorizon.saves.fallback.v1';
     this.dbName = scopedDatabaseName();
   }
 

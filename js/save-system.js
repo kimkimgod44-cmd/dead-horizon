@@ -77,8 +77,12 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
-    if (session.token) this.setSyncStatus('pending');
-    this.uploadCloud(data, session);
+    // La escritura pertenece a la base de la sesión que la inició. Si la cuenta
+    // cambió mientras IndexedDB terminaba, no alteramos el estado de la sesión nueva.
+    if (session.token && session.token === this.token() && session.scope === accountScope()) {
+      this.setSyncStatus('pending');
+      this.uploadCloud(data, session);
+    }
     return data;
   }
 
@@ -109,17 +113,20 @@ export class SaveSystem {
     const outcome = await this._cloudSaveQueue.enqueue(async () => {
       if (!session.token || session.token !== this.token() || session.scope !== accountScope()) return { stale: true };
       let lastError = null;
+      const isCurrentSession = () => session.token === this.token() && session.scope === accountScope();
       for (let attempt = 0; attempt < 3; attempt++) {
+        if (!isCurrentSession()) return { stale: true };
         try {
           const response = await fetch(`${session.apiBase}/api/saves/cloud-save`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
             body: JSON.stringify({ slot: data.id, saveData: data })
           });
-          if (session.token !== this.token() || session.scope !== accountScope()) return { stale: true };
+          if (!isCurrentSession()) return { stale: true };
           if (response.status === 409) return { conflict: true };
           if (!response.ok) {
             const body = await response.json().catch(() => ({}));
+            if (!isCurrentSession()) return { stale: true };
             const error = new Error(body.error || `No se pudo sincronizar (HTTP ${response.status}).`);
             error.status = response.status;
             if (response.status < 500 && response.status !== 429) return { error };
@@ -127,13 +134,17 @@ export class SaveSystem {
           }
           return { ok: true };
         } catch (error) {
+          if (!isCurrentSession()) return { stale: true };
           lastError = error;
-          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
+          if (attempt < 2) {
+            await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
+            if (!isCurrentSession()) return { stale: true };
+          }
         }
       }
-      return { error: lastError || new Error('No se pudo sincronizar.') };
+      return isCurrentSession() ? { error: lastError || new Error('No se pudo sincronizar.') } : { stale: true };
     });
-    if (outcome?.stale) return false;
+    if (session.token !== this.token() || session.scope !== accountScope() || outcome?.stale) return false;
     if (outcome?.ok) { this.setSyncStatus('synced'); return true; }
     if (outcome?.conflict) {
       this.setSyncStatus('conflict');

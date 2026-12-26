@@ -13,7 +13,7 @@ const put = (k, v) => { try { orig.set.call(localStorage, k, v); } catch (e) { /
 // Claves que pertenecen a la cuenta (todo lo demás son ajustes del dispositivo y se comparte)
 const PER_ACCOUNT = new Set([
   'cloneXit.savedRoomAt.v1', 'cloneXit.savedRoomFrozen.v1', 'cloneXit.savedRoomRemain.v1', 'cloneXit.savedRoom.v1', 'cloneXit.map.v1', 'cloneXit.eco.v1', 'cloneXit.identity.v1', 'cloneXit.autoAccept.v1', 'cloneXit.stats.v1', 'cloneXit.matchLedger.v1', 'cloneXit.statsUpdatedAt.v1', 'cloneXit.weaponsSeen.v1', 'cloneXit.armory.v1', 'cloneXit.loadout.v1', 'cloneXit.weaponLevels.v1', 'cloneXit.friends.v1', 'cloneXit.leaderboard.v2',
-  'cloneXit.streaks.v1', 'cloneXit.achievements.v1', 'cloneXit.achv95.v1', 'deadHorizon.stash.v1', 'cloneXit.bosses.v1', 'cloneXit.nvUnlocked.v1', 'cloneXit.suppressor.v1', 'cloneXit.suppressorOn.v1', 'cloneXit.peerAchievements.v1', 'cloneXit.profileExtra.v1', 'cloneXit.squadLeader.v1', 'cloneXit.clanChat.v1', 'cloneXit.myClan.v1', 'cloneXit.coins.v1', 'cloneXit.rewardWallet.v1', 'cloneXit.unlockedBanners.v1', 'cloneXit.lastRankSeen', 'cloneXit.clans.v1', 'cloneXit.dailyCoinsClaim.v1', 'cloneXit.squadRewardWeek.v1', 'cloneXit.stash.v1',
+  'cloneXit.streaks.v1', 'cloneXit.achievements.v1', 'cloneXit.achv95.v1', 'deadHorizon.stash.v1', 'cloneXit.bosses.v1', 'cloneXit.nvUnlocked.v1', 'cloneXit.suppressor.v1', 'cloneXit.suppressorOn.v1', 'cloneXit.peerAchievements.v1', 'cloneXit.profileExtra.v1', 'cloneXit.squadLeader.v1', 'cloneXit.clanChat.v1', 'cloneXit.myClan.v1', 'cloneXit.coins.v1', 'cloneXit.rewardWallet.v1', 'cloneXit.unlockedBanners.v1', 'cloneXit.lastRankSeen', 'cloneXit.clans.v1', 'cloneXit.myClan.v1', 'cloneXit.dailyCoinsClaim.v1', 'cloneXit.squadRewardWeek.v1', 'cloneXit.stash.v1',
   'cloneXit.duoProgress.v1', 'cloneXit.avatar.v1', 'cloneXit.bonusXp', 'cloneXit.daily.v1', 'cloneXit.weekXpCap.v1', 'cloneXit.achTrack.v1', 'cloneXit.skills.v1',
   'cloneXit.status.v1', 'cloneXit.profession.v1', 'cloneXit.power.v1', 'cloneXit.loot.v1',
   'deadHorizon.cloudPending', 'deadHorizon.lastSyncAt', 'deadHorizon.userProfile.v1', 'deadHorizon.inventory.v2',
@@ -53,7 +53,9 @@ let scope = '';
 let adopted = false;
 function resolve() {
   const user = currentUser();
-  scope = scopeOf(user);
+  const nextScope = scopeOf(user);
+  if (nextScope !== scope) adopted = false;
+  scope = nextScope;
   if (!scope) return;
   if (shouldAdopt(user, scope)) {
     adopted = true;
@@ -62,7 +64,12 @@ function resolve() {
 }
 resolve();
 
-const scoped = (key) => (scope && PER_ACCOUNT.has(key) ? key + '@' + scope : key);
+// La sesión puede cambiar en otra pestaña sin recargar esta. Recalcular el
+// propietario antes de cada acceso evita mezclar el token nuevo con datos viejos.
+const scoped = (key) => {
+  resolve();
+  return scope && PER_ACCOUNT.has(key) ? key + '@' + scope : key;
+};
 
 Storage.prototype.getItem = function (key) {
   if (this !== localStorage) return orig.get.call(this, key);
@@ -85,6 +92,7 @@ Storage.prototype.removeItem = function (key) {
 
 // Por si la cuenta no heredó sus datos: copia los datos antiguos del dispositivo a la cuenta actual
 export function adoptLegacy() {
+  resolve();
   if (!scope) return false;
   const owner = raw(OWNER_KEY);
   // Nunca permitir que una cuenta copie datos que ya pertenecen a otra.
@@ -101,8 +109,12 @@ export function adoptLegacy() {
   return copies.length > 0;
 }
 window.__cxAdoptLegacy = adoptLegacy;
-export const accountScope = () => scope;
-export const ownsLegacyData = () => !!(scope && adopted && raw(OWNER_KEY) === scope);
+export const accountScope = () => { resolve(); return scope; };
+export const ownsLegacyData = () => { resolve(); return !!(scope && adopted && raw(OWNER_KEY) === scope); };
+
+window.addEventListener?.('storage', (event) => {
+  if (!event || event.key === 'deadHorizon.authUser' || event.key === null) resolve();
+});
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('#btn-adopt-legacy');

@@ -1,6 +1,7 @@
 import './account-scope.js';
 import { trackTelemetry } from './telemetry.js';
 import { getApiBase } from './api-config.js';
+import { getShopState } from './shop-api.mjs';
 import { PerfLite } from './perf-lite.js';
 import { PerfAdvanced } from './perf-advanced.js';
 import { NightDark } from './night-dark.js';
@@ -185,6 +186,31 @@ class DeadHorizon {
         if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
       }
       if (this.saveSystem && !user.isTest) this.saveSystem.syncFromCloud();
+
+      // Recupera desbloqueos comprados en el servidor sin confiar en precios ni saldos locales.
+      // Solo aplica concesiones; no revoca desbloqueos locales obtenidos jugando (loot/fabricación).
+      if (!user.isTest && this.auth?.token) {
+        const sessionToken = this.auth.token;
+        const accountId = String(user.id || '');
+        getShopState({ apiBase: getApiBase(), token: sessionToken })
+          .then((shop) => {
+            // Descarta respuestas tardías si la sesión cambió mientras cargaba la tienda.
+            if (this.auth?.token !== sessionToken || String(this.auth?.user?.id || '') !== accountId) return;
+            const owned = new Set(shop.owned);
+            if (owned.has('nv') && this.sights) {
+              this.sights.nvUnlocked = true;
+              this.sights.paint();
+              document.dispatchEvent(new CustomEvent('cx-optic-changed', { detail: 'night' }));
+            }
+            if (owned.has('sup') && this.fireModes) {
+              this.fireModes.unlocked = true;
+              this.fireModes.on = true;
+              this.fireModes.paint();
+            }
+          })
+          .catch((err) => console.warn('No se pudieron recuperar los desbloqueos de la tienda:', err));
+      }
+
       console.log('Superviviente autenticado:', user.username);
       const userTag = document.querySelector('.menu-status');
       if (userTag) userTag.innerHTML = `<span class="dot"></span> ID: <b>${user.username}</b> · ${user.isTest ? 'MODO PRUEBA LOCAL' : 'NEON CLOUD'}`;
@@ -547,6 +573,10 @@ class DeadHorizon {
   camK() { return (this.camBobLevel ?? 60) / 100 * 1.6; }
 
   clearMatchHud() {
+    // Cerrar overlays evita dejar interfaces de partida activas al volver al menú.
+    this.inventoryUI?.close();
+    this.screens?.inventory?.classList.remove('active');
+    this.screens?.map?.classList.remove('active');
     // Cerrar el editor elimina sus listeners globales de arrastre.
     if (this.hudEditor?.editing) this.hudEditor.close();
     // Salir de un vehículo antes de ocultar el HUD evita dejar controles de conducción flotando.
@@ -764,6 +794,7 @@ class DeadHorizon {
     document.getElementById('build-rotate').addEventListener('click', () => this.bases.rotate());
     document.getElementById('build-place').addEventListener('click', () => this.bases.placeStructure());
     document.getElementById('btn-exit-vehicle')?.addEventListener('click', () => this.exitVehicle());
+    document.getElementById('btn-car-exit-touch')?.addEventListener('click', () => this.exitVehicle());
     document.getElementById('build-pieces').addEventListener('click', (event) => {
       const card = event.target.closest('[data-build]');
       if (!card) return;
@@ -2540,6 +2571,7 @@ class DeadHorizon {
       this.hud.classList.remove('melee');
     }
     if (!this.vehicles.enterNearest()) return;
+    this.input.carControls = { steer: 0, throttle: 0, turbo: false };
     this.drivingVehicle = this.vehicles.active;
     if (this.audio && this.audio.startEngine) this.audio.startEngine(this.drivingVehicle.data.style || 'car');
     this.hud.classList.add('driving');
@@ -2558,6 +2590,7 @@ class DeadHorizon {
     if (this.audio && this.audio.updateWindRush) this.audio.updateWindRush(0, false);
     if (this.audio && this.audio.updateTurbulence) this.audio.updateTurbulence(0, 0);
     this.drivingVehicle = null;
+    this.input.carControls = { steer: 0, throttle: 0, turbo: false };
     this.yaw = heading + Math.PI;
     this.hud.classList.remove('driving');
     document.body.classList.remove('driving');
@@ -2614,7 +2647,7 @@ class DeadHorizon {
   updateVehicleCamera(dt) {
     const vehicle = this.vehicles.active;
     if (!vehicle) return;
-    if (this.firstPerson) {
+    if (this.firstPerson && !this.drivingVehicle) {
       const view = this.vehicles.cabinView(vehicle);
       this.camera.position.copy(view.pos);
       const sway = Math.sin(this.playTime * 9) * 0.004 * Math.min(1, Math.abs(vehicle.speed) / 10);
