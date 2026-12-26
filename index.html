@@ -711,7 +711,6 @@
       }, 120);
     });
 
-    document.getElementById('btn-web').addEventListener('click', () => playSound('click'));
     document.getElementById('btn-discord').addEventListener('click', () => {
       playSound('step');
       showToast('🎮', 'Abriendo servidor de Discord...');
@@ -748,15 +747,50 @@
       }, 320);
     });
   
-  function loadGame(list, i){
+  let gameLaunching = false;
+  function loadGame(list, i, attempt = 0){
     if (i >= list.length) return;
-    var src = list[i], el = document.createElement('script');
-    el.src = src.getAttribute('data-src');
-    if (src.hasAttribute('data-module')) el.type = 'module';
-    el.onload = el.onerror = function(){ loadGame(list, i + 1); };
-    document.body.appendChild(el);
+    var source = list[i], path = source.getAttribute('data-src');
+    var script = document.createElement('script');
+    script.src = path;
+    if (source.hasAttribute('data-module')) script.type = 'module';
+    script.onload = function(){ loadGame(list, i + 1, 0); };
+    script.onerror = function(){
+      if (attempt < 1) {
+        loadGame(list, i, attempt + 1);
+        return;
+      }
+      gameLaunching = false;
+      var label = document.getElementById('boot-label');
+      var boot = document.getElementById('screen-boot');
+      if (label) label.textContent = 'No se pudo cargar ' + path + '. Comprueba tu conexión y reintenta.';
+      if (boot) {
+        var retry = document.getElementById('boot-retry');
+        if (!retry) {
+          retry = document.createElement('button');
+          retry.id = 'boot-retry';
+          retry.type = 'button';
+          retry.className = 'btn primary';
+          retry.textContent = 'REINTENTAR CARGA';
+          retry.style.marginTop = '22px';
+          boot.appendChild(retry);
+        }
+        retry.onclick = function(){
+          retry.remove();
+          if (label) label.textContent = 'Reintentando carga del motor…';
+          gameLaunching = true;
+          loadGame(list, i, 0);
+        };
+      }
+    };
+    document.body.appendChild(script);
   }
   document.getElementById('btn-web').addEventListener('click', function(){
+    if (gameLaunching) return;
+    gameLaunching = true;
+    playSound('click');
+    this.disabled = true;
+    this.setAttribute('aria-busy', 'true');
     land.classList.add('dh-hide');
     setTimeout(function(){ land.remove(); }, 450);
     loadGame(document.querySelectorAll('script[type="dh-defer"]'), 0);
