@@ -110,7 +110,15 @@ class DeadHorizon {
     let initialQuality = 'low';
     try {
       const savedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
-      if (savedQuality && GRAPHICS_PRESETS[savedQuality]) initialQuality = savedQuality;
+      if (savedQuality === 'auto') {
+        initialQuality = recommendGraphicsPreset({
+          cores: navigator.hardwareConcurrency || 4,
+          memory: navigator.deviceMemory || 4,
+          mobile: /Android|iPhone|iPad/i.test(navigator.userAgent || '')
+        });
+      } else if (savedQuality && GRAPHICS_PRESETS[savedQuality]) {
+        initialQuality = savedQuality;
+      }
     } catch (e) { /* usar calidad baja por defecto */ }
     const initialPreset = GRAPHICS_PRESETS[initialQuality] || GRAPHICS_PRESETS.low;
     this.renderer = new THREE.WebGLRenderer({
