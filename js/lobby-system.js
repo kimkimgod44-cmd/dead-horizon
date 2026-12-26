@@ -195,7 +195,28 @@ export class LobbySystem {
       });
       this._peerBound = true;
       mp0.on('peer_achievements', (msg) => this.receiveAchievements(msg));
-      mp0.on('duo_invite_error', (msg) => this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000));
+      mp0.on('duo_invite_error', (msg) => {
+        if (this.pendingDuoInvite?.accepting) {
+          this.pendingDuoInvite.accepting = false;
+          this.renderDuo();
+        }
+        this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000);
+      });
+      mp0.on('duo_invite_sent', (msg) => {
+        this.game.depth3?.showToast(`Invitación de dúo enviada a ${msg.to || 'tu amigo'}.`, 3400);
+      });
+      mp0.on('duo_invite_accepted', (msg) => {
+        const pending = this.pendingDuoInvite;
+        if (!pending || !pending.accepting ||
+            String(pending.from).toLowerCase() !== String(msg.from || '').toLowerCase()) return;
+        this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
+        this.duoData(msg.from);
+        writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
+        this.saveDuoProgress();
+        this.pendingDuoInvite = null;
+        this.renderDuo();
+        this.game.depth3?.showToast(`DÚO DINÁMICO FORMADO CON ${msg.from}.`, 4000);
+      });
       mp0.on('duo_invite', (msg) => {
         let currentUsername = this.identity.nick;
         try { currentUsername = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || currentUsername; } catch (_) {}
