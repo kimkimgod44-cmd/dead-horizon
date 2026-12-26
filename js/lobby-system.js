@@ -1725,6 +1725,8 @@ export class LobbySystem {
     const token = auth?.token;
     const user = auth?.user;
     const validSession = !!token && token !== 'test-local' && !user?.isTest;
+    if (!validSession) this._paintServerShopBalance(null, 'INICIA SESIÓN');
+    else if (this._serverShopToken !== token || !this._serverShopState) this._paintServerShopBalance(null, 'CARGANDO');
     const sights = this.game.sights, fm = this.game.fireModes;
     const state = validSession && this._serverShopToken === token ? this._serverShopState : null;
     const loading = validSession && !state;
