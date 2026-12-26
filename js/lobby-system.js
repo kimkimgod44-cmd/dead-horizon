@@ -7,6 +7,7 @@ import { getShopState, buyShopItem } from './shop-api.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } from './match-ledger.mjs';
+import { normalizeLeaderboardSubmission, isBetterLeaderboardSubmission, sameLeaderboardSubmission } from './global-leaderboard.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -27,6 +28,7 @@ const K_ARMORY = 'cloneXit.armory.v1';
 const STARTER_WEAPONS = ['m1911', 'ar_15', 'm870'];
 const K_FRIENDS = 'cloneXit.friends.v1';
 const K_LEADER = 'cloneXit.leaderboard.v2';
+const K_GLOBAL_LEADER_PENDING = 'cloneXit.globalLeaderboardPending.v1';
 const K_SQUAD_LEADER = 'cloneXit.squadLeader.v1';
 const K_STREAKS = 'cloneXit.streaks.v1';
 const K_ACH = 'cloneXit.achievements.v1';
@@ -151,6 +153,7 @@ export class LobbySystem {
     this._serverShopToken = null;
     this._serverShopStatePromise = null;
     this._statsSaveQueue = new SerialTaskQueue();
+    this._globalLeaderboardSyncPromises = new Map();
     this.mode = localStorage.getItem(K_MODE) || 'solo';
     this.apiBase = getApiBase();
     this.identity = this._loadIdentity();
@@ -179,7 +182,8 @@ export class LobbySystem {
     setInterval(() => { if (!document.hidden && !this._inMatch()) this.syncFriends(); }, 25000);
     this.syncStreaksCloud();
     this.syncStatsCloud();
-    window.addEventListener('online', () => this.syncStatsCloud());
+    window.addEventListener('online', () => { this.syncStatsCloud(); this._syncGlobalLeaderboardPending(); });
+    setTimeout(() => this._syncGlobalLeaderboardPending(), 2800);
     const mp0 = this._mp && this._mp();
     if (mp0 && !this._peerBound) {
       mp0.on('player_joined', (msg) => {
@@ -415,7 +419,7 @@ export class LobbySystem {
     else if (name === 'stats') { this.renderStats(); this.syncStatsCloud(); }
     else if (name === 'rank') this.renderRank();
     else if (name === 'weapons') this.renderWeapons();
-    else if (name === 'leaderboard') { this._renderLeaderboard(); this._loadGlobalLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
+    else if (name === 'leaderboard') { this._renderLeaderboard(); this._loadGlobalLeaderboard(); this._syncGlobalLeaderboardPending(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
     else if (name === 'clans') this.renderClans();
@@ -2516,6 +2520,7 @@ export class LobbySystem {
         date: new Date().toLocaleDateString(), self: true
       });
       writeJSON(K_LEADER, this.leaderboard);
+      this._queueGlobalLeaderboardResult(kills, days, timeSeconds);
     }
     this.renderLobby();
   }
@@ -2978,6 +2983,83 @@ export class LobbySystem {
     const container = document.getElementById('squad-leaderboard-rows');
     if (!container) return;
     container.innerHTML = '<div class="lead-empty">El ranking de escuadrones todavía no está disponible. Se mostrará cuando el servidor pueda validar sus resultados.</div>';
+  }
+
+  _queueGlobalLeaderboardResult(kills, waveReached, survivedTime) {
+    this._loadMatchLedger();
+    const next = normalizeLeaderboardSubmission({
+      kills, wave_reached: waveReached, survived_time: survivedTime
+    });
+    if (!next) return false;
+    const pending = readJSON(K_GLOBAL_LEADER_PENDING, null);
+    if (!isBetterLeaderboardSubmission(next, pending)) return false;
+    if (!writeJSON(K_GLOBAL_LEADER_PENDING, next)) return false;
+    this._syncGlobalLeaderboardPending();
+    return true;
+  }
+
+  async _syncGlobalLeaderboardPending() {
+    this._loadMatchLedger();
+    const token = this._token();
+    const scope = accountScope();
+    const pending = readJSON(K_GLOBAL_LEADER_PENDING, null);
+    if (!token || !scope || !normalizeLeaderboardSubmission(pending)) return false;
+    const existing = this._globalLeaderboardSyncPromises.get(scope);
+    if (existing) return existing;
+
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
+    const task = (async () => {
+      let wait = 1000;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (!isCurrentSession()) return false;
+        let response = null;
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
+        try {
+          response = await fetch(`${this._apiBase()}/api/leaderboard/submit`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(pending),
+            signal: controller ? controller.signal : undefined
+          });
+        } catch (_) {
+          // El resultado permanece en almacenamiento local para reintentar al volver la conexión.
+        } finally {
+          if (timeout) clearTimeout(timeout);
+        }
+        if (!isCurrentSession()) return false;
+        if (response?.ok) {
+          let data = null;
+          try { data = await response.json(); } catch (_) { return false; }
+          if (!isCurrentSession() || data?.success !== true) return false;
+          const latest = readJSON(K_GLOBAL_LEADER_PENDING, null);
+          if (sameLeaderboardSubmission(latest, pending)) {
+            try { localStorage.removeItem(K_GLOBAL_LEADER_PENDING); } catch (_) {}
+          }
+          if (this.game.state === 'leaderboard') this._loadGlobalLeaderboard();
+          return true;
+        }
+        if (response && response.status < 500 && response.status !== 429) return false;
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, wait));
+          if (!isCurrentSession()) return false;
+          wait *= 2;
+        }
+      }
+      return false;
+    })();
+    this._globalLeaderboardSyncPromises.set(scope, task);
+    try {
+      return await task;
+    } finally {
+      if (this._globalLeaderboardSyncPromises.get(scope) === task) {
+        this._globalLeaderboardSyncPromises.delete(scope);
+      }
+    }
   }
 
   async _loadGlobalLeaderboard() {
