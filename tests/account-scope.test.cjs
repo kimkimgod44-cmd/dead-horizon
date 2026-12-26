@@ -170,3 +170,26 @@ test('separa amigos, avatar, misiones y maestría de armas entre cuentas', () =>
     assert.equal(accountB.localStorage.getItem(key), 'B:' + key, key + ' debe conservar B');
   }
 });
+
+test('separa el registro de partidas, fecha de sincronización y ranking local entre cuentas', () => {
+  const shared = new Map();
+  const keys = [
+    'cloneXit.matchLedger.v1',
+    'cloneXit.statsUpdatedAt.v1',
+    'cloneXit.leaderboard.v2'
+  ];
+  const accountA = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  for (const key of keys) accountA.localStorage.setItem(key, 'A:' + key);
+
+  const accountB = bootAccount(shared, { id: 202, username: 'JugadorB' });
+  for (const key of keys) {
+    assert.equal(accountB.localStorage.getItem(key), null, key + ' no debe filtrarse');
+    accountB.localStorage.setItem(key, 'B:' + key);
+  }
+
+  const accountAReloaded = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  for (const key of keys) {
+    assert.equal(accountAReloaded.localStorage.getItem(key), 'A:' + key, key + ' debe conservar A');
+    assert.equal(accountB.localStorage.getItem(key), 'B:' + key, key + ' debe conservar B');
+  }
+});
