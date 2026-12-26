@@ -101,6 +101,7 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
+    this._notifySavesUpdated('local-save');
     // La escritura pertenece a la base de la sesión que la inició. Si la cuenta
     // cambió mientras IndexedDB terminaba, no alteramos el estado de la sesión nueva.
     if (session.token && session.token === this.token() && session.scope === accountScope()) {
@@ -108,6 +109,14 @@ export class SaveSystem {
       this.uploadCloud(data, session);
     }
     return data;
+  }
+
+  _notifySavesUpdated(reason = 'sync') {
+    try {
+      window.dispatchEvent(new CustomEvent('deadHorizon:saves-updated', {
+        detail: { reason, scope: accountScope() }
+      }));
+    } catch (_) {}
   }
 
   // ---- nube (cuentas verificadas) ----
@@ -184,6 +193,7 @@ export class SaveSystem {
     const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
     if (!session.token || !this._syncingCloud.acquire(session.scope)) return false;
     let allUploaded = true;
+    let savesChanged = false;
     try {
       const res = await fetch(`${session.apiBase}/api/saves/cloud-all`, {
         headers: { Authorization: `Bearer ${session.token}` }
@@ -206,11 +216,13 @@ export class SaveSystem {
         const local = localById.get(cloud.id);
         if (!local || compareSaveProgress(local, cloud) < 0) {
           await this.database.put(cloud);
+          savesChanged = true;
           continue;
         }
         if (uploadLocal) {
           const winner = { ...local, updatedAt: new Date().toISOString() };
           await this.database.put(winner);
+          savesChanged = true;
           if (!await this.uploadCloud(winner, session, false)) allUploaded = false;
         }
       }
@@ -222,6 +234,7 @@ export class SaveSystem {
           if (!await this.uploadCloud(local, session, false)) allUploaded = false;
         }
       }
+      if (savesChanged) this._notifySavesUpdated('cloud-sync');
       if (allUploaded) this.setSyncStatus('synced');
       else this.setSyncStatus('conflict');
       return allUploaded;
@@ -257,6 +270,7 @@ export class SaveSystem {
   async delete(slotId) {
     const scope = accountScope();
     const deleted = await this.database.delete(slotId);
+    if (deleted && scope === accountScope()) this._notifySavesUpdated('local-delete');
     // La operación local pertenece a la base de datos de su cuenta de origen;
     // si la sesión cambió, no informamos éxito en la interfaz de la cuenta nueva.
     return scope === accountScope() ? deleted : false;
