@@ -459,11 +459,20 @@ export class LobbySystem {
       if (val.length < 3) return;
       _frPrefetchTimer = setTimeout(async () => {
         const k = val.toLowerCase();
+        const token = this._token();
+        const scope = accountScope();
+        const sessionKey = `${scope}:${token || 'guest'}`;
+        if (this._searchCacheSessionKey !== sessionKey) {
+          this._searchCache?.clear();
+          this._searchCacheSessionKey = sessionKey;
+        }
         if (this._searchCache && this._searchCache.has(k)) return;
         try {
           const res = await fetch(`${this.apiBase}/api/users/search?q=${encodeURIComponent(val)}`);
+          if (token !== this._token() || scope !== accountScope()) return;
           if (res.ok) {
             const d = await res.json();
+            if (token !== this._token() || scope !== accountScope()) return;
             this._searchCache.set(k, d);
           }
         } catch (_) {}
@@ -1100,8 +1109,14 @@ export class LobbySystem {
     if (!token) { say('Inicia sesión con tu cuenta para enviar solicitudes.', true); return; }
     let realNick = raw;
     let realId = isId ? asId : '';
-    const cacheKey = raw.toLowerCase();
+    const scope = accountScope();
+    const sessionKey = `${scope}:${token}`;
     if (!this._searchCache) this._searchCache = new Map();
+    if (this._searchCacheSessionKey !== sessionKey) {
+      this._searchCache.clear();
+      this._searchCacheSessionKey = sessionKey;
+    }
+    const cacheKey = raw.toLowerCase();
     let data = this._searchCache.get(cacheKey);
     if (!data) {
       say('Buscando cuenta...', false);
@@ -1112,6 +1127,7 @@ export class LobbySystem {
         clearTimeout(timeout);
         if (!res.ok) throw new Error('search');
         data = await res.json();
+        if (token !== this._token() || scope !== accountScope()) return;
         this._searchCache.set(cacheKey, data);
         setTimeout(() => this._searchCache.delete(cacheKey), 45000);
       } catch (_) {
@@ -1119,6 +1135,7 @@ export class LobbySystem {
         return;
       }
     }
+    if (token !== this._token() || scope !== accountScope()) return;
     if (!data || data.found !== true || !data.user) {
       say('Esa cuenta no existe en el servidor. Verifica el nombre o ID.', true);
       return;
@@ -1148,14 +1165,16 @@ export class LobbySystem {
         body: JSON.stringify({ to: realNick })
       });
       const result = await r.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!r.ok || result.success !== true) {
         say(result.error || `No se pudo enviar la solicitud (HTTP ${r.status}).`, true);
         return;
       }
     } catch (error) {
-      say(error?.message || 'No se pudo enviar la solicitud. Revisa tu conexión.', true);
+      if (token === this._token() && scope === accountScope()) say(error?.message || 'No se pudo enviar la solicitud. Revisa tu conexión.', true);
       return;
     }
+    if (token !== this._token() || scope !== accountScope()) return;
     input.value = '';
     await this.syncFriends();
     say('✓ Solicitud enviada. Queda pendiente hasta que la acepte.', false);
@@ -1227,9 +1246,11 @@ export class LobbySystem {
       let state = buildState(rows, myName);
       if (this._autoAcceptOn() && state.incoming.length) {
         for (const nick of state.incoming) {
+          if (token !== this._token() || scope !== accountScope()) return;
           const response = await fetch(`${this.apiBase}/api/friends/respond`, {
             method: 'POST', headers: H, body: JSON.stringify({ from: nick, accept: true })
           });
+          if (token !== this._token() || scope !== accountScope()) return;
           if (!response.ok) {
             const error = await response.json().catch(() => ({}));
             if (!(response.status === 404 && /no hay solicitud pendiente/i.test(error.error || ''))) this.toast(error.error || `No se pudo aceptar a ${nick} (HTTP ${response.status}).`);
@@ -1244,7 +1265,7 @@ export class LobbySystem {
       try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
       this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
     } catch (e) {
-      this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
+      if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
     } finally { this._syncingFr = false; }
   }
 
@@ -1312,8 +1333,11 @@ export class LobbySystem {
     }
     box.innerHTML = '<p class="fr-empty">Cargando cuentas...</p>';
     try {
+      const scope = accountScope();
       const res = await fetch(`${this.apiBase}/api/users/recent`, { headers: { Authorization: `Bearer ${token}` } });
+      if (token !== this._token() || scope !== accountScope()) return;
       const data = await res.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!res.ok) throw new Error(data.error || 'No se pudieron cargar las cuentas.');
       const me = (this.identity && this.identity.nick ? this.identity.nick : '').toLowerCase();
       let myName = '';
@@ -1336,7 +1360,7 @@ export class LobbySystem {
         </div>`).join('');
       this._paintPresence();
     } catch (err) {
-      box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
+      if (token === this._token()) box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
     }
   }
 
