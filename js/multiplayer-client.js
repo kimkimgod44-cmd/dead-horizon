@@ -199,6 +199,9 @@ export class MultiplayerClient {
     try {
       localStorage.removeItem('cloneXit.savedRoom.v1');
       localStorage.removeItem('cloneXit.savedRoomAt.v1');
+      // No conservar un temporizador congelado al abandonar o caducar una sala.
+      localStorage.removeItem('cloneXit.savedRoomFrozen.v1');
+      localStorage.removeItem('cloneXit.savedRoomRemain.v1');
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -282,7 +285,7 @@ export class MultiplayerClient {
       const leaving = this.currentRoom;
       this.roomRevision = 0;
       this.currentRoom = null;
-      if (leaving) { try { localStorage.removeItem('cloneXit.savedRoom.v1'); } catch (e) { /* sin almacenamiento */ } }
+      if (leaving) this.clearSavedRoom();
       this.streamZombies = false;
       this.clearRemotePlayers();
       this.emit('room_left', msg);
