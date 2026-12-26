@@ -25,6 +25,14 @@ export class AudioSystem {
     this.startDarkAmbientMusic();
   }
 
+  pauseForBackground() {
+    if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {});
+  }
+
+  resumeFromBackground() {
+    if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
+  }
+
   setVolume(v) {
     this.volume = v;
     if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
