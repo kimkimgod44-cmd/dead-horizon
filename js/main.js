@@ -2437,6 +2437,7 @@ class DeadHorizon {
   }
 
   closeSaves() {
+    this.saveUI?.close();
     this.screens.saves.classList.remove('active');
     if (this.saveReturnState === 'playing' && this.player.alive) {
       this.state = 'playing';
