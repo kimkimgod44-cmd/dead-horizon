@@ -4,6 +4,7 @@ import { getApiBase } from './api-config.js';
 import { compareSaveProgress } from './save-conflict.mjs';
 import { trackTelemetry } from './telemetry.js';
 import { createScopedLock } from './scoped-lock.mjs';
+import { createCheckpointGate } from './checkpoint-gate.mjs';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
@@ -11,10 +12,32 @@ export class SaveSystem {
     this._cloudSaveQueue = new SerialTaskQueue();
     this._syncingCloud = createScopedLock();
     this._lastSyncStatus = '';
+    this._checkpointGate = createCheckpointGate();
     this._onlineHandler = () => { if (navigator.onLine !== false) this.syncFromCloud(); };
-    this._visibleHandler = () => { if (!document.hidden && navigator.onLine !== false) this.syncFromCloud(); };
+    this._visibleHandler = () => {
+      if (document.hidden) this.checkpoint();
+      else if (navigator.onLine !== false) this.syncFromCloud();
+    };
+    this._pageHideHandler = () => this.checkpoint();
     window.addEventListener('online', this._onlineHandler);
+    window.addEventListener('pagehide', this._pageHideHandler);
     document.addEventListener('visibilitychange', this._visibleHandler);
+  }
+
+
+  // Punto de recuperación adicional al cambiar de app/pestaña o cerrar la página.
+  // Es de mejor esfuerzo: el guardado periódico sigue siendo la protección principal.
+  checkpoint() {
+    return this._checkpointGate.run(async () => {
+      if (this.game.state !== 'playing') return false;
+      try {
+        await this.save('auto', 'Autoguardado');
+        return true;
+      } catch (error) {
+        this.setSyncStatus('error', error);
+        return false;
+      }
+    });
   }
 
   snapshot() {
