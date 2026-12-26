@@ -7,6 +7,7 @@ export class EffectsSystem {
     this.layer = layer;
     this.bursts = [];
     this.labels = [];
+    this.maxBursts = 100;
   }
 
   bloodBurst(position, critical = false) {
@@ -79,6 +80,7 @@ export class EffectsSystem {
   }
 
   update(dt) {
+    if (this.bursts.length > this.maxBursts) this.bursts.splice(0, this.bursts.length - this.maxBursts);
     for (let i = this.bursts.length - 1; i >= 0; i--) {
       const burst = this.bursts[i];
       burst.life -= dt;
