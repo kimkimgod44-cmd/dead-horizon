@@ -1665,6 +1665,8 @@ class DeadHorizon {
   }
 
   bindAccessibilitySettings() {
+    const read = (key) => { try { return localStorage.getItem(key) === '1'; } catch (_) { return false; } };
+    const write = (key, value) => { try { localStorage.setItem(key, value ? '1' : '0'); } catch (_) {} };
     const bindings = [
       ['opt-high-contrast', 'deadHorizon.a11y.highContrast'],
       ['opt-reduce-motion', 'deadHorizon.a11y.reduceMotion'],
@@ -1674,23 +1676,24 @@ class DeadHorizon {
     for (const [id, key] of bindings) {
       const input = document.getElementById(id);
       if (!input) continue;
-      input.checked = localStorage.getItem(key) === '1';
+      input.checked = read(key);
       input.addEventListener('change', () => {
-        localStorage.setItem(key, input.checked ? '1' : '0');
+        write(key, input.checked);
         this.applyAccessibilitySettings();
       });
     }
   }
 
   applyAccessibilitySettings() {
+    const read = (key) => { try { return localStorage.getItem(key) === '1'; } catch (_) { return false; } };
     const settings = [
       ['deadHorizon.a11y.highContrast', 'a11y-high-contrast'],
       ['deadHorizon.a11y.reduceMotion', 'a11y-reduce-motion'],
       ['deadHorizon.a11y.reduceFlashes', 'a11y-reduce-flashes'],
       ['deadHorizon.a11y.subtitles', 'a11y-subtitles']
     ];
-    for (const [key, className] of settings) document.body.classList.toggle(className, localStorage.getItem(key) === '1');
-    const reduced = localStorage.getItem('deadHorizon.a11y.reduceMotion') === '1';
+    for (const [key, className] of settings) document.body.classList.toggle(className, read(key));
+    const reduced = read('deadHorizon.a11y.reduceMotion');
     const shake = document.getElementById('opt-shake');
     if (shake) shake.disabled = reduced;
     this.shakeIntensity = reduced ? 0 : Number(shake?.value ?? this.shakeIntensity ?? 1.2);
