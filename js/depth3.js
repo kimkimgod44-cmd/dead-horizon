@@ -69,6 +69,15 @@ export class Depth3Systems {
 
   showToast(text, ms = 6000) {
     if (!this.toast) return;
+    if (document.body.classList.contains('a11y-subtitles')) {
+      const captions = document.getElementById('a11y-subtitle');
+      if (captions) {
+        captions.textContent = String(text);
+        captions.classList.add('show');
+        clearTimeout(this._subtitleTimer);
+        this._subtitleTimer = setTimeout(() => captions.classList.remove('show'), Math.max(2500, ms));
+      }
+    }
     this.toast.textContent = text;
     this.toast.classList.add('on');
     clearTimeout(this._toastTimer);
