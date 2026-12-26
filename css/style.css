@@ -3063,3 +3063,55 @@ body.a11y-reduce-flashes #damage-flash, body.a11y-reduce-flashes #lightning-flas
 body.a11y-subtitles .a11y-subtitle.show { display:block; }
 body.a11y-subtitles #cinematic-subtitle { font-size:clamp(15px,2.2vw,20px); line-height:1.45; }
 @media (max-width:760px) { body.a11y-subtitles .a11y-subtitle { font-size:15px; padding:12px; } }
+
+/* Zonas del HUD: diagnóstico oculto por defecto y capas separadas */
+#fps-counter, .perf-live { display:none!important; }
+body.diagnostic-mode #fps-counter {
+  display:block!important; top:8px!important; left:8px!important; right:auto!important;
+  z-index:70!important;
+}
+body.diagnostic-mode .perf-live {
+  display:inline-flex!important; top:auto!important; bottom:calc(205px + env(safe-area-inset-bottom))!important;
+  left:12px!important; right:auto!important; z-index:70!important;
+}
+#hud { z-index:20; }
+#hud .hud-top { position:relative; z-index:35; pointer-events:none; }
+#hud .hud-top > * { pointer-events:auto; }
+#env-hud { z-index:30; }
+#mission-hud, .minimap-wrap { z-index:29; }
+.hud-left, .hud-right { z-index:31; bottom:calc(132px + env(safe-area-inset-bottom)); }
+#hud-compass { z-index:28; }
+#quick-use { z-index:33!important; top:108px!important; left:12px!important; right:auto!important;
+  bottom:auto!important; max-width:min(190px,48vw); display:none; flex-direction:row; flex-wrap:wrap; gap:6px; }
+#hud.active ~ #quick-use.on { display:flex!important; }
+#hud.driving ~ #quick-use.on { display:none!important; }
+#mobile-controls { z-index:40; }
+#vehicle-hud { z-index:45; }
+#interact-prompt { z-index:48; }
+#toast, .a11y-subtitle { z-index:1200; }
+
+@media (max-width:760px) and (orientation:portrait) {
+  #hud .hud-top { padding:6px 8px; gap:6px; }
+  #env-hud { top:48px!important; left:50%!important; transform:translateX(-50%)!important; max-width:calc(100vw - 16px); flex-wrap:wrap; }
+  #mission-hud { top:142px!important; left:10px!important; width:min(160px,42vw)!important; }
+  .minimap-wrap { top:142px!important; right:10px!important; width:88px!important; }
+  .minimap-wrap canvas { width:88px!important; height:88px!important; }
+  #quick-use { top:94px!important; left:10px!important; max-width:calc(100vw - 20px); }
+  .hud-left { left:10px!important; bottom:calc(170px + env(safe-area-inset-bottom))!important; width:150px!important; }
+  .hud-right { right:10px!important; bottom:calc(170px + env(safe-area-inset-bottom))!important; }
+  #vehicle-hud { top:94px!important; left:50%!important; transform:translateX(-50%)!important; width:min(205px,48vw)!important; }
+  .weapon-panel { bottom:calc(104px + env(safe-area-inset-bottom))!important; }
+  .hud-bottom { display:none!important; }
+  body.diagnostic-mode .perf-live { bottom:calc(245px + env(safe-area-inset-bottom))!important; }
+}
+
+@media (max-width:900px) and (orientation:landscape) {
+  #env-hud { top:48px!important; }
+  #mission-hud { top:130px!important; left:10px!important; width:175px!important; }
+  .minimap-wrap { top:130px!important; right:10px!important; }
+  #quick-use { top:98px!important; left:10px!important; }
+  .hud-left { left:10px!important; bottom:calc(106px + env(safe-area-inset-bottom))!important; }
+  .hud-right { right:10px!important; bottom:calc(106px + env(safe-area-inset-bottom))!important; }
+  #vehicle-hud { top:76px!important; left:50%!important; transform:translateX(-50%)!important; }
+  .weapon-panel { bottom:calc(8px + env(safe-area-inset-bottom))!important; }
+}
