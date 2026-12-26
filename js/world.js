@@ -1118,8 +1118,13 @@ export function buildWorld(scene) {
       const items = [[], [], []];
       let solid = 0;
       const push = (variant, x, y, z, sx, sy, sz, yaw, tone) => items[variant].push({ x, y, z, sx, sy, sz, yaw, tone });
-      const solidBox = (x, y, z, w, h) => {
-        const box = new THREE.Box3(new THREE.Vector3(x - w / 2, y - 0.6, z - w / 2), new THREE.Vector3(x + w / 2, y + h, z + w / 2));
+      const solidBox = (x, z, width, depth, minY, maxY) => {
+        // Las rocas son elípticas: usar profundidad propia evita cajas cuadradas
+        // invisibles que bloqueen zonas donde no existe geometría.
+        const box = new THREE.Box3(
+          new THREE.Vector3(x - width / 2, minY, z - depth / 2),
+          new THREE.Vector3(x + width / 2, maxY, z + depth / 2)
+        );
         colliderBoxes.push(box); this.colliders.push(box); solid++;
       };
       // rocas sueltas: más y más grandes en las laderas
@@ -1134,7 +1139,17 @@ export function buildWorld(scene) {
         const y = terrainH(x, z);
         const v = Math.floor(r3 * 3);
         push(v, x, y - 0.18 * size, z, size, size * (0.8 + r4 * 0.5), size * (0.85 + r4 * 0.4), r3 * 6.28, 0.62 + r4 * 0.38);
-        if (size > 1.9 && solid < 4) solidBox(x, y, z, size * 1.5, size * 1.1);
+        if (size > 1.9 && solid < 4) {
+          const rockHeight = size * (0.8 + r4 * 0.5);
+          const rockCenterY = y - 0.18 * size;
+          solidBox(
+            x, z,
+            size * 1.15,
+            size * (0.85 + r4 * 0.4) * 1.15,
+            rockCenterY - rockHeight / 2,
+            rockCenterY + rockHeight / 2
+          );
+        }
       }
       // acantilados: grupos de rocas grandes en fila a lo largo de la curva de nivel
       let cliffs = 0;
