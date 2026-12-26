@@ -105,16 +105,16 @@ export class SaveSystem {
       let lastError = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const response = await fetch(\`\${session.apiBase}/api/saves/cloud-save\`, {
+          const response = await fetch(`${session.apiBase}/api/saves/cloud-save`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: \`Bearer \${session.token}\` },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
             body: JSON.stringify({ slot: data.id, saveData: data })
           });
           if (session.token !== this.token() || session.scope !== accountScope()) return { stale: true };
           if (response.status === 409) return { conflict: true };
           if (!response.ok) {
             const body = await response.json().catch(() => ({}));
-            const error = new Error(body.error || \`No se pudo sincronizar (HTTP \${response.status}).\`);
+            const error = new Error(body.error || `No se pudo sincronizar (HTTP ${response.status}).`);
             if (response.status < 500 && response.status !== 429) return { error };
             throw error;
           }
@@ -144,10 +144,10 @@ export class SaveSystem {
     this._syncingCloud = true;
     let allUploaded = true;
     try {
-      const res = await fetch(\`\${session.apiBase}/api/saves/cloud-all\`, {
-        headers: { Authorization: \`Bearer \${session.token}\` }
+      const res = await fetch(`${session.apiBase}/api/saves/cloud-all`, {
+        headers: { Authorization: `Bearer ${session.token}` }
       });
-      if (!res.ok) throw new Error(\`No se pudieron consultar los guardados (HTTP \${res.status}).\`);
+      if (!res.ok) throw new Error(`No se pudieron consultar los guardados (HTTP ${res.status}).`);
       const { saves } = await res.json();
       if (session.token !== this.token() || session.scope !== accountScope()) return false;
       const localRows = await this.database.getAll();
