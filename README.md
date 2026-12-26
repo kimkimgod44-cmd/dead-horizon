@@ -660,7 +660,7 @@ Los merges a main despliegan automáticamente en Render. **No se requiere migrac
 
 ## Limitaciones conocidas del sprint
 
-- La auditoría final de colisiones necesita recorrer el mapa con Depuración de colisiones activada; las cajas que se vean demasiado grandes deben ajustarse objeto por objeto tras esa revisión.
+- Las rocas de las colinas ahora tienen cajas de colisión derivadas de su escala. La auditoría final de colisiones todavía necesita recorrer el mapa con Depuración de colisiones activada; las cajas que se vean demasiado grandes deben ajustarse objeto por objeto tras esa revisión.
 - El tutorial actual se puede omitir y repetir y explica movimiento, apuntado, disparo y recogida; la oleada práctica breve controlada todavía está pendiente.
 - El repositorio tiene dos modelos GLB base de zombi. Las cinco variantes actuales cambian paleta y escala; incorporar modelos nuevos de mayor detalle queda pendiente de revisar assets y memoria.
 - Hay tres misiones diarias y un desafío semanal. La maestría por familia todavía no se activa: primero debe existir una validación de resultados de partida suficientemente autoritativa para no confiar en contadores enviados por el cliente.
