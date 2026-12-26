@@ -2,7 +2,7 @@ import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { createSessionGuard } from './session-scope-guard.mjs';
 import { getApiBase } from './api-config.js';
-import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
+import { setWalletCoins, getRewardWallet } from './reward-wallet.mjs';
 import { getShopState, getShopCatalog, buyShopItem, equipShopBanner, claimDailyShopCoins } from './shop-api.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
