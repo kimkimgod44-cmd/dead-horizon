@@ -3,7 +3,7 @@ import { accountScope } from './account-scope.js';
 import { createSessionGuard } from './session-scope-guard.mjs';
 import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
-import { getShopState, getShopCatalog, buyShopItem, equipShopBanner } from './shop-api.mjs';
+import { getShopState, getShopCatalog, buyShopItem, equipShopBanner, claimDailyShopCoins } from './shop-api.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } from './match-ledger.mjs';
@@ -2201,29 +2201,38 @@ export class LobbySystem {
       };
     });
 
-    // Recompensa diaria de monedas
+    // Recompensa diaria de monedas: el servidor controla el día y el saldo.
     const claimBtn = document.getElementById('btn-shop-daily-claim');
-    const K_DAILY_COINS = 'cloneXit.dailyCoinsClaim.v1';
-    const today = new Date().toISOString().slice(0, 10);
-    const lastClaim = localStorage.getItem(K_DAILY_COINS);
     if (claimBtn) {
-      if (lastClaim === today) {
-        claimBtn.textContent = 'RECLAMADO HOY ✓';
+      const canClaim = validSession && !!currentState && !currentState.dailyClaimedToday;
+      claimBtn.disabled = !canClaim;
+      claimBtn.style.opacity = canClaim ? '1' : '0.5';
+      claimBtn.textContent = !validSession ? 'INICIA SESIÓN' : !currentState ? 'CARGANDO…' :
+        currentState.dailyClaimedToday ? 'RECLAMADO HOY ✓' : 'RECLAMAR +100 🪙';
+      claimBtn.onclick = async () => {
+        const claimToken = this.game?.auth?.token;
+        const claimScope = accountScope();
+        const isCurrentSession = createSessionGuard(() => this._token(), accountScope, claimToken, claimScope);
+        if (!isCurrentSession() || !this._serverShopState || this._serverShopState.dailyClaimedToday) return;
         claimBtn.disabled = true;
-        claimBtn.style.opacity = '0.5';
-      } else {
-        claimBtn.onclick = () => {
-          const dailyReward = addCoinsOnce(100, `daily-coins:${today}`);
-          if (!dailyReward.ok) {
-            this.game?.depth3?.showToast?.('No se pudieron guardar las monedas diarias. Inténtalo de nuevo.', 3000);
-            return;
-          }
-          localStorage.setItem(K_DAILY_COINS, today);
+        claimBtn.textContent = 'PROCESANDO…';
+        try {
+          const result = await claimDailyShopCoins({ apiBase: this.apiBase, token: claimToken });
+          if (!isCurrentSession()) return;
+          this._serverShopState = {
+            ...this._serverShopState,
+            coins: result.coins,
+            dailyClaimedToday: true
+          };
+          this._paintServerShopBalance(result.coins);
           this.renderShop();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast('🪙 ¡Reclamaste +100 monedas diarias!', 3500);
-          if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 1200, 1.8, 0.28);
-        };
-      }
+          this.game?.depth3?.showToast?.(`🪙 ¡Reclamaste +${result.added} monedas diarias!`, 3500);
+          this.game?.audio?.noiseBurst?.(0.25, 1200, 1.8, 0.28);
+        } catch (err) {
+          if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo reclamar la recompensa diaria.', 3500);
+          if (isCurrentSession()) this.renderShop();
+        }
+      };
     }
   }
 
