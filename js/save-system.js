@@ -128,6 +128,14 @@ export class SaveSystem {
     const data = await this.database.get(slotId);
     if (scope !== accountScope() || !data) return false;
     this.game.restoreSnapshot(data);
+    // La partida guardada ya contiene estos totales: establecerlos como baseline
+    // evita contarlos otra vez cuando vuelva a ejecutarse recordMatchResult().
+    this.game.lobby?.resetRun({
+      kills: this.game.zombies?.kills || 0,
+      days: this.game.environment?.day || 0,
+      time: Math.round(this.game.playTime || 0),
+      distance: this.game.distanceTravelled || 0
+    });
     return true;
   }
 
