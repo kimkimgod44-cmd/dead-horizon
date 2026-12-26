@@ -399,6 +399,8 @@ export class MultiplayerClient {
     if (msg.type === 'revive_error') { this.emit('revive_error', msg); return; }
     if (msg.type === 'duo_invite') { this.emit('duo_invite', msg); return; }
     if (msg.type === 'duo_invite_error') { this.emit('duo_invite_error', msg); return; }
+    if (msg.type === 'duo_invite_sent') { this.emit('duo_invite_sent', msg); return; }
+    if (msg.type === 'duo_invite_accepted') { this.emit('duo_invite_accepted', msg); return; }
 
     if (msg.type === 'player_moved') {
       const rp = this.remotePlayers.get(msg.id);
