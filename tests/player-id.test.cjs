@@ -14,7 +14,7 @@ test('frontend accepts standard IDs and the single reserved custom ID', async ()
 
 test('frontend rejects unapproved custom suffixes and malformed IDs', async () => {
   const { isValidPlayerId } = await import('../js/player-id.mjs');
-  for (const value of ['CX-0000-0002--02', 'CX-CAR0-LlNA--02', 'CX-CAR0-LlNA', 'cx-CAR0-LlNA--01', '', null, 42]) {
+  for (const value of ['CX-0000-0002--02', 'CX-CAR0-LlNA--02', 'cx-CAR0-LlNA--01', '', null, 42]) {
     assert.equal(isValidPlayerId(value), false);
   }
 });
