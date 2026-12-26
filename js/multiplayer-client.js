@@ -393,6 +393,7 @@ export class MultiplayerClient {
 
     if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
     if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
+    if (msg.type === 'clan_chat_sent') { this.emit('clan_chat_sent', msg); return; }
     if (msg.type === 'clan_war_error') { this.emit('clan_war_error', msg); return; }
     if (msg.type === 'clan_chat_error') { this.emit('clan_chat_error', msg); return; }
     if (msg.type === 'revive_error') { this.emit('revive_error', msg); return; }
