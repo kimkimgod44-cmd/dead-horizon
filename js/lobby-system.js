@@ -1423,7 +1423,7 @@ export class LobbySystem {
     const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
     set('fr-my-id', this.identity.id);
     const list = document.getElementById('fr-list'); if (!list) return;
-    this._renderAutoAccept(list); this.loadRecentAccounts();
+    this.loadRecentAccounts();
     const accepted = (this.friends || []).filter(f => f.status === 'aceptada' && f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
     const row = f => `
       <div class="fr-row"><div style="position:relative;display:inline-block;">${avatarChip(f.nick || f.id, 'md')}<span class="status-dot" data-presence-nick="${esc(f.nick || '')}"></span></div>
@@ -1432,6 +1432,7 @@ export class LobbySystem {
       <button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>
       <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button></div>`;
     list.innerHTML = accepted.length ? accepted.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados. Comparte tu ID o añade el de un compañero.</p>';
+    this._renderAutoAccept(list);
     this._paintPresence();
   }
 
