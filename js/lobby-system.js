@@ -380,7 +380,7 @@ export class LobbySystem {
     else if (name === 'stats') { this.renderStats(); this.syncStatsCloud(); }
     else if (name === 'rank') this.renderRank();
     else if (name === 'weapons') this.renderWeapons();
-    else if (name === 'leaderboard') { this._renderLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
+    else if (name === 'leaderboard') { this._renderLeaderboard(); this._loadGlobalLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
     else if (name === 'clans') this.renderClans();
@@ -2780,36 +2780,68 @@ export class LobbySystem {
 
 
   _loadSquadLeaderboard() {
-    let list = readJSON(K_SQUAD_LEADER, null);
-    if (!list || !list.length) {
-      list = [
-        { name: 'Alpha Wolfpack', members: ['YUMI-CREADOR', 'Ghost_99', 'Nova_K'], kills: 142, sector: 'Sector 09 · Zona Cero', time: '48m 20s', verified: true },
-        { name: 'Night Stalkers', members: ['Viper_X', 'Shadow_01'], kills: 118, sector: 'Sector 07 · Distrito Norte', time: '41m 15s', verified: false },
-        { name: 'Escuadrón Fénix', members: ['Ronin_7', 'Marauder', 'Talon'], kills: 96, sector: 'Sector 04 · Refugio', time: '35m 40s', verified: false },
-        { name: 'Last Stand Duo', members: ['Aoi_Blade', 'Ren_Fist'], kills: 84, sector: 'Sector 02 · Periferia', time: '29m 12s', verified: false },
-        { name: 'Biohazard Unit', members: ['Hazmat_4', 'Doc_Miller'], kills: 62, sector: 'Sector 01 · Hospital', time: '22m 50s', verified: false }
-      ];
-      writeJSON(K_SQUAD_LEADER, list);
-    }
-    return list;
+    // No se inventan equipos: el ranking de escuadrones aún no tiene API validada.
+    return [];
   }
 
   _renderSquadLeaderboard() {
-    const list = this._loadSquadLeaderboard();
     const container = document.getElementById('squad-leaderboard-rows');
     if (!container) return;
-    container.innerHTML = list.map((sq, idx) => `
-      <div class="lead-row ${idx === 0 ? 'first' : ''}">
-        <span class="lead-rank">#${idx + 1}</span>
-        <span class="lead-name">
-          <strong style="color:${idx === 0 ? '#ffd453' : '#f1f5ee'}">⚔️ ${esc(sq.name)} ${sq.verified ? '⭐' : ''}</strong>
-          <small>Miembros: ${esc(sq.members.join(', '))}</small>
-        </span>
-        <span class="lead-val" style="font-size:11px;color:#9fe870;">👥 ${sq.members.length} jug.</span>
-        <span class="lead-val kills" style="font-weight:700;">💀 ${sq.kills} kills</span>
-        <span class="lead-val time" style="font-size:11px;">📍 ${esc(sq.sector)} · ⏱ ${esc(sq.time)}</span>
-      </div>
-    `).join('');
+    container.innerHTML = '<div class="lead-empty">El ranking de escuadrones todavía no está disponible. Se mostrará cuando el servidor pueda validar sus resultados.</div>';
+  }
+
+  async _loadGlobalLeaderboard() {
+    const container = document.getElementById('global-leaderboard-rows');
+    const status = document.getElementById('global-leaderboard-status');
+    if (!container) return;
+    const requestId = (this._globalLeaderboardRequestId || 0) + 1;
+    this._globalLeaderboardRequestId = requestId;
+    if (status) status.textContent = 'Conectando con el servidor…';
+    container.innerHTML = '<div class="lead-empty">Cargando clasificación global…</div>';
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
+    try {
+      const response = await fetch(`${this._apiBase()}/api/leaderboard`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (requestId !== this._globalLeaderboardRequestId) return;
+      const rows = Array.isArray(payload?.leaderboard) ? payload.leaderboard : [];
+      const safeRows = rows.filter((row) =>
+        row && typeof row.username === 'string' &&
+        Number.isSafeInteger(Number(row.kills)) && Number(row.kills) >= 0 &&
+        Number.isSafeInteger(Number(row.wave_reached)) && Number(row.wave_reached) >= 1 &&
+        Number.isSafeInteger(Number(row.survived_time)) && Number(row.survived_time) >= 0
+      ).slice(0, 25);
+      if (!safeRows.length) {
+        container.innerHTML = '<div class="lead-empty">Todavía no hay resultados globales registrados.</div>';
+      } else {
+        container.innerHTML = safeRows.map((row, index) => {
+          const seconds = Number(row.survived_time);
+          const duration = seconds >= 3600
+            ? `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`
+            : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+          return `<div class="lead-row ${index === 0 ? 'first' : ''}">
+            <span class="lead-rank">#${index + 1}</span>
+            <span class="lead-name"><strong>${esc(row.username)}</strong><small>Registro recibido por el servidor · No verificado</small></span>
+            <span class="lead-val kills">💀 ${Number(row.kills).toLocaleString('es-MX')}</span>
+            <span class="lead-val days">🌊 Ola ${Number(row.wave_reached).toLocaleString('es-MX')}</span>
+            <span class="lead-val time">⏱ ${esc(duration)}</span>
+          </div>`;
+        }).join('');
+      }
+      if (status) status.textContent = 'Datos del servidor · Los resultados aún no tienen verificación antitrampas.';
+    } catch (error) {
+      if (requestId !== this._globalLeaderboardRequestId) return;
+      container.innerHTML = '<div class="lead-empty">No se pudo conectar al ranking global. Tu progreso local no se modificó.</div>';
+      if (status) status.textContent = 'Servidor no disponible. Intenta de nuevo al volver a abrir esta pantalla.';
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
   }
 
   _renderLeaderboard(sortBy = 'kills') {
