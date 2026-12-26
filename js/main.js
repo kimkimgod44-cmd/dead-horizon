@@ -547,6 +547,10 @@ class DeadHorizon {
   camK() { return (this.camBobLevel ?? 60) / 100 * 1.6; }
 
   clearMatchHud() {
+    // Cerrar overlays evita dejar interfaces de partida activas al volver al menú.
+    this.inventoryUI?.close();
+    this.screens?.inventory?.classList.remove('active');
+    this.screens?.map?.classList.remove('active');
     // Cerrar el editor elimina sus listeners globales de arrastre.
     if (this.hudEditor?.editing) this.hudEditor.close();
     // Salir de un vehículo antes de ocultar el HUD evita dejar controles de conducción flotando.
