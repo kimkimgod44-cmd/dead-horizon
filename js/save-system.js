@@ -115,6 +115,7 @@ export class SaveSystem {
           if (!response.ok) {
             const body = await response.json().catch(() => ({}));
             const error = new Error(body.error || `No se pudo sincronizar (HTTP ${response.status}).`);
+            error.status = response.status;
             if (response.status < 500 && response.status !== 429) return { error };
             throw error;
           }
@@ -133,7 +134,7 @@ export class SaveSystem {
       if (resolveConflict) await this.syncFromCloud();
       return false;
     }
-    this.setSyncStatus('offline', outcome?.error);
+    this.setSyncStatus(outcome?.error?.status ? 'error' : 'offline', outcome?.error);
     return false;
   }
 
