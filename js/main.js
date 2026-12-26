@@ -106,14 +106,24 @@ class DeadHorizon {
     this._telemetryFirstMatch = false;
     this.matchStartedAt = 0;
     this.canvas = document.getElementById('game-canvas');
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    let initialQuality = 'low';
+    try {
+      const savedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
+      if (savedQuality && GRAPHICS_PRESETS[savedQuality]) initialQuality = savedQuality;
+    } catch (e) { /* usar calidad baja por defecto */ }
+    const initialPreset = GRAPHICS_PRESETS[initialQuality] || GRAPHICS_PRESETS.low;
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: initialPreset.aa !== 'Desactivado',
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialPreset.dprCap || 1));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.graphics = GRAPHICS_PRESETS.low;
+    this.graphics = initialPreset;
     this.resolutionScale = 55;
     try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
-    this.quality = 'low';
+    this.quality = initialQuality;
     this.displayBrightness = 1;
     this.displayGamma = 1;
     this.colorIntensity = 118;
