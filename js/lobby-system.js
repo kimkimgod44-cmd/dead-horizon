@@ -2329,6 +2329,7 @@ export class LobbySystem {
 
     const clans = this._serverClans;
     const myClan = this._serverMyClan || null;
+    this._renderClanChatMessages?.();
     const canManage = !!token;
     if (myClan) {
       if (nameEl) nameEl.textContent = 'TU CLAN: ' + myClan.name;
