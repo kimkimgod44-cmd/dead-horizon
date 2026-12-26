@@ -1693,6 +1693,12 @@ export class LobbySystem {
     return true;
   }
 
+  _paintServerShopBalance(coins, status = 'SYNC') {
+    const el = document.getElementById('shop-server-coins-val');
+    if (!el) return;
+    el.textContent = Number.isSafeInteger(coins) && coins >= 0 ? `🪙 ${coins} · ${status}` : status;
+  }
+
   async _ensureServerShopState(token, force = false) {
     if (!token || token === 'test-local') throw new Error('Inicia sesión para comprar equipo sincronizado.');
     if (!force && this._serverShopState && this._serverShopToken === token) return this._serverShopState;
@@ -1703,6 +1709,7 @@ export class LobbySystem {
     const promise = getShopState({ apiBase: this.apiBase, token }).then((state) => {
       if (this.game?.auth?.token !== token) throw new Error('La sesión cambió durante la consulta.');
       this._serverShopState = state;
+      this._paintServerShopBalance(state.coins);
       return state;
     }).finally(() => {
       if (this._serverShopToken === token) this._serverShopStatePromise = null;
@@ -1734,6 +1741,7 @@ export class LobbySystem {
       this._ensureServerShopState(token).then(() => this._renderGear()).catch((err) => {
         console.warn('No se pudo cargar el estado de la tienda:', err);
         if (this.game?.auth?.token === token) {
+          this._paintServerShopBalance(null, 'SIN CONEXIÓN');
           grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo conectar con la tienda. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-shop-retry>REINTENTAR</button>';
           grid.querySelector('[data-shop-retry]')?.addEventListener('click', () => {
             this._ensureServerShopState(token, true).then(() => this._renderGear()).catch(() => this._renderGear());
@@ -1772,6 +1780,7 @@ export class LobbySystem {
         const result = await buyShopItem(it.id, { apiBase: this.apiBase, token: purchaseToken });
         if (this.game?.auth?.token !== purchaseToken) return;
         this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...this._serverShopState.owned, result.itemId])] };
+        this._paintServerShopBalance(result.coins);
         if (!it.activate()) throw new Error('Compra confirmada, pero el equipo no pudo activarse localmente. Vuelve a abrir el inventario.');
         this._renderGear();
         this.game?.depth3?.showToast?.(it.msg, 4000);
@@ -1865,7 +1874,7 @@ export class LobbySystem {
   _renderShopLegacy() {
     this._renderGear();
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = `${this.coins} MONEDAS`;
+    if (el) el.textContent = `${this.coins} MONEDAS LOCALES`;
 
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
     let unlocked = readJSON(K_UNLOCKED_BANNERS, ['default', 'blood']);
