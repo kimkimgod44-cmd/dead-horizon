@@ -5320,7 +5320,8 @@ class DeadHorizon {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+const startDeadHorizon = () => {
+  if (window.__cloneXit) return;
   try {
     window.__cloneXit = new DeadHorizon();
   } catch (error) {
@@ -5328,4 +5329,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const label = document.getElementById('boot-label');
     if (label) label.textContent = 'Error al iniciar WebGL. Revisa la consola.';
   }
-});
+};
+
+// boot-diag.js importa este módulo después de DOMContentLoaded; en ese caso
+// el listener original nunca se ejecutaba y el juego quedaba en la pantalla de arranque.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', startDeadHorizon, { once: true });
+} else {
+  startDeadHorizon();
+}
