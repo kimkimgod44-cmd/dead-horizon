@@ -2395,8 +2395,10 @@ export class LobbySystem {
           if (!isCurrentSession() || !Number.isSafeInteger(clanId) || clanId <= 0 || event.currentTarget.disabled) return;
           event.currentTarget.disabled = true;
           event.currentTarget.textContent = 'UNIÉNDOSE…';
+          let joined = false;
           try {
             await this._clanApi('/api/clans/join', { method: 'POST', token: joinToken, body: { clanId } });
+            joined = true;
             if (!isCurrentSession()) return;
             this._invalidateClanCache();
             await this._syncClans(true);
@@ -2406,7 +2408,9 @@ export class LobbySystem {
             }
           } catch (error) {
             if (isCurrentSession()) {
-              this.game?.depth3?.showToast?.(error.message || 'No se pudo unir al clan.', 3500);
+              this.game?.depth3?.showToast?.(joined
+                ? 'Te uniste al clan, pero no se pudo actualizar la lista. Reintenta la sincronización.'
+                : (error.message || 'No se pudo unir al clan.'), 3500);
               this.renderClans();
             }
           }
@@ -2420,8 +2424,10 @@ export class LobbySystem {
       const isCurrentSession = createSessionGuard(() => this._token(), accountScope, leaveToken, leaveScope);
       if (!isCurrentSession() || !this._serverMyClan) return;
       leaveBtn.disabled = true;
+      let left = false;
       try {
         await this._clanApi('/api/clans/leave', { method: 'POST', token: leaveToken, body: {} });
+        left = true;
         if (!isCurrentSession()) return;
         this._invalidateClanCache();
         await this._syncClans(true);
@@ -2431,7 +2437,9 @@ export class LobbySystem {
         }
       } catch (error) {
         if (isCurrentSession()) {
-          this.game?.depth3?.showToast?.(error.message || 'No se pudo salir del clan.', 3500);
+          this.game?.depth3?.showToast?.(left
+            ? 'Saliste del clan, pero no se pudo actualizar la lista. Reintenta la sincronización.'
+            : (error.message || 'No se pudo salir del clan.'), 3500);
           this.renderClans();
         }
       } finally {
