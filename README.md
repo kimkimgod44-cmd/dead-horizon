@@ -666,3 +666,15 @@ Los merges a main despliegan automáticamente en Render. **No se requiere migrac
 - Hay tres misiones diarias y un desafío semanal. La maestría por familia todavía no se activa: primero debe existir una validación de resultados de partida suficientemente autoritativa para no confiar en contadores enviados por el cliente.
 - El ping mostrado en el navegador de salas es el RTT cliente-servidor. No mide la conexión entre cada pareja de jugadores.
 - El objetivo de 30 FPS sostenidos en Android de gama media, la reconexión cooperativa y el comportamiento de los HUD en todos los tamaños requieren prueba manual.
+
+
+## Verificación automatizada del sprint
+
+Desde la raíz del repositorio, con Node.js 22 instalado:
+
+```bash
+npm install
+npm test
+```
+
+El comando ejecuta las pruebas automatizadas descubiertas por Node en `tests/` (incluida la prueba de guiñada de vehículos). Esto no sustituye las comprobaciones manuales de conducción, HUD, multijugador, guardado ni medición de FPS en Android. Esas comprobaciones deben completarse sobre la versión desplegada antes de marcar el sprint como aceptado.
