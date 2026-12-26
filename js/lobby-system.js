@@ -233,9 +233,6 @@ export class LobbySystem {
         this.game.depth3?.showToast(`DÚO DINÁMICO FORMADO CON ${msg.from}.`, 4000);
       });
       mp0.on('duo_invite', (msg) => {
-        let currentUsername = this.identity.nick;
-        try { currentUsername = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || currentUsername; } catch (_) {}
-        if (msg.to && msg.to.toLowerCase() !== String(currentUsername || '').toLowerCase()) return;
         if (msg.accepted) {
           const last = this._lastDuoInvite;
           if (!last || last.token !== this._token() || last.scope !== accountScope() ||
