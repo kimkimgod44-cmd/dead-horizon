@@ -1,4 +1,5 @@
 import './account-scope.js';
+import { recommendGraphicsPreset } from './graphics-preset.mjs';
 import { trackTelemetry } from './telemetry.js';
 import { getApiBase } from './api-config.js';
 import { getShopState } from './shop-api.mjs';
@@ -1774,17 +1775,11 @@ class DeadHorizon {
   }
 
   getRecommendedGraphicsPreset() {
-    const cores = navigator.hardwareConcurrency || 4;
-    const memory = navigator.deviceMemory || 4;
-    const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
-    if (mobile) {
-      if (cores >= 8 && memory >= 8) return 'medium';
-      if (cores >= 6 && memory >= 6) return 'soft';
-      return 'low';
-    }
-    if (cores >= 8 && memory >= 8) return 'high';
-    if (cores >= 6 && memory >= 4) return 'medium';
-    return 'low';
+    return recommendGraphicsPreset({
+      cores: navigator.hardwareConcurrency || 4,
+      memory: navigator.deviceMemory || 4,
+      mobile: /Android|iPhone|iPad/i.test(navigator.userAgent || '')
+    });
   }
 
   applyGraphicsQuality(value) {
