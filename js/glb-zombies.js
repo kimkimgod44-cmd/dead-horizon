@@ -12,6 +12,13 @@ const templates = {};
 // Ajuste de brillo de los infectados (sube TINT si se ven muy oscuros, bájalo si se ven claros)
 const ZOMBIE_LIFT = 0.4;
 const ZOMBIE_TINT = 1.6;
+const VISUAL_VARIANTS = [
+  { name: 'ceniza', tint: new THREE.Color('#7b8279'), brightness: 0.82, tintStrength: 0.18, scale: 0.92 },
+  { name: 'musgo', tint: new THREE.Color('#69765c'), brightness: 0.90, tintStrength: 0.16, scale: 1.05 },
+  { name: 'barro', tint: new THREE.Color('#786454'), brightness: 0.86, tintStrength: 0.18, scale: 1.00 },
+  { name: 'palido', tint: new THREE.Color('#b2aa95'), brightness: 0.82, tintStrength: 0.16, scale: 1.08 },
+  { name: 'amoratado', tint: new THREE.Color('#56666b'), brightness: 0.88, tintStrength: 0.16, scale: 0.96 }
+];
 
 // Los GLB traian los colores de vertice en 0-255 (el estandar pide 0-1): salian blancos y "brillando".
 export function normalizeVertexColors(root, lift = 1) {
@@ -69,30 +76,36 @@ function buildGlbZombie(type, config) {
   if (!src) return null;
 
   const root = src.clone(true);
+  const variant = VISUAL_VARIANTS[Math.floor(Math.random() * VISUAL_VARIANTS.length)];
   const byName = {};
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
-    // material propio por zombi: el destello de daño no debe afectar a todos a la vez
-    o.material = o.material.clone();
+    // Material propio por zombi: el daño y la paleta no afectan a los demás clones.
+    o.material = Array.isArray(o.material) ? o.material.map((material) => material.clone()) : o.material.clone();
     const instanceMaterials = Array.isArray(o.material) ? o.material : [o.material];
     for (const material of instanceMaterials) {
       material.userData = { ...(material.userData || {}), uxZombieOwned: true };
+      if (material.color) {
+        material.color.multiplyScalar(ZOMBIE_TINT * variant.brightness);
+        material.color.lerp(variant.tint, variant.tintStrength);
+      }
+      if (material.emissive) material.emissive.set(0x000000);
+      if ('metalness' in material) material.metalness = 0;
+      if ('roughness' in material) material.roughness = 0.95;
+      if ('envMapIntensity' in material) material.envMapIntensity = 0.25;
+      material.needsUpdate = true;
     }
-    // sin brillo propio y menos claros: antes se veían casi blancos y "brillaban" de noche
-    if (o.material.color) o.material.color.multiplyScalar(ZOMBIE_TINT);
-    if (o.material.emissive) o.material.emissive.set(0x000000);
-    o.material.metalness = 0;
-    o.material.roughness = 0.95;
-    o.material.envMapIntensity = 0.25;
     o.userData.zone = zoneFor(o.name);
     byName[o.name] = o;
   });
 
   const group = new THREE.Group();
   group.add(root);
-  group.scale.setScalar(config ? config.scale : 1);
+  const baseScale = Number.isFinite(config?.scale) ? config.scale : 1;
+  group.scale.setScalar(baseScale * variant.scale);
+  group.userData.visualVariant = variant.name;
 
   // piezas con los mismos nombres que usa el código de animación y de daño
   group.userData.parts = {
