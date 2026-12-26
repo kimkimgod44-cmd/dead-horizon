@@ -155,6 +155,7 @@ export class LobbySystem {
     this.identity = this._loadIdentity();
     this.stats = this._loadStats();
     this._matchLedgerScope = accountScope();
+    this._statsMemoryScope = this._matchLedgerScope;
     this.matchLedger = this._loadMatchLedger();
     this._bindStatsPersistence();
     this.weaponsSeen = readJSON(K_WEAPONS, {});
