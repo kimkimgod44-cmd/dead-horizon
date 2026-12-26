@@ -2076,7 +2076,6 @@ export class LobbySystem {
         if (isCurrentSession()) { this._renderShopLegacy(); this._renderShopView(); }
       }
     }));
-  }
 
     // Apertura interactiva de cofres sorpresa
     document.querySelectorAll('.btn-open-crate').forEach((btn) => {
