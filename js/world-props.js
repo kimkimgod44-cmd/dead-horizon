@@ -600,8 +600,15 @@ function trafficCones(ctx) {
   const n = 3 + Math.floor(ctx.rng() * 4);
   for (let i = 0; i < n; i++) {
     const x = rr(ctx.rng, -1.4, 1.4), z = rr(ctx.rng, -1.4, 1.4), down = ctx.rng() < 0.25;
-    if (down) bag.cyl('cone', 0.02, 0.17, 0.6, 8, x, 0.14, z, 0, 0, Math.PI / 2 - 0.15);
-    else { bag.cyl('cone', 0.03, 0.18, 0.62, 8, x, 0.31, z); bag.cyl('white', 0.2, 0.2, 0.04, 8, x, 0.02, z); bag.cyl('white', 0.1, 0.13, 0.08, 8, x, 0.4, z); }
+    if (down) {
+      bag.cyl('cone', 0.02, 0.17, 0.6, 8, x, 0.14, z, 0, 0, Math.PI / 2 - 0.15);
+      ctx.urban.addCollider(ctx.cell, s.x + x, s.z + z, 0.62, 0.36, 0.24);
+    } else {
+      bag.cyl('cone', 0.03, 0.18, 0.62, 8, x, 0.31, z);
+      bag.cyl('white', 0.2, 0.2, 0.04, 8, x, 0.02, z);
+      bag.cyl('white', 0.1, 0.13, 0.08, 8, x, 0.4, z);
+      ctx.urban.addCollider(ctx.cell, s.x + x, s.z + z, 0.38, 0.38, 0.62);
+    }
   }
   commit(ctx, bag, s.x, s.z, 0, true);
   return true;
