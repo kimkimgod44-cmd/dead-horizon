@@ -54,6 +54,28 @@ const githubAuthRateLimit = createRateLimiter({
   message: 'Demasiados intentos de autenticación. Intenta más tarde.'
 });
 
+// Límites de escritura para reducir spam en ranking, tienda y guardados.
+const leaderboardSubmitRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: 'Has enviado demasiados resultados. Espera un momento.'
+});
+const shopBuyRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 12,
+  message: 'Demasiadas compras seguidas. Espera un momento.'
+});
+const dailyClaimRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 3,
+  message: 'Demasiados intentos de reclamar monedas. Espera un momento.'
+});
+const cloudSaveRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: 'Demasiados guardados seguidos. Espera un momento.'
+});
+
 // ========================================================
 // 1. BASE DE DATOS GLOBAL: NEON POSTGRESQL (Tablas y Rankings)
 // ========================================================
@@ -685,7 +707,7 @@ app.get('/api/leaderboard', async (req, res) => {
 });
 
 // Guardar puntaje en el ranking
-app.post('/api/leaderboard/submit', async (req, res) => {
+app.post('/api/leaderboard/submit', leaderboardSubmitRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
@@ -715,7 +737,7 @@ app.post('/api/leaderboard/submit', async (req, res) => {
 });
 
 // Guardado y carga en la nube (cualquier cuenta con sesión válida)
-app.post('/api/saves/cloud-save', async (req, res) => {
+app.post('/api/saves/cloud-save', cloudSaveRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
@@ -915,7 +937,7 @@ app.get('/api/shop/state', async (req, res) => {
 });
 
 // Compra un artículo: el precio lo decide el servidor, no el navegador
-app.post('/api/shop/buy', async (req, res) => {
+app.post('/api/shop/buy', shopBuyRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
@@ -978,7 +1000,7 @@ app.post('/api/shop/equip', async (req, res) => {
 });
 
 // Monedas diarias: una vez por día (fecha del servidor)
-app.post('/api/shop/daily-claim', async (req, res) => {
+app.post('/api/shop/daily-claim', dailyClaimRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
