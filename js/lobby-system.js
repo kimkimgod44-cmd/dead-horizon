@@ -2491,9 +2491,21 @@ export class LobbySystem {
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
   _apiBase() { return getApiBase(); }
   async _cloudSaveExtra() {
-    const t = this._token(); if (!t) return;
+    const t = this._token();
+    const scope = accountScope();
+    if (!t || !scope) return;
+    const isCurrentSession = () => t === this._token() && scope === accountScope();
+    if (!isCurrentSession()) return;
+    const value = JSON.stringify({ value: this.profileExtra });
     try {
-      await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ value: this.profileExtra }) });
+      if (!isCurrentSession()) return;
+      await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+        body: value
+      });
+      // La respuesta de una sesión anterior nunca debe desencadenar más trabajo local.
+      if (!isCurrentSession()) return;
     } catch (e) { /* sin red */ }
   }
 
