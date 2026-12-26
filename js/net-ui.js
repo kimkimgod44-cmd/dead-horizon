@@ -223,7 +223,7 @@ export class NetUI {
     mp.on('room_map', (m) => { if (this.lobby.activeRoom) { this.lobby.activeRoom.map = m.map; this._roomSystem((m.by || 'El anfitrión') + ' eligió el mapa ' + ((ROOM_MAPS[m.map] || {}).name || m.map)); this.renderRoom(); } });
     mp.on('room_kicked', (m) => { this.toast('Fuiste expulsado de la sala por ' + (m.by || 'el anfitrión') + '.'); });
     mp.on('room_error', (m) => this.toast(m.error || 'No se pudo entrar a la sala.'));
-    mp.on('room_started', () => { this._roomSystem('La partida está por comenzar…'); });
+    mp.on('room_started', (m) => { if (this.lobby.activeRoom) { this.lobby.activeRoom.started = true; this.renderRoom(); } this._roomSystem('La partida está por comenzar…'); });
     mp.on('chat', (m) => this._onRoomChat(m));
     mp.on('global_history', (m) => {
       this.gMsgs = (m.messages || []).map((x) => this._toMsg(x.username, x.text, x.ts));
@@ -463,7 +463,7 @@ export class NetUI {
       const chg = card.querySelector('.rmc-change'); if (chg) chg.hidden = !isHost;
       const note = card.querySelector('.rmc-note'); if (note) note.textContent = isHost ? 'Tú eliges el mapa de la sala.' : 'El anfitrión elige el mapa.';
     }
-    set('lobby-room-state', room ? 'En sala' : (this.connected ? 'Conectado' : 'Desconectado'));
+    set('lobby-room-state', room ? (room.started ? 'En partida' : 'En sala') : (this.connected ? 'Conectado' : 'Desconectado'));
     const list = this.$('lobby-players-list');
     if (list) {
       if (!room) {
