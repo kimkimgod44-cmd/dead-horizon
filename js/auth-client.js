@@ -324,6 +324,8 @@ export class AuthClient {
   }
 
   logout() {
+    // Elimina cualquier resto de la caché local antigua de amigos al cerrar sesión.
+    localStorage.removeItem('cloneXit.friends.v1');
     localStorage.removeItem('deadHorizon.authToken');
     localStorage.removeItem('deadHorizon.authUser');
     this.token = null;
