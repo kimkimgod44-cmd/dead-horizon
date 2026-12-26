@@ -26,7 +26,7 @@ function bootAccount(shared, user) {
     localStorage,
     sessionStorage,
     document: { addEventListener() {} },
-    window: { confirm() { return false; } },
+    window: { confirm() { return false; }, addEventListener() {} },
     location: { reload() {} },
     console,
     JSON,
@@ -207,4 +207,21 @@ test('separa el clan seleccionado entre cuentas', () => {
   const accountAReloaded = bootAccount(shared, { id: 101, username: 'JugadorA' });
   assert.equal(accountAReloaded.localStorage.getItem('cloneXit.myClan.v1'), 'clan-alpha');
   assert.equal(accountB.localStorage.getItem('cloneXit.myClan.v1'), 'clan-beta');
+});
+
+
+test('actualiza el aislamiento si cambia la cuenta sin recargar la página', () => {
+  const shared = new Map();
+  const accountA = bootAccount(shared, { id: 101, username: 'JugadorA' });
+  accountA.localStorage.setItem('cloneXit.stats.v1', JSON.stringify({ kills: 12 }));
+
+  accountA.localStorage.setItem('deadHorizon.authUser', JSON.stringify({ id: 202, username: 'JugadorB' }));
+  assert.equal(accountA.scope, 'u101', 'el contexto inicial del test sigue siendo el de A');
+  assert.equal(accountA.localStorage.getItem('cloneXit.stats.v1'), null, 'B no debe leer las estadísticas de A');
+  accountA.localStorage.setItem('cloneXit.stats.v1', JSON.stringify({ kills: 3 }));
+
+  accountA.localStorage.setItem('deadHorizon.authUser', JSON.stringify({ id: 101, username: 'JugadorA' }));
+  assert.deepEqual(JSON.parse(accountA.localStorage.getItem('cloneXit.stats.v1')), { kills: 12 });
+  accountA.localStorage.setItem('deadHorizon.authUser', JSON.stringify({ id: 202, username: 'JugadorB' }));
+  assert.deepEqual(JSON.parse(accountA.localStorage.getItem('cloneXit.stats.v1')), { kills: 3 });
 });
