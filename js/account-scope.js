@@ -12,7 +12,7 @@ const put = (k, v) => { try { orig.set.call(localStorage, k, v); } catch (e) { /
 
 // Claves que pertenecen a la cuenta (todo lo demás son ajustes del dispositivo y se comparte)
 const PER_ACCOUNT = new Set([
-  'cloneXit.identity.v1', 'cloneXit.autoAccept.v1', 'cloneXit.stats.v1', 'cloneXit.matchLedger.v1', 'cloneXit.statsUpdatedAt.v1', 'cloneXit.weaponsSeen.v1', 'cloneXit.armory.v1', 'cloneXit.loadout.v1', 'cloneXit.weaponLevels.v1', 'cloneXit.friends.v1', 'cloneXit.leaderboard.v2',
+  'cloneXit.savedRoomAt.v1', 'cloneXit.savedRoomFrozen.v1', 'cloneXit.savedRoomRemain.v1', 'cloneXit.savedRoom.v1', 'cloneXit.map.v1', 'cloneXit.eco.v1', 'cloneXit.identity.v1', 'cloneXit.autoAccept.v1', 'cloneXit.stats.v1', 'cloneXit.matchLedger.v1', 'cloneXit.statsUpdatedAt.v1', 'cloneXit.weaponsSeen.v1', 'cloneXit.armory.v1', 'cloneXit.loadout.v1', 'cloneXit.weaponLevels.v1', 'cloneXit.friends.v1', 'cloneXit.leaderboard.v2',
   'cloneXit.streaks.v1', 'cloneXit.achievements.v1', 'cloneXit.achv95.v1', 'deadHorizon.stash.v1', 'cloneXit.bosses.v1', 'cloneXit.nvUnlocked.v1', 'cloneXit.suppressor.v1', 'cloneXit.suppressorOn.v1', 'cloneXit.peerAchievements.v1', 'cloneXit.profileExtra.v1', 'cloneXit.squadLeader.v1', 'cloneXit.clanChat.v1', 'cloneXit.myClan.v1', 'cloneXit.coins.v1', 'cloneXit.rewardWallet.v1', 'cloneXit.unlockedBanners.v1', 'cloneXit.lastRankSeen', 'cloneXit.clans.v1', 'cloneXit.dailyCoinsClaim.v1', 'cloneXit.squadRewardWeek.v1', 'cloneXit.stash.v1',
   'cloneXit.duoProgress.v1', 'cloneXit.avatar.v1', 'cloneXit.bonusXp', 'cloneXit.daily.v1', 'cloneXit.weekXpCap.v1', 'cloneXit.achTrack.v1', 'cloneXit.skills.v1',
   'cloneXit.status.v1', 'cloneXit.profession.v1', 'cloneXit.power.v1', 'cloneXit.loot.v1',
