@@ -1707,7 +1707,11 @@ export class LobbySystem {
     const input = document.getElementById('clan-chat-input');
     const sendBtn = document.getElementById('btn-clan-chat-send');
 
-    const activeClanKey = () => this._serverMyClan ? String(this._serverMyClan.id) : null;
+    const clanSessionCurrent = () =>
+      this._serverClansToken === (this._token() || 'guest') &&
+      this._serverClansScope === accountScope();
+    const activeClanKey = () => clanSessionCurrent() && this._serverMyClan
+      ? String(this._serverMyClan.id) : null;
     const readClanMessages = () => {
       const key = activeClanKey();
       if (!key) return [];
@@ -1742,7 +1746,7 @@ export class LobbySystem {
       input.value = '';
       const now = new Date();
       const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      const myClan = this._serverMyClan || null;
+      const myClan = clanSessionCurrent() ? (this._serverMyClan || null) : null;
       if (!myClan) {
         this.game?.depth3?.showToast?.('Debes pertenecer a un clan sincronizado para usar este chat.', 3200);
         return;
@@ -1768,7 +1772,7 @@ export class LobbySystem {
     // Escuchar mensajes de clan entrantes del WebSocket
     if (this.game?.multiplayer) {
       this.game.multiplayer.on('clan_chat', (d) => {
-        if (!this._serverMyClan || !d || typeof d.text !== 'string') return;
+        if (!clanSessionCurrent() || !this._serverMyClan || !d || typeof d.text !== 'string') return;
         const msgs = readClanMessages();
         msgs.push({ from: d.from, tag: this._serverMyClan.tag || 'CLAN', text: d.text.slice(0, 240), time: 'Ahora' });
         writeClanMessages(msgs);
