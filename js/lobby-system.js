@@ -1745,18 +1745,23 @@ export class LobbySystem {
 
   async _ensureServerShopState(token, force = false) {
     if (!token || token === 'test-local') throw new Error('Inicia sesión para comprar equipo sincronizado.');
-    if (!force && this._serverShopState && this._serverShopToken === token) return this._serverShopState;
-    if (!force && this._serverShopStatePromise && this._serverShopToken === token) return this._serverShopStatePromise;
+    const scope = accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
+    if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
+    const sameSession = this._serverShopToken === token && this._serverShopScope === scope;
+    if (!force && this._serverShopState && sameSession) return this._serverShopState;
+    if (!force && this._serverShopStatePromise && sameSession) return this._serverShopStatePromise;
 
     this._serverShopToken = token;
+    this._serverShopScope = scope;
     this._serverShopState = null;
     const promise = getShopState({ apiBase: this.apiBase, token }).then((state) => {
-      if (this.game?.auth?.token !== token) throw new Error('La sesión cambió durante la consulta.');
+      if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
       this._serverShopState = state;
       this._paintServerShopBalance(state.coins);
       return state;
     }).finally(() => {
-      if (this._serverShopToken === token) this._serverShopStatePromise = null;
+      if (this._serverShopStatePromise === promise) this._serverShopStatePromise = null;
     });
     this._serverShopStatePromise = promise;
     return promise;
