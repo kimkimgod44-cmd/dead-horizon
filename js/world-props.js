@@ -710,7 +710,11 @@ function hillRocks(ctx) {
     const h = terrainH(x, z);
     if (h < 0.7) continue;
     const s = rr(rng, 0.5, 1.6);
-    bag.add('rock', ROCK, x, h + s * 0.25, z, rng() * 3, rng() * 3, rng() * 3, s * rr(rng, 0.9, 1.5), s * 0.7, s);
+    const scaleX = s * rr(rng, 0.9, 1.5);
+    const scaleY = s * 0.7;
+    bag.add('rock', ROCK, x, h + s * 0.25, z, rng() * 3, rng() * 3, rng() * 3, scaleX, scaleY, s);
+    // Cada roca recibe una caja simple ajustada a su escala; antes eran solo visuales.
+    ctx.urban.addColliderY(ctx.cell, x, z, scaleX * 1.15, s * 1.15, h, h + scaleY * 1.2);
     n++;
   }
   if (n) commit(ctx, bag, 0, 0, 0, true);
