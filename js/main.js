@@ -1737,6 +1737,8 @@ class DeadHorizon {
     }
     const select = document.getElementById('opt-quality');
     if (select) select.value = key;
+    const pauseSelect = document.getElementById('pause-quality');
+    if (pauseSelect) pauseSelect.value = key;
     if (this.reflections) {
       const mode = this.graphics.reflectMode || (this.graphics.shadows ? 'all' : 'off');
       if (this.reflections.mode !== mode) this.reflections.setMode(mode);
