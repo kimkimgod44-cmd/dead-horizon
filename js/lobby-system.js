@@ -2453,8 +2453,9 @@ export class LobbySystem {
           this.game?.depth3?.showToast?.(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
         }
       } catch (error) {
-        inventory.addItem?.('scrap', 100);
+        // Nunca devolver recursos usando el inventario de una cuenta distinta.
         if (isCurrentSession()) {
+          inventory.addItem?.('scrap', 100);
           this.game?.depth3?.showToast?.(error.message || 'No se pudo fundar el clan.', 3500);
           this.renderClans();
         }
