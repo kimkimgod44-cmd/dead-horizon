@@ -1,5 +1,6 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
+import { createSessionGuard } from './session-scope-guard.mjs';
 import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
 import { getShopState, buyShopItem } from './shop-api.mjs';
@@ -2813,7 +2814,7 @@ export class LobbySystem {
     const token = this._token();
     const scope = accountScope();
     if (!token) return false;
-    const isCurrentSession = () => token === this._token() && scope === accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
     return this._statsSaveQueue.enqueue(async () => {
       if (!isCurrentSession()) return false;
       const local = this._loadMatchLedger();
