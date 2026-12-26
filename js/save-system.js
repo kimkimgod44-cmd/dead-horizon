@@ -76,6 +76,7 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
+    if (session.token) this.setSyncStatus('pending');
     this.uploadCloud(data, session);
     return data;
   }
