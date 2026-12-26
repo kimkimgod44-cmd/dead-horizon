@@ -3152,3 +3152,33 @@ body.diagnostic-mode .perf-live {
   #screen-lobby .room-browser-row { align-items:center; }
   #screen-lobby .room-browser-row .fr-info small { font-size:9px; }
 }
+
+
+/* Pulido visual del sprint: paleta apagada aplicada solo al render 3D.
+   Los menús y el HUD conservan sus colores y contraste de lectura. */
+#game-canvas {
+  filter: saturate(.74) contrast(1.035) brightness(.96);
+}
+
+/* Salida táctil del vehículo: siempre identificable y separada del acelerador. */
+#car-drive .car-exit-touch {
+  min-width: 72px;
+  min-height: 48px;
+  border: 1px solid rgba(224, 196, 151, .72);
+  background: rgba(62, 43, 31, .94);
+  color: #f4e8d6;
+  font-weight: 800;
+  letter-spacing: .04em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .38);
+}
+#car-drive .car-exit-touch:active {
+  background: rgba(104, 66, 43, .98);
+  transform: scale(.96);
+}
+#car-drive .car-btn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.1;
+  font-weight: 800;
+}
