@@ -2384,6 +2384,10 @@ export class LobbySystem {
 
     const clans = this._serverClans;
     const myClan = this._serverMyClan || null;
+    const legacyClanId = localStorage.getItem('cloneXit.myClan.v1') || '';
+    const legacyClans = readJSON('cloneXit.clans.v1', []);
+    const legacyClan = !myClan && Array.isArray(legacyClans)
+      ? legacyClans.find((clan) => String(clan.id) === legacyClanId) || null : null;
     this._renderClanChatMessages?.();
     const canManage = !!token;
     if (myClan) {
@@ -2397,16 +2401,27 @@ export class LobbySystem {
     } else {
       if (nameEl) nameEl.textContent = 'TU CLAN: NINGUNO';
       if (tagEl) tagEl.textContent = '[---]';
-      if (descEl) descEl.textContent = token
-        ? 'No perteneces a ningún clan. Puedes unirte a uno o fundar tu hermandad.'
-        : 'Inicia sesión para unirte o fundar una hermandad.';
+      if (descEl) descEl.textContent = legacyClan
+        ? `Detectamos el clan antiguo [${legacyClan.tag}] ${legacyClan.name}, guardado solo en este dispositivo. No se migró automáticamente; revisa los datos y vuelve a fundarlo para sincronizarlo.`
+        : token
+          ? 'No perteneces a ningún clan. Puedes unirte a uno o fundar tu hermandad.'
+          : 'Inicia sesión para unirte o fundar una hermandad.';
+      if (legacyClan) {
+        const legacyNameInput = document.getElementById('clan-input-name');
+        const legacyTagInput = document.getElementById('clan-input-tag');
+        if (legacyNameInput && !legacyNameInput.value) legacyNameInput.value = String(legacyClan.name || '').slice(0, 40);
+        if (legacyTagInput && !legacyTagInput.value) legacyTagInput.value = String(legacyClan.tag || '').slice(0, 6);
+      }
       if (lvlEl) lvlEl.textContent = 'NIVEL -';
       if (memEl) memEl.textContent = 'Miembros: 0/0';
       if (buffEl) buffEl.textContent = 'Sin ventaja activa';
       if (leaveBtn) leaveBtn.style.display = 'none';
     }
 
-    if (createBtn) createBtn.disabled = !canManage || !!myClan;
+    if (createBtn) {
+      createBtn.disabled = !canManage || !!myClan;
+      createBtn.textContent = legacyClan ? 'RECREAR CLAN LOCAL' : 'CREAR CLAN';
+    }
     if (rows) {
       rows.innerHTML = clans.map((clan, index) => {
         const count = Number(clan.count ?? clan.members?.length ?? 0);
