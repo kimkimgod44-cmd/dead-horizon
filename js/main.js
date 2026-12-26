@@ -395,6 +395,7 @@ class DeadHorizon {
 
     this.bindUI();
     this.bindAccessibilitySettings();
+    this.bindCollisionDebugSetting();
     const promptEl = document.getElementById('interact-prompt');
     if (promptEl) {
       promptEl.addEventListener('click', (e) => {
@@ -876,6 +877,18 @@ class DeadHorizon {
       if (e.code === 'F8') {
         e.preventDefault();
         this.toggleCollisionDebug();
+        try { localStorage.setItem('deadHorizon.collisionDebug', this._collisionDebugEnabled ? '1' : '0'); } catch (_) {}
+        const option = document.getElementById('opt-collision-debug');
+        if (option) option.checked = this._collisionDebugEnabled;
+        return;
+      }
+      if (e.code === 'F9') {
+        e.preventDefault();
+        const active = document.body.classList.toggle('diagnostic-mode');
+        try { localStorage.setItem('deadHorizon.diagnostics', active ? '1' : '0'); } catch (_) {}
+        const option = document.getElementById('opt-diagnostics');
+        if (option) option.checked = active;
+        this.depth3?.showToast?.(active ? 'Diagnóstico FPS/MEM activado · F9 para ocultar' : 'Diagnóstico FPS/MEM desactivado', 2200);
         return;
       }
       if (this.isCinematic && (e.code === 'Space' || e.code === 'Escape')) {
@@ -1676,7 +1689,8 @@ class DeadHorizon {
       ['opt-reduce-motion', 'deadHorizon.a11y.reduceMotion'],
       ['opt-reduce-flashes', 'deadHorizon.a11y.reduceFlashes'],
       ['opt-subtitles', 'deadHorizon.a11y.subtitles'],
-      ['opt-telemetry', 'deadHorizon.telemetryConsent']
+      ['opt-telemetry', 'deadHorizon.telemetryConsent'],
+      ['opt-diagnostics', 'deadHorizon.diagnostics']
     ];
     for (const [id, key] of bindings) {
       const input = document.getElementById(id);
@@ -1689,13 +1703,27 @@ class DeadHorizon {
     }
   }
 
+  bindCollisionDebugSetting() {
+    const input = document.getElementById('opt-collision-debug');
+    if (!input) return;
+    let enabled = false;
+    try { enabled = localStorage.getItem('deadHorizon.collisionDebug') === '1'; } catch (_) {}
+    input.checked = enabled;
+    input.addEventListener('change', () => {
+      try { localStorage.setItem('deadHorizon.collisionDebug', input.checked ? '1' : '0'); } catch (_) {}
+      if (this._collisionDebugEnabled !== input.checked) this.toggleCollisionDebug();
+    });
+    if (enabled && !this._collisionDebugEnabled) this.toggleCollisionDebug();
+  }
+
   applyAccessibilitySettings() {
     const read = (key) => { try { return localStorage.getItem(key) === '1'; } catch (_) { return false; } };
     const settings = [
       ['deadHorizon.a11y.highContrast', 'a11y-high-contrast'],
       ['deadHorizon.a11y.reduceMotion', 'a11y-reduce-motion'],
       ['deadHorizon.a11y.reduceFlashes', 'a11y-reduce-flashes'],
-      ['deadHorizon.a11y.subtitles', 'a11y-subtitles']
+      ['deadHorizon.a11y.subtitles', 'a11y-subtitles'],
+      ['deadHorizon.diagnostics', 'diagnostic-mode']
     ];
     for (const [key, className] of settings) document.body.classList.toggle(className, read(key));
     const reduced = read('deadHorizon.a11y.reduceMotion');
