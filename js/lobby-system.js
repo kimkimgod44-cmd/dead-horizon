@@ -1786,6 +1786,10 @@ export class LobbySystem {
         writeClanMessages(msgs);
         renderMsgs();
       });
+      this.game.multiplayer.on('clan_chat_error', (d) => {
+        if (!clanSessionCurrent()) return;
+        this.game?.depth3?.showToast?.(d?.error || 'No se pudo enviar el mensaje del clan.', 3200);
+      });
     }
 
     renderMsgs();
