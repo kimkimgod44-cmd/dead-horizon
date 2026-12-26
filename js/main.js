@@ -1739,7 +1739,8 @@ class DeadHorizon {
       if (this.reflections.mode !== mode) this.reflections.setMode(mode);
       else this.reflections.setIntensity(this.graphics.reflect ?? 1);
     }
-    if (this.zombies) this.zombies.maxHordeAlive = this.graphics.maxZombies || 60;
+    if (this.zombies?.setQualityLimit) this.zombies.setQualityLimit(this.graphics.maxZombies || 60);
+    else if (this.zombies) this.zombies.maxHordeAlive = this.graphics.maxZombies || 60;
     if (this.effects) this.effects.maxBursts = this.graphics.maxParticles || 80;
     if (this.environment) this.environment.perfFogMul = this.graphics.fogMul ?? 1;
     this.applyVisualTuning({
