@@ -1,4 +1,5 @@
 import './account-scope.js';
+import { trackTelemetry } from './telemetry.js';
 import { getApiBase } from './api-config.js';
 import { PerfLite } from './perf-lite.js';
 import { PerfAdvanced } from './perf-advanced.js';
@@ -100,6 +101,9 @@ const GRAPHICS_PRESETS = {
 
 class DeadHorizon {
   constructor() {
+    this.appStartedAt = Date.now();
+    this._telemetryFirstMatch = false;
+    this.matchStartedAt = 0;
     this.canvas = document.getElementById('game-canvas');
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
@@ -1671,7 +1675,8 @@ class DeadHorizon {
       ['opt-high-contrast', 'deadHorizon.a11y.highContrast'],
       ['opt-reduce-motion', 'deadHorizon.a11y.reduceMotion'],
       ['opt-reduce-flashes', 'deadHorizon.a11y.reduceFlashes'],
-      ['opt-subtitles', 'deadHorizon.a11y.subtitles']
+      ['opt-subtitles', 'deadHorizon.a11y.subtitles'],
+      ['opt-telemetry', 'deadHorizon.telemetryConsent']
     ];
     for (const [id, key] of bindings) {
       const input = document.getElementById(id);
@@ -2085,6 +2090,11 @@ class DeadHorizon {
           setP(1, 'Sincronizando controles…');
           Object.values(this.screens).forEach((s) => s.classList.remove('active'));
           this.state = 'playing';
+          this.matchStartedAt = Date.now();
+          if (!this._telemetryFirstMatch) {
+            this._telemetryFirstMatch = true;
+            trackTelemetry('first_match_started', { durationMs: this.matchStartedAt - this.appStartedAt });
+          }
           this.startCinematic();
           setTimeout(() => startTutorial(), 1500);
           await nf();
@@ -2112,6 +2122,10 @@ class DeadHorizon {
   }
 
   endGame() {
+    if (this.state === 'playing' && this.matchStartedAt) {
+      trackTelemetry('match_abandoned', { durationMs: Date.now() - this.matchStartedAt, category: 'manual' });
+      this.matchStartedAt = 0;
+    }
     this.clearMatchHud();
     this.state = 'menu';
   }
