@@ -2541,6 +2541,7 @@ class DeadHorizon {
       this.hud.classList.remove('melee');
     }
     if (!this.vehicles.enterNearest()) return;
+    this.input.carControls = { steer: 0, throttle: 0, turbo: false };
     this.drivingVehicle = this.vehicles.active;
     if (this.audio && this.audio.startEngine) this.audio.startEngine(this.drivingVehicle.data.style || 'car');
     this.hud.classList.add('driving');
@@ -2559,6 +2560,7 @@ class DeadHorizon {
     if (this.audio && this.audio.updateWindRush) this.audio.updateWindRush(0, false);
     if (this.audio && this.audio.updateTurbulence) this.audio.updateTurbulence(0, 0);
     this.drivingVehicle = null;
+    this.input.carControls = { steer: 0, throttle: 0, turbo: false };
     this.yaw = heading + Math.PI;
     this.hud.classList.remove('driving');
     document.body.classList.remove('driving');
