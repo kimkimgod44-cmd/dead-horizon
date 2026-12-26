@@ -5,17 +5,54 @@ export class SaveUI {
     this.slotsEl = document.getElementById('save-slots');
     this.statusEl = document.getElementById('save-db-status');
     this.allowSave = false;
+    this.isOpen = false;
+    this._renderVersion = 0;
+    this._storageCount = 0;
+    this._status = 'pending';
+    window.addEventListener('deadHorizon:saves-updated', (event) => {
+      // Ignora eventos tardíos de otra sesión/cuenta.
+      if (!this.isOpen || event.detail?.scope !== this.saveSystem.database.scope) return;
+      this.render();
+    });
+    window.addEventListener('deadHorizon:save-status', (event) => {
+      this._status = event.detail?.status || 'pending';
+      this.paintStatus();
+    });
   }
 
   async open(allowSave = false) {
     this.allowSave = allowSave;
+    this.isOpen = true;
     await this.render();
   }
 
+  close() {
+    this.isOpen = false;
+    this._renderVersion++;
+  }
+
+  paintStatus() {
+    if (!this.statusEl) return;
+    const labels = {
+      pending: 'sincronización pendiente',
+      synced: 'nube sincronizada',
+      offline: 'sin conexión · guardado local',
+      error: 'error de sincronización · guardado local',
+      conflict: 'revisando diferencias',
+      guest: 'solo almacenamiento local'
+    };
+    const label = labels[this._status] || 'estado de sincronización desconocido';
+    this.statusEl.textContent = `IndexedDB · ${this._storageCount} partida${this._storageCount === 1 ? '' : 's'} · ${label}`;
+    this.statusEl.dataset.syncStatus = this._status;
+  }
+
   async render() {
-    if (!this.slotsEl) return;
+    if (!this.slotsEl || !this.isOpen) return;
+    const version = ++this._renderVersion;
     const saves = await this.saveSystem.list();
+    if (!this.isOpen || version !== this._renderVersion) return;
     const byId = new Map(saves.map((save) => [save.id, save]));
+    this._storageCount = saves.length;
     this.slotsEl.innerHTML = '';
     const slots = [
       { id: 'auto', name: 'AUTOGUARDADO', manual: false },
@@ -30,13 +67,14 @@ export class SaveUI {
       const date = save ? new Date(save.updatedAt).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '';
       const minutes = save ? Math.floor(save.playTime / 60) : 0;
       const seconds = save ? save.playTime % 60 : 0;
+      const zone = save ? String(save.zone || 'ZONA 07').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) : '';
       card.innerHTML = `
         <div class="save-slot-head">
           <span class="save-slot-name">${slot.name}</span>
           <span class="save-slot-state">${save ? 'OCUPADA' : 'VACÍA'}</span>
         </div>
         ${save ? `
-          <div class="save-zone">${save.zone || 'ZONA 07'}</div>
+          <div class="save-zone">${zone}</div>
           <div class="save-details">
             <span>${date}</span>
             <span>${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} de juego</span>
@@ -52,10 +90,12 @@ export class SaveUI {
       `;
       this.slotsEl.appendChild(card);
     }
-    if (this.statusEl) this.statusEl.textContent = `Base de datos: IndexedDB · ${saves.length} partida${saves.length === 1 ? '' : 's'} almacenada${saves.length === 1 ? '' : 's'}`;
+    this.paintStatus();
   }
 
   bind() {
+    if (!this.slotsEl || this._bound) return;
+    this._bound = true;
     this.slotsEl.addEventListener('click', async (event) => {
       const loadBtn = event.target.closest('[data-load]');
       const saveBtn = event.target.closest('[data-save]');
