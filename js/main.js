@@ -2122,7 +2122,7 @@ class DeadHorizon {
   }
 
   endGame() {
-    if (this.state === 'playing' && this.matchStartedAt) {
+    if ((this.state === 'playing' || this.state === 'paused') && this.matchStartedAt) {
       trackTelemetry('match_abandoned', { durationMs: Date.now() - this.matchStartedAt, category: 'manual' });
       this.matchStartedAt = 0;
     }
