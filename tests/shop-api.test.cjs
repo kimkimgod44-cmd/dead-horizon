@@ -1,6 +1,10 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { getShopState, buyShopItem, equipShopBanner, claimDailyShopCoins } from '../js/shop-api.mjs';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+let getShopState, buyShopItem, equipShopBanner, claimDailyShopCoins;
+test.before(async () => {
+  ({ getShopState, buyShopItem, equipShopBanner, claimDailyShopCoins } = await import('../js/shop-api.mjs'));
+});
 
 function fakeFetch(payload, status = 200) {
   const calls = [];
