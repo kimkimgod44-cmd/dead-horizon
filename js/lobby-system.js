@@ -1707,22 +1707,33 @@ export class LobbySystem {
     const input = document.getElementById('clan-chat-input');
     const sendBtn = document.getElementById('btn-clan-chat-send');
 
+    const activeClanKey = () => this._serverMyClan ? String(this._serverMyClan.id) : null;
+    const readClanMessages = () => {
+      const key = activeClanKey();
+      if (!key) return [];
+      const all = readJSON(K_CLAN_MSGS, {});
+      return all && !Array.isArray(all) && Array.isArray(all[key]) ? all[key] : [];
+    };
+    const writeClanMessages = (messages) => {
+      const key = activeClanKey();
+      if (!key) return;
+      const stored = readJSON(K_CLAN_MSGS, {});
+      const all = stored && !Array.isArray(stored) ? stored : {};
+      all[key] = messages.slice(-40);
+      writeJSON(K_CLAN_MSGS, all);
+    };
     const renderMsgs = () => {
       if (!box) return;
-      let msgs = readJSON(K_CLAN_MSGS, null);
-      if (Array.isArray(msgs)) msgs = msgs.filter((m) => !['Alpha_Ldr', 'Sombra_9'].includes(m.from));
-      if (!msgs || !msgs.length) {
-        msgs = [];
-        writeJSON(K_CLAN_MSGS, msgs);
-      }
+      const msgs = readClanMessages();
       box.innerHTML = msgs.map((m) => `
         <div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
-          <strong style="color:#7fe0c0;">[${esc(m.tag || 'CLAN')}] ${esc(m.from)}</strong> <span style="font-size:9px;color:#8c9d8c;">${esc(m.time)}</span>
+          <strong style="color:#7fe0c0;">[${esc(m.tag || 'CLAN')}] ${esc(m.from)}</strong> <span style="font-size:9px;color:#8c9d8c;">${esc(m.time || '')}</span>
           <div style="color:#e6efe2;margin-top:2px;">${esc(m.text)}</div>
         </div>
-      `).join('');
+      `).join('') || '<small style="color:#829083;">Los mensajes de este clan aparecerán aquí.</small>';
       box.scrollTop = box.scrollHeight;
     };
+    this._renderClanChatMessages = renderMsgs;
 
     const send = () => {
       if (!input) return;
@@ -1731,17 +1742,17 @@ export class LobbySystem {
       input.value = '';
       const now = new Date();
       const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      let msgs = readJSON(K_CLAN_MSGS, []) || [];
       const myClan = this._serverMyClan || null;
       if (!myClan) {
         this.game?.depth3?.showToast?.('Debes pertenecer a un clan sincronizado para usar este chat.', 3200);
         return;
       }
+      let msgs = readClanMessages();
       const tag = myClan.tag || 'CLAN';
       const myNick = this.identity?.nick || 'YUMI-CREADOR';
       msgs.push({ from: myNick, tag, text, time });
       if (msgs.length > 40) msgs.shift();
-      writeJSON(K_CLAN_MSGS, msgs);
+      writeClanMessages(msgs);
       renderMsgs();
 
       // Transmitir al servidor multijugador para otros miembros del clan
@@ -1757,10 +1768,10 @@ export class LobbySystem {
     // Escuchar mensajes de clan entrantes del WebSocket
     if (this.game?.multiplayer) {
       this.game.multiplayer.on('clan_chat', (d) => {
-        let msgs = readJSON(K_CLAN_MSGS, []) || [];
-        msgs.push({ from: d.from, tag: this._serverMyClan?.tag || 'CLAN', text: d.text, time: 'Ahora' });
-        if (msgs.length > 40) msgs.shift();
-        writeJSON(K_CLAN_MSGS, msgs);
+        if (!this._serverMyClan || !d || typeof d.text !== 'string') return;
+        const msgs = readClanMessages();
+        msgs.push({ from: d.from, tag: this._serverMyClan.tag || 'CLAN', text: d.text.slice(0, 240), time: 'Ahora' });
+        writeClanMessages(msgs);
         renderMsgs();
       });
     }
