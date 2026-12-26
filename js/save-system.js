@@ -1,11 +1,18 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
+import { compareSaveProgress } from './save-conflict.mjs';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
     this.database = database;
     this._cloudSaveQueue = new SerialTaskQueue();
+    this._syncingCloud = false;
+    this._lastSyncStatus = '';
+    this._onlineHandler = () => { if (navigator.onLine !== false) this.syncFromCloud(); };
+    this._visibleHandler = () => { if (!document.hidden && navigator.onLine !== false) this.syncFromCloud(); };
+    window.addEventListener('online', this._onlineHandler);
+    document.addEventListener('visibilitychange', this._visibleHandler);
   }
 
   snapshot() {
@@ -69,6 +76,7 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
+    if (session.token) this.setSyncStatus('pending');
     this.uploadCloud(data, session);
     return data;
   }
@@ -80,46 +88,110 @@ export class SaveSystem {
   token() {
     try { const t = localStorage.getItem('deadHorizon.authToken'); return t === 'test-local' ? null : t; } catch (e) { return null; }
   }
-  async uploadCloud(data, session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() }) {
-    // Captura la identidad al crear el snapshot: una tarea en cola nunca toma el token
-    // de otra cuenta que haya iniciado sesión mientras esperaba.
-    return this._cloudSaveQueue.enqueue(async () => {
-      if (!session.token || session.token !== this.token() || session.scope !== accountScope()) return;
-      try {
-        const response = await fetch(`${session.apiBase}/api/saves/cloud-save`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
-          body: JSON.stringify({ slot: data.id, saveData: data })
-        });
-        // Si el servidor rechaza un guardado antiguo, recupera la versión más reciente
-        // únicamente si la sesión sigue perteneciendo a la misma cuenta.
-        if (response.status === 409 && session.token === this.token() && session.scope === accountScope()) {
-          await this.syncFromCloud();
-        }
-      } catch (e) { /* sin conexión: se guarda solo en este navegador */ }
-    });
+  setSyncStatus(status, error = null) {
+    this._lastSyncStatus = status;
+    try {
+      window.dispatchEvent(new CustomEvent('deadHorizon:save-status', {
+        detail: { status, message: error ? String(error.message || error).slice(0, 180) : '' }
+      }));
+    } catch (_) {}
+    if (status === 'offline' && this.game.depth3?.showToast) {
+      this.game.depth3.showToast('Sin conexión: el progreso quedó guardado en este dispositivo. Se reintentará al volver la conexión.', 5200);
+    }
   }
 
-  // Baja de la nube las partidas que no estén en este navegador o que sean más nuevas
-  async syncFromCloud() {
-    const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
-    if (!session.token) return;
-    try {
-      const res = await fetch(`${session.apiBase}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${session.token}` } });
-      if (!res.ok || session.token !== this.token() || session.scope !== accountScope()) return;
-      const { saves } = await res.json();
-      if (session.token !== this.token() || session.scope !== accountScope()) return;
-      for (const row of saves || []) {
-        if (session.token !== this.token() || session.scope !== accountScope()) return;
-        const cloud = row.save_data;
-        if (!cloud || !cloud.id) continue;
-        const local = await this.database.get(cloud.id).catch(() => null);
-        if (session.token !== this.token() || session.scope !== accountScope()) return;
-        const cloudTime = Date.parse(cloud.updatedAt || row.updated_at || 0) || 0;
-        const localTime = local ? (Date.parse(local.updatedAt) || 0) : -1;
-        if (!local || cloudTime > localTime) await this.database.put(cloud);
+  async uploadCloud(data, session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() }, resolveConflict = true) {
+    const outcome = await this._cloudSaveQueue.enqueue(async () => {
+      if (!session.token || session.token !== this.token() || session.scope !== accountScope()) return { stale: true };
+      let lastError = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const response = await fetch(`${session.apiBase}/api/saves/cloud-save`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+            body: JSON.stringify({ slot: data.id, saveData: data })
+          });
+          if (session.token !== this.token() || session.scope !== accountScope()) return { stale: true };
+          if (response.status === 409) return { conflict: true };
+          if (!response.ok) {
+            const body = await response.json().catch(() => ({}));
+            const error = new Error(body.error || `No se pudo sincronizar (HTTP ${response.status}).`);
+            error.status = response.status;
+            if (response.status < 500 && response.status !== 429) return { error };
+            throw error;
+          }
+          return { ok: true };
+        } catch (error) {
+          lastError = error;
+          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
+        }
       }
-    } catch (e) { /* sin conexión */ }
+      return { error: lastError || new Error('No se pudo sincronizar.') };
+    });
+    if (outcome?.stale) return false;
+    if (outcome?.ok) { this.setSyncStatus('synced'); return true; }
+    if (outcome?.conflict) {
+      this.setSyncStatus('conflict');
+      if (resolveConflict) await this.syncFromCloud();
+      return false;
+    }
+    this.setSyncStatus(outcome?.error?.status ? 'error' : 'offline', outcome?.error);
+    return false;
+  }
+
+  // Resuelve conflictos por progreso y, si empatan, por fecha de actualización.
+  async syncFromCloud({ uploadLocal = true } = {}) {
+    const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
+    if (!session.token || this._syncingCloud) return false;
+    this._syncingCloud = true;
+    let allUploaded = true;
+    try {
+      const res = await fetch(`${session.apiBase}/api/saves/cloud-all`, {
+        headers: { Authorization: `Bearer ${session.token}` }
+      });
+      if (!res.ok) throw new Error(`No se pudieron consultar los guardados (HTTP ${res.status}).`);
+      const { saves } = await res.json();
+      if (session.token !== this.token() || session.scope !== accountScope()) return false;
+      const localRows = await this.database.getAll();
+      if (session.token !== this.token() || session.scope !== accountScope()) return false;
+      const localById = new Map(localRows.map((row) => [row.id, row]));
+      const cloudById = new Map();
+
+      for (const row of saves || []) {
+        if (session.token !== this.token() || session.scope !== accountScope()) return false;
+        let cloud = row.save_data;
+        if (typeof cloud === 'string') { try { cloud = JSON.parse(cloud); } catch (_) { continue; } }
+        if (!cloud || !cloud.id) continue;
+        if (!cloud.updatedAt && row.updated_at) cloud.updatedAt = row.updated_at;
+        cloudById.set(cloud.id, cloud);
+        const local = localById.get(cloud.id);
+        if (!local || compareSaveProgress(local, cloud) < 0) {
+          await this.database.put(cloud);
+          continue;
+        }
+        if (uploadLocal) {
+          const winner = { ...local, updatedAt: new Date().toISOString() };
+          await this.database.put(winner);
+          if (!await this.uploadCloud(winner, session, false)) allUploaded = false;
+        }
+      }
+
+      if (uploadLocal) {
+        for (const local of localRows) {
+          if (session.token !== this.token() || session.scope !== accountScope()) return false;
+          if (cloudById.has(local.id)) continue;
+          if (!await this.uploadCloud(local, session, false)) allUploaded = false;
+        }
+      }
+      if (allUploaded) this.setSyncStatus('synced');
+      else this.setSyncStatus('conflict');
+      return allUploaded;
+    } catch (error) {
+      if (session.token === this.token() && session.scope === accountScope()) this.setSyncStatus('offline', error);
+      return false;
+    } finally {
+      this._syncingCloud = false;
+    }
   }
 
   async load(slotId) {
