@@ -88,11 +88,12 @@ try {
 } catch (e) { /* sin almacenamiento */ }
 
 const GRAPHICS_PRESETS = {
-  low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 90, exposure: 1.0, ambient: 0.9 },
-  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: true, shadowSize: 768, drawDistance: 290, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.6, color: 110, exposure: 1.03, ambient: 1.0 },
-  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 350, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 125, exposure: 1.06, ambient: 1.1 },
-  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 140, exposure: 1.1, ambient: 1.2 },
-  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 155, exposure: 1.14, ambient: 1.3 },
+  low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 82, exposure: 1.0, ambient: 0.9, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
+  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 88, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
+  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 92, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
+  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 350, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 96, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
+  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 100, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
+  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 105, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
   ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 170, exposure: 1.18, ambient: 1.4, hdr: true },
   custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 130, exposure: 1.06, ambient: 1.1 }
 };
@@ -389,6 +390,7 @@ class DeadHorizon {
     this.raycaster = new THREE.Raycaster();
 
     this.bindUI();
+    this.bindAccessibilitySettings();
     const promptEl = document.getElementById('interact-prompt');
     if (promptEl) {
       promptEl.addEventListener('click', (e) => {
@@ -452,6 +454,7 @@ class DeadHorizon {
         if (slider) slider.value = storedRadio;
       }
     } catch (error) { /* sin almacenamiento */ }
+    this.applyAccessibilitySettings();
     this.renderCharacterCards();
     this.setupResponsive();
     this.updateHUD();
@@ -462,6 +465,19 @@ class DeadHorizon {
     this.camera.position.set(52, 32, 58);
     this.camera.lookAt(0, 6, 0);
     this.bootSequence();
+    this._rafId = 0;
+    this._visibilityHandler = () => {
+      if (document.hidden) {
+        if (this._rafId) cancelAnimationFrame(this._rafId);
+        this._rafId = 0;
+        this.audio?.pauseForBackground?.();
+      } else {
+        this.clock.getDelta();
+        this.audio?.resumeFromBackground?.();
+        if (!this._rafId) this._rafId = requestAnimationFrame(() => this.animate());
+      }
+    };
+    document.addEventListener('visibilitychange', this._visibilityHandler);
     this.animate();
   }
 
@@ -1648,8 +1664,53 @@ class DeadHorizon {
     }
   }
 
+  bindAccessibilitySettings() {
+    const read = (key) => { try { return localStorage.getItem(key) === '1'; } catch (_) { return false; } };
+    const write = (key, value) => { try { localStorage.setItem(key, value ? '1' : '0'); } catch (_) {} };
+    const bindings = [
+      ['opt-high-contrast', 'deadHorizon.a11y.highContrast'],
+      ['opt-reduce-motion', 'deadHorizon.a11y.reduceMotion'],
+      ['opt-reduce-flashes', 'deadHorizon.a11y.reduceFlashes'],
+      ['opt-subtitles', 'deadHorizon.a11y.subtitles']
+    ];
+    for (const [id, key] of bindings) {
+      const input = document.getElementById(id);
+      if (!input) continue;
+      input.checked = read(key);
+      input.addEventListener('change', () => {
+        write(key, input.checked);
+        this.applyAccessibilitySettings();
+      });
+    }
+  }
+
+  applyAccessibilitySettings() {
+    const read = (key) => { try { return localStorage.getItem(key) === '1'; } catch (_) { return false; } };
+    const settings = [
+      ['deadHorizon.a11y.highContrast', 'a11y-high-contrast'],
+      ['deadHorizon.a11y.reduceMotion', 'a11y-reduce-motion'],
+      ['deadHorizon.a11y.reduceFlashes', 'a11y-reduce-flashes'],
+      ['deadHorizon.a11y.subtitles', 'a11y-subtitles']
+    ];
+    for (const [key, className] of settings) document.body.classList.toggle(className, read(key));
+    const reduced = read('deadHorizon.a11y.reduceMotion');
+    const shake = document.getElementById('opt-shake');
+    if (shake) shake.disabled = reduced;
+    this.shakeIntensity = reduced ? 0 : Number(shake?.value ?? this.shakeIntensity ?? 1.2);
+  }
+
+  getRecommendedGraphicsPreset() {
+    const cores = navigator.hardwareConcurrency || 4;
+    const memory = navigator.deviceMemory || 4;
+    const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
+    if (mobile && (cores <= 4 || memory <= 3)) return 'low';
+    if (!mobile && cores >= 8 && memory >= 8) return 'high';
+    if (cores >= 6 && memory >= 4) return 'medium';
+    return 'low';
+  }
+
   applyGraphicsQuality(value) {
-    let key = GRAPHICS_PRESETS[value] ? value : 'standard';
+    let key = value === 'auto' ? this.getRecommendedGraphicsPreset() : (GRAPHICS_PRESETS[value] ? value : 'standard');
     if (key === 'ultra4k' && !this.supports4K()) {
       key = 'max';
       if (this.depth3 && this.depth3.showToast) this.depth3.showToast('4K no disponible en esta GPU. Se aplicó Máximo.', 4200);
@@ -1676,11 +1737,17 @@ class DeadHorizon {
     }
     const select = document.getElementById('opt-quality');
     if (select) select.value = key;
+    const pauseSelect = document.getElementById('pause-quality');
+    if (pauseSelect) pauseSelect.value = key;
     if (this.reflections) {
       const mode = this.graphics.reflectMode || (this.graphics.shadows ? 'all' : 'off');
       if (this.reflections.mode !== mode) this.reflections.setMode(mode);
       else this.reflections.setIntensity(this.graphics.reflect ?? 1);
     }
+    if (this.zombies?.setQualityLimit) this.zombies.setQualityLimit(this.graphics.maxZombies || 60);
+    else if (this.zombies) this.zombies.maxHordeAlive = this.graphics.maxZombies || 60;
+    if (this.effects) this.effects.maxBursts = this.graphics.maxParticles || 80;
+    if (this.environment) this.environment.perfFogMul = this.graphics.fogMul ?? 1;
     this.applyVisualTuning({
       color: this.graphics.color, exposure: this.graphics.exposure,
       ambient: this.graphics.ambient, reflect: this.graphics.reflect,
@@ -4449,7 +4516,7 @@ class DeadHorizon {
         this.camera.position.set(targetX + 18, 14, targetZ - 20);
         this.camera.lookAt(this.rescuePlane.position);
       } else {
-        // Pantalla de victoria con Sobreveviste
+        // Pantalla de victoria con Sobreviviste
         this.lobby?.recordMatchResult(this.zombies?.kills || 0, this.environment?.day || 1, Math.round(this.playTime || 0), { victory: true, distance: this.distanceTravelled });
         this.showVictoryScreen();
       }
@@ -5035,7 +5102,8 @@ class DeadHorizon {
   }
 
   animate() {
-    requestAnimationFrame(() => this.animate());
+    if (document.hidden) { this._rafId = 0; return; }
+    this._rafId = requestAnimationFrame(() => this.animate());
     // Con la pantalla de inicio de sesión abierta el mundo 3D queda tapado: no se actualiza ni se dibuja (evita que el teclado y los toques vayan lentos)
     // En el arranque (login y selector de gráficos) el mundo no se actualiza ni se dibuja: antes se construían zonas y se dibujaba detrás del login
     if (this.state === 'boot') { this.clock.getDelta(); return; }

@@ -1612,9 +1612,11 @@
     <label class="setting">
       <div><strong>Calidad gráfica</strong><small>Resolución, sombras y densidad ambiental</small></div>
       <select id="opt-quality">
+        <option value="auto">Automático recomendado</option>
         <option value="low">1 · Bajo (640×360)</option>
         <option value="soft">2 · Suave (854×480)</option>
-        <option value="standard" selected>3 · Estándar (1280×720)</option>
+        <option value="medium">3 · Medio (960×540)</option>
+        <option value="standard" selected>4 · Estándar (1280×720)</option>
         <option value="high">4 · Alto (1600×900)</option>
         <option value="max">5 · Máximo (1920×1080)</option>
         <option value="ultra4k">6 · Ultra 4K (3840×2160)</option>
@@ -2032,6 +2034,10 @@
       <div><strong>Intensidad de sacudida</strong><small>Fuerza del temblor de cámara al recibir daño</small></div>
       <input id="opt-shake" type="range" min="0" max="2" step="0.1" value="1.2">
     </label>
+    <label class="setting"><div><strong>Alto contraste</strong><small>Mejora la separación entre texto, paneles y botones</small></div><input id="opt-high-contrast" type="checkbox"></label>
+    <label class="setting"><div><strong>Reducir movimiento</strong><small>Desactiva la sacudida de cámara y reduce animaciones de interfaz</small></div><input id="opt-reduce-motion" type="checkbox"></label>
+    <label class="setting"><div><strong>Reducir destellos</strong><small>Oculta flashes de daño y relámpagos</small></div><input id="opt-reduce-flashes" type="checkbox"></label>
+    <label class="setting"><div><strong>Subtítulos de avisos</strong><small>Muestra avisos importantes en una franja de lectura</small></div><input id="opt-subtitles" type="checkbox"></label>
     </div>
     <div class="tab-pane" data-pane="ui">
     <label class="setting">
@@ -2286,8 +2292,10 @@
     <div class="pause-quality">
       <label><span>Calidad</span>
         <select id="pause-quality">
+          <option value="auto">Automático recomendado</option>
           <option value="low">Bajo</option>
           <option value="soft">Suave</option>
+          <option value="medium">Medio</option>
           <option value="standard" selected>Estándar</option>
           <option value="high">Alto</option>
           <option value="max">Máximo</option>
@@ -2556,7 +2564,8 @@
   </div>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="a11y-subtitle" class="a11y-subtitle" role="status" aria-live="polite"></div>
 <div id="fade"></div>
 <script type="dh-defer" data-src="js/pwa.js"></script>
 <script type="dh-defer" data-src="js/main.js" data-module></script>

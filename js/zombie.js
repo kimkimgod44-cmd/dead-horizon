@@ -25,6 +25,7 @@ export class ZombieManager {
     this.hordeWave = 0;
     this.hordeSpawnFailures = 0;
     this.maxHordeAlive = 80;
+    this.maxTotalAlive = 100;
     this.alertMaterials = this.createAlertMaterials();
     this.spawnAll();
   }
@@ -63,7 +64,7 @@ export class ZombieManager {
     const points = Array.isArray(this.spawnPoints) ? this.spawnPoints.filter((point) =>
       point && Number.isFinite(point.x) && Number.isFinite(point.z)
     ) : [];
-    const count = Number.isFinite(CONFIG.zombieCount) ? Math.max(0, Math.floor(CONFIG.zombieCount)) : 0;
+    const count = Number.isFinite(CONFIG.zombieCount) ? Math.min(this.maxTotalAlive, Math.max(0, Math.floor(CONFIG.zombieCount))) : 0;
     if (!points.length || count === 0) return;
     for (let i = 0; i < count; i++) {
       const base = points[i % points.length];
@@ -125,7 +126,13 @@ export class ZombieManager {
     return true;
   }
 
+  setQualityLimit(limit) {
+    this.maxTotalAlive = Math.max(16, Math.min(120, Math.floor(Number(limit) || 60)));
+    this.maxHordeAlive = this.maxTotalAlive;
+  }
+
   spawn(position, forcedType = null) {
+    if (this.aliveCount >= this.maxTotalAlive) return null;
     const type = forcedType || pickZombieType();
     const config = ZOMBIE_TYPES[type];
     const model = createZombieModel(type, config);
@@ -216,6 +223,7 @@ export class ZombieManager {
       : Math.random() < 0.1 ? 'screamer'
       : 'walker';
     const zombie = this.spawn(new THREE.Vector3(x, 0, z), type);
+    if (!zombie) return null;
     zombie.inHorde = true;
     return true;
   }

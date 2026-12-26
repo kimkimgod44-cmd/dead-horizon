@@ -3045,3 +3045,21 @@ body.is-aiming #quick-use { display: none !important; }
 .wpa-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .wpa-slots .btn { padding: 6px 4px; font-size: 10px; }
 .weapon-slot .wlv { font-style: normal; font-size: 9px; color: #c7ff3d; margin-left: 3px; }
+
+/* Accesibilidad */
+body.a11y-high-contrast { --text:#fff; --muted:#e2e8e1; }
+body.a11y-high-contrast .panel, body.a11y-high-contrast .modal, body.a11y-high-contrast .setting, body.a11y-high-contrast .fr-row {
+  border-color:rgba(255,255,255,.7)!important; background-color:rgba(5,8,7,.97)!important;
+}
+body.a11y-high-contrast button, body.a11y-high-contrast input, body.a11y-high-contrast select { outline-color:#fff; }
+body.a11y-high-contrast :focus-visible { outline:3px solid #fff!important; outline-offset:2px; }
+body.a11y-reduce-motion *, body.a11y-reduce-motion *::before, body.a11y-reduce-motion *::after {
+  animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important;
+}
+body.a11y-reduce-flashes #damage-flash, body.a11y-reduce-flashes #lightning-flash { opacity:0!important; animation:none!important; transition:none!important; }
+.a11y-subtitle { display:none; position:fixed; z-index:1200; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); transform:translateX(-50%);
+  width:min(92vw,760px); padding:11px 15px; border:1px solid rgba(255,255,255,.75); border-radius:8px;
+  background:rgba(0,0,0,.94); color:#fff; text-align:center; font:600 16px/1.4 system-ui,sans-serif; pointer-events:none; }
+body.a11y-subtitles .a11y-subtitle.show { display:block; }
+body.a11y-subtitles #cinematic-subtitle { font-size:clamp(15px,2.2vw,20px); line-height:1.45; }
+@media (max-width:760px) { body.a11y-subtitles .a11y-subtitle { font-size:15px; padding:12px; } }
