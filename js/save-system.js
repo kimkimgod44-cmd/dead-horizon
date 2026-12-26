@@ -134,7 +134,13 @@ export class SaveSystem {
     }
     try {
       window.dispatchEvent(new CustomEvent('deadHorizon:save-status', {
-        detail: { status, message: error ? String(error.message || error).slice(0, 180) : '' }
+        // Etiqueta con el propietario inmutable de esta instancia, no con la
+        // cuenta activa en el momento de terminar una operación asíncrona.
+        detail: {
+          status,
+          scope: this.database?.scope ?? null,
+          message: error ? String(error.message || error).slice(0, 180) : ''
+        }
       }));
     } catch (_) {}
     if (status === 'offline' && this.game.depth3?.showToast) {
