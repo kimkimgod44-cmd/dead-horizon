@@ -1790,6 +1790,10 @@ export class LobbySystem {
         if (!clanSessionCurrent()) return;
         this.game?.depth3?.showToast?.(d?.error || 'No se pudo enviar el mensaje del clan.', 3200);
       });
+      this.game.multiplayer.on('clan_war_error', (d) => {
+        if (!clanSessionCurrent()) return;
+        this.game?.depth3?.showToast?.(d?.error || 'No se pudo iniciar el aviso de guerra del clan.', 3200);
+      });
     }
 
     renderMsgs();
