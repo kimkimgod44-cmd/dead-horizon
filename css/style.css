@@ -395,6 +395,12 @@ body:not(.mobile) #mobile-controls{display:none!important}
 .save-info-line{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06);padding:9px 0;font-size:8px;letter-spacing:1px;color:#718077}
 .save-info-line b{color:#d3ddd0;font-weight:500}
 .save-db-status{margin-top:auto;padding-top:14px;font-size:8px;letter-spacing:.7px;color:var(--acid)}
+.save-db-status[data-sync-status="synced"]{color:#8fc8a2}
+.save-db-status[data-sync-status="pending"]{color:#c6c98a}
+.save-db-status[data-sync-status="offline"],
+.save-db-status[data-sync-status="error"]{color:#e5a18d}
+.save-db-status[data-sync-status="conflict"]{color:#d8bd82}
+
 @media (max-width:760px){
   .save-layout{grid-template-columns:1fr;grid-template-rows:1fr auto}
   .save-slots{grid-template-columns:1fr;gap:8px}
