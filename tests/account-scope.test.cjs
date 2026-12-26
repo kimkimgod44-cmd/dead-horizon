@@ -13,14 +13,26 @@ const source = helperSource + '\n' +
   '\nglobalThis.__accountScopeTest = { accountScope };';
 
 function bootAccount(shared, user) {
+  // Cada contexto de prueba representa una sesión/pestaña distinta. Los datos
+  // persistentes se comparten, pero el usuario autenticado pertenece al contexto
+  // para que una instancia antigua no cambie de identidad al crear otra sesión.
+  let sessionUser = JSON.stringify(user);
   class Storage {
-    getItem(key) { return shared.has(key) ? shared.get(key) : null; }
-    setItem(key, value) { shared.set(key, String(value)); }
-    removeItem(key) { shared.delete(key); }
+    getItem(key) {
+      if (key === 'deadHorizon.authUser') return sessionUser;
+      return shared.has(key) ? shared.get(key) : null;
+    }
+    setItem(key, value) {
+      if (key === 'deadHorizon.authUser') { sessionUser = String(value); return; }
+      shared.set(key, String(value));
+    }
+    removeItem(key) {
+      if (key === 'deadHorizon.authUser') { sessionUser = null; return; }
+      shared.delete(key);
+    }
   }
   const localStorage = new Storage();
   const sessionStorage = new Storage();
-  shared.set('deadHorizon.authUser', JSON.stringify(user));
   const context = {
     Storage,
     localStorage,
