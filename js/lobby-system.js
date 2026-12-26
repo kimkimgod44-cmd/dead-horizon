@@ -1747,31 +1747,48 @@ export class LobbySystem {
     };
     this._renderClanChatMessages = renderMsgs;
 
+    let clanChatPending = false;
+    let pendingClanText = '';
+    let clanChatTimeout = null;
+    const resetClanChatPending = () => {
+      clanChatPending = false;
+      pendingClanText = '';
+      if (clanChatTimeout) clearTimeout(clanChatTimeout);
+      clanChatTimeout = null;
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'ENVIAR';
+      }
+    };
     const send = () => {
-      if (!input) return;
-      const text = input.value.trim();
+      if (!input || clanChatPending) return;
+      const text = input.value.trim().slice(0, 240);
       if (!text) return;
-      input.value = '';
-      const now = new Date();
-      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       const myClan = clanSessionCurrent() ? (this._serverMyClan || null) : null;
       if (!myClan) {
         this.game?.depth3?.showToast?.('Debes pertenecer a un clan sincronizado para usar este chat.', 3200);
         return;
       }
-      let msgs = readClanMessages();
-      const tag = myClan.tag || 'CLAN';
-      const myNick = this.identity?.nick || 'YUMI-CREADOR';
-      msgs.push({ from: myNick, tag, text, time });
-      if (msgs.length > 40) msgs.shift();
-      writeClanMessages(msgs);
-      renderMsgs();
-
-      // Transmitir al servidor multijugador para otros miembros del clan
-      if (this.game?.multiplayer && this.game.multiplayer.isConnected) {
-        this.game.multiplayer.send({ type: 'clan_chat', from: myNick, tag, text, time });
+      if (!this.game?.multiplayer?.isConnected) {
+        this.game?.depth3?.showToast?.('Conéctate al servidor para enviar mensajes del clan.', 3200);
+        return;
       }
-      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.08, 900, 1.5, 0.12);
+      clanChatPending = true;
+      pendingClanText = text;
+      input.value = '';
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'ENVIANDO…';
+      }
+      this.game.multiplayer.send({ type: 'clan_chat', text });
+      clanChatTimeout = setTimeout(() => {
+        if (!clanChatPending) return;
+        resetClanChatPending();
+        if (clanSessionCurrent()) {
+          input.value = pendingClanText || text;
+          this.game?.depth3?.showToast?.('No llegó confirmación del servidor. Inténtalo de nuevo.', 3200);
+        }
+      }, 5000);
     };
 
     sendBtn?.addEventListener('click', send);
@@ -1786,8 +1803,22 @@ export class LobbySystem {
         writeClanMessages(msgs);
         renderMsgs();
       });
+      this.game.multiplayer.on('clan_chat_sent', (d) => {
+        if (!clanSessionCurrent() || !this._serverMyClan || !d || typeof d.text !== 'string') return;
+        resetClanChatPending();
+        const now = new Date();
+        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        const msgs = readClanMessages();
+        msgs.push({ from: d.from || this.identity?.nick || 'Jugador', tag: this._serverMyClan.tag || 'CLAN', text: d.text.slice(0, 240), time });
+        writeClanMessages(msgs);
+        renderMsgs();
+        this.game?.audio?.noiseBurst?.(0.08, 900, 1.5, 0.12);
+      });
       this.game.multiplayer.on('clan_chat_error', (d) => {
         if (!clanSessionCurrent()) return;
+        const retryText = pendingClanText;
+        resetClanChatPending();
+        if (retryText && input && !input.value) input.value = retryText;
         this.game?.depth3?.showToast?.(d?.error || 'No se pudo enviar el mensaje del clan.', 3200);
       });
       this.game.multiplayer.on('clan_war_error', (d) => {
