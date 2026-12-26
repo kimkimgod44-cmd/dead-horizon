@@ -58,7 +58,29 @@ const BANNERS = [
   { id: 'img16', name: 'Animado 16', css: "url('assets/banners/img16.webp') center/cover no-repeat", img: 'assets/banners/img16.webp' },
   { id: 'img17', name: 'Horizonte 17', css: "url('assets/banners/img17.jpg') center/cover no-repeat", img: 'assets/banners/img17.jpg' },
   { id: 'img18', name: 'Animado 18', css: "url('assets/banners/img18.webp') center/cover no-repeat", img: 'assets/banners/img18.webp' },
-  { id: 'img19', name: 'Horizonte 19', css: "url('assets/banners/img19.jpg') center/cover no-repeat", img: 'assets/banners/img19.jpg' }
+  { id: 'img19', name: 'Horizonte 19', css: "url('assets/banners/img19.jpg') center/cover no-repeat", img: 'assets/banners/img19.jpg' },
+  { id: 'img20', name: 'Ojo Carmesí', css: "url('assets/banners/img20.webp') center/cover no-repeat", img: 'assets/banners/img20.webp' },
+  { id: 'img21', name: 'Cielo Ártico', css: "url('assets/banners/img21.webp') center/cover no-repeat", img: 'assets/banners/img21.webp' },
+  { id: 'img22', name: 'Corte Escarlata', css: "url('assets/banners/img22.webp') center/cover no-repeat", img: 'assets/banners/img22.webp' },
+  { id: 'img23', name: 'Mirada Rosa', css: "url('assets/banners/img23.webp') center/cover no-repeat", img: 'assets/banners/img23.webp' },
+  { id: 'img24', name: 'Manga Doble', css: "url('assets/banners/img24.webp') center/cover no-repeat", img: 'assets/banners/img24.webp' },
+  { id: 'img25', name: 'Ojos de Neón', css: "url('assets/banners/img25.webp') center/cover no-repeat", img: 'assets/banners/img25.webp' },
+  { id: 'img26', name: 'Sombra del Cuervo', css: "url('assets/banners/img26.webp') center/cover no-repeat", img: 'assets/banners/img26.webp' },
+  { id: 'img27', name: 'Espada Silenciosa', css: "url('assets/banners/img27.webp') center/cover no-repeat", img: 'assets/banners/img27.webp' },
+  { id: 'img28', name: 'Ojo Rojo', css: "url('assets/banners/img28.webp') center/cover no-repeat", img: 'assets/banners/img28.webp' },
+  { id: 'img29', name: 'Aurora Azul', css: "url('assets/banners/img29.webp') center/cover no-repeat", img: 'assets/banners/img29.webp' },
+  { id: 'img30', name: 'Ciudad Helada', css: "url('assets/banners/img30.webp') center/cover no-repeat", img: 'assets/banners/img30.webp' },
+  { id: 'img31', name: 'Gatos Nocturnos', css: "url('assets/banners/img31.webp') center/cover no-repeat", img: 'assets/banners/img31.webp' },
+  { id: 'img32', name: 'Bosque Glacial', css: "url('assets/banners/img32.webp') center/cover no-repeat", img: 'assets/banners/img32.webp' },
+  { id: 'img33', name: 'Ecos de Acero', css: "url('assets/banners/img33.webp') center/cover no-repeat", img: 'assets/banners/img33.webp' },
+  { id: 'img34', name: 'Noche Sumergida', css: "url('assets/banners/img34.webp') center/cover no-repeat", img: 'assets/banners/img34.webp' },
+  { id: 'img35', name: 'Pulso Carmesí', css: "url('assets/banners/img35.webp') center/cover no-repeat", img: 'assets/banners/img35.webp' },
+  { id: 'img36', name: 'Sombra Carmesí', css: "url('assets/banners/img36.webp') center/cover no-repeat", img: 'assets/banners/img36.webp' },
+  { id: 'img37', name: 'Llama Azul', css: "url('assets/banners/img37.webp') center/cover no-repeat", img: 'assets/banners/img37.webp' },
+  { id: 'img38', name: 'Cuervo de Ceniza', css: "url('assets/banners/img38.webp') center/cover no-repeat", img: 'assets/banners/img38.webp' },
+  { id: 'img39', name: 'Niebla Monocroma', css: "url('assets/banners/img39.webp') center/cover no-repeat", img: 'assets/banners/img39.webp' },
+  { id: 'img40', name: 'Horizonte en Llamas', css: "url('assets/banners/img40.webp') center/cover no-repeat", img: 'assets/banners/img40.webp' },
+  { id: 'img41', name: 'Energía Azul', css: "url('assets/banners/img41.webp') center/cover no-repeat", img: 'assets/banners/img41.webp' }
 ];
 export const PROFILE_BANNERS = BANNERS;
 
