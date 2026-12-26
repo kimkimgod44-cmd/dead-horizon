@@ -189,3 +189,18 @@ test('actualiza el aislamiento si cambia la cuenta sin recargar la página', () 
   device.login(B);
   assert.deepEqual(JSON.parse(device.localStorage.getItem('cloneXit.stats.v1')), { kills: 3 });
 });
+
+test('separa la lista de clanes y el historial del chat de clan entre cuentas', () => {
+  const device = bootDevice(new Map(), A);
+  const keys = ['cloneXit.clans.v1', 'cloneXit.clanChat.v1'];
+  for (const key of keys) device.localStorage.setItem(key, 'A:' + key);
+  device.logout(); device.login(B);
+  for (const key of keys) {
+    assert.equal(device.localStorage.getItem(key), null, key + ' no debe filtrarse');
+    device.localStorage.setItem(key, 'B:' + key);
+  }
+  device.logout(); device.login(A);
+  for (const key of keys) assert.equal(device.localStorage.getItem(key), 'A:' + key);
+  device.logout(); device.login(B);
+  for (const key of keys) assert.equal(device.localStorage.getItem(key), 'B:' + key);
+});
