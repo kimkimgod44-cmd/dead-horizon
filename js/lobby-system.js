@@ -290,11 +290,12 @@ export class LobbySystem {
   _bindStatsPersistence() {
     if (this._statsBound) return;
     this._statsBound = true;
-    // Un listener creado por la cuenta A nunca debe escribir el objeto stats
-    // en el almacenamiento de B si la sesión cambia sin recargar la página.
-    const ownerScope = accountScope();
+    // Antes de persistir, sincroniza la memoria con la cuenta activa.
+    // Así el listener puede seguir funcionando tras A -> B sin escribir datos cruzados.
     const flush = () => {
-      if (ownerScope !== accountScope() || this._statsMemoryScope !== ownerScope) return;
+      const scope = accountScope();
+      this._loadMatchLedger();
+      if (this._statsMemoryScope !== scope) return;
       try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ }
     };
     window.addEventListener('pagehide', flush);
