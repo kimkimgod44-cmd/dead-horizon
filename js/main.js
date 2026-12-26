@@ -714,6 +714,7 @@ class DeadHorizon {
     document.getElementById('build-exit').addEventListener('click', () => this.exitBuildMode());
     document.getElementById('build-rotate').addEventListener('click', () => this.bases.rotate());
     document.getElementById('build-place').addEventListener('click', () => this.bases.placeStructure());
+    document.getElementById('btn-exit-vehicle')?.addEventListener('click', () => this.exitVehicle());
     document.getElementById('build-pieces').addEventListener('click', (event) => {
       const card = event.target.closest('[data-build]');
       if (!card) return;
@@ -2406,9 +2407,8 @@ class DeadHorizon {
 
   exitVehicle() {
     const vehicle = this.vehicles.active;
-    if (!vehicle) return;
+    if (!vehicle || !this.vehicles.exitActive()) return;
     const heading = vehicle.heading;
-    this.vehicles.exitActive();
     if (this.audio && this.audio.stopEngine) this.audio.stopEngine();
     if (this.audio && this.audio.updateSkid) this.audio.updateSkid(0);
     if (this.audio && this.audio.updateWindRush) this.audio.updateWindRush(0, false);

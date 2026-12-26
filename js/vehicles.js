@@ -181,26 +181,35 @@ export class VehicleManager {
   exitActive() {
     if (!this.active) return false;
     const v = this.active;
-    v.active = false;
-    v.awake = true;
-    if (v.sound) this.spatial.stopVehicleEngine(v.sound);
     const h = v.heading;
     const fwd = new THREE.Vector3(Math.sin(h), 0, Math.cos(h));
     const left = new THREE.Vector3(Math.cos(h), 0, -Math.sin(h));
-    const half = v.spec.w / 2 + 1.0;
+    const base = Math.max(v.spec.L, v.spec.w) * 0.5 + 1.5;
     const candidates = [
-      v.group.position.clone().addScaledVector(left, half),
-      v.group.position.clone().addScaledVector(left, -half),
-      v.group.position.clone().addScaledVector(fwd, -(v.spec.L / 2 + 1.2)),
-      v.group.position.clone().addScaledVector(fwd, v.spec.L / 2 + 1.2)
+      v.group.position.clone().addScaledVector(left, v.spec.w / 2 + 1.2),
+      v.group.position.clone().addScaledVector(left, -(v.spec.w / 2 + 1.2)),
+      v.group.position.clone().addScaledVector(fwd, -(v.spec.L / 2 + 1.4)),
+      v.group.position.clone().addScaledVector(fwd, v.spec.L / 2 + 1.4)
     ];
-    let exit = candidates[0];
-    for (const c of candidates) { if (this.player.canMoveTo(c.x, c.z)) { exit = c; break; } }
+    // En garajes estrechos, busca una salida libre alrededor del vehículo.
+    for (const radius of [base, base + 2.5, base + 5]) {
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        candidates.push(v.group.position.clone().add(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius)));
+      }
+    }
+    const safe = candidates.find(c => Math.abs(c.x) < 955 && Math.abs(c.z) < 955 && this.player.canMoveTo(c.x, c.z));
+    // Salida de emergencia: no dejar al jugador oculto dentro del coche si todo está bloqueado.
+    const exit = safe || candidates[4] || v.group.position.clone().addScaledVector(left, base);
+    v.active = false;
+    v.awake = true;
+    if (v.sound) this.spatial.stopVehicleEngine(v.sound);
     this.player.position.set(exit.x, terrainH(exit.x, exit.z), exit.z);
     this.player.group.position.copy(this.player.position);
     this.player.group.visible = true;
     this.player.inVehicle = false;
     this.active = null;
+    this.nearest = null;
     return true;
   }
 
