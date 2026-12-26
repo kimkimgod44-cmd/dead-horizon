@@ -2281,11 +2281,11 @@ export class LobbySystem {
   }
 
   renderClans() {
-    const K_MY_CLAN = 'cloneXit.myClan.v1';
-    let myClanId = localStorage.getItem(K_MY_CLAN) || '';
-    const clans = this._loadClans();
-    const myClan = clans.find((c) => c.id === myClanId);
-
+    const token = this._token();
+    const scope = accountScope();
+    const cacheToken = token || 'guest';
+    const hasCurrentData = this._serverClansToken === cacheToken &&
+      this._serverClansScope === scope && Array.isArray(this._serverClans);
     const nameEl = document.getElementById('clan-my-name');
     const tagEl = document.getElementById('clan-my-tag');
     const descEl = document.getElementById('clan-my-desc');
@@ -2293,81 +2293,170 @@ export class LobbySystem {
     const memEl = document.getElementById('clan-my-members');
     const buffEl = document.getElementById('clan-my-buff');
     const leaveBtn = document.getElementById('btn-clan-leave');
+    const rows = document.getElementById('clan-list-rows');
+    const createBtn = document.getElementById('btn-clan-create');
 
+    if (!hasCurrentData) {
+      if (nameEl) nameEl.textContent = 'TU CLAN: SINCRONIZANDO…';
+      if (descEl) descEl.textContent = 'Consultando membresía y clanes del servidor.';
+      if (rows) rows.innerHTML = '<small>Conectando con los clanes…</small>';
+      if (leaveBtn) leaveBtn.style.display = 'none';
+      if (createBtn) createBtn.disabled = !token;
+      this._syncClans().then(() => {
+        if (token === this._token() && scope === accountScope()) this.renderClans();
+      }).catch((error) => {
+        if (token !== this._token() || scope !== accountScope()) return;
+        if (nameEl) nameEl.textContent = 'TU CLAN: NO DISPONIBLE';
+        if (descEl) descEl.textContent = error.message || 'No se pudo sincronizar la información de clanes.';
+        if (rows) rows.innerHTML = '<button type="button" class="btn" data-clan-retry>REINTENTAR</button>';
+        rows?.querySelector('[data-clan-retry]')?.addEventListener('click', () => {
+          this._syncClans(true).then(() => this.renderClans()).catch(() => {});
+        });
+      });
+      return;
+    }
+
+    const clans = this._serverClans;
+    const myClan = this._serverMyClan || null;
+    const canManage = !!token;
     if (myClan) {
       if (nameEl) nameEl.textContent = 'TU CLAN: ' + myClan.name;
       if (tagEl) tagEl.textContent = '[' + myClan.tag + ']';
-      if (descEl) descEl.textContent = myClan.desc;
-      if (lvlEl) lvlEl.textContent = 'NIVEL ' + myClan.level;
-      if (memEl) memEl.textContent = `Miembros: ${myClan.members.length}/${myClan.max}`;
-      if (buffEl) buffEl.textContent = '✨ ' + myClan.buff;
+      if (descEl) descEl.textContent = myClan.desc || 'Hermandad de supervivientes.';
+      if (lvlEl) lvlEl.textContent = 'NIVEL ' + (Number(myClan.level) || 1);
+      if (memEl) memEl.textContent = 'Miembros: ' + (Number(myClan.count) || 1) + '/' + (Number(myClan.max) || 10);
+      if (buffEl) buffEl.textContent = '✨ ' + (myClan.buff || 'Sin ventaja activa');
       if (leaveBtn) leaveBtn.style.display = 'inline-block';
     } else {
       if (nameEl) nameEl.textContent = 'TU CLAN: NINGUNO';
       if (tagEl) tagEl.textContent = '[---]';
-      if (descEl) descEl.textContent = 'No perteneces a ningún clan. Elige uno abajo o funda el tuyo.';
+      if (descEl) descEl.textContent = token
+        ? 'No perteneces a ningún clan. Puedes unirte a uno o fundar tu hermandad.'
+        : 'Inicia sesión para unirte o fundar una hermandad.';
       if (lvlEl) lvlEl.textContent = 'NIVEL -';
       if (memEl) memEl.textContent = 'Miembros: 0/0';
       if (buffEl) buffEl.textContent = 'Sin ventaja activa';
       if (leaveBtn) leaveBtn.style.display = 'none';
     }
 
-    const rows = document.getElementById('clan-list-rows');
+    if (createBtn) createBtn.disabled = !canManage || !!myClan;
     if (rows) {
-      rows.innerHTML = clans.map((c, i) => `
-        <div class="lead-row ${c.id === myClanId ? 'me' : ''}">
-          <span class="lead-rank">#${i + 1}</span>
-          <span class="lead-name">
-            <strong>🛡️ [${esc(c.tag)}] ${esc(c.name)}</strong>
-            <small>${esc(c.desc)} · <em>${esc(c.buff)}</em></small>
-          </span>
-          <span class="lead-val" style="color:#c7ff3d;">NV. ${c.level}</span>
-          <span class="lead-val">👥 ${c.members.length}/${c.max}</span>
-          <button class="btn btn-clan-join" data-clan-id="${esc(c.id)}" style="margin-left:8px;font-size:10px;padding:4px 10px;" ${c.id === myClanId ? 'disabled' : ''}>
-            ${c.id === myClanId ? 'MIEMBRO ✓' : 'UNIRSE'}
-          </button>
-        </div>
-      `).join('');
+      rows.innerHTML = clans.map((clan, index) => {
+        const count = Number(clan.count ?? clan.members?.length ?? 0);
+        const max = Number(clan.max) || 10;
+        const isMine = !!myClan && String(clan.id) === String(myClan.id);
+        const full = count >= max;
+        const disabled = !canManage || !!myClan || full || isMine;
+        const label = isMine ? 'MIEMBRO ✓' : !canManage ? 'INICIA SESIÓN' :
+          myClan ? 'YA ESTÁS EN UN CLAN' : full ? 'LLENO' : 'UNIRSE';
+        return `
+          <div class="lead-row ${isMine ? 'me' : ''}">
+            <span class="lead-rank">#${index + 1}</span>
+            <span class="lead-name">
+              <strong>🛡️ [${esc(clan.tag)}] ${esc(clan.name)}</strong>
+              <small>${esc(clan.desc || '')} · <em>${esc(clan.buff || '')}</em></small>
+            </span>
+            <span class="lead-val" style="color:#c7ff3d;">NV. ${Number(clan.level) || 1}</span>
+            <span class="lead-val">👥 ${count}/${max}</span>
+            <button class="btn btn-clan-join" data-clan-id="${esc(clan.id)}" type="button" style="margin-left:8px;font-size:10px;padding:4px 10px;" ${disabled ? 'disabled' : ''}>${label}</button>
+          </div>`;
+      }).join('') || '<small>No hay clanes disponibles todavía.</small>';
 
-      rows.querySelectorAll('.btn-clan-join').forEach((b) => {
-        b.addEventListener('click', (e) => {
-          const id = e.currentTarget.dataset.clanId;
-          localStorage.setItem(K_MY_CLAN, id);
-          this.renderClans();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Te has unido al clan con éxito.', 3000);
+      rows.querySelectorAll('.btn-clan-join').forEach((button) => {
+        button.addEventListener('click', async (event) => {
+          const clanId = Number(event.currentTarget.dataset.clanId);
+          const joinToken = this._token();
+          const joinScope = accountScope();
+          const isCurrentSession = createSessionGuard(() => this._token(), accountScope, joinToken, joinScope);
+          if (!isCurrentSession() || !Number.isSafeInteger(clanId) || clanId <= 0 || event.currentTarget.disabled) return;
+          event.currentTarget.disabled = true;
+          event.currentTarget.textContent = 'UNIÉNDOSE…';
+          try {
+            await this._clanApi('/api/clans/join', { method: 'POST', token: joinToken, body: { clanId } });
+            if (!isCurrentSession()) return;
+            await this._syncClans(true);
+            if (isCurrentSession()) {
+              this.renderClans();
+              this.game?.depth3?.showToast?.('Te has unido al clan con éxito.', 3000);
+            }
+          } catch (error) {
+            if (isCurrentSession()) {
+              this.game?.depth3?.showToast?.(error.message || 'No se pudo unir al clan.', 3500);
+              this.renderClans();
+            }
+          }
         });
       });
     }
 
-    leaveBtn?.addEventListener('click', () => {
-      localStorage.removeItem(K_MY_CLAN);
-      this.renderClans();
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast('Has abandonado el clan.', 2500);
-    });
+    if (leaveBtn) leaveBtn.onclick = async () => {
+      const leaveToken = this._token();
+      const leaveScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, leaveToken, leaveScope);
+      if (!isCurrentSession() || !this._serverMyClan) return;
+      leaveBtn.disabled = true;
+      try {
+        await this._clanApi('/api/clans/leave', { method: 'POST', token: leaveToken, body: {} });
+        if (!isCurrentSession()) return;
+        await this._syncClans(true);
+        if (isCurrentSession()) {
+          this.renderClans();
+          this.game?.depth3?.showToast?.('Has abandonado el clan.', 2500);
+        }
+      } catch (error) {
+        if (isCurrentSession()) {
+          this.game?.depth3?.showToast?.(error.message || 'No se pudo salir del clan.', 3500);
+          this.renderClans();
+        }
+      } finally {
+        if (isCurrentSession()) leaveBtn.disabled = false;
+      }
+    };
 
-    document.getElementById('btn-clan-create')?.addEventListener('click', () => {
+    if (createBtn) createBtn.onclick = async () => {
       const name = (document.getElementById('clan-input-name')?.value || '').trim();
       const tag = (document.getElementById('clan-input-tag')?.value || '').trim().toUpperCase();
-      if (!name || !tag) {
-        alert('Ingresa un nombre y una etiqueta para fundar tu hermandad.');
+      if (!/^[A-Za-z0-9_ -]{3,40}$/.test(name)) {
+        this.game?.depth3?.showToast?.('El nombre del clan debe tener de 3 a 40 caracteres.', 3200);
         return;
       }
-      const inv = this.game?.inventory;
-      if (inv && inv.count('scrap') < 100) {
-        if (this.game?.depth3?.showToast) this.game.depth3.showToast('Necesitas 100 piezas de chatarra para fundar un clan.', 3200);
-        else alert('Necesitas 100 de chatarra para fundar un clan.');
+      if (!/^[A-Za-z0-9]{2,6}$/.test(tag)) {
+        this.game?.depth3?.showToast?.('La etiqueta debe tener de 2 a 6 letras o números.', 3200);
         return;
       }
-      if (inv) inv.removeItem('scrap', 100);
-      const newId = 'c_' + Date.now();
-      clans.push({ id: newId, name, tag, level: 1, members: [this.identity.nick || 'YUMI-CREADOR'], max: 10, buff: '+5% XP en equipo', desc: 'Hermandad fundada recientemente.' });
-      writeJSON('cloneXit.clans.v1', clans);
-      localStorage.setItem(K_MY_CLAN, newId);
-      this.renderClans();
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
-    });
+      const createToken = this._token();
+      const createScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, createToken, createScope);
+      if (!isCurrentSession() || this._serverMyClan || createBtn.disabled) return;
+      const inventory = this.game?.inventory;
+      if (!inventory || typeof inventory.count !== 'function' || inventory.count('scrap') < 100) {
+        this.game?.depth3?.showToast?.('Necesitas 100 piezas de chatarra para fundar un clan.', 3200);
+        return;
+      }
+      if (typeof inventory.removeItem !== 'function' || inventory.removeItem('scrap', 100) === false) {
+        this.game?.depth3?.showToast?.('No se pudo reservar la chatarra para fundar el clan.', 3200);
+        return;
+      }
+      createBtn.disabled = true;
+      try {
+        await this._clanApi('/api/clans', { method: 'POST', token: createToken, body: { name, tag, desc: 'Hermandad fundada recientemente.' } });
+        if (!isCurrentSession()) return;
+        await this._syncClans(true);
+        if (isCurrentSession()) {
+          this.renderClans();
+          this.game?.depth3?.showToast?.(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
+        }
+      } catch (error) {
+        inventory.addItem?.('scrap', 100);
+        if (isCurrentSession()) {
+          this.game?.depth3?.showToast?.(error.message || 'No se pudo fundar el clan.', 3500);
+          this.renderClans();
+        }
+      } finally {
+        if (isCurrentSession()) createBtn.disabled = false;
+      }
+    };
   }
-
   renderWeapons() {
     const all = this.allWeapons();
     const classes = ['Todas', ...Array.from(new Set(all.map((w) => w.cls)))];
