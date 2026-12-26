@@ -1062,6 +1062,10 @@ export class LobbySystem {
   // Invitar a un jugador concreto de la sala
   inviteDuo(nick) {
     const mp = this._mp && this._mp();
+    if (this.profileExtra.duo) {
+      this.game.depth3?.showToast('Ya tienes un dúo dinámico activo. Disuélvelo antes de formar otro.', 3200);
+      return;
+    }
     if (!mp || !mp.currentRoom || !mp.isConnected) { this.game.depth3?.showToast('Para invitar a un dúo, ambos deben estar conectados en la misma sala.', 3200); return; }
     if (!nick) return;
     this._lastDuoInvite = { nick, at: Date.now(), token: this._token(), scope: accountScope() };
@@ -1070,7 +1074,7 @@ export class LobbySystem {
 
   receiveDuoInvite(msg) {
     const from = msg?.from;
-    if (!from) return;
+    if (!from || this.profileExtra.duo) return;
     this.pendingDuoInvite = { from, at: Date.now(), token: this._token(), scope: accountScope() };
     this.game.depth3?.showToast(`${from} te invita a un dúo dinámico. Acéptalo en tu perfil.`, 5000);
     this.renderDuo();
