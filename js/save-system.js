@@ -3,12 +3,13 @@ import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
 import { compareSaveProgress } from './save-conflict.mjs';
 import { trackTelemetry } from './telemetry.js';
+import { createScopedLock } from './scoped-lock.mjs';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
     this.database = database;
     this._cloudSaveQueue = new SerialTaskQueue();
-    this._syncingCloud = false;
+    this._syncingCloud = createScopedLock();
     this._lastSyncStatus = '';
     this._onlineHandler = () => { if (navigator.onLine !== false) this.syncFromCloud(); };
     this._visibleHandler = () => { if (!document.hidden && navigator.onLine !== false) this.syncFromCloud(); };
@@ -158,8 +159,7 @@ export class SaveSystem {
   // Resuelve conflictos por progreso y, si empatan, por fecha de actualización.
   async syncFromCloud({ uploadLocal = true } = {}) {
     const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
-    if (!session.token || this._syncingCloud) return false;
-    this._syncingCloud = true;
+    if (!session.token || !this._syncingCloud.acquire(session.scope)) return false;
     let allUploaded = true;
     try {
       const res = await fetch(`${session.apiBase}/api/saves/cloud-all`, {
@@ -206,7 +206,7 @@ export class SaveSystem {
       if (session.token === this.token() && session.scope === accountScope()) this.setSyncStatus('offline', error);
       return false;
     } finally {
-      this._syncingCloud = false;
+      this._syncingCloud.release(session.scope);
     }
   }
 
