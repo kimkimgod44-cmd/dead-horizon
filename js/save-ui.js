@@ -8,7 +8,7 @@ export class SaveUI {
     this.isOpen = false;
     this._renderVersion = 0;
     this._storageCount = 0;
-    this._status = 'pending';
+    this._status = saveSystem._lastSyncStatus || 'pending';
     window.addEventListener('deadHorizon:saves-updated', (event) => {
       // Ignora eventos tardíos de otra sesión/cuenta.
       if (!this.isOpen || event.detail?.scope !== this.saveSystem.database.scope) return;
