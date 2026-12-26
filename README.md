@@ -619,8 +619,8 @@ Las geometrías y materiales compartidos permanecen en caché para evitar regene
 - Los presets ajustan resolución, sombras, distancia, reflejos, niebla, límite de zombis y presupuesto de partículas.
 - La opción Automático recomienda Bajo/Medio/Alto según memoria, núcleos y tipo de dispositivo.
 - Al poner la pestaña en segundo plano se detiene el bucle de render y se suspende el audio.
-- El contador FPS/MEM está oculto por defecto; actívalo solo al diagnosticar.
-- En partida, pulsa **F8** para mostrar/ocultar los contornos de colisión. Este modo es de diagnóstico y puede reducir los FPS.
+- El contador FPS/MEM está oculto por defecto; actívalo en Ajustes → Diagnóstico FPS/MEM o con **F9**.
+- Los contornos de colisión se activan en Ajustes → Depuración de colisiones o con **F8**. Este modo puede reducir los FPS.
 - El editor de HUD permite mover y escalar joystick, botones táctiles y paneles, incluido el panel del vehículo.
 
 ## Sprint de estabilidad — 25/26 de diciembre de 2026
@@ -634,6 +634,9 @@ Las geometrías y materiales compartidos permanecen en caché para evitar regene
 - Las amistades se consultan en el servidor; amigos aceptados, solicitudes enviadas y recibidas se muestran por separado.
 - Los IDs provisionales CX-0000-XXXX se filtran de las relaciones visibles.
 - Los guardados se escriben primero localmente, reintentan sincronización y resuelven conflictos por progreso y fecha.
+- El panel OBJETIVO ACTUAL muestra texto, recompensa y distancia al Refugio Alpha en misiones de llegada.
+- El navegador de salas muestra modo, dificultad, mapa, anfitrión, jugadores y RTT al servidor; no es un ping individual por sala.
+- Los modelos GLB actuales tienen cinco variantes ligeras de color/tamaño para reducir la repetición visual.
 - Los diagnósticos anónimos son opcionales y están desactivados por defecto.
 
 ### Pruebas manuales pendientes
@@ -654,3 +657,12 @@ Las geometrías y materiales compartidos permanecen en caché para evitar regene
 - Health check: https://zombi-servidor.onrender.com/api/health
 
 Los merges a main despliegan automáticamente en Render. **No se requiere migración de Neon para este sprint.**
+
+## Limitaciones conocidas del sprint
+
+- La auditoría final de colisiones necesita recorrer el mapa con Depuración de colisiones activada; las cajas que se vean demasiado grandes deben ajustarse objeto por objeto tras esa revisión.
+- El tutorial actual se puede omitir y repetir y explica movimiento, apuntado, disparo y recogida; la oleada práctica breve controlada todavía está pendiente.
+- El repositorio tiene dos modelos GLB base de zombi. Las cinco variantes actuales cambian paleta y escala; incorporar modelos nuevos de mayor detalle queda pendiente de revisar assets y memoria.
+- Hay tres misiones diarias y un desafío semanal. La maestría por familia todavía no se activa: primero debe existir una validación de resultados de partida suficientemente autoritativa para no confiar en contadores enviados por el cliente.
+- El ping mostrado en el navegador de salas es el RTT cliente-servidor. No mide la conexión entre cada pareja de jugadores.
+- El objetivo de 30 FPS sostenidos en Android de gama media, la reconexión cooperativa y el comportamiento de los HUD en todos los tamaños requieren prueba manual.
