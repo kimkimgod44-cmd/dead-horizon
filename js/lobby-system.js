@@ -196,24 +196,29 @@ export class LobbySystem {
       this._peerBound = true;
       mp0.on('peer_achievements', (msg) => this.receiveAchievements(msg));
       mp0.on('duo_invite_error', (msg) => {
-        if (this.pendingDuoInvite?.accepting) {
-          this.pendingDuoInvite.accepting = false;
+        const pending = this.pendingDuoInvite;
+        const pendingCurrent = pending && pending.token === this._token() && pending.scope === accountScope();
+        if (pendingCurrent && pending.accepting) {
+          pending.accepting = false;
           if (/venció|no existe/i.test(String(msg.error || ''))) this.pendingDuoInvite = null;
           this.renderDuo();
         } else {
-          this._lastDuoInvite = null;
+          const last = this._lastDuoInvite;
+          if (last && last.token === this._token() && last.scope === accountScope()) this._lastDuoInvite = null;
         }
         this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000);
       });
       mp0.on('duo_invite_sent', (msg) => {
         const last = this._lastDuoInvite;
-        if (!last || Date.now() - last.at > 60_000 ||
+        if (!last || last.token !== this._token() || last.scope !== accountScope() ||
+            Date.now() - last.at > 60_000 ||
             String(last.nick).toLowerCase() !== String(msg.to || '').toLowerCase()) return;
         this.game.depth3?.showToast(`Invitación de dúo enviada a ${msg.to || 'tu amigo'}.`, 3400);
       });
       mp0.on('duo_invite_accepted', (msg) => {
         const pending = this.pendingDuoInvite;
-        if (!pending || !pending.accepting ||
+        if (!pending || pending.token !== this._token() || pending.scope !== accountScope() ||
+            !pending.accepting ||
             String(pending.from).toLowerCase() !== String(msg.from || '').toLowerCase()) return;
         this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
         this.duoData(msg.from);
@@ -229,7 +234,8 @@ export class LobbySystem {
         if (msg.to && msg.to.toLowerCase() !== String(currentUsername || '').toLowerCase()) return;
         if (msg.accepted) {
           const last = this._lastDuoInvite;
-          if (!last || Date.now() - last.at > 60_000 ||
+          if (!last || last.token !== this._token() || last.scope !== accountScope() ||
+              Date.now() - last.at > 60_000 ||
               String(last.nick).toLowerCase() !== String(msg.from || '').toLowerCase()) return;
           this._lastDuoInvite = null;
           this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
@@ -1017,7 +1023,9 @@ export class LobbySystem {
 
     const friends = (this.friends || []).filter((f) => f.nick && f.status === 'aceptada').map((f) => f.nick);
     const hasFriends = friends.length > 0;
-    const pending = this.pendingDuoInvite;
+    const rawPending = this.pendingDuoInvite;
+    const pending = rawPending && rawPending.token === this._token() && rawPending.scope === accountScope()
+      ? rawPending : null;
     const pendingHtml = pending ? `<div class="duo-card" style="border-color:#c7ff3d;margin-bottom:8px;">
       <div>
         <small style="color:#c7ff3d;">INVITACIÓN DE DÚO RECIBIDA</small>
@@ -1056,14 +1064,14 @@ export class LobbySystem {
     const mp = this._mp && this._mp();
     if (!mp || !mp.currentRoom || !mp.isConnected) { this.game.depth3?.showToast('Para invitar a un dúo, ambos deben estar conectados en la misma sala.', 3200); return; }
     if (!nick) return;
-    this._lastDuoInvite = { nick, at: Date.now() };
+    this._lastDuoInvite = { nick, at: Date.now(), token: this._token(), scope: accountScope() };
     mp.send?.({ type: 'duo_invite', to: nick });
   }
 
   receiveDuoInvite(msg) {
     const from = msg?.from;
     if (!from) return;
-    this.pendingDuoInvite = { from, at: Date.now() };
+    this.pendingDuoInvite = { from, at: Date.now(), token: this._token(), scope: accountScope() };
     this.game.depth3?.showToast(`${from} te invita a un dúo dinámico. Acéptalo en tu perfil.`, 5000);
     this.renderDuo();
   }
@@ -1071,7 +1079,13 @@ export class LobbySystem {
   acceptDuoInvite() {
     const p = this.pendingDuoInvite;
     const mp = this._mp && this._mp();
-    if (!p || p.accepting) return;
+    if (!p) return;
+    if (p.token !== this._token() || p.scope !== accountScope()) {
+      this.pendingDuoInvite = null;
+      this.renderDuo();
+      return;
+    }
+    if (p.accepting) return;
     if (Date.now() - p.at > 60_000) {
       this.pendingDuoInvite = null;
       this.renderDuo();
