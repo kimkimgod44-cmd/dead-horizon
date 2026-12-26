@@ -1953,7 +1953,7 @@ export class LobbySystem {
   _renderShopLegacy() {
     this._renderGear();
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = 'MONEDAS SINCRONIZADAS EN SERVIDOR';
+    if (el) el.textContent = `${this.coins} MONEDAS LOCALES · COFRES`;
 
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
     const fallbackCatalog = [
