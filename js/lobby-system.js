@@ -200,6 +200,8 @@ export class LobbySystem {
         const pendingCurrent = pending && pending.token === this._token() && pending.scope === accountScope();
         if (pendingCurrent && pending.accepting) {
           pending.accepting = false;
+          clearTimeout(this._duoAcceptTimer);
+          this._duoAcceptTimer = null;
           if (/venció|no existe/i.test(String(msg.error || ''))) this.pendingDuoInvite = null;
           this.renderDuo();
         } else {
@@ -220,6 +222,8 @@ export class LobbySystem {
         if (!pending || pending.token !== this._token() || pending.scope !== accountScope() ||
             !pending.accepting ||
             String(pending.from).toLowerCase() !== String(msg.from || '').toLowerCase()) return;
+        clearTimeout(this._duoAcceptTimer);
+        this._duoAcceptTimer = null;
         this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
         this.duoData(msg.from);
         writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
@@ -1102,6 +1106,14 @@ export class LobbySystem {
     }
     p.accepting = true;
     this.renderDuo();
+    clearTimeout(this._duoAcceptTimer);
+    this._duoAcceptTimer = setTimeout(() => {
+      if (this.pendingDuoInvite !== p || !p.accepting ||
+          p.token !== this._token() || p.scope !== accountScope()) return;
+      p.accepting = false;
+      this.renderDuo();
+      this.game.depth3?.showToast('No llegó confirmación del servidor. Comprueba la conexión e inténtalo otra vez.', 3500);
+    }, 5000);
     mp.send?.({ type: 'duo_invite', to: p.from, accepted: true });
   }
 
