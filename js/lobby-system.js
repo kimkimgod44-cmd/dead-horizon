@@ -1650,14 +1650,54 @@ export class LobbySystem {
 
   // ------------------------------------------------------------------ CLANES / HERMANDADES
   _loadClans() {
-    const K_CLANS = 'cloneXit.clans.v1';
-    let list = readJSON(K_CLANS, null);
-    if (Array.isArray(list)) { const clean = list.filter((x) => !['c1', 'c2', 'c3'].includes(x.id)); if (clean.length !== list.length) { list = clean; writeJSON(K_CLANS, list); } }
-    if (!list || !list.length) {
-      list = [];
-      writeJSON(K_CLANS, list);
+    return Array.isArray(this._serverClans) ? this._serverClans : [];
+  }
+
+  async _clanApi(path, { method = 'GET', body, token = this._token() } = {}) {
+    const headers = { Accept: 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`${this.apiBase}${path}`, {
+      method, cache: 'no-store', headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : `Error de clanes (HTTP ${response.status}).`);
+    return data;
+  }
+
+  async _syncClans(force = false) {
+    const token = this._token();
+    const scope = accountScope();
+    const cacheToken = token || 'guest';
+    const isCurrentSession = () => token === this._token() && scope === accountScope();
+    const sameSession = this._serverClansToken === cacheToken && this._serverClansScope === scope;
+    if (!force && sameSession && Array.isArray(this._serverClans)) {
+      return { clans: this._serverClans, clan: this._serverMyClan || null };
     }
-    return list;
+    if (!force && this._clanLoadPromise && this._clanLoadToken === cacheToken && this._clanLoadScope === scope) {
+      return this._clanLoadPromise;
+    }
+    this._clanLoadToken = cacheToken;
+    this._clanLoadScope = scope;
+    const promise = (async () => {
+      const list = await this._clanApi('/api/clans', { token: null });
+      const mine = token ? await this._clanApi('/api/clans/mine', { token }) : { clan: null };
+      if (!isCurrentSession()) return null;
+      this._serverClans = Array.isArray(list.clans) ? list.clans : [];
+      this._serverMyClan = mine.clan || null;
+      this._serverClansToken = cacheToken;
+      this._serverClansScope = scope;
+      this._clanLoadError = null;
+      return { clans: this._serverClans, clan: this._serverMyClan };
+    })().catch((error) => {
+      if (isCurrentSession()) this._clanLoadError = error;
+      throw error;
+    }).finally(() => {
+      if (this._clanLoadPromise === promise) this._clanLoadPromise = null;
+    });
+    this._clanLoadPromise = promise;
+    return promise;
   }
 
 
@@ -1692,8 +1732,12 @@ export class LobbySystem {
       const now = new Date();
       const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       let msgs = readJSON(K_CLAN_MSGS, []) || [];
-      const myClan = this._loadClans().find((c) => c.id === (localStorage.getItem('cloneXit.myClan.v1') || ''));
-      const tag = myClan ? myClan.tag : 'CLAN';
+      const myClan = this._serverMyClan || null;
+      if (!myClan) {
+        this.game?.depth3?.showToast?.('Debes pertenecer a un clan sincronizado para usar este chat.', 3200);
+        return;
+      }
+      const tag = myClan.tag || 'CLAN';
       const myNick = this.identity?.nick || 'YUMI-CREADOR';
       msgs.push({ from: myNick, tag, text, time });
       if (msgs.length > 40) msgs.shift();
@@ -1714,7 +1758,7 @@ export class LobbySystem {
     if (this.game?.multiplayer) {
       this.game.multiplayer.on('clan_chat', (d) => {
         let msgs = readJSON(K_CLAN_MSGS, []) || [];
-        msgs.push({ from: d.from, tag: d.tag, text: d.text, time: d.time || 'Ahora' });
+        msgs.push({ from: d.from, tag: this._serverMyClan?.tag || 'CLAN', text: d.text, time: 'Ahora' });
         if (msgs.length > 40) msgs.shift();
         writeJSON(K_CLAN_MSGS, msgs);
         renderMsgs();
