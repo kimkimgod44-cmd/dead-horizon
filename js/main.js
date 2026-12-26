@@ -1777,8 +1777,12 @@ class DeadHorizon {
     const cores = navigator.hardwareConcurrency || 4;
     const memory = navigator.deviceMemory || 4;
     const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
+    if (mobile) {
+      if (cores >= 8 && memory >= 8) return 'medium';
+      if (cores >= 6 && memory >= 6) return 'soft';
+      return 'low';
+    }
     if (cores >= 8 && memory >= 8) return 'high';
-    if (mobile && (cores <= 4 || memory <= 3)) return 'low';
     if (cores >= 6 && memory >= 4) return 'medium';
     return 'low';
   }
