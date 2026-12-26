@@ -1891,11 +1891,17 @@ body.fps-hidden #fps-counter, body.fps-hidden #fps-alert { display: none !import
 .car-left { left: 22px; }
 .car-right { right: 22px; flex-direction: column; }
 body.driving .car-controls { display: flex; }
+body.driving #mobile-controls { display: block !important; }
+body.driving #hud { pointer-events: auto; }
+body.driving #vehicle-hud { position: fixed; z-index: 70; left: 12px; top: 12px; width: min(190px, 46vw); }
 body.hud-editing .car-controls { display: flex !important; }
-.car-btn { width: 68px; height: 68px; border-radius: 16px; font-size: 28px; font-weight: 700;
+.car-btn { width: 68px; min-height: 68px; height: auto; padding: 7px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius: 16px; font-size: 25px; font-weight: 700;
   color: var(--hud-accent, #dff3ea); background: var(--hud-bg, rgba(18,32,28,.62));
   border: 2px solid var(--hud-accent, rgba(127,224,192,.45));
   backdrop-filter: blur(4px); touch-action: none; user-select: none; -webkit-user-select: none; }
+.car-btn small { display:block; font:700 9px/1.1 'Barlow Condensed',sans-serif; letter-spacing:.7px; color:inherit; white-space:nowrap; }
+.car-btn.car-turbo { min-height:48px; }
+.car-btn.car-exit-touch { min-height:48px; width:auto; min-width:84px; border-color:rgba(220,220,210,.65); background:rgba(45,48,46,.88); color:#f1f1eb; font-size:13px; }
 .car-btn.pressed { background: color-mix(in srgb, var(--hud-accent, #7fe0c0) 35%, transparent); transform: scale(.94); }
 @media (max-width: 480px) { .car-btn { width: 58px; height: 58px; font-size: 24px; } .car-controls { bottom: 24px; } }
 
@@ -2334,6 +2340,9 @@ body.perf-flat *, body.perf-flat *::before, body.perf-flat *::after { backdrop-f
 /* Conducción: los botones del auto reciben toques (el HUD tiene pointer-events:none) y el joystick se oculta */
 .car-controls, .car-btn { pointer-events: auto; }
 body.driving #joystick { display: none !important; }
+body.driving .touch-actions { display:none !important; }
+body.driving #car-steer, body.driving #car-drive { display:flex !important; }
+body.driving #btn-exit-vehicle { display:block; min-height:42px; font-size:14px; }
 .car-btn.car-turbo { width: auto; min-width: 68px; height: 46px; font-size: 13px; letter-spacing: 1px; position: relative; overflow: hidden; color: #fff; border-color: #ff9a2e; }
 .car-btn.car-turbo::before { content: ''; position: absolute; left: 0; bottom: 0; height: 100%; width: var(--fill, 100%); background: linear-gradient(90deg, rgba(255,120,20,.55), rgba(255,210,70,.55)); z-index: 0; }
 .car-btn.car-turbo span { position: relative; z-index: 1; }
