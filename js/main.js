@@ -881,6 +881,9 @@ class DeadHorizon {
       if (e.code === 'F9') {
         e.preventDefault();
         const active = document.body.classList.toggle('diagnostic-mode');
+        try { localStorage.setItem('deadHorizon.diagnostics', active ? '1' : '0'); } catch (_) {}
+        const option = document.getElementById('opt-diagnostics');
+        if (option) option.checked = active;
         this.depth3?.showToast?.(active ? 'Diagnóstico FPS/MEM activado · F9 para ocultar' : 'Diagnóstico FPS/MEM desactivado', 2200);
         return;
       }
@@ -1682,7 +1685,8 @@ class DeadHorizon {
       ['opt-reduce-motion', 'deadHorizon.a11y.reduceMotion'],
       ['opt-reduce-flashes', 'deadHorizon.a11y.reduceFlashes'],
       ['opt-subtitles', 'deadHorizon.a11y.subtitles'],
-      ['opt-telemetry', 'deadHorizon.telemetryConsent']
+      ['opt-telemetry', 'deadHorizon.telemetryConsent'],
+      ['opt-diagnostics', 'deadHorizon.diagnostics']
     ];
     for (const [id, key] of bindings) {
       const input = document.getElementById(id);
@@ -1701,7 +1705,8 @@ class DeadHorizon {
       ['deadHorizon.a11y.highContrast', 'a11y-high-contrast'],
       ['deadHorizon.a11y.reduceMotion', 'a11y-reduce-motion'],
       ['deadHorizon.a11y.reduceFlashes', 'a11y-reduce-flashes'],
-      ['deadHorizon.a11y.subtitles', 'a11y-subtitles']
+      ['deadHorizon.a11y.subtitles', 'a11y-subtitles'],
+      ['deadHorizon.diagnostics', 'diagnostic-mode']
     ];
     for (const [key, className] of settings) document.body.classList.toggle(className, read(key));
     const reduced = read('deadHorizon.a11y.reduceMotion');
