@@ -500,30 +500,9 @@ export class LobbySystem {
       this.renderWeapons();
     });
 
-    document.getElementById('btn-claim-squad-reward')?.addEventListener('click', () => {
-      const claimedKey = 'cloneXit.squadRewardWeek.v1';
-      const thisWeek = Math.floor(Date.now() / (7 * 24 * 3600 * 1000));
-      const lastClaimed = parseInt(localStorage.getItem(claimedKey) || '0', 10);
-      const btn = document.getElementById('btn-claim-squad-reward');
-      if (lastClaimed >= thisWeek) {
-        if (this.game?.depth3?.showToast) this.game.depth3.showToast('Ya reclamaste la recompensa de tu escuadrón para esta semana.', 3200);
-        else alert('Ya reclamaste la recompensa de tu escuadrón para esta semana.');
-        return;
-      }
-      localStorage.setItem(claimedKey, String(thisWeek));
-      if (btn) { btn.textContent = 'RECLAMADO ✓'; btn.disabled = true; btn.style.opacity = '0.6'; }
-      // Otorgar suministros a la cuenta
-      const inv = this.game?.inventory;
-      if (inv) {
-        inv.addItem('scrap', 250);
-        inv.addItem('medkit', 2);
-      }
-      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.22, 1200, 1.8, 0.25);
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast('🎖️ ¡Recompensa de Escuadrón reclamada! (+250 Chatarra, +2 Botiquines)', 4500);
-      else alert('¡Recompensa de Escuadrón reclamada exitosamente!');
-    });
+    // No se conceden recompensas de escuadrón desde el cliente; falta validación de resultados en servidor.
 
-        document.getElementById('btn-start-clan-war')?.addEventListener('click', () => {
+    document.getElementById('btn-start-clan-war')?.addEventListener('click', () => {
       const select = document.getElementById('clan-war-rival-select');
       const rivalName = select ? select.options[select.selectedIndex].text : 'Clan rival';
       const status = document.getElementById('clan-war-status');
