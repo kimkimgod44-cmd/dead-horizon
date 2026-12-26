@@ -878,6 +878,12 @@ class DeadHorizon {
         this.toggleCollisionDebug();
         return;
       }
+      if (e.code === 'F9') {
+        e.preventDefault();
+        const active = document.body.classList.toggle('diagnostic-mode');
+        this.depth3?.showToast?.(active ? 'Diagnóstico FPS/MEM activado · F9 para ocultar' : 'Diagnóstico FPS/MEM desactivado', 2200);
+        return;
+      }
       if (this.isCinematic && (e.code === 'Space' || e.code === 'Escape')) {
         this.stopCinematic();
       }
