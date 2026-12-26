@@ -1227,9 +1227,10 @@ export class LobbySystem {
       for (const row of rows) {
         const from = String(row.from_name || '').trim(), to = String(row.to_name || '').trim();
         const mine = from.toLowerCase() === myName, other = mine ? to : from;
-        if (!other || provisional.test(other)) continue;
+        const otherId = String(mine ? row.to_id || '' : row.from_id || '').trim();
+        if (!other || provisional.test(other) || provisional.test(otherId)) continue;
         const key = other.toLowerCase();
-        if (!latest.has(key)) latest.set(key, { key, nick: other, id: '', status: String(row.status || ''), mine });
+        if (!latest.has(key)) latest.set(key, { key, nick: other, id: otherId, status: String(row.status || ''), mine });
       }
       const values = [...latest.values()];
       return {
