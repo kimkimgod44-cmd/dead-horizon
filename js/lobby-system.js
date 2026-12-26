@@ -1028,8 +1028,13 @@ export class LobbySystem {
     const friends = (this.friends || []).filter((f) => f.nick && f.status === 'aceptada').map((f) => f.nick);
     const hasFriends = friends.length > 0;
     const rawPending = this.pendingDuoInvite;
-    const pending = rawPending && rawPending.token === this._token() && rawPending.scope === accountScope()
-      ? rawPending : null;
+    const pendingSessionMatches = rawPending && rawPending.token === this._token() && rawPending.scope === accountScope();
+    const pending = pendingSessionMatches && Date.now() - rawPending.at <= 60_000 ? rawPending : null;
+    if (pendingSessionMatches && !pending) {
+      this.pendingDuoInvite = null;
+      clearTimeout(this._duoAcceptTimer);
+      this._duoAcceptTimer = null;
+    }
     const pendingHtml = pending ? `<div class="duo-card" style="border-color:#c7ff3d;margin-bottom:8px;">
       <div>
         <small style="color:#c7ff3d;">INVITACIÓN DE DÚO RECIBIDA</small>
