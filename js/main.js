@@ -521,12 +521,34 @@ class DeadHorizon {
 
   camK() { return (this.camBobLevel ?? 60) / 100 * 1.6; }
 
+  clearMatchHud() {
+    // Salir de un vehículo antes de ocultar el HUD evita dejar controles de conducción flotando.
+    if (this.vehicles?.active) this.exitVehicle();
+    this.input.enabled = false;
+    this.hud?.classList.remove('active', 'driving', 'melee', 'building');
+    document.body.classList.remove('driving', 'building', 'hud-editing');
+    document.getElementById('interact-prompt')?.classList.remove('show');
+    document.getElementById('flight-hud')?.classList.remove('on', 'stall');
+    document.getElementById('cinematic-overlay')?.classList.remove('active');
+    clearTimeout(this._respawnTimer);
+    if (this.input?.actions) {
+      this.input.actions.fire = false;
+      this.input.actions.interact = false;
+      this.input.actions.reload = false;
+      this.input.actions.jump = false;
+    }
+  }
+
   showScreen(name) {
     Object.values(this.screens).forEach((s) => s.classList.remove('active'));
     if (this.screens[name]) this.screens[name].classList.add('active');
-    this.hud.classList.remove('active');
-    this.input.enabled = false;
-    if (name === 'menu') this.state = 'menu';
+    if (name === 'menu') {
+      this.clearMatchHud();
+      this.state = 'menu';
+    } else {
+      this.hud.classList.remove('active');
+      this.input.enabled = false;
+    }
   }
 
   bindUI() {
@@ -2009,9 +2031,8 @@ class DeadHorizon {
   }
 
   endGame() {
+    this.clearMatchHud();
     this.state = 'menu';
-    this.input.enabled = false;
-    this.hud.classList.remove('active');
   }
 
   refreshWeatherButtons() {
