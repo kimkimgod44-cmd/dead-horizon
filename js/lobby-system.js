@@ -1162,14 +1162,14 @@ export class LobbySystem {
 
     say('Enviando solicitud...', false);
     try {
-      const r = await fetch(\`\${this.apiBase}/api/friends/request\`, {
+      const r = await fetch(`${this.apiBase}/api/friends/request`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: \`Bearer \${token}\` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ to: realNick })
       });
       const result = await r.json().catch(() => ({}));
       if (!r.ok || result.success !== true) {
-        say(result.error || \`No se pudo enviar la solicitud (HTTP \${r.status}).\`, true);
+        say(result.error || `No se pudo enviar la solicitud (HTTP ${r.status}).`, true);
         return;
       }
     } catch (error) {
@@ -1187,13 +1187,13 @@ export class LobbySystem {
     const token = this._token();
     if (!f || !token) { this.toast('Inicia sesión para eliminar.'); return; }
     try {
-      const r = await fetch(\`\${this.apiBase}/api/friends/remove\`, {
+      const r = await fetch(`${this.apiBase}/api/friends/remove`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: \`Bearer \${token}\` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: f.nick || f.key })
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok || data.success !== true) throw new Error(data.error || \`No se pudo eliminar (HTTP \${r.status}).\`);
+      if (!r.ok || data.success !== true) throw new Error(data.error || `No se pudo eliminar (HTTP ${r.status}).`);
     } catch (e) { this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.'); return; }
     await this.syncFriends();
     if (this.game?.multiplayer?.syncFriends) this.game.multiplayer.syncFriends();
@@ -1214,11 +1214,11 @@ export class LobbySystem {
     if (this._syncingFr) return;
     this._syncingFr = true;
     const scope = accountScope();
-    const H = { 'Content-Type': 'application/json', Authorization: \`Bearer \${token}\` };
+    const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
     const fetchRows = async () => {
-      const res = await fetch(\`\${this.apiBase}/api/friends\`, { headers: H });
+      const res = await fetch(`${this.apiBase}/api/friends`, { headers: H });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || \`No se pudieron cargar los amigos (HTTP \${res.status}).\`);
+      if (!res.ok) throw new Error(data.error || `No se pudieron cargar los amigos (HTTP ${res.status}).`);
       return Array.isArray(data.friends) ? data.friends : [];
     };
     const buildState = (rows, myName) => {
@@ -1246,12 +1246,12 @@ export class LobbySystem {
       let state = buildState(rows, myName);
       if (this._autoAcceptOn() && state.incoming.length) {
         for (const nick of state.incoming) {
-          const response = await fetch(\`\${this.apiBase}/api/friends/respond\`, {
+          const response = await fetch(`${this.apiBase}/api/friends/respond`, {
             method: 'POST', headers: H, body: JSON.stringify({ from: nick, accept: true })
           });
           if (!response.ok) {
             const error = await response.json().catch(() => ({}));
-            if (!(response.status === 404 && /no hay solicitud pendiente/i.test(error.error || ''))) this.toast(error.error || \`No se pudo aceptar a \${nick} (HTTP \${response.status}).\`);
+            if (!(response.status === 404 && /no hay solicitud pendiente/i.test(error.error || ''))) this.toast(error.error || `No se pudo aceptar a ${nick} (HTTP ${response.status}).`);
           }
         }
         rows = await fetchRows();
@@ -1423,12 +1423,12 @@ export class LobbySystem {
     const list = document.getElementById('fr-list'); if (!list) return;
     this._renderAutoAccept(list); this.loadRecentAccounts();
     const accepted = (this.friends || []).filter(f => f.status === 'aceptada' && f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
-    const row = f => \`
-      <div class="fr-row"><div style="position:relative;display:inline-block;">\${avatarChip(f.nick || f.id, 'md')}<span class="status-dot" data-presence-nick="\${esc(f.nick || '')}"></span></div>
-      <div class="fr-info"><b>\${esc(f.nick || 'Jugador')}</b><small>\${esc(f.id || 'Cuenta vinculada')}</small></div>
+    const row = f => `
+      <div class="fr-row"><div style="position:relative;display:inline-block;">${avatarChip(f.nick || f.id, 'md')}<span class="status-dot" data-presence-nick="${esc(f.nick || '')}"></span></div>
+      <div class="fr-info"><b>${esc(f.nick || 'Jugador')}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
       <span class="fr-status st-aceptada">Amigos</span>
-      <button class="btn" data-watch="\${esc(f.nick)}" type="button">VER EN VIVO</button>
-      <button class="btn" data-remove="\${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button></div>\`;
+      <button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>
+      <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button></div>`;
     list.innerHTML = accepted.length ? accepted.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados. Comparte tu ID o añade el de un compañero.</p>';
     this._paintPresence();
   }
@@ -1438,9 +1438,9 @@ export class LobbySystem {
     let box = document.getElementById('fr-outgoing');
     if (!box) { box = document.createElement('div'); box.id = 'fr-outgoing'; list.parentNode.insertBefore(box, list.nextSibling); }
     const rows = (this.outgoingRequests || []).filter(f => f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
-    box.innerHTML = rows.length ? '<p class="fr-recent-title">Solicitudes enviadas</p>' + rows.map(f => \`
-      <div class="fr-row"><div class="fr-info"><b>\${esc(f.nick)}</b><small>\${esc(f.id || 'Cuenta vinculada')}</small></div>
-      <span class="fr-status st-enviada">Solicitud enviada</span><button class="btn" data-remove="\${esc(f.key)}" type="button">CANCELAR</button></div>\`).join('') : '';
+    box.innerHTML = rows.length ? '<p class="fr-recent-title">Solicitudes enviadas</p>' + rows.map(f => `
+      <div class="fr-row"><div class="fr-info"><b>${esc(f.nick)}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
+      <span class="fr-status st-enviada">Solicitud enviada</span><button class="btn" data-remove="${esc(f.key)}" type="button">CANCELAR</button></div>`).join('') : '';
     box.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => this.removeFriend(btn.dataset.remove)));
   }
 
