@@ -26,7 +26,6 @@ export class Revive {
     mp.on('revive_up', (m) => {
       if (!m || !m.username) return;
       this.downed.delete(m.username);
-      this.toast(`${m.username} ha sido reanimado.`);
     });
     mp.on('revive_error', (m) => this.toast(m && m.error || 'No se pudo completar la reanimación.'));
     mp.on('revive_do', (m) => this.accept(m && m.by));
