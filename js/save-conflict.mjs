@@ -9,7 +9,7 @@ export function compareSaveProgress(a, b) {
   for (let i = 0; i < left.length; i++) {
     if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
   }
-  const leftTime = Date.parse(a?.updatedAt || 0) || 0;
-  const rightTime = Date.parse(b?.updatedAt || 0) || 0;
+  const leftTime = Date.parse(typeof a?.updatedAt === 'string' ? a.updatedAt : '') || 0;
+  const rightTime = Date.parse(typeof b?.updatedAt === 'string' ? b.updatedAt : '') || 0;
   return leftTime === rightTime ? 0 : leftTime > rightTime ? 1 : -1;
 }
