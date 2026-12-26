@@ -289,7 +289,13 @@ export class LobbySystem {
   _bindStatsPersistence() {
     if (this._statsBound) return;
     this._statsBound = true;
-    const flush = () => { try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ } };
+    // Un listener creado por la cuenta A nunca debe escribir el objeto stats
+    // en el almacenamiento de B si la sesión cambia sin recargar la página.
+    const ownerScope = accountScope();
+    const flush = () => {
+      if (ownerScope !== accountScope() || this._statsMemoryScope !== ownerScope) return;
+      try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ }
+    };
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
@@ -2495,6 +2501,7 @@ export class LobbySystem {
 
   // Racha actual y mejor racha por jugador
   _recordStreak() {
+    this._loadMatchLedger();
     const id = this.getId();
     const s = this.stats;
     let row = this.streaks.find((r) => r.id === id);
@@ -2583,6 +2590,7 @@ export class LobbySystem {
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
   _apiBase() { return getApiBase(); }
   async _cloudSaveExtra() {
+    this._loadMatchLedger();
     const t = this._token();
     const scope = accountScope();
     if (!t || !scope) return;
@@ -2602,6 +2610,7 @@ export class LobbySystem {
   }
 
   async _cloudLoadExtra() {
+    this._loadMatchLedger();
     const t = this._token();
     const scope = accountScope();
     if (!t) return;
@@ -2712,11 +2721,33 @@ export class LobbySystem {
   _loadMatchLedger() {
     const scope = accountScope();
     if (this._matchLedgerScope !== scope) {
+      // Cambio de cuenta en la misma pestaña: descartar toda la memoria privada
+      // antes de leer o enviar datos. Las claves ya están aisladas por account-scope.
       this._matchLedgerScope = scope;
+      this._statsMemoryScope = scope;
+      this.identity = this._loadIdentity();
       this.stats = this._loadStats();
       this.matchLedger = null;
       this._streakUpdatedAt = 0;
       this._streakEventId = '';
+      this.streaks = readJSON(K_STREAKS, []) || [];
+      this.achievements = readJSON(K_ACH, {}) || {};
+      this.peerAchievements = readJSON(K_PEERS, {}) || {};
+      this.profileExtra = readJSON(K_EXTRA, {}) || { banner: 'default', bio: '', duo: null };
+      this.duoProgress = readJSON(K_DUO, {}) || {};
+      this.leaderboard = this._loadLeaderboard();
+      this.weaponsSeen = readJSON(K_WEAPONS, {});
+      this.armory = readJSON(K_ARMORY, { owned: {} }) || { owned: {} };
+      if (!this.armory.owned) this.armory.owned = {};
+      this.friends = [];
+      this.incomingRequests = [];
+      this.outgoingRequests = [];
+      this._searchCache?.clear();
+      this._searchCacheSessionKey = '';
+      this._pendingConflict = null;
+      this._run = null;
+      this._runScope = '';
+      this._ledgerRun = null;
     }
     if (this.matchLedger) return this.matchLedger;
     const stored = readJSON(K_MATCH_LEDGER, null);
@@ -2835,6 +2866,7 @@ export class LobbySystem {
   }
 
   async _cloudSaveStreaks() {
+    this._loadMatchLedger();
     const token = this._token();
     if (!token) return;
     const payload = {
@@ -2852,6 +2884,7 @@ export class LobbySystem {
   }
 
   async syncStreaksCloud() {
+    this._loadMatchLedger();
     const token = this._token();
     const scope = accountScope();
     if (!token) return;
