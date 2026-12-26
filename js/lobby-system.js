@@ -3,7 +3,7 @@ import { accountScope } from './account-scope.js';
 import { createSessionGuard } from './session-scope-guard.mjs';
 import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
-import { getShopState, buyShopItem } from './shop-api.mjs';
+import { getShopState, getShopCatalog, buyShopItem, equipShopBanner } from './shop-api.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } from './match-ledger.mjs';
@@ -1771,6 +1771,26 @@ export class LobbySystem {
     return promise;
   }
 
+  async _ensureServerShopCatalog(token, force = false) {
+    const scope = accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
+    if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
+    const sameSession = this._serverShopCatalogToken === token && this._serverShopCatalogScope === scope;
+    if (!force && this._serverShopCatalog && sameSession) return this._serverShopCatalog;
+    if (!force && this._serverShopCatalogPromise && sameSession) return this._serverShopCatalogPromise;
+    this._serverShopCatalogToken = token;
+    this._serverShopCatalogScope = scope;
+    const promise = getShopCatalog({ apiBase: this.apiBase, token }).then((catalog) => {
+      if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
+      this._serverShopCatalog = catalog;
+      return catalog;
+    }).finally(() => {
+      if (this._serverShopCatalogPromise === promise) this._serverShopCatalogPromise = null;
+    });
+    this._serverShopCatalogPromise = promise;
+    return promise;
+  }
+
   _renderGear() {
     const grid = document.getElementById('shop-gear-grid');
     if (!grid) return;
@@ -1929,91 +1949,130 @@ export class LobbySystem {
   _renderShopLegacy() {
     this._renderGear();
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = `${this.coins} MONEDAS LOCALES`;
+    if (el) el.textContent = 'MONEDAS SINCRONIZADAS EN SERVIDOR';
 
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
-    let unlocked = readJSON(K_UNLOCKED_BANNERS, ['default', 'blood']);
-
-    const SHOP_CATALOG = [
-      { id: 'neon', name: 'Cyberpunk Neón', price: 200, css: 'linear-gradient(120deg,#0f2027,#203a43,#2c5364)', desc: 'Estilo nocturno de alta tecnología para tu perfil.' },
-      { id: 'gold', name: 'Oro de Élite', price: 350, css: 'linear-gradient(120deg,#5a3f11,#c59b27,#f6d365)', desc: 'Brillo metálico dorado para supervivientes legendarios.' },
-      { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, css: 'linear-gradient(120deg,#430d0d,#8f1d1d,#e52d27)', desc: 'Rojo vivo con textura de advertencia biológica.' },
-      { id: 'toxic', name: 'Zona Biohazard', price: 180, css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)', desc: 'Verde militar con residuos tóxicos.' },
-      { id: 'void', name: 'Vacío Cósmico', price: 400, css: 'linear-gradient(120deg,#090a0f,#1b1f3a,#4c2b64)', desc: 'Fondo oscuro con gradiente nebulosa profunda.' },
-      { id: 'ice', name: 'Escarcha Polar', price: 180, css: 'linear-gradient(120deg,#122430,#5f8fa8)', desc: 'Hielo glacial para un perfil gélido y táctico.' }
+    const fallbackCatalog = [
+      { id: 'neon', name: 'Cyberpunk Neón', price: 200, category: 'banner', css: 'linear-gradient(120deg,#0f2027,#203a43,#2c5364)', description: 'Estilo nocturno de alta tecnología para tu perfil.' },
+      { id: 'gold', name: 'Oro de Élite', price: 350, category: 'banner', css: 'linear-gradient(120deg,#5a3f11,#c59b27,#f6d365)', description: 'Brillo metálico dorado para supervivientes legendarios.' },
+      { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, category: 'banner', css: 'linear-gradient(120deg,#430d0d,#8f1d1d,#e52d27)', description: 'Rojo vivo con textura de advertencia biológica.' },
+      { id: 'toxic', name: 'Zona Biohazard', price: 180, category: 'banner', css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)', description: 'Verde militar con residuos tóxicos.' },
+      { id: 'void', name: 'Vacío Cósmico', price: 400, category: 'banner', css: 'linear-gradient(120deg,#090a0f,#1b1f3a,#4c2b64)', description: 'Fondo oscuro con gradiente nebulosa profunda.' },
+      { id: 'ice', name: 'Escarcha Polar', price: 180, category: 'banner', css: 'linear-gradient(120deg,#122430,#5f8fa8)', description: 'Hielo glacial para un perfil gélido y táctico.' }
     ];
-
     const grid = document.getElementById('shop-items-grid');
-    if (grid) {
-      grid.innerHTML = SHOP_CATALOG.map((item) => {
-        const isOwned = unlocked.includes(item.id);
-        const isEquipped = this.profileExtra.banner === item.id;
-        return `
-          <div style="background:#131c18;border:1px solid ${isEquipped ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-            <div style="height:55px;border-radius:8px;background:${item.css};border:1px solid rgba(255,255,255,0.2);"></div>
-            <div>
-              <strong style="color:#f1f5ee;font-size:13px;display:block;">${esc(item.name)}</strong>
-              <small style="color:#8c9d8c;font-size:10px;">${esc(item.desc)}</small>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
-              <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${item.price}</span>
-              ${isOwned ? `
-                <button class="btn ${isEquipped ? 'primary' : ''} btn-shop-equip" data-banner-id="${esc(item.id)}" type="button" style="font-size:10px;padding:5px 12px;">
-                  ${isEquipped ? 'EQUIPADO ✓' : 'EQUIPAR'}
-                </button>
-              ` : `
-                <button class="btn primary btn-shop-buy" data-banner-id="${esc(item.id)}" data-price="${item.price}" type="button" style="font-size:10px;padding:5px 12px;">
-                  COMPRAR
-                </button>
-              `}
-            </div>
-          </div>
-        `;
-      }).join('');
+    if (!grid) return;
 
-      // Listener para comprar
-      grid.querySelectorAll('.btn-shop-buy').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          const id = e.currentTarget.dataset.bannerId;
-          const cost = parseInt(e.currentTarget.dataset.price, 10);
-          if (this.coins < cost) {
-            this.game?.depth3?.showToast('No tienes suficientes monedas para comprar este banner.', 3000);
-            return;
-          }
-          const balance = this.coins;
-          if (!this.setCoins(balance - cost)) return;
-          const previousBanner = this.profileExtra.banner;
-          unlocked.push(id);
-          this.profileExtra.banner = id;
-          if (!writeJSON(K_UNLOCKED_BANNERS, unlocked) || !writeJSON('cloneXit.profileExtra.v1', this.profileExtra)) {
-            unlocked = unlocked.filter((bannerId) => bannerId !== id);
-            this.profileExtra.banner = previousBanner;
-            writeJSON(K_UNLOCKED_BANNERS, unlocked);
-            writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
-            this.setCoins(balance);
-            this.game?.depth3?.showToast?.('No se pudo guardar el banner. Se intentó revertir el cobro.', 3000);
-            return;
-          }
-          this.renderShop();
-          this.renderProfileExtra();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast(`¡Banner ${id} comprado y equipado!`, 4000);
-          if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.2, 1100, 2.0, 0.25);
+    const auth = this.game?.auth;
+    const token = auth?.token;
+    const validSession = !!token && token !== 'test-local' && !auth?.user?.isTest;
+    const scope = accountScope();
+    const currentState = validSession && this._serverShopToken === token && this._serverShopScope === scope
+      ? this._serverShopState : null;
+    const currentCatalog = validSession && this._serverShopCatalogToken === token && this._serverShopCatalogScope === scope
+      ? this._serverShopCatalog : null;
+    const catalog = (currentCatalog || fallbackCatalog).filter((item) => item.category === 'banner');
+
+    if (validSession && (!currentState || !currentCatalog)) {
+      grid.innerHTML = '<p style="color:#9da99e;font-size:12px;">Sincronizando banners y saldo con el servidor…</p>';
+      Promise.all([this._ensureServerShopState(token), this._ensureServerShopCatalog(token)]).then(() => {
+        if (this._token() !== token || accountScope() !== scope) return;
+        this._renderShopLegacy();
+        this._renderShopView();
+      }).catch((err) => {
+        if (this._token() !== token || accountScope() !== scope) return;
+        grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo cargar la tienda sincronizada. Revisa tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-banner-retry>REINTENTAR</button>';
+        grid.querySelector('[data-banner-retry]')?.addEventListener('click', () => {
+          Promise.all([this._ensureServerShopState(token, true), this._ensureServerShopCatalog(token, true)])
+            .then(() => { if (this._token() === token && accountScope() === scope) { this._renderShopLegacy(); this._renderShopView(); } })
+            .catch(() => {});
         });
       });
-
-      // Listener para equipar
-      grid.querySelectorAll('.btn-shop-equip').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          const id = e.currentTarget.dataset.bannerId;
-          this.profileExtra.banner = id;
-          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
-          this.renderShop();
-          this.renderProfileExtra();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Banner equipado en tu perfil.', 2500);
-        });
-      });
+      return;
     }
 
+    const owned = new Set(currentState?.owned || []);
+    const equipped = currentState?.banner || 'default';
+    grid.innerHTML = catalog.map((item) => {
+      const isOwned = owned.has(item.id);
+      const isEquipped = equipped === item.id;
+      const canAct = validSession && !!currentState;
+      const button = isOwned
+        ? `<button class="btn ${isEquipped ? 'primary' : ''} btn-shop-equip" data-banner-id="${esc(item.id)}" type="button" style="font-size:10px;padding:5px 12px;" ${!canAct || isEquipped ? 'disabled' : ''}>${isEquipped ? 'EQUIPADO ✓' : 'EQUIPAR'}</button>`
+        : `<button class="btn primary btn-shop-buy" data-banner-id="${esc(item.id)}" data-price="${item.price}" type="button" style="font-size:10px;padding:5px 12px;" ${!canAct ? 'disabled' : ''}>${validSession ? 'COMPRAR' : 'INICIA SESIÓN'}</button>`;
+      return `
+        <div style="background:#131c18;border:1px solid ${isEquipped ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="height:55px;border-radius:8px;background:${esc(item.css || 'linear-gradient(120deg,#18221d,#39483e)')};border:1px solid rgba(255,255,255,0.2);"></div>
+          <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${esc(item.name)}</strong>
+            <small style="color:#8c9d8c;font-size:10px;">${esc(item.description || '')}</small></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+            <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${item.price}</span>
+            ${button}
+          </div>
+        </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.btn-shop-buy').forEach((btn) => btn.addEventListener('click', async (event) => {
+      const id = event.currentTarget.dataset.bannerId;
+      const purchaseToken = this.game?.auth?.token;
+      const purchaseScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, purchaseToken, purchaseScope);
+      if (!isCurrentSession() || !this._serverShopState || event.currentTarget.disabled) return;
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = 'PROCESANDO…';
+      try {
+        const result = await buyShopItem(id, { apiBase: this.apiBase, token: purchaseToken });
+        if (!isCurrentSession()) return;
+        this._serverShopState = {
+          ...this._serverShopState,
+          coins: result.coins,
+          owned: [...new Set([...this._serverShopState.owned, result.itemId])]
+        };
+        this._paintServerShopBalance(result.coins);
+        try {
+          const equippedResult = await equipShopBanner(id, { apiBase: this.apiBase, token: purchaseToken });
+          if (!isCurrentSession()) return;
+          this._serverShopState = { ...this._serverShopState, banner: equippedResult.banner };
+          this.profileExtra.banner = equippedResult.banner;
+          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+          const unlocked = [...new Set(['default', ...this._serverShopState.owned.filter((itemId) => itemId !== 'nv' && itemId !== 'sup')])];
+          writeJSON(K_UNLOCKED_BANNERS, unlocked);
+          this.game?.depth3?.showToast?.(`¡Banner ${id} comprado y equipado!`, 4000);
+        } catch (equipError) {
+          this.game?.depth3?.showToast?.('Compra confirmada. El banner quedó en tu colección, pero no se pudo equipar.', 4000);
+        }
+        this._renderShopLegacy();
+        this._renderShopView();
+        this.renderProfileExtra();
+      } catch (err) {
+        if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo comprar el banner.', 3500);
+        if (isCurrentSession()) { this._renderShopLegacy(); this._renderShopView(); }
+      }
+    }));
+
+    grid.querySelectorAll('.btn-shop-equip').forEach((btn) => btn.addEventListener('click', async (event) => {
+      const id = event.currentTarget.dataset.bannerId;
+      const equipToken = this.game?.auth?.token;
+      const equipScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, equipToken, equipScope);
+      if (!isCurrentSession() || event.currentTarget.disabled) return;
+      event.currentTarget.disabled = true;
+      try {
+        const result = await equipShopBanner(id, { apiBase: this.apiBase, token: equipToken });
+        if (!isCurrentSession()) return;
+        this._serverShopState = { ...this._serverShopState, banner: result.banner };
+        this.profileExtra.banner = result.banner;
+        writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+        this._renderShopLegacy();
+        this._renderShopView();
+        this.renderProfileExtra();
+        this.game?.depth3?.showToast?.('Banner equipado en tu perfil.', 2500);
+      } catch (err) {
+        if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo equipar el banner.', 3500);
+        if (isCurrentSession()) { this._renderShopLegacy(); this._renderShopView(); }
+      }
+    }));
+  }
 
     // Apertura interactiva de cofres sorpresa
     document.querySelectorAll('.btn-open-crate').forEach((btn) => {
