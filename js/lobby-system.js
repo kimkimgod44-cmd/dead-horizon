@@ -198,11 +198,17 @@ export class LobbySystem {
       mp0.on('duo_invite_error', (msg) => {
         if (this.pendingDuoInvite?.accepting) {
           this.pendingDuoInvite.accepting = false;
+          if (/venció|no existe/i.test(String(msg.error || ''))) this.pendingDuoInvite = null;
           this.renderDuo();
+        } else {
+          this._lastDuoInvite = null;
         }
         this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000);
       });
       mp0.on('duo_invite_sent', (msg) => {
+        const last = this._lastDuoInvite;
+        if (!last || Date.now() - last.at > 60_000 ||
+            String(last.nick).toLowerCase() !== String(msg.to || '').toLowerCase()) return;
         this.game.depth3?.showToast(`Invitación de dúo enviada a ${msg.to || 'tu amigo'}.`, 3400);
       });
       mp0.on('duo_invite_accepted', (msg) => {
@@ -222,6 +228,10 @@ export class LobbySystem {
         try { currentUsername = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || currentUsername; } catch (_) {}
         if (msg.to && msg.to.toLowerCase() !== String(currentUsername || '').toLowerCase()) return;
         if (msg.accepted) {
+          const last = this._lastDuoInvite;
+          if (!last || Date.now() - last.at > 60_000 ||
+              String(last.nick).toLowerCase() !== String(msg.from || '').toLowerCase()) return;
+          this._lastDuoInvite = null;
           this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
           this.duoData(msg.from);
           writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
