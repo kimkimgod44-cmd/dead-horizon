@@ -79,7 +79,7 @@ export class SaveSystem {
     await this.database.put(data);
     // La escritura pertenece a la base de la sesión que la inició. Si la cuenta
     // cambió mientras IndexedDB terminaba, no alteramos el estado de la sesión nueva.
-    if (session.token === this.token() && session.scope === accountScope()) {
+    if (session.token && session.token === this.token() && session.scope === accountScope()) {
       this.setSyncStatus('pending');
       this.uploadCloud(data, session);
     }
