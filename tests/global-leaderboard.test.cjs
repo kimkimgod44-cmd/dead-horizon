@@ -47,3 +47,15 @@ test('stops retrying client scores explicitly held for server validation', () =>
   assert.match(handler, /localStorage\.removeItem\(K_GLOBAL_LEADER_PENDING\)/);
   assert.match(handler, /Tu puntuación queda pendiente de validación del servidor/);
 });
+
+
+test('explains that competitive ranking is hidden while server validation is unavailable', () => {
+  const lobby = fs.readFileSync(path.join(__dirname, '..', 'js', 'lobby-system.js'), 'utf8');
+  const start = lobby.indexOf('async _loadGlobalLeaderboard()');
+  const end = lobby.indexOf('\n  async ', start + 10);
+  const handler = lobby.slice(start, end > start ? end : start + 5000);
+  assert.notEqual(start, -1);
+  assert.match(handler, /payload\?\.pendingServerValidation === true/);
+  assert.match(handler, /El ranking competitivo está temporalmente oculto/);
+  assert.match(handler, /Tu progreso personal sigue guardado/);
+});
