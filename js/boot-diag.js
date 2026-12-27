@@ -90,7 +90,12 @@
   // Carga de main.js: si el módulo falla, se registra el error exacto. Si el juego ya terminó de cargar antes de ejecutarse, se reenvía el evento de arranque.
   document.addEventListener('DOMContentLoaded', function () {
     import('./main.js').then(function () {
-      if (!window.__cloneXit && !window.__dhRetry) { window.__dhRetry = 1; document.dispatchEvent(new Event('DOMContentLoaded')); }
+      // main.js puede cargarse después de DOMContentLoaded. Su función de inicio
+      // explícita evita depender de un segundo evento sintético que no llega a window.
+      if (!window.__cloneXit && typeof window.__startDeadHorizon === 'function') {
+        window.__startDeadHorizon();
+      }
+      if (!window.__cloneXit) recordError('arranque', 'main.js se importó, pero DeadHorizon no llegó a iniciarse.');
     }, function (e) { recordError('carga de js/main.js', e); });
     setTimeout(function () {
       if (!window.__cloneXit) recordError('arranque', 'El juego no se creó tras 20 s (main.js no inició).');
