@@ -33,8 +33,15 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
-    // Nunca se confía en una sesión local hasta validarla con el servidor.
-    this.overlay.classList.remove('hidden');
+    // Jugar permite entrar como invitado; solo el acceso explícito de login
+    // abre el modal. Una sesión local se valida en segundo plano.
+    let openAuthOnLaunch = false;
+    try {
+      openAuthOnLaunch = sessionStorage.getItem('deadHorizon.openAuthOnLaunch') === '1';
+      sessionStorage.removeItem('deadHorizon.openAuthOnLaunch');
+    } catch (_) {}
+    if (openAuthOnLaunch) this.overlay.classList.remove('hidden');
+    else this.overlay.classList.add('hidden');
 
 
     this.tabLogin?.addEventListener('click', (e) => {
@@ -95,6 +102,7 @@ export class AuthClient {
           localStorage.removeItem('deadHorizon.authUser');
           this.token = null;
           this.user = null;
+          this.overlay.classList.remove('hidden');
           this.showMessage(data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
         } else {
           this.showMessage(data.error || 'No se pudo comprobar la sesión. Comprueba tu conexión e inténtalo otra vez.');
