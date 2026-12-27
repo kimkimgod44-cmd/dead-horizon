@@ -501,6 +501,9 @@
         <button type="button" class="btn-play-web" id="btn-web" style="width:100%;cursor:pointer;font-family:inherit">
           <span>▶ Jugar</span>
         </button>
+        <button type="button" class="btn-play-web" id="btn-login-web" aria-label="Iniciar sesión" style="width:100%;cursor:pointer;font-family:inherit;border-color:rgba(127,224,192,.4);">
+          <span>🔐 Iniciar sesión</span>
+        </button>
       </div>
     </div>
 
@@ -794,6 +797,9 @@
     land.classList.add('dh-hide');
     setTimeout(function(){ land.remove(); }, 450);
     loadGame(document.querySelectorAll('script[type="dh-defer"]'), 0);
+  });
+  document.getElementById('btn-login-web').addEventListener('click', function(){
+    document.getElementById('btn-web').click();
   });
 })();
 </script>
