@@ -29,3 +29,10 @@ test('Jugar remains guest-friendly while the explicit login shortcut opens authe
   assert.ok(authClient.includes("if (openAuthOnLaunch) this.overlay.classList.remove('hidden')"));
   assert.ok(authClient.includes("else this.overlay.classList.add('hidden')"));
 });
+
+test('rejected stored sessions reset account scope and keep the notice visible after reload', () => {
+  assert.ok(authClient.includes("sessionStorage.setItem('deadHorizon.authNotice', notice)"));
+  assert.ok(authClient.includes("sessionStorage.getItem('deadHorizon.authNotice')"));
+  assert.ok(authClient.includes('window.location.reload()'));
+  assert.ok(authClient.includes("this.overlay.classList.remove('hidden')"));
+});
