@@ -28,6 +28,7 @@ jobs:
         run: |
           node --input-type=module --check < js/auth-client.js
           node --input-type=module --check < js/main.js
+          node --check js/boot-diag.js
       - name: Check database module syntax
         run: node --input-type=module --check < js/database.js
       - name: Check lobby system syntax
