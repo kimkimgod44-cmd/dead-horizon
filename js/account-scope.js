@@ -68,7 +68,9 @@ resolve();
 // propietario antes de cada acceso evita mezclar el token nuevo con datos viejos.
 const scoped = (key) => {
   resolve();
-  return scope && PER_ACCOUNT.has(key) ? key + '@' + scope : key;
+  // Las claves antiguas sin sufijo se reservan para que su dueño pueda
+  // recuperarlas; una sesión invitada nunca debe leerlas ni sobrescribirlas.
+  return PER_ACCOUNT.has(key) ? key + '@' + (scope || 'guest') : key;
 };
 
 Storage.prototype.getItem = function (key) {
