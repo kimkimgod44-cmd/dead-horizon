@@ -5589,8 +5589,7 @@ const startDeadHorizon = () => {
   }
 };
 
-// boot-diag.js importa este módulo después de DOMContentLoaded; en ese caso
-// el listener original nunca se ejecutaba y el juego quedaba en la pantalla de arranque.
+// El cargador de la landing puede importar este módulo después de DOMContentLoaded.
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', startDeadHorizon, { once: true });
 } else {
