@@ -313,7 +313,8 @@ export class LobbySystem {
     }
     // El servidor manda: el ID de jugador de la cuenta es el que dice el servidor, nunca uno suelto del dispositivo
     try {
-      const u = JSON.parse(localStorage.getItem('deadHorizon.authUser')) || null;
+      // Un perfil cacheado sin JWT no debe reemplazar la identidad local del invitado.
+      const u = this._token() ? (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || null) : null;
       if (u) {
         let changed = false;
         if (u.playerId && ID_ANY_RE.test(u.playerId) && data.id !== u.playerId) { data.id = u.playerId; changed = true; }
@@ -781,6 +782,7 @@ export class LobbySystem {
   }
 
   async verifyPending() {
+    if (!this._token()) return;
     const p = this.identity.pending || {};
     for (const field of ['nick', 'name']) {
       if (!p[field]) continue;
