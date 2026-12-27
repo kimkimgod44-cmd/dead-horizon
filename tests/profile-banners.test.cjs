@@ -14,4 +14,6 @@ test('profile banners 20–41 have WebP paths and CSS fallbacks', () => {
     const pattern = new RegExp(`\\{ id: '${escaped}',[^\\n]*assets/banners/${escaped}\\.webp[^\\n]*linear-gradient\\(`);
     assert.match(source, pattern, `${id} must keep its asset path and fallback gradient`);
   }
+  assert.match(source, /loading="lazy" decoding="async"/);
+  assert.match(source, /banner\.img \? `url\('/);
 });
