@@ -25,3 +25,9 @@ test('backend defaults to the existing public account schema', () => {
   assert.match(server, /const APP_DB_SCHEMA = process\.env\.DB_SCHEMA \|\| 'public'/);
   assert.match(server, /createDatabaseConfig\(process\.env\.DATABASE_URL, APP_DB_SCHEMA, false\)/);
 });
+
+test('telemetry rate limiter is initialized before its route is registered', () => {
+  const limiter = server.indexOf('const telemetryRateLimit = createRateLimiter(');
+  const route = server.indexOf("app.post('/api/telemetry', telemetryRateLimit");
+  assert.ok(limiter >= 0 && route > limiter, 'telemetry limiter must be initialized before app.post reads it');
+});
