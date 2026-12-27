@@ -31,3 +31,9 @@ test('telemetry rate limiter is initialized before its route is registered', () 
   const route = server.indexOf("app.post('/api/telemetry', telemetryRateLimit");
   assert.ok(limiter >= 0 && route > limiter, 'telemetry limiter must be initialized before app.post reads it');
 });
+
+test('mirrored backend preserves the first available sequential player ID', () => {
+  assert.ok(server.includes('GREATEST((SELECT last_value FROM player_id_seq), 3)'));
+  assert.ok(server.includes('(SELECT is_called FROM player_id_seq)'));
+  assert.ok(!server.includes('), 3), true'));
+});
