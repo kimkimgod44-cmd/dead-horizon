@@ -3425,7 +3425,19 @@ export class LobbySystem {
         if (response?.ok) {
           let data = null;
           try { data = await response.json(); } catch (_) { return false; }
-          if (!isCurrentSession() || data?.success !== true) return false;
+          if (!isCurrentSession()) return false;
+          // El servidor rechaza de forma explícita las puntuaciones no verificadas.
+          // Se descarta solo la cola de envío; el ledger local de la partida se conserva.
+          if (response.status === 202 && data?.pendingServerValidation === true) {
+            const latest = readJSON(K_GLOBAL_LEADER_PENDING, null);
+            if (sameLeaderboardSubmission(latest, pending)) {
+              try { localStorage.removeItem(K_GLOBAL_LEADER_PENDING); } catch (_) {}
+            }
+            const status = document.getElementById('global-leaderboard-status');
+            if (status) status.textContent = 'Tu puntuación queda pendiente de validación del servidor.';
+            return true;
+          }
+          if (data?.success !== true) return false;
           const latest = readJSON(K_GLOBAL_LEADER_PENDING, null);
           if (sameLeaderboardSubmission(latest, pending)) {
             try { localStorage.removeItem(K_GLOBAL_LEADER_PENDING); } catch (_) {}
