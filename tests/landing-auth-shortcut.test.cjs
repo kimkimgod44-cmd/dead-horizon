@@ -36,3 +36,8 @@ test('rejected stored sessions reset account scope and keep the notice visible a
   assert.ok(authClient.includes('window.location.reload()'));
   assert.ok(authClient.includes("this.overlay.classList.remove('hidden')"));
 });
+
+test('validates a stored token even when its cached user profile is missing', () => {
+  assert.ok(authClient.includes('} else if (this.token) {'));
+  assert.ok(authClient.includes('if (!this.user) {\n        localStorage.removeItem(\'deadHorizon.authToken\')'));
+});
