@@ -1,6 +1,6 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
-import { ID_ANY_RE } from './player-id.mjs';
+import { ID_ALPHABET, ID_ANY_RE } from './player-id.mjs';
 import { createSessionGuard } from './session-scope-guard.mjs';
 import { getApiBase } from './api-config.js';
 import { setWalletCoins, getRewardWallet } from './reward-wallet.mjs';
