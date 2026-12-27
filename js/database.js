@@ -1,13 +1,9 @@
 import { accountScope, ownsLegacyData } from './account-scope.js';
-import { assertDatabaseScope } from './database-scope.mjs';
+import { assertDatabaseScope, scopedDatabaseName, scopedFallbackKey } from './database-scope.mjs';
 
 const LEGACY_DB_NAME = 'deadHorizonDB';
 const DB_VERSION = 1;
 const STORE = 'saves';
-
-function scopedDatabaseName(scope) {
-  return scope ? LEGACY_DB_NAME + '_' + scope : LEGACY_DB_NAME;
-}
 
 function openDatabase(name) {
   return new Promise((resolve, reject) => {
@@ -55,7 +51,7 @@ export class GameDatabase {
     // debe recargarse al cambiar de cuenta para no leer/escribir la DB anterior.
     this.scope = accountScope();
     // account-scope.js ya aplica el sufijo de cuenta a localStorage; no duplicarlo aquí.
-    this.fallbackKey = 'deadHorizon.saves.fallback.v1';
+    this.fallbackKey = scopedFallbackKey(this.scope);
     this.dbName = scopedDatabaseName(this.scope);
   }
 
