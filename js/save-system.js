@@ -3,17 +3,41 @@ import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
 import { compareSaveProgress } from './save-conflict.mjs';
 import { trackTelemetry } from './telemetry.js';
+import { createScopedLock } from './scoped-lock.mjs';
+import { createCheckpointGate } from './checkpoint-gate.mjs';
 export class SaveSystem {
   constructor(game, database) {
     this.game = game;
     this.database = database;
     this._cloudSaveQueue = new SerialTaskQueue();
-    this._syncingCloud = false;
+    this._syncingCloud = createScopedLock();
     this._lastSyncStatus = '';
+    this._checkpointGate = createCheckpointGate();
     this._onlineHandler = () => { if (navigator.onLine !== false) this.syncFromCloud(); };
-    this._visibleHandler = () => { if (!document.hidden && navigator.onLine !== false) this.syncFromCloud(); };
+    this._visibleHandler = () => {
+      if (document.hidden) this.checkpoint();
+      else if (navigator.onLine !== false) this.syncFromCloud();
+    };
+    this._pageHideHandler = () => this.checkpoint();
     window.addEventListener('online', this._onlineHandler);
+    window.addEventListener('pagehide', this._pageHideHandler);
     document.addEventListener('visibilitychange', this._visibleHandler);
+  }
+
+
+  // Punto de recuperación adicional al cambiar de app/pestaña o cerrar la página.
+  // Es de mejor esfuerzo: el guardado periódico sigue siendo la protección principal.
+  checkpoint() {
+    return this._checkpointGate.run(async () => {
+      if (this.game.state !== 'playing') return false;
+      try {
+        await this.save('auto', 'Autoguardado');
+        return true;
+      } catch (error) {
+        this.setSyncStatus('error', error);
+        return false;
+      }
+    });
   }
 
   snapshot() {
@@ -77,9 +101,22 @@ export class SaveSystem {
     data.label = label;
     data.zone = this.game.world.getZone(this.game.player.position.x, this.game.player.position.z);
     await this.database.put(data);
-    if (session.token) this.setSyncStatus('pending');
-    this.uploadCloud(data, session);
+    if (session.scope === accountScope()) this._notifySavesUpdated('local-save');
+    // La escritura pertenece a la base de la sesión que la inició. Si la cuenta
+    // cambió mientras IndexedDB terminaba, no alteramos el estado de la sesión nueva.
+    if (session.token && session.token === this.token() && session.scope === accountScope()) {
+      this.setSyncStatus('pending');
+      this.uploadCloud(data, session);
+    }
     return data;
+  }
+
+  _notifySavesUpdated(reason = 'sync') {
+    try {
+      window.dispatchEvent(new CustomEvent('deadHorizon:saves-updated', {
+        detail: { reason, scope: accountScope() }
+      }));
+    } catch (_) {}
   }
 
   // ---- nube (cuentas verificadas) ----
@@ -97,7 +134,13 @@ export class SaveSystem {
     }
     try {
       window.dispatchEvent(new CustomEvent('deadHorizon:save-status', {
-        detail: { status, message: error ? String(error.message || error).slice(0, 180) : '' }
+        // Etiqueta con el propietario inmutable de esta instancia, no con la
+        // cuenta activa en el momento de terminar una operación asíncrona.
+        detail: {
+          status,
+          scope: this.database?.scope ?? null,
+          message: error ? String(error.message || error).slice(0, 180) : ''
+        }
       }));
     } catch (_) {}
     if (status === 'offline' && this.game.depth3?.showToast) {
@@ -109,17 +152,20 @@ export class SaveSystem {
     const outcome = await this._cloudSaveQueue.enqueue(async () => {
       if (!session.token || session.token !== this.token() || session.scope !== accountScope()) return { stale: true };
       let lastError = null;
+      const isCurrentSession = () => session.token === this.token() && session.scope === accountScope();
       for (let attempt = 0; attempt < 3; attempt++) {
+        if (!isCurrentSession()) return { stale: true };
         try {
           const response = await fetch(`${session.apiBase}/api/saves/cloud-save`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
             body: JSON.stringify({ slot: data.id, saveData: data })
           });
-          if (session.token !== this.token() || session.scope !== accountScope()) return { stale: true };
+          if (!isCurrentSession()) return { stale: true };
           if (response.status === 409) return { conflict: true };
           if (!response.ok) {
             const body = await response.json().catch(() => ({}));
+            if (!isCurrentSession()) return { stale: true };
             const error = new Error(body.error || `No se pudo sincronizar (HTTP ${response.status}).`);
             error.status = response.status;
             if (response.status < 500 && response.status !== 429) return { error };
@@ -127,13 +173,17 @@ export class SaveSystem {
           }
           return { ok: true };
         } catch (error) {
+          if (!isCurrentSession()) return { stale: true };
           lastError = error;
-          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
+          if (attempt < 2) {
+            await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
+            if (!isCurrentSession()) return { stale: true };
+          }
         }
       }
-      return { error: lastError || new Error('No se pudo sincronizar.') };
+      return isCurrentSession() ? { error: lastError || new Error('No se pudo sincronizar.') } : { stale: true };
     });
-    if (outcome?.stale) return false;
+    if (session.token !== this.token() || session.scope !== accountScope() || outcome?.stale) return false;
     if (outcome?.ok) { this.setSyncStatus('synced'); return true; }
     if (outcome?.conflict) {
       this.setSyncStatus('conflict');
@@ -147,9 +197,9 @@ export class SaveSystem {
   // Resuelve conflictos por progreso y, si empatan, por fecha de actualización.
   async syncFromCloud({ uploadLocal = true } = {}) {
     const session = { token: this.token(), scope: accountScope(), apiBase: this.apiBase() };
-    if (!session.token || this._syncingCloud) return false;
-    this._syncingCloud = true;
+    if (!session.token || !this._syncingCloud.acquire(session.scope)) return false;
     let allUploaded = true;
+    let savesChanged = false;
     try {
       const res = await fetch(`${session.apiBase}/api/saves/cloud-all`, {
         headers: { Authorization: `Bearer ${session.token}` }
@@ -172,11 +222,15 @@ export class SaveSystem {
         const local = localById.get(cloud.id);
         if (!local || compareSaveProgress(local, cloud) < 0) {
           await this.database.put(cloud);
+          if (session.token !== this.token() || session.scope !== accountScope()) return false;
+          savesChanged = true;
           continue;
         }
         if (uploadLocal) {
           const winner = { ...local, updatedAt: new Date().toISOString() };
           await this.database.put(winner);
+          if (session.token !== this.token() || session.scope !== accountScope()) return false;
+          savesChanged = true;
           if (!await this.uploadCloud(winner, session, false)) allUploaded = false;
         }
       }
@@ -188,6 +242,7 @@ export class SaveSystem {
           if (!await this.uploadCloud(local, session, false)) allUploaded = false;
         }
       }
+      if (savesChanged) this._notifySavesUpdated('cloud-sync');
       if (allUploaded) this.setSyncStatus('synced');
       else this.setSyncStatus('conflict');
       return allUploaded;
@@ -195,7 +250,7 @@ export class SaveSystem {
       if (session.token === this.token() && session.scope === accountScope()) this.setSyncStatus('offline', error);
       return false;
     } finally {
-      this._syncingCloud = false;
+      this._syncingCloud.release(session.scope);
     }
   }
 
@@ -223,6 +278,7 @@ export class SaveSystem {
   async delete(slotId) {
     const scope = accountScope();
     const deleted = await this.database.delete(slotId);
+    if (deleted && scope === accountScope()) this._notifySavesUpdated('local-delete');
     // La operación local pertenece a la base de datos de su cuenta de origen;
     // si la sesión cambió, no informamos éxito en la interfaz de la cuenta nueva.
     return scope === accountScope() ? deleted : false;

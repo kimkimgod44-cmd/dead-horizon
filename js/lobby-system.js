@@ -1,10 +1,14 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
+import { ID_ALPHABET, ID_ANY_RE } from './player-id.mjs';
+import { createSessionGuard } from './session-scope-guard.mjs';
 import { getApiBase } from './api-config.js';
-import { setWalletCoins, getRewardWallet, addCoinsOnce } from './reward-wallet.mjs';
+import { setWalletCoins, getRewardWallet } from './reward-wallet.mjs';
+import { getShopState, getShopCatalog, buyShopItem, equipShopBanner, claimDailyShopCoins } from './shop-api.mjs';
 import { claimMatchReward, claimRunDeath, claimRunCompletion } from './match-reward-guard.mjs';
 import { normalizeStats } from './stats-normalizer.mjs';
 import { createMatchLedger, mergeMatchLedgers, aggregateMatchLedger } from './match-ledger.mjs';
+import { normalizeLeaderboardSubmission, isBetterLeaderboardSubmission, sameLeaderboardSubmission } from './global-leaderboard.mjs';
 // CLONE XIT - Lobby: identidad única, perfil, amigos, estadísticas, rango, armas, ajustes y sala
 import { WEAPONS, CHARACTERS } from './config.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -25,6 +29,7 @@ const K_ARMORY = 'cloneXit.armory.v1';
 const STARTER_WEAPONS = ['m1911', 'ar_15', 'm870'];
 const K_FRIENDS = 'cloneXit.friends.v1';
 const K_LEADER = 'cloneXit.leaderboard.v2';
+const K_GLOBAL_LEADER_PENDING = 'cloneXit.globalLeaderboardPending.v1';
 const K_SQUAD_LEADER = 'cloneXit.squadLeader.v1';
 const K_STREAKS = 'cloneXit.streaks.v1';
 const K_ACH = 'cloneXit.achievements.v1';
@@ -39,25 +44,47 @@ const BANNERS = [
   { id: 'night', name: 'Noche', css: 'linear-gradient(120deg,#0d1622,#24405e)' },
   { id: 'rust', name: 'Óxido', css: 'linear-gradient(120deg,#2a1b12,#a05a2c)' },
   { id: 'ice', name: 'Escarcha', css: 'linear-gradient(120deg,#122430,#5f8fa8)' },
-  { id: 'img01', name: 'Pulso Animado', css: "url('assets/banners/img01.webp') center/cover no-repeat", img: 'assets/banners/img01.webp' },
-  { id: 'img02', name: 'Horizonte 02', css: "url('assets/banners/img02.jpg') center/cover no-repeat", img: 'assets/banners/img02.jpg' },
-  { id: 'img03', name: 'Horizonte 03', css: "url('assets/banners/img03.jpg') center/cover no-repeat", img: 'assets/banners/img03.jpg' },
-  { id: 'img04', name: 'Horizonte 04', css: "url('assets/banners/img04.jpg') center/cover no-repeat", img: 'assets/banners/img04.jpg' },
-  { id: 'img05', name: 'Horizonte 05', css: "url('assets/banners/img05.jpg') center/cover no-repeat", img: 'assets/banners/img05.jpg' },
-  { id: 'img06', name: 'Animado Épico', css: "url('assets/banners/img06.webp') center/cover no-repeat", img: 'assets/banners/img06.webp' },
-  { id: 'img07', name: 'Panorámico 07', css: "url('assets/banners/img07.jpg') center/cover no-repeat", img: 'assets/banners/img07.jpg' },
-  { id: 'img08', name: 'Horizonte 08', css: "url('assets/banners/img08.jpg') center/cover no-repeat", img: 'assets/banners/img08.jpg' },
-  { id: 'img09', name: 'Horizonte 09', css: "url('assets/banners/img09.jpg') center/cover no-repeat", img: 'assets/banners/img09.jpg' },
-  { id: 'img10', name: 'Panorámico 10', css: "url('assets/banners/img10.jpg') center/cover no-repeat", img: 'assets/banners/img10.jpg' },
-  { id: 'img11', name: 'Animado 11', css: "url('assets/banners/img11.webp') center/cover no-repeat", img: 'assets/banners/img11.webp' },
-  { id: 'img12', name: 'Panorámico 12', css: "url('assets/banners/img12.jpg') center/cover no-repeat", img: 'assets/banners/img12.jpg' },
-  { id: 'img13', name: 'Animado 13', css: "url('assets/banners/img13.webp') center/cover no-repeat", img: 'assets/banners/img13.webp' },
-  { id: 'img14', name: 'Panorámico 14', css: "url('assets/banners/img14.jpg') center/cover no-repeat", img: 'assets/banners/img14.jpg' },
-  { id: 'img15', name: 'Horizonte 15', css: "url('assets/banners/img15.jpg') center/cover no-repeat", img: 'assets/banners/img15.jpg' },
-  { id: 'img16', name: 'Animado 16', css: "url('assets/banners/img16.webp') center/cover no-repeat", img: 'assets/banners/img16.webp' },
-  { id: 'img17', name: 'Horizonte 17', css: "url('assets/banners/img17.jpg') center/cover no-repeat", img: 'assets/banners/img17.jpg' },
-  { id: 'img18', name: 'Animado 18', css: "url('assets/banners/img18.webp') center/cover no-repeat", img: 'assets/banners/img18.webp' },
-  { id: 'img19', name: 'Horizonte 19', css: "url('assets/banners/img19.jpg') center/cover no-repeat", img: 'assets/banners/img19.jpg' }
+  { id: 'img01', name: 'Pulso Animado', css: 'linear-gradient(120deg,#071a1b,#146b70,#a0d7c8)', img: 'assets/banners/img01.webp' },
+  { id: 'img02', name: 'Horizonte 02', css: 'linear-gradient(120deg,#10233b,#3b6b9c,#b8d8e8)', img: 'assets/banners/img02.jpg' },
+  { id: 'img03', name: 'Horizonte 03', css: 'linear-gradient(120deg,#26100e,#9b3e27,#e6a16d)', img: 'assets/banners/img03.jpg' },
+  { id: 'img04', name: 'Horizonte 04', css: 'linear-gradient(120deg,#101d18,#365d47,#91b08a)', img: 'assets/banners/img04.jpg' },
+  { id: 'img05', name: 'Horizonte 05', css: 'linear-gradient(120deg,#161c28,#536277,#c4d0d9)', img: 'assets/banners/img05.jpg' },
+  { id: 'img06', name: 'Animado Épico', css: 'linear-gradient(120deg,#101746,#315db4,#a4a4ed)', img: 'assets/banners/img06.webp' },
+  { id: 'img07', name: 'Panorámico 07', css: 'linear-gradient(120deg,#24190d,#94612c,#e5c17c)', img: 'assets/banners/img07.jpg' },
+  { id: 'img08', name: 'Horizonte 08', css: 'linear-gradient(120deg,#101b24,#3e6073,#a7c6d2)', img: 'assets/banners/img08.jpg' },
+  { id: 'img09', name: 'Horizonte 09', css: 'linear-gradient(120deg,#200d13,#872334,#d76d6c)', img: 'assets/banners/img09.jpg' },
+  { id: 'img10', name: 'Panorámico 10', css: 'linear-gradient(120deg,#0c1833,#2764a0,#9cc6e4)', img: 'assets/banners/img10.jpg' },
+  { id: 'img11', name: 'Animado 11', css: 'linear-gradient(120deg,#1c102d,#653d83,#c5a1d9)', img: 'assets/banners/img11.webp' },
+  { id: 'img12', name: 'Panorámico 12', css: 'linear-gradient(120deg,#121a1b,#465451,#a9b7ae)', img: 'assets/banners/img12.jpg' },
+  { id: 'img13', name: 'Animado 13', css: 'linear-gradient(120deg,#082431,#0f7c91,#85d6d6)', img: 'assets/banners/img13.webp' },
+  { id: 'img14', name: 'Panorámico 14', css: 'linear-gradient(120deg,#24170f,#775033,#d2aa75)', img: 'assets/banners/img14.jpg' },
+  { id: 'img15', name: 'Horizonte 15', css: 'linear-gradient(120deg,#1a2114,#63713a,#b8b58a)', img: 'assets/banners/img15.jpg' },
+  { id: 'img16', name: 'Animado 16', css: 'linear-gradient(120deg,#1b1334,#674caa,#b9a6ed)', img: 'assets/banners/img16.webp' },
+  { id: 'img17', name: 'Horizonte 17', css: 'linear-gradient(120deg,#17191e,#5e6269,#c7cbd0)', img: 'assets/banners/img17.jpg' },
+  { id: 'img18', name: 'Animado 18', css: 'linear-gradient(120deg,#0a1d35,#2e5f91,#94c6e5)', img: 'assets/banners/img18.webp' },
+  { id: 'img19', name: 'Horizonte 19', css: 'linear-gradient(120deg,#1c1010,#76322a,#d18a66)', img: 'assets/banners/img19.jpg' },
+  { id: 'img20', name: 'Ojo Carmesí', css: 'linear-gradient(120deg,#120a12,#9e1b32,#d74b50)', img: 'assets/banners/img20.webp' },
+  { id: 'img21', name: 'Cielo Ártico', css: 'linear-gradient(120deg,#d9f0ff,#6fa9d8,#183b64)', img: 'assets/banners/img21.webp' },
+  { id: 'img22', name: 'Corte Escarlata', css: 'linear-gradient(120deg,#170a12,#8f1025,#f05b5b)', img: 'assets/banners/img22.webp' },
+  { id: 'img23', name: 'Mirada Rosa', css: 'linear-gradient(120deg,#f6c6e8,#a34f91,#3b1a48)', img: 'assets/banners/img23.webp' },
+  { id: 'img24', name: 'Manga Doble', css: 'linear-gradient(120deg,#120d1b,#a64d9a,#f0d5ef)', img: 'assets/banners/img24.webp' },
+  { id: 'img25', name: 'Ojos de Neón', css: 'linear-gradient(120deg,#251044,#a75bd4,#f4a8df)', img: 'assets/banners/img25.webp' },
+  { id: 'img26', name: 'Sombra del Cuervo', css: 'linear-gradient(120deg,#090d0e,#24312c,#5e252b)', img: 'assets/banners/img26.webp' },
+  { id: 'img27', name: 'Espada Silenciosa', css: 'linear-gradient(120deg,#090a10,#25232b,#69252d)', img: 'assets/banners/img27.webp' },
+  { id: 'img28', name: 'Ojo Rojo', css: 'linear-gradient(120deg,#111018,#5b1822,#d14a50)', img: 'assets/banners/img28.webp' },
+  { id: 'img29', name: 'Aurora Azul', css: 'linear-gradient(120deg,#071b38,#1463a0,#8ac8ee)', img: 'assets/banners/img29.webp' },
+  { id: 'img30', name: 'Ciudad Helada', css: 'linear-gradient(120deg,#071a2a,#12618c,#a9e6f5)', img: 'assets/banners/img30.webp' },
+  { id: 'img31', name: 'Gatos Nocturnos', css: 'linear-gradient(120deg,#d5eaff,#8cb8d7,#355b83)', img: 'assets/banners/img31.webp' },
+  { id: 'img32', name: 'Bosque Glacial', css: 'linear-gradient(120deg,#0b2232,#174f6c,#83b8c5)', img: 'assets/banners/img32.webp' },
+  { id: 'img33', name: 'Ecos de Acero', css: 'linear-gradient(120deg,#101216,#555a60,#d5d7d9)', img: 'assets/banners/img33.webp' },
+  { id: 'img34', name: 'Noche Sumergida', css: 'linear-gradient(120deg,#080b12,#202c38,#59646b)', img: 'assets/banners/img34.webp' },
+  { id: 'img35', name: 'Pulso Carmesí', css: 'linear-gradient(120deg,#16080b,#7c111d,#ed4b48)', img: 'assets/banners/img35.webp' },
+  { id: 'img36', name: 'Sombra Carmesí', css: 'linear-gradient(120deg,#090b11,#3a111a,#9c2734)', img: 'assets/banners/img36.webp' },
+  { id: 'img37', name: 'Llama Azul', css: 'linear-gradient(120deg,#061a48,#0875c4,#78d7ff)', img: 'assets/banners/img37.webp' },
+  { id: 'img38', name: 'Cuervo de Ceniza', css: 'linear-gradient(120deg,#090a0d,#292b31,#aeb4bd)', img: 'assets/banners/img38.webp' },
+  { id: 'img39', name: 'Niebla Monocroma', css: 'linear-gradient(120deg,#090a0c,#555a62,#d0d2d4)', img: 'assets/banners/img39.webp' },
+  { id: 'img40', name: 'Horizonte en Llamas', css: 'linear-gradient(120deg,#26110a,#a33d17,#ffc15b)', img: 'assets/banners/img40.webp' },
+  { id: 'img41', name: 'Energía Azul', css: 'linear-gradient(120deg,#031b44,#075ec4,#83efff)', img: 'assets/banners/img41.webp' }
 ];
 export const PROFILE_BANNERS = BANNERS;
 
@@ -75,10 +102,6 @@ const STREAK_ACHIEVEMENTS = [
 const K_MODE = 'deadHorizon.gameMode.v1';
 const K_SHOWFPS = 'cloneXit.showFps';
 
-const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const ID_RE = /^CX-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
-// Acepta también IDs personalizados (letras y números mezclados, distinguen mayúsculas)
-const ID_ANY_RE = /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/;
 const NICK_RE = /^[A-Za-z0-9_.-]{3,16}$/;
 const NAME_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{2,19}$/;
 const RESERVED = ['admin', 'administrador', 'moderador', 'mod', 'soporte', 'sistema', 'system', 'clonexit', 'clone_xit', 'server', 'servidor', 'null', 'undefined', 'user'];
@@ -123,12 +146,17 @@ function generateId() {
 export class LobbySystem {
   constructor(game) {
     this.game = game;
+    this._serverShopState = null;
+    this._serverShopToken = null;
+    this._serverShopStatePromise = null;
     this._statsSaveQueue = new SerialTaskQueue();
+    this._globalLeaderboardSyncPromises = new Map();
     this.mode = localStorage.getItem(K_MODE) || 'solo';
     this.apiBase = getApiBase();
     this.identity = this._loadIdentity();
     this.stats = this._loadStats();
     this._matchLedgerScope = accountScope();
+    this._statsMemoryScope = this._matchLedgerScope;
     this.matchLedger = this._loadMatchLedger();
     this._bindStatsPersistence();
     this.weaponsSeen = readJSON(K_WEAPONS, {});
@@ -151,7 +179,8 @@ export class LobbySystem {
     setInterval(() => { if (!document.hidden && !this._inMatch()) this.syncFriends(); }, 25000);
     this.syncStreaksCloud();
     this.syncStatsCloud();
-    window.addEventListener('online', () => this.syncStatsCloud());
+    window.addEventListener('online', () => { this.syncStatsCloud(); this._syncGlobalLeaderboardPending(); });
+    setTimeout(() => this._syncGlobalLeaderboardPending(), 2800);
     const mp0 = this._mp && this._mp();
     if (mp0 && !this._peerBound) {
       mp0.on('player_joined', (msg) => {
@@ -163,12 +192,50 @@ export class LobbySystem {
       });
       this._peerBound = true;
       mp0.on('peer_achievements', (msg) => this.receiveAchievements(msg));
-      mp0.on('duo_invite_error', (msg) => this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000));
+      mp0.on('duo_invite_error', (msg) => {
+        const pending = this.pendingDuoInvite;
+        const pendingCurrent = pending && pending.token === this._token() && pending.scope === accountScope();
+        if (pendingCurrent && pending.accepting) {
+          pending.accepting = false;
+          clearTimeout(this._duoAcceptTimer);
+          this._duoAcceptTimer = null;
+          if (/venció|no existe/i.test(String(msg.error || ''))) this.pendingDuoInvite = null;
+          this.renderDuo();
+        } else {
+          const last = this._lastDuoInvite;
+          if (last && last.token === this._token() && last.scope === accountScope()) this._lastDuoInvite = null;
+        }
+        this.game.depth3?.showToast(msg.error || 'No se pudo enviar la invitación.', 4000);
+      });
+      mp0.on('duo_invite_sent', (msg) => {
+        const last = this._lastDuoInvite;
+        if (!last || last.token !== this._token() || last.scope !== accountScope() ||
+            Date.now() - last.at > 60_000 ||
+            String(last.nick).toLowerCase() !== String(msg.to || '').toLowerCase()) return;
+        this.game.depth3?.showToast(`Invitación de dúo enviada a ${msg.to || 'tu amigo'}.`, 3400);
+      });
+      mp0.on('duo_invite_accepted', (msg) => {
+        const pending = this.pendingDuoInvite;
+        if (!pending || pending.token !== this._token() || pending.scope !== accountScope() ||
+            !pending.accepting ||
+            String(pending.from).toLowerCase() !== String(msg.from || '').toLowerCase()) return;
+        clearTimeout(this._duoAcceptTimer);
+        this._duoAcceptTimer = null;
+        this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
+        this.duoData(msg.from);
+        writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
+        this.saveDuoProgress();
+        this.pendingDuoInvite = null;
+        this.renderDuo();
+        this.game.depth3?.showToast(`DÚO DINÁMICO FORMADO CON ${msg.from}.`, 4000);
+      });
       mp0.on('duo_invite', (msg) => {
-        let currentUsername = this.identity.nick;
-        try { currentUsername = (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || {}).username || currentUsername; } catch (_) {}
-        if (msg.to && msg.to.toLowerCase() !== String(currentUsername || '').toLowerCase()) return;
         if (msg.accepted) {
+          const last = this._lastDuoInvite;
+          if (!last || last.token !== this._token() || last.scope !== accountScope() ||
+              Date.now() - last.at > 60_000 ||
+              String(last.nick).toLowerCase() !== String(msg.from || '').toLowerCase()) return;
+          this._lastDuoInvite = null;
           this.profileExtra.duo = { nick: msg.from, id: null, since: Date.now() };
           this.duoData(msg.from);
           writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
@@ -246,7 +313,8 @@ export class LobbySystem {
     }
     // El servidor manda: el ID de jugador de la cuenta es el que dice el servidor, nunca uno suelto del dispositivo
     try {
-      const u = JSON.parse(localStorage.getItem('deadHorizon.authUser')) || null;
+      // Un perfil cacheado sin JWT no debe reemplazar la identidad local del invitado.
+      const u = this._token() ? (JSON.parse(localStorage.getItem('deadHorizon.authUser')) || null) : null;
       if (u) {
         let changed = false;
         if (u.playerId && ID_ANY_RE.test(u.playerId) && data.id !== u.playerId) { data.id = u.playerId; changed = true; }
@@ -263,7 +331,14 @@ export class LobbySystem {
   _bindStatsPersistence() {
     if (this._statsBound) return;
     this._statsBound = true;
-    const flush = () => { try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ } };
+    // Antes de persistir, sincroniza la memoria con la cuenta activa.
+    // Así el listener puede seguir funcionando tras A -> B sin escribir datos cruzados.
+    const flush = () => {
+      const scope = accountScope();
+      this._loadMatchLedger();
+      if (this._statsMemoryScope !== scope) return;
+      try { writeJSON(K_STATS, this.stats); } catch (e) { /* sin almacenamiento */ }
+    };
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
@@ -380,7 +455,7 @@ export class LobbySystem {
     else if (name === 'stats') { this.renderStats(); this.syncStatsCloud(); }
     else if (name === 'rank') this.renderRank();
     else if (name === 'weapons') this.renderWeapons();
-    else if (name === 'leaderboard') { this._renderLeaderboard(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
+    else if (name === 'leaderboard') { this._renderLeaderboard(); this._loadGlobalLeaderboard(); this._syncGlobalLeaderboardPending(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
     else if (name === 'clans') this.renderClans();
@@ -459,11 +534,20 @@ export class LobbySystem {
       if (val.length < 3) return;
       _frPrefetchTimer = setTimeout(async () => {
         const k = val.toLowerCase();
+        const token = this._token();
+        const scope = accountScope();
+        const sessionKey = `${scope}:${token || 'guest'}`;
+        if (this._searchCacheSessionKey !== sessionKey) {
+          this._searchCache?.clear();
+          this._searchCacheSessionKey = sessionKey;
+        }
         if (this._searchCache && this._searchCache.has(k)) return;
         try {
           const res = await fetch(`${this.apiBase}/api/users/search?q=${encodeURIComponent(val)}`);
+          if (token !== this._token() || scope !== accountScope()) return;
           if (res.ok) {
             const d = await res.json();
+            if (token !== this._token() || scope !== accountScope()) return;
             this._searchCache.set(k, d);
           }
         } catch (_) {}
@@ -500,30 +584,9 @@ export class LobbySystem {
       this.renderWeapons();
     });
 
-    document.getElementById('btn-claim-squad-reward')?.addEventListener('click', () => {
-      const claimedKey = 'cloneXit.squadRewardWeek.v1';
-      const thisWeek = Math.floor(Date.now() / (7 * 24 * 3600 * 1000));
-      const lastClaimed = parseInt(localStorage.getItem(claimedKey) || '0', 10);
-      const btn = document.getElementById('btn-claim-squad-reward');
-      if (lastClaimed >= thisWeek) {
-        if (this.game?.depth3?.showToast) this.game.depth3.showToast('Ya reclamaste la recompensa de tu escuadrón para esta semana.', 3200);
-        else alert('Ya reclamaste la recompensa de tu escuadrón para esta semana.');
-        return;
-      }
-      localStorage.setItem(claimedKey, String(thisWeek));
-      if (btn) { btn.textContent = 'RECLAMADO ✓'; btn.disabled = true; btn.style.opacity = '0.6'; }
-      // Otorgar suministros a la cuenta
-      const inv = this.game?.inventory;
-      if (inv) {
-        inv.addItem('scrap', 250);
-        inv.addItem('medkit', 2);
-      }
-      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.22, 1200, 1.8, 0.25);
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast('🎖️ ¡Recompensa de Escuadrón reclamada! (+250 Chatarra, +2 Botiquines)', 4500);
-      else alert('¡Recompensa de Escuadrón reclamada exitosamente!');
-    });
+    // No se conceden recompensas de escuadrón desde el cliente; falta validación de resultados en servidor.
 
-        document.getElementById('btn-start-clan-war')?.addEventListener('click', () => {
+    document.getElementById('btn-start-clan-war')?.addEventListener('click', () => {
       const select = document.getElementById('clan-war-rival-select');
       const rivalName = select ? select.options[select.selectedIndex].text : 'Clan rival';
       const status = document.getElementById('clan-war-status');
@@ -649,6 +712,10 @@ export class LobbySystem {
   }
 
   async saveProfile() {
+    const sessionToken = this._token();
+    const sessionScope = accountScope();
+    const isCurrentSession = () => sessionToken === this._token() && sessionScope === accountScope();
+    const identityAtStart = { ...this.identity };
     const nickInput = document.getElementById('pf-nick-input');
     const nameInput = document.getElementById('pf-name-input');
     const msg = document.getElementById('pf-save-msg');
@@ -666,7 +733,8 @@ export class LobbySystem {
     }
     if (invalid) return;
 
-    const changed = ['nick', 'name'].filter((f) => next[f].toLowerCase() !== this.identity[f].toLowerCase() || next[f] !== this.identity[f]);
+    if (!isCurrentSession()) return;
+    const changed = ['nick', 'name'].filter((f) => next[f].toLowerCase() !== identityAtStart[f].toLowerCase() || next[f] !== identityAtStart[f]);
     if (!changed.length) { show(msg, 'No hay cambios que guardar.'); return; }
 
     if (btn) btn.disabled = true;
@@ -675,6 +743,7 @@ export class LobbySystem {
     for (const field of changed) {
       if (next[field].toLowerCase() === this.identity[field].toLowerCase()) continue;
       const result = await this.checkAvailable(field, next[field]);
+      if (!isCurrentSession()) { if (btn) btn.disabled = false; return; }
       if (result.offline) offline = true;
       else if (!result.available) {
         show(field === 'nick' ? nickMsg : nameMsg, field === 'nick' ? 'Ese apodo ya está en uso.' : 'Ese nombre ya está en uso.', true);
@@ -683,6 +752,7 @@ export class LobbySystem {
         return;
       }
     }
+    if (!isCurrentSession()) { if (btn) btn.disabled = false; return; }
     for (const field of changed) {
       this.identity[field] = next[field];
       this.identity.pending = { ...(this.identity.pending || {}), [field]: offline };
@@ -712,6 +782,7 @@ export class LobbySystem {
   }
 
   async verifyPending() {
+    if (!this._token()) return;
     const p = this.identity.pending || {};
     for (const field of ['nick', 'name']) {
       if (!p[field]) continue;
@@ -801,12 +872,13 @@ export class LobbySystem {
     const ex = this.profileExtra;
     const banner = BANNERS.find((b) => b.id === ex.banner) || BANNERS[0];
     const bEl = document.getElementById('pf-banner');
-    if (bEl) bEl.style.background = banner.css;
+    if (bEl) bEl.style.background = banner.img ? `url('${banner.img}') center/cover no-repeat, ${banner.css}` : banner.css;
     const desc = document.getElementById('pf-bio');
     if (desc && document.activeElement !== desc) desc.value = ex.bio || '';
     const picker = document.getElementById('pf-banner-picker');
     if (picker) {
-      picker.innerHTML = BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === ex.banner ? ' sel' : ''}" data-banner="${b.id}" style="background:${b.css}" title="${b.name}"></button>`).join('');
+      picker.innerHTML = BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === ex.banner ? ' sel' : ''}" data-banner="${b.id}" style="background:${b.css};overflow:hidden;padding:0" title="${b.name}">${b.img ? `<img src="${b.img}" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover">` : ''}</button>`).join('');
+      picker.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove(), { once: true }));
     }
     const total = Object.keys(this.achievements || {}).length;
     const totalEl = document.getElementById('pf-ach-total');
@@ -952,8 +1024,24 @@ export class LobbySystem {
 
     const friends = (this.friends || []).filter((f) => f.nick && f.status === 'aceptada').map((f) => f.nick);
     const hasFriends = friends.length > 0;
+    const rawPending = this.pendingDuoInvite;
+    const pendingSessionMatches = rawPending && rawPending.token === this._token() && rawPending.scope === accountScope();
+    const pending = pendingSessionMatches && Date.now() - rawPending.at <= 60_000 ? rawPending : null;
+    if (pendingSessionMatches && !pending) {
+      this.pendingDuoInvite = null;
+      clearTimeout(this._duoAcceptTimer);
+      this._duoAcceptTimer = null;
+    }
+    const pendingHtml = pending ? `<div class="duo-card" style="border-color:#c7ff3d;margin-bottom:8px;">
+      <div>
+        <small style="color:#c7ff3d;">INVITACIÓN DE DÚO RECIBIDA</small>
+        <b>${esc(pending.from)}</b>
+        <small>${pending.accepting ? 'Esperando confirmación del servidor…' : 'Te invitó a formar un dúo dinámico.'}</small>
+      </div>
+      <button class="btn primary" type="button" id="btn-duo-accept" ${pending.accepting ? 'disabled' : ''}>${pending.accepting ? 'CONFIRMANDO…' : 'ACEPTAR INVITACIÓN'}</button>
+    </div>` : '';
 
-    box.innerHTML = `<div class="duo-card">
+    box.innerHTML = `${pendingHtml}<div class="duo-card">
       <div>
         <small>❤️ DÚO DINÁMICO ENTRE AMIGOS</small>
         <b>${hasFriends ? 'Selecciona a un amigo de tu lista' : 'Agrega amigos primero'}</b>
@@ -970,6 +1058,7 @@ export class LobbySystem {
       </div>
     </div>` : '<div style="padding:6px 10px;color:#8c9d8c;font-size:11px;">Ve a la pestaña Amigos para agregar compañeros a tu lista.</div>'}`;
 
+    document.getElementById('btn-duo-accept')?.addEventListener('click', () => this.acceptDuoInvite());
     document.getElementById('btn-duo-invite')?.addEventListener('click', () => {
       const nick = document.getElementById('pf-duo-select')?.value;
       if (nick) this.inviteDuo(nick);
@@ -979,50 +1068,81 @@ export class LobbySystem {
   // Invitar a un jugador concreto de la sala
   inviteDuo(nick) {
     const mp = this._mp && this._mp();
-    if (!mp || !mp.currentRoom) { this.game.depth3?.showToast('Para invitar a un dúo, ambos deben estar en la misma sala.', 3200); return; }
+    if (this.profileExtra.duo) {
+      this.game.depth3?.showToast('Ya tienes un dúo dinámico activo. Disuélvelo antes de formar otro.', 3200);
+      return;
+    }
+    if (!mp || !mp.currentRoom || !mp.isConnected) { this.game.depth3?.showToast('Para invitar a un dúo, ambos deben estar conectados en la misma sala.', 3200); return; }
     if (!nick) return;
-    mp.send?.({ type: 'duo_invite', from: this.identity.nick, to: nick });
-    this.game.depth3?.showToast(`Invitación de dúo enviada a ${nick}.`, 3400);
-    this._lastDuoInvite = { nick, at: Date.now() };
+    this._lastDuoInvite = { nick, at: Date.now(), token: this._token(), scope: accountScope() };
+    mp.send?.({ type: 'duo_invite', to: nick });
   }
 
   receiveDuoInvite(msg) {
     const from = msg?.from;
-    if (!from) return;
-    this.pendingDuoInvite = { from, at: Date.now() };
+    if (!from || this.profileExtra.duo) return;
+    this.pendingDuoInvite = { from, at: Date.now(), token: this._token(), scope: accountScope() };
     this.game.depth3?.showToast(`${from} te invita a un dúo dinámico. Acéptalo en tu perfil.`, 5000);
     this.renderDuo();
   }
 
   acceptDuoInvite() {
     const p = this.pendingDuoInvite;
+    const mp = this._mp && this._mp();
     if (!p) return;
-    this.profileExtra.duo = { nick: p.from, id: null, since: Date.now() };
-    writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
-    this.pendingDuoInvite = null;
-    this._mp()?.send?.({ type: 'duo_invite', from: this.identity.nick, to: p.from, accepted: true });
+    if (p.token !== this._token() || p.scope !== accountScope()) {
+      this.pendingDuoInvite = null;
+      this.renderDuo();
+      return;
+    }
+    if (p.accepting) return;
+    if (Date.now() - p.at > 60_000) {
+      this.pendingDuoInvite = null;
+      this.renderDuo();
+      this.game.depth3?.showToast('La invitación de dúo venció. Pide una nueva invitación.', 3200);
+      return;
+    }
+    if (!mp || !mp.currentRoom || !mp.isConnected) {
+      this.game.depth3?.showToast('Entra a la misma sala que tu amigo para aceptar la invitación.', 3200);
+      return;
+    }
+    p.accepting = true;
     this.renderDuo();
-    this.game.depth3?.showToast(`DÚO DINÁMICO FORMADO CON ${p.from}.`, 4000);
+    clearTimeout(this._duoAcceptTimer);
+    this._duoAcceptTimer = setTimeout(() => {
+      if (this.pendingDuoInvite !== p || !p.accepting ||
+          p.token !== this._token() || p.scope !== accountScope()) return;
+      p.accepting = false;
+      this.renderDuo();
+      this.game.depth3?.showToast('No llegó confirmación del servidor. Comprueba la conexión e inténtalo otra vez.', 3500);
+    }, 5000);
+    mp.send?.({ type: 'duo_invite', to: p.from, accepted: true });
   }
 
   createDuo() {
     const mp = this._mp && this._mp();
     const list = mp && mp.remotePlayers ? [...mp.remotePlayers.values()] : [];
-    if (!list.length) { this.game.depth3?.showToast('No hay nadie en la sala para formar un dúo.', 3000); return; }
-    // Elegir al jugador más cercano para que el dúo sea dinámico de verdad
-    const p = this.game.player?.position;
-    let best = list[0], bestD = Infinity;
-    for (const rp of list) {
-      if (!rp.mesh || !p) continue;
-      const d = Math.hypot(rp.mesh.position.x - p.x, rp.mesh.position.z - p.z);
-      if (d < bestD) { bestD = d; best = rp; }
+    if (!mp || !mp.currentRoom || !mp.isConnected || !list.length) {
+      this.game.depth3?.showToast('No hay compañeros conectados en tu sala para invitar a un dúo.', 3000);
+      return;
     }
-    const nick = best.data?.username || 'Compañero';
-    this.profileExtra.duo = { nick, id: best.data?.id || null, since: Date.now() };
-    writeJSON(K_EXTRA, this.profileExtra); this._cloudSaveExtra();
-    this.renderDuo();
-    mp.send?.({ type: 'duo_request', from: this.identity.nick });
-    this.game.depth3?.showToast(`DÚO DINÁMICO CREADO CON ${nick}. Manténganse juntos para sobrevivir.`, 4200);
+    if (this.profileExtra.duo) {
+      this.game.depth3?.showToast('Ya tienes un dúo dinámico activo.', 3000);
+      return;
+    }
+    const position = this.game.player?.position;
+    let best = null, bestDistance = Infinity;
+    for (const remote of list) {
+      if (!remote.mesh || !position) continue;
+      const distance = Math.hypot(remote.mesh.position.x - position.x, remote.mesh.position.z - position.z);
+      if (distance < bestDistance) { bestDistance = distance; best = remote; }
+    }
+    const nick = best?.data?.username;
+    if (!nick) {
+      this.game.depth3?.showToast('No se pudo identificar al compañero más cercano.', 3000);
+      return;
+    }
+    this.inviteDuo(nick);
   }
 
   renderPeerAchievements() {
@@ -1113,7 +1233,7 @@ export class LobbySystem {
     const raw = (input.value || '').trim();
     if (!raw) { say('Escribe un ID (CX-XXXX-XXXX) o un apodo.', true); return; }
     const asId = raw.toUpperCase();
-    const isId = ID_RE.test(asId);
+    const isId = ID_ANY_RE.test(asId);
     if (!isId && !NICK_RE.test(raw)) { say('Formato no válido. Usa un ID CX-XXXX-XXXX o un apodo de 3-16 caracteres.', true); return; }
     if ((isId && asId === this.identity.id) || (!isId && raw.toLowerCase() === this.identity.nick.toLowerCase())) { say('No puedes añadirte a ti mismo.', true); return; }
 
@@ -1121,8 +1241,14 @@ export class LobbySystem {
     if (!token) { say('Inicia sesión con tu cuenta para enviar solicitudes.', true); return; }
     let realNick = raw;
     let realId = isId ? asId : '';
-    const cacheKey = raw.toLowerCase();
+    const scope = accountScope();
+    const sessionKey = `${scope}:${token}`;
     if (!this._searchCache) this._searchCache = new Map();
+    if (this._searchCacheSessionKey !== sessionKey) {
+      this._searchCache.clear();
+      this._searchCacheSessionKey = sessionKey;
+    }
+    const cacheKey = raw.toLowerCase();
     let data = this._searchCache.get(cacheKey);
     if (!data) {
       say('Buscando cuenta...', false);
@@ -1133,6 +1259,7 @@ export class LobbySystem {
         clearTimeout(timeout);
         if (!res.ok) throw new Error('search');
         data = await res.json();
+        if (token !== this._token() || scope !== accountScope()) return;
         this._searchCache.set(cacheKey, data);
         setTimeout(() => this._searchCache.delete(cacheKey), 45000);
       } catch (_) {
@@ -1140,6 +1267,7 @@ export class LobbySystem {
         return;
       }
     }
+    if (token !== this._token() || scope !== accountScope()) return;
     if (!data || data.found !== true || !data.user) {
       say('Esa cuenta no existe en el servidor. Verifica el nombre o ID.', true);
       return;
@@ -1169,14 +1297,16 @@ export class LobbySystem {
         body: JSON.stringify({ to: realNick })
       });
       const result = await r.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!r.ok || result.success !== true) {
         say(result.error || `No se pudo enviar la solicitud (HTTP ${r.status}).`, true);
         return;
       }
     } catch (error) {
-      say(error?.message || 'No se pudo enviar la solicitud. Revisa tu conexión.', true);
+      if (token === this._token() && scope === accountScope()) say(error?.message || 'No se pudo enviar la solicitud. Revisa tu conexión.', true);
       return;
     }
+    if (token !== this._token() || scope !== accountScope()) return;
     input.value = '';
     await this.syncFriends();
     say('✓ Solicitud enviada. Queda pendiente hasta que la acepte.', false);
@@ -1186,6 +1316,7 @@ export class LobbySystem {
   async removeFriend(key) {
     const f = [...(this.friends || []), ...(this.outgoingRequests || [])].find((x) => x.key === key);
     const token = this._token();
+    const scope = accountScope();
     if (!f || !token) { this.toast('Inicia sesión para eliminar.'); return; }
     try {
       const r = await fetch(`${this.apiBase}/api/friends/remove`, {
@@ -1194,8 +1325,13 @@ export class LobbySystem {
         body: JSON.stringify({ name: f.nick || f.key })
       });
       const data = await r.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!r.ok || data.success !== true) throw new Error(data.error || `No se pudo eliminar (HTTP ${r.status}).`);
-    } catch (e) { this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.'); return; }
+    } catch (e) {
+      if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo eliminar. Inténtalo de nuevo.');
+      return;
+    }
+    if (token !== this._token() || scope !== accountScope()) return;
     await this.syncFriends();
     if (this.game?.multiplayer?.syncFriends) this.game.multiplayer.syncFriends();
     this.renderLobby();
@@ -1212,9 +1348,10 @@ export class LobbySystem {
       this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
       return;
     }
-    if (this._syncingFr) return;
-    this._syncingFr = true;
     const scope = accountScope();
+    if (this._syncingFr && this._syncingFrScope === scope) return;
+    this._syncingFr = true;
+    this._syncingFrScope = scope;
     const H = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
     const fetchRows = async () => {
       const res = await fetch(`${this.apiBase}/api/friends`, { headers: H });
@@ -1248,11 +1385,14 @@ export class LobbySystem {
       let state = buildState(rows, myName);
       if (this._autoAcceptOn() && state.incoming.length) {
         for (const nick of state.incoming) {
+          if (token !== this._token() || scope !== accountScope()) return;
           const response = await fetch(`${this.apiBase}/api/friends/respond`, {
             method: 'POST', headers: H, body: JSON.stringify({ from: nick, accept: true })
           });
+          if (token !== this._token() || scope !== accountScope()) return;
           if (!response.ok) {
             const error = await response.json().catch(() => ({}));
+            if (token !== this._token() || scope !== accountScope()) return;
             if (!(response.status === 404 && /no hay solicitud pendiente/i.test(error.error || ''))) this.toast(error.error || `No se pudo aceptar a ${nick} (HTTP ${response.status}).`);
           }
         }
@@ -1265,8 +1405,13 @@ export class LobbySystem {
       try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
       this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
     } catch (e) {
-      this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
-    } finally { this._syncingFr = false; }
+      if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
+    } finally {
+      if (this._syncingFrScope === scope) {
+        this._syncingFr = false;
+        this._syncingFrScope = null;
+      }
+    }
   }
 
   _autoAcceptKey() { return 'cloneXit.autoAccept.v1'; }
@@ -1301,23 +1446,30 @@ export class LobbySystem {
       <button class="btn" data-fr-ans="0" data-from="${esc(n)}" type="button">RECHAZAR</button></div>`).join('') : '';
     box.querySelectorAll('[data-fr-ans]').forEach((btn) => btn.addEventListener('click', async () => {
       const token = this._token(); if (!token) return;
+      const scope = accountScope();
       const row = btn.closest('.fr-row');
       const buttons = row ? [...row.querySelectorAll('[data-fr-ans]')] : [btn];
       if (buttons.some((b) => b.disabled)) return;
       buttons.forEach((b) => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
       try {
         const r = await fetch(`${this.apiBase}/api/friends/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ from: btn.dataset.from, accept: btn.dataset.frAns === '1' }) });
+        if (token !== this._token() || scope !== accountScope()) return;
         if (!r.ok) {
           const err = await r.json().catch(() => ({}));
+          if (token !== this._token() || scope !== accountScope()) return;
           // La solicitud pudo resolverse por aceptación automática o desde otra pestaña.
           // En ese caso, recargar el estado real sin mostrar un falso error.
           if (r.status !== 404 || !/no hay solicitud pendiente/i.test(err.error || '')) {
             this.toast(err.error || ('No se pudo responder (error ' + r.status + ')'));
           }
         }
-      } catch (e) { this.toast('Sin conexión con el servidor.'); }
+      } catch (e) {
+        if (token === this._token() && scope === accountScope()) this.toast('Sin conexión con el servidor.');
+      } finally {
+        buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
+      }
+      if (token !== this._token() || scope !== accountScope()) return;
       await this.syncFriends();
-      buttons.forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); });
     }));
   }
 
@@ -1333,8 +1485,11 @@ export class LobbySystem {
     }
     box.innerHTML = '<p class="fr-empty">Cargando cuentas...</p>';
     try {
+      const scope = accountScope();
       const res = await fetch(`${this.apiBase}/api/users/recent`, { headers: { Authorization: `Bearer ${token}` } });
+      if (token !== this._token() || scope !== accountScope()) return;
       const data = await res.json().catch(() => ({}));
+      if (token !== this._token() || scope !== accountScope()) return;
       if (!res.ok) throw new Error(data.error || 'No se pudieron cargar las cuentas.');
       const me = (this.identity && this.identity.nick ? this.identity.nick : '').toLowerCase();
       let myName = '';
@@ -1357,7 +1512,7 @@ export class LobbySystem {
         </div>`).join('');
       this._paintPresence();
     } catch (err) {
-      box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
+      if (token === this._token()) box.innerHTML = `<p class="fr-empty">${esc(err.message)}</p>`;
     }
   }
 
@@ -1581,14 +1736,62 @@ export class LobbySystem {
 
   // ------------------------------------------------------------------ CLANES / HERMANDADES
   _loadClans() {
-    const K_CLANS = 'cloneXit.clans.v1';
-    let list = readJSON(K_CLANS, null);
-    if (Array.isArray(list)) { const clean = list.filter((x) => !['c1', 'c2', 'c3'].includes(x.id)); if (clean.length !== list.length) { list = clean; writeJSON(K_CLANS, list); } }
-    if (!list || !list.length) {
-      list = [];
-      writeJSON(K_CLANS, list);
+    return Array.isArray(this._serverClans) ? this._serverClans : [];
+  }
+
+  async _clanApi(path, { method = 'GET', body, token = this._token() } = {}) {
+    const headers = { Accept: 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`${this.apiBase}${path}`, {
+      method, cache: 'no-store', headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : `Error de clanes (HTTP ${response.status}).`);
+    return data;
+  }
+
+  _invalidateClanCache() {
+    this._serverClans = null;
+    this._serverMyClan = null;
+    this._serverClansToken = null;
+    this._serverClansScope = null;
+    this._renderClanChatMessages?.();
+  }
+
+  async _syncClans(force = false) {
+    const token = this._token();
+    const scope = accountScope();
+    const cacheToken = token || 'guest';
+    const isCurrentSession = () => token === this._token() && scope === accountScope();
+    const sameSession = this._serverClansToken === cacheToken && this._serverClansScope === scope;
+    if (!force && sameSession && Array.isArray(this._serverClans)) {
+      return { clans: this._serverClans, clan: this._serverMyClan || null };
     }
-    return list;
+    if (!force && this._clanLoadPromise && this._clanLoadToken === cacheToken && this._clanLoadScope === scope) {
+      return this._clanLoadPromise;
+    }
+    this._clanLoadToken = cacheToken;
+    this._clanLoadScope = scope;
+    const promise = (async () => {
+      const list = await this._clanApi('/api/clans', { token: null });
+      const mine = token ? await this._clanApi('/api/clans/mine', { token }) : { clan: null };
+      if (!isCurrentSession()) return null;
+      this._serverClans = Array.isArray(list.clans) ? list.clans : [];
+      this._serverMyClan = mine.clan || null;
+      this._serverClansToken = cacheToken;
+      this._serverClansScope = scope;
+      this._clanLoadError = null;
+      return { clans: this._serverClans, clan: this._serverMyClan };
+    })().catch((error) => {
+      if (isCurrentSession()) this._clanLoadError = error;
+      throw error;
+    }).finally(() => {
+      if (this._clanLoadPromise === promise) this._clanLoadPromise = null;
+    });
+    this._clanLoadPromise = promise;
+    return promise;
   }
 
 
@@ -1598,44 +1801,80 @@ export class LobbySystem {
     const input = document.getElementById('clan-chat-input');
     const sendBtn = document.getElementById('btn-clan-chat-send');
 
+    const clanSessionCurrent = () =>
+      this._serverClansToken === (this._token() || 'guest') &&
+      this._serverClansScope === accountScope();
+    const activeClanKey = () => clanSessionCurrent() && this._serverMyClan
+      ? String(this._serverMyClan.id) : null;
+    const readClanMessages = () => {
+      const key = activeClanKey();
+      if (!key) return [];
+      const all = readJSON(K_CLAN_MSGS, {});
+      return all && !Array.isArray(all) && Array.isArray(all[key]) ? all[key] : [];
+    };
+    const writeClanMessages = (messages) => {
+      const key = activeClanKey();
+      if (!key) return;
+      const stored = readJSON(K_CLAN_MSGS, {});
+      const all = stored && !Array.isArray(stored) ? stored : {};
+      all[key] = messages.slice(-40);
+      writeJSON(K_CLAN_MSGS, all);
+    };
     const renderMsgs = () => {
       if (!box) return;
-      let msgs = readJSON(K_CLAN_MSGS, null);
-      if (Array.isArray(msgs)) msgs = msgs.filter((m) => !['Alpha_Ldr', 'Sombra_9'].includes(m.from));
-      if (!msgs || !msgs.length) {
-        msgs = [];
-        writeJSON(K_CLAN_MSGS, msgs);
-      }
+      const msgs = readClanMessages();
       box.innerHTML = msgs.map((m) => `
         <div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
-          <strong style="color:#7fe0c0;">[${esc(m.tag || 'CLAN')}] ${esc(m.from)}</strong> <span style="font-size:9px;color:#8c9d8c;">${esc(m.time)}</span>
+          <strong style="color:#7fe0c0;">[${esc(m.tag || 'CLAN')}] ${esc(m.from)}</strong> <span style="font-size:9px;color:#8c9d8c;">${esc(m.time || '')}</span>
           <div style="color:#e6efe2;margin-top:2px;">${esc(m.text)}</div>
         </div>
-      `).join('');
+      `).join('') || '<small style="color:#829083;">Los mensajes de este clan aparecerán aquí.</small>';
       box.scrollTop = box.scrollHeight;
     };
+    this._renderClanChatMessages = renderMsgs;
 
-    const send = () => {
-      if (!input) return;
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      const now = new Date();
-      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      let msgs = readJSON(K_CLAN_MSGS, []) || [];
-      const myClan = this._loadClans().find((c) => c.id === (localStorage.getItem('cloneXit.myClan.v1') || ''));
-      const tag = myClan ? myClan.tag : 'CLAN';
-      const myNick = this.identity?.nick || 'YUMI-CREADOR';
-      msgs.push({ from: myNick, tag, text, time });
-      if (msgs.length > 40) msgs.shift();
-      writeJSON(K_CLAN_MSGS, msgs);
-      renderMsgs();
-
-      // Transmitir al servidor multijugador para otros miembros del clan
-      if (this.game?.multiplayer && this.game.multiplayer.isConnected) {
-        this.game.multiplayer.send({ type: 'clan_chat', from: myNick, tag, text, time });
+    let clanChatPending = false;
+    let pendingClanText = '';
+    let clanChatTimeout = null;
+    const resetClanChatPending = () => {
+      clanChatPending = false;
+      pendingClanText = '';
+      if (clanChatTimeout) clearTimeout(clanChatTimeout);
+      clanChatTimeout = null;
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'ENVIAR';
       }
-      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.08, 900, 1.5, 0.12);
+    };
+    const send = () => {
+      if (!input || clanChatPending) return;
+      const text = input.value.trim().slice(0, 240);
+      if (!text) return;
+      const myClan = clanSessionCurrent() ? (this._serverMyClan || null) : null;
+      if (!myClan) {
+        this.game?.depth3?.showToast?.('Debes pertenecer a un clan sincronizado para usar este chat.', 3200);
+        return;
+      }
+      if (!this.game?.multiplayer?.isConnected) {
+        this.game?.depth3?.showToast?.('Conéctate al servidor para enviar mensajes del clan.', 3200);
+        return;
+      }
+      clanChatPending = true;
+      pendingClanText = text;
+      input.value = '';
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'ENVIANDO…';
+      }
+      this.game.multiplayer.send({ type: 'clan_chat', text });
+      clanChatTimeout = setTimeout(() => {
+        if (!clanChatPending) return;
+        resetClanChatPending();
+        if (clanSessionCurrent()) {
+          input.value = pendingClanText || text;
+          this.game?.depth3?.showToast?.('No llegó confirmación del servidor. Inténtalo de nuevo.', 3200);
+        }
+      }, 5000);
     };
 
     sendBtn?.addEventListener('click', send);
@@ -1644,11 +1883,33 @@ export class LobbySystem {
     // Escuchar mensajes de clan entrantes del WebSocket
     if (this.game?.multiplayer) {
       this.game.multiplayer.on('clan_chat', (d) => {
-        let msgs = readJSON(K_CLAN_MSGS, []) || [];
-        msgs.push({ from: d.from, tag: d.tag, text: d.text, time: d.time || 'Ahora' });
-        if (msgs.length > 40) msgs.shift();
-        writeJSON(K_CLAN_MSGS, msgs);
+        if (!clanSessionCurrent() || !this._serverMyClan || !d || typeof d.text !== 'string') return;
+        const msgs = readClanMessages();
+        msgs.push({ from: d.from, tag: this._serverMyClan.tag || 'CLAN', text: d.text.slice(0, 240), time: 'Ahora' });
+        writeClanMessages(msgs);
         renderMsgs();
+      });
+      this.game.multiplayer.on('clan_chat_sent', (d) => {
+        if (!clanSessionCurrent() || !this._serverMyClan || !d || typeof d.text !== 'string') return;
+        resetClanChatPending();
+        const now = new Date();
+        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        const msgs = readClanMessages();
+        msgs.push({ from: d.from || this.identity?.nick || 'Jugador', tag: this._serverMyClan.tag || 'CLAN', text: d.text.slice(0, 240), time });
+        writeClanMessages(msgs);
+        renderMsgs();
+        this.game?.audio?.noiseBurst?.(0.08, 900, 1.5, 0.12);
+      });
+      this.game.multiplayer.on('clan_chat_error', (d) => {
+        if (!clanSessionCurrent()) return;
+        const retryText = pendingClanText;
+        resetClanChatPending();
+        if (retryText && input && !input.value) input.value = retryText;
+        this.game?.depth3?.showToast?.(d?.error || 'No se pudo enviar el mensaje del clan.', 3200);
+      });
+      this.game.multiplayer.on('clan_war_error', (d) => {
+        if (!clanSessionCurrent()) return;
+        this.game?.depth3?.showToast?.(d?.error || 'No se pudo iniciar el aviso de guerra del clan.', 3200);
       });
     }
 
@@ -1672,39 +1933,134 @@ export class LobbySystem {
     return true;
   }
 
+  _paintServerShopBalance(coins, status = 'SYNC') {
+    const el = document.getElementById('shop-server-coins-val');
+    if (!el) return;
+    el.textContent = Number.isSafeInteger(coins) && coins >= 0 ? `🪙 ${coins} · ${status}` : status;
+  }
+
+  async _ensureServerShopState(token, force = false) {
+    if (!token || token === 'test-local') throw new Error('Inicia sesión para comprar equipo sincronizado.');
+    const scope = accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
+    if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
+    const sameSession = this._serverShopToken === token && this._serverShopScope === scope;
+    if (!force && this._serverShopState && sameSession) return this._serverShopState;
+    if (!force && this._serverShopStatePromise && sameSession) return this._serverShopStatePromise;
+
+    this._serverShopToken = token;
+    this._serverShopScope = scope;
+    this._serverShopState = null;
+    const promise = getShopState({ apiBase: this.apiBase, token }).then((state) => {
+      if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
+      this._serverShopState = state;
+      this._paintServerShopBalance(state.coins);
+      if (state.banner && state.banner !== 'default' && this.profileExtra?.banner !== state.banner) {
+        this.profileExtra.banner = state.banner;
+        writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+      }
+      return state;
+    }).finally(() => {
+      if (this._serverShopStatePromise === promise) this._serverShopStatePromise = null;
+    });
+    this._serverShopStatePromise = promise;
+    return promise;
+  }
+
+  async _ensureServerShopCatalog(token, force = false) {
+    const scope = accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
+    if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
+    const sameSession = this._serverShopCatalogToken === token && this._serverShopCatalogScope === scope;
+    if (!force && this._serverShopCatalog && sameSession) return this._serverShopCatalog;
+    if (!force && this._serverShopCatalogPromise && sameSession) return this._serverShopCatalogPromise;
+    this._serverShopCatalogToken = token;
+    this._serverShopCatalogScope = scope;
+    const promise = getShopCatalog({ apiBase: this.apiBase, token }).then((catalog) => {
+      if (!isCurrentSession()) throw new Error('La sesión cambió durante la consulta.');
+      this._serverShopCatalog = catalog;
+      return catalog;
+    }).finally(() => {
+      if (this._serverShopCatalogPromise === promise) this._serverShopCatalogPromise = null;
+    });
+    this._serverShopCatalogPromise = promise;
+    return promise;
+  }
+
   _renderGear() {
     const grid = document.getElementById('shop-gear-grid');
     if (!grid) return;
+    const auth = this.game?.auth;
+    const token = auth?.token;
+    const user = auth?.user;
+    const validSession = !!token && token !== 'test-local' && !user?.isTest;
+    if (!validSession) this._paintServerShopBalance(null, 'INICIA SESIÓN');
+    else if (this._serverShopToken !== token || !this._serverShopState) this._paintServerShopBalance(null, 'CARGANDO');
     const sights = this.game.sights, fm = this.game.fireModes;
+    const state = validSession && this._serverShopToken === token ? this._serverShopState : null;
+    const loading = validSession && !state;
     const GEAR = [
-      { id: 'nv', icon: '◉', color: '#39ff6b', bg: 'radial-gradient(circle,#0f3a1c,#030a05)', name: 'Mira nocturna 3×', price: 350, owned: !!(sights && sights.nvUnlocked),
+      { id: 'nv', icon: '◉', color: '#39ff6b', bg: 'radial-gradient(circle,#0f3a1c,#030a05)', name: 'Mira nocturna 3×', price: 350, owned: !!(sights && sights.nvUnlocked) || !!state?.owned.includes('nv'),
         desc: 'Visión nocturna: ves a los infectados en la oscuridad. También se encuentra en cajas militares e industriales, se fabrica en la mesa de trabajo y hay 5 en la caja de la base.',
-        buy: () => sights && sights.unlockNight(), msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
-      { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked),
+        activate: () => { if (sights && !sights.nvUnlocked) sights.unlockNight(); return !!sights?.nvUnlocked; }, msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
+      { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked) || !!state?.owned.includes('sup'),
         desc: 'Sirve para todas las armas de fuego. Activo: el ruido de los disparos baja un 70 % y el daño un 8 %. También se encuentra en cajas y se fabrica en la mesa de trabajo.',
-        buy: () => fm && fm.unlockSuppressor(), msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
+        activate: () => { if (fm && !fm.unlocked) fm.unlockSuppressor(); return !!fm?.unlocked; }, msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
     ];
-    grid.innerHTML = GEAR.map((it) => `<div style="background:#131c18;border:1px solid ${it.owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+
+    if (validSession && !state && !this._serverShopStatePromise) {
+      this._ensureServerShopState(token).then(() => this._renderGear()).catch((err) => {
+        console.warn('No se pudo cargar el estado de la tienda:', err);
+        if (this.game?.auth?.token === token) {
+          this._paintServerShopBalance(null, 'SIN CONEXIÓN');
+          grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo conectar con la tienda. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-shop-retry>REINTENTAR</button>';
+          grid.querySelector('[data-shop-retry]')?.addEventListener('click', () => {
+            this._ensureServerShopState(token, true).then(() => this._renderGear()).catch(() => this._renderGear());
+          });
+        }
+      });
+    }
+
+    const canBuy = validSession && !!state;
+    grid.innerHTML = GEAR.map((it) => {
+      const owned = it.owned;
+      const label = owned ? 'DESBLOQUEADO ✓' : loading ? 'CARGANDO…' : !validSession ? 'INICIA SESIÓN' : !state ? 'NO DISPONIBLE' : 'COMPRAR';
+      return `<div style="background:#131c18;border:1px solid ${owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
       <div style="height:55px;border-radius:8px;background:${it.bg};border:1px solid ${it.color}55;display:grid;place-items:center;font-size:26px;color:${it.color};">${it.icon}</div>
       <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${it.name}</strong>
       <small style="color:#8c9d8c;font-size:10px;">${it.desc}</small></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
         <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${it.price}</span>
-        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${it.owned ? 'disabled' : ''}>${it.owned ? 'DESBLOQUEADO ✓' : 'COMPRAR'}</button>
-      </div></div>`).join('');
-    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', () => {
+        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${owned || !canBuy ? 'disabled' : ''}>${label}</button>
+      </div></div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', async () => {
       const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
-      if (!it || it.owned) return;
-      if (this.coins < it.price) { this.game?.depth3?.showToast?.('No tienes suficientes monedas.', 3000); return; }
-      if (!this.setCoins(this.coins - it.price)) return;
-      const unlocked = it.buy();
-      if (unlocked !== true) {
-        this.setCoins(this.coins + it.price);
-        this.game?.depth3?.showToast?.('No se pudo desbloquear el equipo. Se intentó revertir el cobro.', 3000);
+      if (!it || it.owned || btn.disabled || btn.dataset.pending === '1') return;
+      const purchaseToken = this.game?.auth?.token;
+      if (!purchaseToken || purchaseToken !== token || !this._serverShopState) {
+        this.game?.depth3?.showToast?.('La tienda no está sincronizada. Vuelve a intentarlo.', 3000);
         return;
       }
-      this._renderGear();
-      this.game?.depth3?.showToast?.(it.msg, 4000);
+      btn.dataset.pending = '1';
+      btn.disabled = true;
+      btn.textContent = 'PROCESANDO…';
+      try {
+        // El servidor decide precio, saldo y propiedad; el cliente solo envía el ID del artículo.
+        const result = await buyShopItem(it.id, { apiBase: this.apiBase, token: purchaseToken });
+        if (this.game?.auth?.token !== purchaseToken) return;
+        this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...this._serverShopState.owned, result.itemId])] };
+        this._paintServerShopBalance(result.coins);
+        if (!it.activate()) throw new Error('Compra confirmada, pero el equipo no pudo activarse localmente. Vuelve a abrir el inventario.');
+        this._renderGear();
+        this.game?.depth3?.showToast?.(it.msg, 4000);
+      } catch (err) {
+        if (this.game?.auth?.token === purchaseToken) {
+          this.game?.depth3?.showToast?.(err.message || 'No se pudo completar la compra.', 3500);
+          this._renderGear();
+        }
+      }
     }));
   }
 
@@ -1789,91 +2145,129 @@ export class LobbySystem {
   _renderShopLegacy() {
     this._renderGear();
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = `${this.coins} MONEDAS`;
+    if (el) el.textContent = `${this.coins} MONEDAS LOCALES · COFRES`;
 
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
-    let unlocked = readJSON(K_UNLOCKED_BANNERS, ['default', 'blood']);
-
-    const SHOP_CATALOG = [
-      { id: 'neon', name: 'Cyberpunk Neón', price: 200, css: 'linear-gradient(120deg,#0f2027,#203a43,#2c5364)', desc: 'Estilo nocturno de alta tecnología para tu perfil.' },
-      { id: 'gold', name: 'Oro de Élite', price: 350, css: 'linear-gradient(120deg,#5a3f11,#c59b27,#f6d365)', desc: 'Brillo metálico dorado para supervivientes legendarios.' },
-      { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, css: 'linear-gradient(120deg,#430d0d,#8f1d1d,#e52d27)', desc: 'Rojo vivo con textura de advertencia biológica.' },
-      { id: 'toxic', name: 'Zona Biohazard', price: 180, css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)', desc: 'Verde militar con residuos tóxicos.' },
-      { id: 'void', name: 'Vacío Cósmico', price: 400, css: 'linear-gradient(120deg,#090a0f,#1b1f3a,#4c2b64)', desc: 'Fondo oscuro con gradiente nebulosa profunda.' },
-      { id: 'ice', name: 'Escarcha Polar', price: 180, css: 'linear-gradient(120deg,#122430,#5f8fa8)', desc: 'Hielo glacial para un perfil gélido y táctico.' }
+    const fallbackCatalog = [
+      { id: 'neon', name: 'Cyberpunk Neón', price: 200, category: 'banner', css: 'linear-gradient(120deg,#0f2027,#203a43,#2c5364)', description: 'Estilo nocturno de alta tecnología para tu perfil.' },
+      { id: 'gold', name: 'Oro de Élite', price: 350, category: 'banner', css: 'linear-gradient(120deg,#5a3f11,#c59b27,#f6d365)', description: 'Brillo metálico dorado para supervivientes legendarios.' },
+      { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, category: 'banner', css: 'linear-gradient(120deg,#430d0d,#8f1d1d,#e52d27)', description: 'Rojo vivo con textura de advertencia biológica.' },
+      { id: 'toxic', name: 'Zona Biohazard', price: 180, category: 'banner', css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)', description: 'Verde militar con residuos tóxicos.' },
+      { id: 'void', name: 'Vacío Cósmico', price: 400, category: 'banner', css: 'linear-gradient(120deg,#090a0f,#1b1f3a,#4c2b64)', description: 'Fondo oscuro con gradiente nebulosa profunda.' },
+      { id: 'ice', name: 'Escarcha Polar', price: 180, category: 'banner', css: 'linear-gradient(120deg,#122430,#5f8fa8)', description: 'Hielo glacial para un perfil gélido y táctico.' }
     ];
-
     const grid = document.getElementById('shop-items-grid');
-    if (grid) {
-      grid.innerHTML = SHOP_CATALOG.map((item) => {
-        const isOwned = unlocked.includes(item.id);
-        const isEquipped = this.profileExtra.banner === item.id;
-        return `
-          <div style="background:#131c18;border:1px solid ${isEquipped ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-            <div style="height:55px;border-radius:8px;background:${item.css};border:1px solid rgba(255,255,255,0.2);"></div>
-            <div>
-              <strong style="color:#f1f5ee;font-size:13px;display:block;">${esc(item.name)}</strong>
-              <small style="color:#8c9d8c;font-size:10px;">${esc(item.desc)}</small>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
-              <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${item.price}</span>
-              ${isOwned ? `
-                <button class="btn ${isEquipped ? 'primary' : ''} btn-shop-equip" data-banner-id="${esc(item.id)}" type="button" style="font-size:10px;padding:5px 12px;">
-                  ${isEquipped ? 'EQUIPADO ✓' : 'EQUIPAR'}
-                </button>
-              ` : `
-                <button class="btn primary btn-shop-buy" data-banner-id="${esc(item.id)}" data-price="${item.price}" type="button" style="font-size:10px;padding:5px 12px;">
-                  COMPRAR
-                </button>
-              `}
-            </div>
-          </div>
-        `;
-      }).join('');
+    if (!grid) return;
 
-      // Listener para comprar
-      grid.querySelectorAll('.btn-shop-buy').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          const id = e.currentTarget.dataset.bannerId;
-          const cost = parseInt(e.currentTarget.dataset.price, 10);
-          if (this.coins < cost) {
-            this.game?.depth3?.showToast('No tienes suficientes monedas para comprar este banner.', 3000);
-            return;
-          }
-          const balance = this.coins;
-          if (!this.setCoins(balance - cost)) return;
-          const previousBanner = this.profileExtra.banner;
-          unlocked.push(id);
-          this.profileExtra.banner = id;
-          if (!writeJSON(K_UNLOCKED_BANNERS, unlocked) || !writeJSON('cloneXit.profileExtra.v1', this.profileExtra)) {
-            unlocked = unlocked.filter((bannerId) => bannerId !== id);
-            this.profileExtra.banner = previousBanner;
-            writeJSON(K_UNLOCKED_BANNERS, unlocked);
-            writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
-            this.setCoins(balance);
-            this.game?.depth3?.showToast?.('No se pudo guardar el banner. Se intentó revertir el cobro.', 3000);
-            return;
-          }
-          this.renderShop();
-          this.renderProfileExtra();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast(`¡Banner ${id} comprado y equipado!`, 4000);
-          if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.2, 1100, 2.0, 0.25);
+    const auth = this.game?.auth;
+    const token = auth?.token;
+    const validSession = !!token && token !== 'test-local' && !auth?.user?.isTest;
+    const scope = accountScope();
+    const currentState = validSession && this._serverShopToken === token && this._serverShopScope === scope
+      ? this._serverShopState : null;
+    const currentCatalog = validSession && this._serverShopCatalogToken === token && this._serverShopCatalogScope === scope
+      ? this._serverShopCatalog : null;
+    const catalog = (currentCatalog || fallbackCatalog).filter((item) => item.category === 'banner');
+
+    if (validSession && (!currentState || !currentCatalog)) {
+      grid.innerHTML = '<p style="color:#9da99e;font-size:12px;">Sincronizando banners y saldo con el servidor…</p>';
+      Promise.all([this._ensureServerShopState(token), this._ensureServerShopCatalog(token)]).then(() => {
+        if (this._token() !== token || accountScope() !== scope) return;
+        this._renderShopLegacy();
+        this._renderShopView();
+      }).catch((err) => {
+        if (this._token() !== token || accountScope() !== scope) return;
+        grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo cargar la tienda sincronizada. Revisa tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-banner-retry>REINTENTAR</button>';
+        grid.querySelector('[data-banner-retry]')?.addEventListener('click', () => {
+          Promise.all([this._ensureServerShopState(token, true), this._ensureServerShopCatalog(token, true)])
+            .then(() => { if (this._token() === token && accountScope() === scope) { this._renderShopLegacy(); this._renderShopView(); } })
+            .catch(() => {});
         });
       });
-
-      // Listener para equipar
-      grid.querySelectorAll('.btn-shop-equip').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          const id = e.currentTarget.dataset.bannerId;
-          this.profileExtra.banner = id;
-          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
-          this.renderShop();
-          this.renderProfileExtra();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Banner equipado en tu perfil.', 2500);
-        });
-      });
+      return;
     }
 
+    const owned = new Set(currentState?.owned || []);
+    const equipped = currentState?.banner || 'default';
+    grid.innerHTML = catalog.map((item) => {
+      const isOwned = owned.has(item.id);
+      const isEquipped = equipped === item.id;
+      const canAct = validSession && !!currentState;
+      const button = isOwned
+        ? `<button class="btn ${isEquipped ? 'primary' : ''} btn-shop-equip" data-banner-id="${esc(item.id)}" type="button" style="font-size:10px;padding:5px 12px;" ${!canAct || isEquipped ? 'disabled' : ''}>${isEquipped ? 'EQUIPADO ✓' : 'EQUIPAR'}</button>`
+        : `<button class="btn primary btn-shop-buy" data-banner-id="${esc(item.id)}" data-price="${item.price}" type="button" style="font-size:10px;padding:5px 12px;" ${!canAct ? 'disabled' : ''}>${validSession ? 'COMPRAR' : 'INICIA SESIÓN'}</button>`;
+      return `
+        <div style="background:#131c18;border:1px solid ${isEquipped ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="height:55px;border-radius:8px;background:${esc(item.css || 'linear-gradient(120deg,#18221d,#39483e)')};border:1px solid rgba(255,255,255,0.2);"></div>
+          <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${esc(item.name)}</strong>
+            <small style="color:#8c9d8c;font-size:10px;">${esc(item.description || '')}</small></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+            <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${item.price}</span>
+            ${button}
+          </div>
+        </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.btn-shop-buy').forEach((btn) => btn.addEventListener('click', async (event) => {
+      const id = event.currentTarget.dataset.bannerId;
+      const purchaseToken = this.game?.auth?.token;
+      const purchaseScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, purchaseToken, purchaseScope);
+      if (!isCurrentSession() || !this._serverShopState || event.currentTarget.disabled) return;
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = 'PROCESANDO…';
+      try {
+        const result = await buyShopItem(id, { apiBase: this.apiBase, token: purchaseToken });
+        if (!isCurrentSession()) return;
+        this._serverShopState = {
+          ...this._serverShopState,
+          coins: result.coins,
+          owned: [...new Set([...this._serverShopState.owned, result.itemId])]
+        };
+        this._paintServerShopBalance(result.coins);
+        try {
+          const equippedResult = await equipShopBanner(id, { apiBase: this.apiBase, token: purchaseToken });
+          if (!isCurrentSession()) return;
+          this._serverShopState = { ...this._serverShopState, banner: equippedResult.banner };
+          this.profileExtra.banner = equippedResult.banner;
+          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+          const unlocked = [...new Set(['default', ...this._serverShopState.owned.filter((itemId) => itemId !== 'nv' && itemId !== 'sup')])];
+          writeJSON(K_UNLOCKED_BANNERS, unlocked);
+          this.game?.depth3?.showToast?.(`¡Banner ${id} comprado y equipado!`, 4000);
+        } catch (equipError) {
+          this.game?.depth3?.showToast?.('Compra confirmada. El banner quedó en tu colección, pero no se pudo equipar.', 4000);
+        }
+        this._renderShopLegacy();
+        this._renderShopView();
+        this.renderProfileExtra();
+      } catch (err) {
+        if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo comprar el banner.', 3500);
+        if (isCurrentSession()) { this._renderShopLegacy(); this._renderShopView(); }
+      }
+    }));
+
+    grid.querySelectorAll('.btn-shop-equip').forEach((btn) => btn.addEventListener('click', async (event) => {
+      const id = event.currentTarget.dataset.bannerId;
+      const equipToken = this.game?.auth?.token;
+      const equipScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, equipToken, equipScope);
+      if (!isCurrentSession() || event.currentTarget.disabled) return;
+      event.currentTarget.disabled = true;
+      try {
+        const result = await equipShopBanner(id, { apiBase: this.apiBase, token: equipToken });
+        if (!isCurrentSession()) return;
+        this._serverShopState = { ...this._serverShopState, banner: result.banner };
+        this.profileExtra.banner = result.banner;
+        writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+        this._renderShopLegacy();
+        this._renderShopView();
+        this.renderProfileExtra();
+        this.game?.depth3?.showToast?.('Banner equipado en tu perfil.', 2500);
+      } catch (err) {
+        if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo equipar el banner.', 3500);
+        if (isCurrentSession()) { this._renderShopLegacy(); this._renderShopView(); }
+      }
+    }));
 
     // Apertura interactiva de cofres sorpresa
     document.querySelectorAll('.btn-open-crate').forEach((btn) => {
@@ -1999,38 +2393,47 @@ export class LobbySystem {
       };
     });
 
-    // Recompensa diaria de monedas
+    // Recompensa diaria de monedas: el servidor controla el día y el saldo.
     const claimBtn = document.getElementById('btn-shop-daily-claim');
-    const K_DAILY_COINS = 'cloneXit.dailyCoinsClaim.v1';
-    const today = new Date().toISOString().slice(0, 10);
-    const lastClaim = localStorage.getItem(K_DAILY_COINS);
     if (claimBtn) {
-      if (lastClaim === today) {
-        claimBtn.textContent = 'RECLAMADO HOY ✓';
+      const canClaim = validSession && !!currentState && !currentState.dailyClaimedToday;
+      claimBtn.disabled = !canClaim;
+      claimBtn.style.opacity = canClaim ? '1' : '0.5';
+      claimBtn.textContent = !validSession ? 'INICIA SESIÓN' : !currentState ? 'CARGANDO…' :
+        currentState.dailyClaimedToday ? 'RECLAMADO HOY ✓' : 'RECLAMAR +100 🪙';
+      claimBtn.onclick = async () => {
+        const claimToken = this.game?.auth?.token;
+        const claimScope = accountScope();
+        const isCurrentSession = createSessionGuard(() => this._token(), accountScope, claimToken, claimScope);
+        if (!isCurrentSession() || !this._serverShopState || this._serverShopState.dailyClaimedToday) return;
         claimBtn.disabled = true;
-        claimBtn.style.opacity = '0.5';
-      } else {
-        claimBtn.onclick = () => {
-          const dailyReward = addCoinsOnce(100, `daily-coins:${today}`);
-          if (!dailyReward.ok) {
-            this.game?.depth3?.showToast?.('No se pudieron guardar las monedas diarias. Inténtalo de nuevo.', 3000);
-            return;
-          }
-          localStorage.setItem(K_DAILY_COINS, today);
+        claimBtn.textContent = 'PROCESANDO…';
+        try {
+          const result = await claimDailyShopCoins({ apiBase: this.apiBase, token: claimToken });
+          if (!isCurrentSession()) return;
+          this._serverShopState = {
+            ...this._serverShopState,
+            coins: result.coins,
+            dailyClaimedToday: true
+          };
+          this._paintServerShopBalance(result.coins);
           this.renderShop();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast('🪙 ¡Reclamaste +100 monedas diarias!', 3500);
-          if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 1200, 1.8, 0.28);
-        };
-      }
+          this.game?.depth3?.showToast?.(`🪙 ¡Reclamaste +${result.added} monedas diarias!`, 3500);
+          this.game?.audio?.noiseBurst?.(0.25, 1200, 1.8, 0.28);
+        } catch (err) {
+          if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo reclamar la recompensa diaria.', 3500);
+          if (isCurrentSession()) this.renderShop();
+        }
+      };
     }
   }
 
   renderClans() {
-    const K_MY_CLAN = 'cloneXit.myClan.v1';
-    let myClanId = localStorage.getItem(K_MY_CLAN) || '';
-    const clans = this._loadClans();
-    const myClan = clans.find((c) => c.id === myClanId);
-
+    const token = this._token();
+    const scope = accountScope();
+    const cacheToken = token || 'guest';
+    const hasCurrentData = this._serverClansToken === cacheToken &&
+      this._serverClansScope === scope && Array.isArray(this._serverClans);
     const nameEl = document.getElementById('clan-my-name');
     const tagEl = document.getElementById('clan-my-tag');
     const descEl = document.getElementById('clan-my-desc');
@@ -2038,81 +2441,208 @@ export class LobbySystem {
     const memEl = document.getElementById('clan-my-members');
     const buffEl = document.getElementById('clan-my-buff');
     const leaveBtn = document.getElementById('btn-clan-leave');
+    const rows = document.getElementById('clan-list-rows');
+    const createBtn = document.getElementById('btn-clan-create');
 
+    if (!hasCurrentData) {
+      if (nameEl) nameEl.textContent = 'TU CLAN: SINCRONIZANDO…';
+      if (descEl) descEl.textContent = 'Consultando membresía y clanes del servidor.';
+      if (rows) rows.innerHTML = '<small>Conectando con los clanes…</small>';
+      if (leaveBtn) leaveBtn.style.display = 'none';
+      if (createBtn) createBtn.disabled = !token;
+      this._syncClans().then(() => {
+        if (token === this._token() && scope === accountScope()) this.renderClans();
+      }).catch((error) => {
+        if (token !== this._token() || scope !== accountScope()) return;
+        if (nameEl) nameEl.textContent = 'TU CLAN: NO DISPONIBLE';
+        if (descEl) descEl.textContent = error.message || 'No se pudo sincronizar la información de clanes.';
+        if (rows) rows.innerHTML = '<button type="button" class="btn" data-clan-retry>REINTENTAR</button>';
+        rows?.querySelector('[data-clan-retry]')?.addEventListener('click', () => {
+          this._syncClans(true).then(() => this.renderClans()).catch(() => {});
+        });
+      });
+      return;
+    }
+
+    const clans = this._serverClans;
+    const myClan = this._serverMyClan || null;
+    const legacyClanId = localStorage.getItem('cloneXit.myClan.v1') || '';
+    const legacyClans = readJSON('cloneXit.clans.v1', []);
+    const legacyClan = !myClan && Array.isArray(legacyClans)
+      ? legacyClans.find((clan) => String(clan.id) === legacyClanId) || null : null;
+    this._renderClanChatMessages?.();
+    const canManage = !!token;
     if (myClan) {
       if (nameEl) nameEl.textContent = 'TU CLAN: ' + myClan.name;
       if (tagEl) tagEl.textContent = '[' + myClan.tag + ']';
-      if (descEl) descEl.textContent = myClan.desc;
-      if (lvlEl) lvlEl.textContent = 'NIVEL ' + myClan.level;
-      if (memEl) memEl.textContent = `Miembros: ${myClan.members.length}/${myClan.max}`;
-      if (buffEl) buffEl.textContent = '✨ ' + myClan.buff;
+      if (descEl) descEl.textContent = myClan.desc || 'Hermandad de supervivientes.';
+      if (lvlEl) lvlEl.textContent = 'NIVEL ' + (Number(myClan.level) || 1);
+      if (memEl) memEl.textContent = 'Miembros: ' + (Number(myClan.count) || 1) + '/' + (Number(myClan.max) || 10);
+      if (buffEl) buffEl.textContent = '✨ ' + (myClan.buff || 'Sin ventaja activa');
       if (leaveBtn) leaveBtn.style.display = 'inline-block';
     } else {
       if (nameEl) nameEl.textContent = 'TU CLAN: NINGUNO';
       if (tagEl) tagEl.textContent = '[---]';
-      if (descEl) descEl.textContent = 'No perteneces a ningún clan. Elige uno abajo o funda el tuyo.';
+      if (descEl) descEl.textContent = legacyClan
+        ? `Detectamos el clan antiguo [${legacyClan.tag}] ${legacyClan.name}, guardado solo en este dispositivo. No se migró automáticamente; revisa los datos y vuelve a fundarlo para sincronizarlo.`
+        : token
+          ? 'No perteneces a ningún clan. Puedes unirte a uno o fundar tu hermandad.'
+          : 'Inicia sesión para unirte o fundar una hermandad.';
+      if (legacyClan) {
+        const legacyNameInput = document.getElementById('clan-input-name');
+        const legacyTagInput = document.getElementById('clan-input-tag');
+        if (legacyNameInput && !legacyNameInput.value) legacyNameInput.value = String(legacyClan.name || '').slice(0, 40);
+        if (legacyTagInput && !legacyTagInput.value) legacyTagInput.value = String(legacyClan.tag || '').slice(0, 6);
+      }
       if (lvlEl) lvlEl.textContent = 'NIVEL -';
       if (memEl) memEl.textContent = 'Miembros: 0/0';
       if (buffEl) buffEl.textContent = 'Sin ventaja activa';
       if (leaveBtn) leaveBtn.style.display = 'none';
     }
 
-    const rows = document.getElementById('clan-list-rows');
+    if (createBtn) {
+      createBtn.disabled = !canManage || !!myClan;
+      createBtn.textContent = legacyClan ? 'RECREAR CLAN LOCAL' : 'CREAR CLAN';
+    }
     if (rows) {
-      rows.innerHTML = clans.map((c, i) => `
-        <div class="lead-row ${c.id === myClanId ? 'me' : ''}">
-          <span class="lead-rank">#${i + 1}</span>
-          <span class="lead-name">
-            <strong>🛡️ [${esc(c.tag)}] ${esc(c.name)}</strong>
-            <small>${esc(c.desc)} · <em>${esc(c.buff)}</em></small>
-          </span>
-          <span class="lead-val" style="color:#c7ff3d;">NV. ${c.level}</span>
-          <span class="lead-val">👥 ${c.members.length}/${c.max}</span>
-          <button class="btn btn-clan-join" data-clan-id="${esc(c.id)}" style="margin-left:8px;font-size:10px;padding:4px 10px;" ${c.id === myClanId ? 'disabled' : ''}>
-            ${c.id === myClanId ? 'MIEMBRO ✓' : 'UNIRSE'}
-          </button>
-        </div>
-      `).join('');
+      rows.innerHTML = clans.map((clan, index) => {
+        const count = Number(clan.count ?? clan.members?.length ?? 0);
+        const max = Number(clan.max) || 10;
+        const isMine = !!myClan && String(clan.id) === String(myClan.id);
+        const full = count >= max;
+        const disabled = !canManage || !!myClan || full || isMine;
+        const label = isMine ? 'MIEMBRO ✓' : !canManage ? 'INICIA SESIÓN' :
+          myClan ? 'YA ESTÁS EN UN CLAN' : full ? 'LLENO' : 'UNIRSE';
+        return `
+          <div class="lead-row ${isMine ? 'me' : ''}">
+            <span class="lead-rank">#${index + 1}</span>
+            <span class="lead-name">
+              <strong>🛡️ [${esc(clan.tag)}] ${esc(clan.name)}</strong>
+              <small>${esc(clan.desc || '')} · <em>${esc(clan.buff || '')}</em></small>
+            </span>
+            <span class="lead-val" style="color:#c7ff3d;">NV. ${Number(clan.level) || 1}</span>
+            <span class="lead-val">👥 ${count}/${max}</span>
+            <button class="btn btn-clan-join" data-clan-id="${esc(clan.id)}" type="button" style="margin-left:8px;font-size:10px;padding:4px 10px;" ${disabled ? 'disabled' : ''}>${label}</button>
+          </div>`;
+      }).join('') || '<small>No hay clanes disponibles todavía.</small>';
 
-      rows.querySelectorAll('.btn-clan-join').forEach((b) => {
-        b.addEventListener('click', (e) => {
-          const id = e.currentTarget.dataset.clanId;
-          localStorage.setItem(K_MY_CLAN, id);
-          this.renderClans();
-          if (this.game?.depth3?.showToast) this.game.depth3.showToast('Te has unido al clan con éxito.', 3000);
+      rows.querySelectorAll('.btn-clan-join').forEach((button) => {
+        button.addEventListener('click', async (event) => {
+          const clanId = Number(event.currentTarget.dataset.clanId);
+          const joinToken = this._token();
+          const joinScope = accountScope();
+          const isCurrentSession = createSessionGuard(() => this._token(), accountScope, joinToken, joinScope);
+          if (!isCurrentSession() || !Number.isSafeInteger(clanId) || clanId <= 0 || event.currentTarget.disabled) return;
+          event.currentTarget.disabled = true;
+          event.currentTarget.textContent = 'UNIÉNDOSE…';
+          let joined = false;
+          try {
+            await this._clanApi('/api/clans/join', { method: 'POST', token: joinToken, body: { clanId } });
+            joined = true;
+            if (!isCurrentSession()) return;
+            this._invalidateClanCache();
+            await this._syncClans(true);
+            if (isCurrentSession()) {
+              this.renderClans();
+              this.game?.depth3?.showToast?.('Te has unido al clan con éxito.', 3000);
+            }
+          } catch (error) {
+            if (isCurrentSession()) {
+              this.game?.depth3?.showToast?.(joined
+                ? 'Te uniste al clan, pero no se pudo actualizar la lista. Reintenta la sincronización.'
+                : (error.message || 'No se pudo unir al clan.'), 3500);
+              this.renderClans();
+            }
+          }
         });
       });
     }
 
-    leaveBtn?.addEventListener('click', () => {
-      localStorage.removeItem(K_MY_CLAN);
-      this.renderClans();
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast('Has abandonado el clan.', 2500);
-    });
+    if (leaveBtn) leaveBtn.onclick = async () => {
+      const leaveToken = this._token();
+      const leaveScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, leaveToken, leaveScope);
+      if (!isCurrentSession() || !this._serverMyClan) return;
+      leaveBtn.disabled = true;
+      let left = false;
+      try {
+        await this._clanApi('/api/clans/leave', { method: 'POST', token: leaveToken, body: {} });
+        left = true;
+        if (!isCurrentSession()) return;
+        this._invalidateClanCache();
+        await this._syncClans(true);
+        if (isCurrentSession()) {
+          this.renderClans();
+          this.game?.depth3?.showToast?.('Has abandonado el clan.', 2500);
+        }
+      } catch (error) {
+        if (isCurrentSession()) {
+          this.game?.depth3?.showToast?.(left
+            ? 'Saliste del clan, pero no se pudo actualizar la lista. Reintenta la sincronización.'
+            : (error.message || 'No se pudo salir del clan.'), 3500);
+          this.renderClans();
+        }
+      } finally {
+        if (isCurrentSession()) leaveBtn.disabled = false;
+      }
+    };
 
-    document.getElementById('btn-clan-create')?.addEventListener('click', () => {
+    if (createBtn) createBtn.onclick = async () => {
       const name = (document.getElementById('clan-input-name')?.value || '').trim();
       const tag = (document.getElementById('clan-input-tag')?.value || '').trim().toUpperCase();
-      if (!name || !tag) {
-        alert('Ingresa un nombre y una etiqueta para fundar tu hermandad.');
+      if (!/^[A-Za-z0-9_ -]{3,40}$/.test(name)) {
+        this.game?.depth3?.showToast?.('El nombre del clan debe tener de 3 a 40 caracteres.', 3200);
         return;
       }
-      const inv = this.game?.inventory;
-      if (inv && inv.count('scrap') < 100) {
-        if (this.game?.depth3?.showToast) this.game.depth3.showToast('Necesitas 100 piezas de chatarra para fundar un clan.', 3200);
-        else alert('Necesitas 100 de chatarra para fundar un clan.');
+      if (!/^[A-Za-z0-9]{2,6}$/.test(tag)) {
+        this.game?.depth3?.showToast?.('La etiqueta debe tener de 2 a 6 letras o números.', 3200);
         return;
       }
-      if (inv) inv.removeItem('scrap', 100);
-      const newId = 'c_' + Date.now();
-      clans.push({ id: newId, name, tag, level: 1, members: [this.identity.nick || 'YUMI-CREADOR'], max: 10, buff: '+5% XP en equipo', desc: 'Hermandad fundada recientemente.' });
-      writeJSON('cloneXit.clans.v1', clans);
-      localStorage.setItem(K_MY_CLAN, newId);
-      this.renderClans();
-      if (this.game?.depth3?.showToast) this.game.depth3.showToast(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
-    });
+      const createToken = this._token();
+      const createScope = accountScope();
+      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, createToken, createScope);
+      if (!isCurrentSession() || this._serverMyClan || createBtn.disabled) return;
+      const inventory = this.game?.inventory;
+      if (!inventory || typeof inventory.count !== 'function' || inventory.count('scrap') < 100) {
+        this.game?.depth3?.showToast?.('Necesitas 100 piezas de chatarra para fundar un clan.', 3200);
+        return;
+      }
+      if (typeof inventory.removeItem !== 'function') {
+        this.game?.depth3?.showToast?.('No se pudo reservar la chatarra para fundar el clan.', 3200);
+        return;
+      }
+      const reservedScrap = inventory.removeItem('scrap', 100);
+      if (reservedScrap !== 100) {
+        if (reservedScrap > 0) inventory.addItem?.('scrap', reservedScrap);
+        this.game?.depth3?.showToast?.('No se pudo reservar toda la chatarra para fundar el clan.', 3200);
+        return;
+      }
+      createBtn.disabled = true;
+      let created = false;
+      try {
+        await this._clanApi('/api/clans', { method: 'POST', token: createToken, body: { name, tag, desc: 'Hermandad fundada recientemente.' } });
+        created = true;
+        if (!isCurrentSession()) return;
+        this._invalidateClanCache();
+        await this._syncClans(true);
+        if (isCurrentSession()) {
+          this.renderClans();
+          this.game?.depth3?.showToast?.(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
+        }
+      } catch (error) {
+        // Nunca devolver recursos usando el inventario de una cuenta distinta ni reembolsar una creación confirmada.
+        if (isCurrentSession()) {
+          if (!created) inventory.addItem?.('scrap', 100);
+          this.game?.depth3?.showToast?.(created
+            ? 'Clan creado, pero no se pudo actualizar la lista. Pulsa reintentar.'
+            : (error.message || 'No se pudo fundar el clan.'), 3500);
+          this.renderClans();
+        }
+      } finally {
+        if (isCurrentSession()) createBtn.disabled = false;
+      }
+    };
   }
-
   renderWeapons() {
     const all = this.allWeapons();
     const classes = ['Todas', ...Array.from(new Set(all.map((w) => w.cls)))];
@@ -2380,12 +2910,14 @@ export class LobbySystem {
         date: new Date().toLocaleDateString(), self: true
       });
       writeJSON(K_LEADER, this.leaderboard);
+      this._queueGlobalLeaderboardResult(kills, days, timeSeconds);
     }
     this.renderLobby();
   }
 
   // Racha actual y mejor racha por jugador
   _recordStreak() {
+    this._loadMatchLedger();
     const id = this.getId();
     const s = this.stats;
     let row = this.streaks.find((r) => r.id === id);
@@ -2474,17 +3006,31 @@ export class LobbySystem {
   // ---- rachas en la nube (usa el mismo guardado en la nube de las partidas) ----
   _apiBase() { return getApiBase(); }
   async _cloudSaveExtra() {
-    const t = this._token(); if (!t) return;
+    this._loadMatchLedger();
+    const t = this._token();
+    const scope = accountScope();
+    if (!t || !scope) return;
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, t, scope);
+    if (!isCurrentSession()) return;
+    const value = JSON.stringify({ value: this.profileExtra });
     try {
-      await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ value: this.profileExtra }) });
+      if (!isCurrentSession()) return;
+      await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+        body: value
+      });
+      // La respuesta de una sesión anterior nunca debe desencadenar más trabajo local.
+      if (!isCurrentSession()) return;
     } catch (e) { /* sin red */ }
   }
 
   async _cloudLoadExtra() {
+    this._loadMatchLedger();
     const t = this._token();
     const scope = accountScope();
     if (!t) return;
-    const isCurrentSession = () => t === this._token() && scope === accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, t, scope);
     try {
       const r = await fetch(`${this.apiBase}/api/data/cloneXit.profileExtra.v1`, { headers: { Authorization: `Bearer ${t}` } });
       if (!r.ok || !isCurrentSession()) return;
@@ -2563,16 +3109,26 @@ export class LobbySystem {
   }
 
   // Petición con reintentos automáticos ante fallos de red o servidor
-  async _cloudFetch(url, options = {}, tries = 3) {
+  async _cloudFetch(url, options = {}, tries = 3, isCurrentSession = () => true) {
     let wait = 1200;
     for (let i = 0; i < tries; i++) {
+      // Una sincronización antigua no debe reintentar ni cambiar el estado de otra cuenta.
+      if (!isCurrentSession()) return null;
       try {
         const res = await fetch(url, options);
+        if (!isCurrentSession()) return null;
         if (res.ok || (res.status < 500 && res.status !== 429)) return res;
-      } catch (e) { /* red caída: se reintenta */ }
-      if (i < tries - 1) await new Promise((r) => setTimeout(r, wait));
+      } catch (e) {
+        if (!isCurrentSession()) return null;
+        /* red caída: se reintenta */
+      }
+      if (i < tries - 1) {
+        await new Promise((r) => setTimeout(r, wait));
+        if (!isCurrentSession()) return null;
+      }
       wait *= 2;
     }
+    if (!isCurrentSession()) return null;
     try { localStorage.setItem('deadHorizon.cloudPending', '1'); } catch (e) { /* sin almacenamiento */ }
     this._setSyncStatus('pending');
     return null;
@@ -2581,11 +3137,33 @@ export class LobbySystem {
   _loadMatchLedger() {
     const scope = accountScope();
     if (this._matchLedgerScope !== scope) {
+      // Cambio de cuenta en la misma pestaña: descartar toda la memoria privada
+      // antes de leer o enviar datos. Las claves ya están aisladas por account-scope.
       this._matchLedgerScope = scope;
+      this._statsMemoryScope = scope;
+      this.identity = this._loadIdentity();
       this.stats = this._loadStats();
       this.matchLedger = null;
       this._streakUpdatedAt = 0;
       this._streakEventId = '';
+      this.streaks = readJSON(K_STREAKS, []) || [];
+      this.achievements = readJSON(K_ACH, {}) || {};
+      this.peerAchievements = readJSON(K_PEERS, {}) || {};
+      this.profileExtra = readJSON(K_EXTRA, {}) || { banner: 'default', bio: '', duo: null };
+      this.duoProgress = readJSON(K_DUO, {}) || {};
+      this.leaderboard = this._loadLeaderboard();
+      this.weaponsSeen = readJSON(K_WEAPONS, {});
+      this.armory = readJSON(K_ARMORY, { owned: {} }) || { owned: {} };
+      if (!this.armory.owned) this.armory.owned = {};
+      this.friends = [];
+      this.incomingRequests = [];
+      this.outgoingRequests = [];
+      this._searchCache?.clear();
+      this._searchCacheSessionKey = '';
+      this._pendingConflict = null;
+      this._run = null;
+      this._runScope = '';
+      this._ledgerRun = null;
     }
     if (this.matchLedger) return this.matchLedger;
     const stored = readJSON(K_MATCH_LEDGER, null);
@@ -2649,7 +3227,7 @@ export class LobbySystem {
     const token = this._token();
     const scope = accountScope();
     if (!token) return false;
-    const isCurrentSession = () => token === this._token() && scope === accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
     return this._statsSaveQueue.enqueue(async () => {
       if (!isCurrentSession()) return false;
       const local = this._loadMatchLedger();
@@ -2658,8 +3236,9 @@ export class LobbySystem {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ ledger: local })
-      });
-      if (!res || !res.ok || !isCurrentSession()) {
+      }, 3, isCurrentSession);
+      if (!isCurrentSession()) return false;
+      if (!res || !res.ok) {
         this._setSyncStatus('pending');
         return false;
       }
@@ -2703,27 +3282,33 @@ export class LobbySystem {
   }
 
   async _cloudSaveStreaks() {
+    this._loadMatchLedger();
     const token = this._token();
-    if (!token) return;
+    const scope = accountScope();
+    if (!token || !scope) return;
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
     const payload = {
       id: 'streaks', label: 'Rachas y logros', updatedAt: new Date().toISOString(),
       streaks: this.streaks, achievements: this.achievements,
       identity: this.identity?.id || this.getId()
     };
     try {
+      if (!isCurrentSession()) return;
       await fetch(`${this._apiBase()}/api/saves/cloud-save`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ slot: 'streaks', saveData: payload })
       });
+      if (!isCurrentSession()) return;
     } catch (e) { /* sin conexión: queda solo en el dispositivo */ }
   }
 
   async syncStreaksCloud() {
+    this._loadMatchLedger();
     const token = this._token();
     const scope = accountScope();
     if (!token) return;
-    const isCurrentSession = () => token === this._token() && scope === accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
     try {
       const res = await fetch(`${this._apiBase()}/api/saves/cloud-all`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok || !isCurrentSession()) return;
@@ -2780,36 +3365,161 @@ export class LobbySystem {
 
 
   _loadSquadLeaderboard() {
-    let list = readJSON(K_SQUAD_LEADER, null);
-    if (!list || !list.length) {
-      list = [
-        { name: 'Alpha Wolfpack', members: ['YUMI-CREADOR', 'Ghost_99', 'Nova_K'], kills: 142, sector: 'Sector 09 · Zona Cero', time: '48m 20s', verified: true },
-        { name: 'Night Stalkers', members: ['Viper_X', 'Shadow_01'], kills: 118, sector: 'Sector 07 · Distrito Norte', time: '41m 15s', verified: false },
-        { name: 'Escuadrón Fénix', members: ['Ronin_7', 'Marauder', 'Talon'], kills: 96, sector: 'Sector 04 · Refugio', time: '35m 40s', verified: false },
-        { name: 'Last Stand Duo', members: ['Aoi_Blade', 'Ren_Fist'], kills: 84, sector: 'Sector 02 · Periferia', time: '29m 12s', verified: false },
-        { name: 'Biohazard Unit', members: ['Hazmat_4', 'Doc_Miller'], kills: 62, sector: 'Sector 01 · Hospital', time: '22m 50s', verified: false }
-      ];
-      writeJSON(K_SQUAD_LEADER, list);
-    }
-    return list;
+    // No se inventan equipos: el ranking de escuadrones aún no tiene API validada.
+    return [];
   }
 
   _renderSquadLeaderboard() {
-    const list = this._loadSquadLeaderboard();
     const container = document.getElementById('squad-leaderboard-rows');
     if (!container) return;
-    container.innerHTML = list.map((sq, idx) => `
-      <div class="lead-row ${idx === 0 ? 'first' : ''}">
-        <span class="lead-rank">#${idx + 1}</span>
-        <span class="lead-name">
-          <strong style="color:${idx === 0 ? '#ffd453' : '#f1f5ee'}">⚔️ ${esc(sq.name)} ${sq.verified ? '⭐' : ''}</strong>
-          <small>Miembros: ${esc(sq.members.join(', '))}</small>
-        </span>
-        <span class="lead-val" style="font-size:11px;color:#9fe870;">👥 ${sq.members.length} jug.</span>
-        <span class="lead-val kills" style="font-weight:700;">💀 ${sq.kills} kills</span>
-        <span class="lead-val time" style="font-size:11px;">📍 ${esc(sq.sector)} · ⏱ ${esc(sq.time)}</span>
-      </div>
-    `).join('');
+    container.innerHTML = '<div class="lead-empty">El ranking de escuadrones todavía no está disponible. Se mostrará cuando el servidor pueda validar sus resultados.</div>';
+  }
+
+  _queueGlobalLeaderboardResult(kills, waveReached, survivedTime) {
+    this._loadMatchLedger();
+    const next = normalizeLeaderboardSubmission({
+      kills, wave_reached: waveReached, survived_time: survivedTime
+    });
+    if (!next) return false;
+    const pending = readJSON(K_GLOBAL_LEADER_PENDING, null);
+    if (!isBetterLeaderboardSubmission(next, pending)) return false;
+    if (!writeJSON(K_GLOBAL_LEADER_PENDING, next)) return false;
+    this._syncGlobalLeaderboardPending();
+    return true;
+  }
+
+  async _syncGlobalLeaderboardPending() {
+    this._loadMatchLedger();
+    const token = this._token();
+    const scope = accountScope();
+    const pending = readJSON(K_GLOBAL_LEADER_PENDING, null);
+    if (!token || !scope || !normalizeLeaderboardSubmission(pending)) return false;
+    const existing = this._globalLeaderboardSyncPromises.get(scope);
+    if (existing) return existing;
+
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, token, scope);
+    const task = (async () => {
+      let wait = 1000;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (!isCurrentSession()) return false;
+        let response = null;
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
+        try {
+          response = await fetch(`${this._apiBase()}/api/leaderboard/submit`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(pending),
+            signal: controller ? controller.signal : undefined
+          });
+        } catch (_) {
+          // El resultado permanece en almacenamiento local para reintentar al volver la conexión.
+        } finally {
+          if (timeout) clearTimeout(timeout);
+        }
+        if (!isCurrentSession()) return false;
+        if (response?.ok) {
+          let data = null;
+          try { data = await response.json(); } catch (_) { return false; }
+          if (!isCurrentSession()) return false;
+          // El servidor rechaza de forma explícita las puntuaciones no verificadas.
+          // Se descarta solo la cola de envío; el ledger local de la partida se conserva.
+          if (response.status === 202 && data?.pendingServerValidation === true) {
+            const latest = readJSON(K_GLOBAL_LEADER_PENDING, null);
+            if (sameLeaderboardSubmission(latest, pending)) {
+              try { localStorage.removeItem(K_GLOBAL_LEADER_PENDING); } catch (_) {}
+            }
+            const status = document.getElementById('global-leaderboard-status');
+            if (status) status.textContent = 'Tu puntuación queda pendiente de validación del servidor.';
+            return true;
+          }
+          if (data?.success !== true) return false;
+          const latest = readJSON(K_GLOBAL_LEADER_PENDING, null);
+          if (sameLeaderboardSubmission(latest, pending)) {
+            try { localStorage.removeItem(K_GLOBAL_LEADER_PENDING); } catch (_) {}
+          }
+          if (this.game.state === 'leaderboard') this._loadGlobalLeaderboard();
+          return true;
+        }
+        if (response && response.status < 500 && response.status !== 429) return false;
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, wait));
+          if (!isCurrentSession()) return false;
+          wait *= 2;
+        }
+      }
+      return false;
+    })();
+    this._globalLeaderboardSyncPromises.set(scope, task);
+    try {
+      return await task;
+    } finally {
+      if (this._globalLeaderboardSyncPromises.get(scope) === task) {
+        this._globalLeaderboardSyncPromises.delete(scope);
+      }
+    }
+  }
+
+  async _loadGlobalLeaderboard() {
+    const container = document.getElementById('global-leaderboard-rows');
+    const status = document.getElementById('global-leaderboard-status');
+    if (!container) return;
+    const requestId = (this._globalLeaderboardRequestId || 0) + 1;
+    this._globalLeaderboardRequestId = requestId;
+    if (status) status.textContent = 'Conectando con el servidor…';
+    container.innerHTML = '<div class="lead-empty">Cargando clasificación global…</div>';
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
+    try {
+      const response = await fetch(`${this._apiBase()}/api/leaderboard`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (requestId !== this._globalLeaderboardRequestId) return;
+      const rows = Array.isArray(payload?.leaderboard) ? payload.leaderboard : [];
+      const safeRows = rows.filter((row) =>
+        row && typeof row.username === 'string' &&
+        Number.isSafeInteger(Number(row.kills)) && Number(row.kills) >= 0 &&
+        Number.isSafeInteger(Number(row.wave_reached)) && Number(row.wave_reached) >= 1 &&
+        Number.isSafeInteger(Number(row.survived_time)) && Number(row.survived_time) >= 0
+      ).slice(0, 25);
+      if (payload?.pendingServerValidation === true) {
+        container.innerHTML = '<div class="lead-empty">El ranking competitivo está temporalmente oculto hasta que el servidor pueda verificar las partidas. Tu progreso personal sigue guardado.</div>';
+      } else if (!safeRows.length) {
+        container.innerHTML = '<div class="lead-empty">Todavía no hay resultados globales registrados.</div>';
+      } else {
+        container.innerHTML = safeRows.map((row, index) => {
+          const seconds = Number(row.survived_time);
+          const duration = seconds >= 3600
+            ? `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`
+            : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+          return `<div class="lead-row ${index === 0 ? 'first' : ''}">
+            <span class="lead-rank">#${index + 1}</span>
+            <span class="lead-name"><strong>${esc(row.username)}</strong><small>Registro recibido por el servidor · No verificado</small></span>
+            <span class="lead-val kills">💀 ${Number(row.kills).toLocaleString('es-MX')}</span>
+            <span class="lead-val days">🌊 Ola ${Number(row.wave_reached).toLocaleString('es-MX')}</span>
+            <span class="lead-val time">⏱ ${esc(duration)}</span>
+          </div>`;
+        }).join('');
+      }
+      if (status) status.textContent = payload?.pendingServerValidation === true
+        ? 'Clasificación pausada · Se conservan los datos personales.'
+        : 'Datos del servidor · Los resultados aún no tienen verificación antitrampas.';
+    } catch (error) {
+      if (requestId !== this._globalLeaderboardRequestId) return;
+      container.innerHTML = '<div class="lead-empty">No se pudo conectar al ranking global. Tu progreso local no se modificó.</div>';
+      if (status) status.textContent = 'Servidor no disponible. Intenta de nuevo al volver a abrir esta pantalla.';
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
   }
 
   _renderLeaderboard(sortBy = 'kills') {

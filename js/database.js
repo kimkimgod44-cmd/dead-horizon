@@ -1,13 +1,9 @@
 import { accountScope, ownsLegacyData } from './account-scope.js';
+import { assertDatabaseScope, scopedDatabaseName, scopedFallbackKey } from './database-scope.mjs';
 
 const LEGACY_DB_NAME = 'deadHorizonDB';
 const DB_VERSION = 1;
 const STORE = 'saves';
-
-function scopedDatabaseName() {
-  const scope = accountScope();
-  return scope ? LEGACY_DB_NAME + '_' + scope : LEGACY_DB_NAME;
-}
 
 function openDatabase(name) {
   return new Promise((resolve, reject) => {
@@ -51,11 +47,20 @@ export class GameDatabase {
   constructor() {
     this.db = null;
     this.ready = false;
-    this.fallbackKey = 'deadHorizon.saves.fallback.v1' + (accountScope() ? '@' + accountScope() : '');
-    this.dbName = scopedDatabaseName();
+    // Una instancia nunca debe cambiar de propietario silenciosamente: el juego
+    // debe recargarse al cambiar de cuenta para no leer/escribir la DB anterior.
+    this.scope = accountScope();
+    // account-scope.js ya aplica el sufijo de cuenta a localStorage; no duplicarlo aquí.
+    this.fallbackKey = scopedFallbackKey(this.scope);
+    this.dbName = scopedDatabaseName(this.scope);
+  }
+
+  _assertScope() {
+    assertDatabaseScope(this.scope, accountScope());
   }
 
   async _migrateLegacySaves() {
+    this._assertScope();
     // La base antigua no tenía separación por cuenta. Solo la cuenta identificada
     // como dueña de los datos locales puede heredarlos; nunca se copian a cuentas nuevas.
     if (!accountScope() || !ownsLegacyData()) return;
@@ -67,8 +72,10 @@ export class GameDatabase {
       const existing = await readAllFrom(this.db);
       if (existing.length === 0) {
         const oldRows = await readAllFrom(legacy);
+        this._assertScope();
         if (oldRows.length) await writeAllTo(this.db, oldRows);
       }
+      this._assertScope();
       localStorage.setItem(marker, '1');
     } catch (error) {
       // Una migración fallida no debe impedir que el juego abra la base aislada.
@@ -79,22 +86,34 @@ export class GameDatabase {
   }
 
   async init() {
+    this._assertScope();
     if (this.ready) return this;
     if (!('indexedDB' in window)) {
+      this._assertScope();
       this.ready = true;
       this.fallback = true;
       return this;
     }
-    this.db = await openDatabase(this.dbName);
+    const db = await openDatabase(this.dbName);
+    try {
+      this._assertScope();
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+    this.db = db;
     await this._migrateLegacySaves();
+    this._assertScope();
     this.ready = true;
     return this;
   }
 
   async put(save) {
     await this.init();
+    this._assertScope();
     if (this.fallback) {
       const all = await this.getAll();
+      this._assertScope();
       const filtered = all.filter((item) => item.id !== save.id);
       filtered.push(save);
       localStorage.setItem(this.fallbackKey, JSON.stringify(filtered));
@@ -110,28 +129,46 @@ export class GameDatabase {
 
   async get(id) {
     await this.init();
-    if (this.fallback) return (await this.getAll()).find((item) => item.id === id) || null;
-    return new Promise((resolve, reject) => {
+    this._assertScope();
+    if (this.fallback) {
+      const all = await this.getAll();
+      this._assertScope();
+      return all.find((item) => item.id === id) || null;
+    }
+    const result = await new Promise((resolve, reject) => {
       const tx = this.db.transaction(STORE, 'readonly');
       const request = tx.objectStore(STORE).get(id);
       request.onsuccess = () => resolve(request.result || null);
       request.onerror = () => reject(request.error);
     });
+    this._assertScope();
+    return result;
   }
 
   async getAll() {
     await this.init();
+    this._assertScope();
     if (this.fallback) {
-      try { return JSON.parse(localStorage.getItem(this.fallbackKey) || '[]'); }
-      catch (error) { return []; }
+      try {
+        const rows = JSON.parse(localStorage.getItem(this.fallbackKey) || '[]');
+        this._assertScope();
+        return rows;
+      } catch (error) {
+        this._assertScope();
+        return [];
+      }
     }
-    return readAllFrom(this.db);
+    const rows = await readAllFrom(this.db);
+    this._assertScope();
+    return rows;
   }
 
   async delete(id) {
     await this.init();
+    this._assertScope();
     if (this.fallback) {
       const all = (await this.getAll()).filter((item) => item.id !== id);
+      this._assertScope();
       localStorage.setItem(this.fallbackKey, JSON.stringify(all));
       return true;
     }

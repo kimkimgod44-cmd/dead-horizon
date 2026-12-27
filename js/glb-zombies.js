@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createZombie } from './characters.js';
 import { addRealism } from './realism.js';
+import { stripGlbTextures } from './glb-texture-fallback.mjs';
 
 const FILES = { caminante: './models/zombie_caminante.glb', corredor: './models/zombie_corredor.glb' };
 // tipo de zombi del juego -> modelo que usa
@@ -40,10 +41,42 @@ let loading = null;
 export function preloadZombieModels() {
   if (loading) return loading;
   const loader = new GLTFLoader();
-  loading = Promise.all(Object.entries(FILES).map(([key, url]) => new Promise((resolve) => {
-    loader.load(url, (gltf) => { normalizeVertexColors(gltf.scene, ZOMBIE_LIFT); templates[key] = addRealism(gltf.scene, 0.5); resolve(); },
-      undefined, (err) => { console.warn('Modelo de zombi no cargado:', key, err && err.message); resolve(); });
-  })));
+  const keepModel = (key, gltf) => {
+    normalizeVertexColors(gltf.scene, ZOMBIE_LIFT);
+    templates[key] = addRealism(gltf.scene, 0.5);
+  };
+  const loadWithTextureFallback = (key, url) => new Promise((resolve) => {
+    let settled = false;
+    const finish = (gltf) => {
+      if (settled) return;
+      settled = true;
+      if (gltf) keepModel(key, gltf);
+      resolve();
+    };
+    loader.load(url, (gltf) => finish(gltf), undefined, async (err) => {
+      if (settled) return;
+      console.warn('Modelo de zombi: reintentando sin texturas incompatibles:', key, err && err.message);
+      try {
+        const response = await fetch(url, { cache: 'force-cache' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const source = await response.arrayBuffer();
+        const fallback = stripGlbTextures(source);
+        const absoluteUrl = new URL(url, window.location.href);
+        const basePath = new URL('.', absoluteUrl).href;
+        loader.parse(fallback, basePath, (gltf) => {
+          finish(gltf);
+          console.info('Modelo de zombi cargado con materiales difusos:', key);
+        }, (parseError) => {
+          console.warn('No se pudo cargar el modelo ni siquiera sin texturas:', key, parseError && parseError.message);
+          finish(null);
+        });
+      } catch (fallbackError) {
+        console.warn('Modelo de zombi no cargado:', key, fallbackError && fallbackError.message);
+        finish(null);
+      }
+    });
+  });
+  loading = Promise.all(Object.entries(FILES).map(([key, url]) => loadWithTextureFallback(key, url)));
   return loading;
 }
 

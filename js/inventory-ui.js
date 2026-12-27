@@ -303,9 +303,9 @@ export class InventoryUI {
   }
 
   open(tab = 'bag') {
+    // Renderizar únicamente la pestaña visible evita reconstruir las tres vistas
+    // cada vez que se abre el inventario, especialmente costoso en móviles.
     this.setTab(tab, false);
-    this.renderBag();
-    this.renderCrafting();
     if (this.tab === 'bag') this.renderBag();
     else if (this.tab === 'craft') this.renderCrafting();
     else this.renderArsenal();

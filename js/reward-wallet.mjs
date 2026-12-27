@@ -45,7 +45,7 @@ export function getRewardWallet() {
 export function setWalletCoins(value) {
   const wallet = read();
   const n = Number(value);
-  if (!Number.isFinite(n)) return false;
+  if (!Number.isSafeInteger(Math.floor(n)) || !Number.isFinite(n)) return false;
   wallet.coins = Math.max(0, Math.floor(n));
   return write(wallet);
 }
@@ -53,6 +53,7 @@ export function addCoinsOnce(amount, rewardId) {
   if (!Number.isSafeInteger(amount) || amount < 0 || typeof rewardId !== 'string' || !rewardId || rewardId.length > 180) return { ok: false, amount: 0 };
   const wallet = read();
   if (wallet.receipts.includes(rewardId)) return { ok: true, amount: 0, duplicate: true };
+  if (!Number.isSafeInteger(wallet.coins + amount)) return { ok: false, amount: 0 };
   wallet.coins += amount;
   wallet.receipts.push(rewardId);
   if (wallet.receipts.length > 2000) wallet.receipts.splice(0, wallet.receipts.length - 2000);
@@ -63,8 +64,12 @@ export function addXp(amount, rewardId = null, cap = 5000) {
   if (rewardId !== null && (typeof rewardId !== 'string' || !rewardId || rewardId.length > 180)) return { ok: false, amount: 0 };
   const wallet = read();
   if (rewardId && wallet.receipts.includes(rewardId)) return { ok: true, amount: 0, duplicate: true };
+  if (!Number.isSafeInteger(cap) || cap < 0 ||
+      !Number.isSafeInteger(wallet.weekly.earned) || wallet.weekly.earned < 0 ||
+      !Number.isSafeInteger(wallet.bonusXp + amount)) return { ok: false, amount: 0 };
   const available = Math.max(0, cap - wallet.weekly.earned);
   const granted = Math.min(amount, available);
+  if (!Number.isSafeInteger(wallet.weekly.earned + granted)) return { ok: false, amount: 0 };
   wallet.weekly.earned += granted;
   wallet.bonusXp += granted;
   if (rewardId) wallet.receipts.push(rewardId);

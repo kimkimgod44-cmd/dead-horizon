@@ -1,6 +1,8 @@
 import './account-scope.js';
+import { recommendGraphicsPreset } from './graphics-preset.mjs';
 import { trackTelemetry } from './telemetry.js';
 import { getApiBase } from './api-config.js';
+import { getShopState } from './shop-api.mjs';
 import { PerfLite } from './perf-lite.js';
 import { PerfAdvanced } from './perf-advanced.js';
 import { NightDark } from './night-dark.js';
@@ -105,14 +107,32 @@ class DeadHorizon {
     this._telemetryFirstMatch = false;
     this.matchStartedAt = 0;
     this.canvas = document.getElementById('game-canvas');
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    let initialQuality = 'low';
+    try {
+      const savedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
+      if (savedQuality === 'auto') {
+        initialQuality = recommendGraphicsPreset({
+          cores: navigator.hardwareConcurrency || 4,
+          memory: navigator.deviceMemory || 4,
+          mobile: /Android|iPhone|iPad/i.test(navigator.userAgent || '')
+        });
+      } else if (savedQuality && GRAPHICS_PRESETS[savedQuality]) {
+        initialQuality = savedQuality;
+      }
+    } catch (e) { /* usar calidad baja por defecto */ }
+    const initialPreset = GRAPHICS_PRESETS[initialQuality] || GRAPHICS_PRESETS.low;
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: initialPreset.aa !== 'Desactivado',
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialPreset.dprCap || 1));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.graphics = GRAPHICS_PRESETS.low;
+    this.graphics = initialPreset;
     this.resolutionScale = 55;
     try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
-    this.quality = 'low';
+    this.quality = initialQuality;
     this.displayBrightness = 1;
     this.displayGamma = 1;
     this.colorIntensity = 118;
@@ -185,6 +205,31 @@ class DeadHorizon {
         if (this.lobby && this.lobby.net) this.lobby.net.attach(this.multiplayer);
       }
       if (this.saveSystem && !user.isTest) this.saveSystem.syncFromCloud();
+
+      // Recupera desbloqueos comprados en el servidor sin confiar en precios ni saldos locales.
+      // Solo aplica concesiones; no revoca desbloqueos locales obtenidos jugando (loot/fabricación).
+      if (!user.isTest && this.auth?.token) {
+        const sessionToken = this.auth.token;
+        const accountId = String(user.id || '');
+        getShopState({ apiBase: getApiBase(), token: sessionToken })
+          .then((shop) => {
+            // Descarta respuestas tardías si la sesión cambió mientras cargaba la tienda.
+            if (this.auth?.token !== sessionToken || String(this.auth?.user?.id || '') !== accountId) return;
+            const owned = new Set(shop.owned);
+            if (owned.has('nv') && this.sights) {
+              this.sights.nvUnlocked = true;
+              this.sights.paint();
+              document.dispatchEvent(new CustomEvent('cx-optic-changed', { detail: 'night' }));
+            }
+            if (owned.has('sup') && this.fireModes) {
+              this.fireModes.unlocked = true;
+              this.fireModes.on = true;
+              this.fireModes.paint();
+            }
+          })
+          .catch((err) => console.warn('No se pudieron recuperar los desbloqueos de la tienda:', err));
+      }
+
       console.log('Superviviente autenticado:', user.username);
       const userTag = document.querySelector('.menu-status');
       if (userTag) userTag.innerHTML = `<span class="dot"></span> ID: <b>${user.username}</b> · ${user.isTest ? 'MODO PRUEBA LOCAL' : 'NEON CLOUD'}`;
@@ -547,6 +592,10 @@ class DeadHorizon {
   camK() { return (this.camBobLevel ?? 60) / 100 * 1.6; }
 
   clearMatchHud() {
+    // Cerrar overlays evita dejar interfaces de partida activas al volver al menú.
+    this.inventoryUI?.close();
+    this.screens?.inventory?.classList.remove('active');
+    this.screens?.map?.classList.remove('active');
     // Cerrar el editor elimina sus listeners globales de arrastre.
     if (this.hudEditor?.editing) this.hudEditor.close();
     // Salir de un vehículo antes de ocultar el HUD evita dejar controles de conducción flotando.
@@ -764,6 +813,7 @@ class DeadHorizon {
     document.getElementById('build-rotate').addEventListener('click', () => this.bases.rotate());
     document.getElementById('build-place').addEventListener('click', () => this.bases.placeStructure());
     document.getElementById('btn-exit-vehicle')?.addEventListener('click', () => this.exitVehicle());
+    document.getElementById('btn-car-exit-touch')?.addEventListener('click', () => this.exitVehicle());
     document.getElementById('build-pieces').addEventListener('click', (event) => {
       const card = event.target.closest('[data-build]');
       if (!card) return;
@@ -1733,13 +1783,11 @@ class DeadHorizon {
   }
 
   getRecommendedGraphicsPreset() {
-    const cores = navigator.hardwareConcurrency || 4;
-    const memory = navigator.deviceMemory || 4;
-    const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
-    if (cores >= 8 && memory >= 8) return 'high';
-    if (mobile && (cores <= 4 || memory <= 3)) return 'low';
-    if (cores >= 6 && memory >= 4) return 'medium';
-    return 'low';
+    return recommendGraphicsPreset({
+      cores: navigator.hardwareConcurrency || 4,
+      memory: navigator.deviceMemory || 4,
+      mobile: /Android|iPhone|iPad/i.test(navigator.userAgent || '')
+    });
   }
 
   applyGraphicsQuality(value) {
@@ -2406,6 +2454,7 @@ class DeadHorizon {
   }
 
   closeSaves() {
+    this.saveUI?.close();
     this.screens.saves.classList.remove('active');
     if (this.saveReturnState === 'playing' && this.player.alive) {
       this.state = 'playing';
@@ -2540,6 +2589,7 @@ class DeadHorizon {
       this.hud.classList.remove('melee');
     }
     if (!this.vehicles.enterNearest()) return;
+    this.input.carControls = { steer: 0, throttle: 0, turbo: false };
     this.drivingVehicle = this.vehicles.active;
     if (this.audio && this.audio.startEngine) this.audio.startEngine(this.drivingVehicle.data.style || 'car');
     this.hud.classList.add('driving');
@@ -2558,6 +2608,7 @@ class DeadHorizon {
     if (this.audio && this.audio.updateWindRush) this.audio.updateWindRush(0, false);
     if (this.audio && this.audio.updateTurbulence) this.audio.updateTurbulence(0, 0);
     this.drivingVehicle = null;
+    this.input.carControls = { steer: 0, throttle: 0, turbo: false };
     this.yaw = heading + Math.PI;
     this.hud.classList.remove('driving');
     document.body.classList.remove('driving');
@@ -2614,7 +2665,7 @@ class DeadHorizon {
   updateVehicleCamera(dt) {
     const vehicle = this.vehicles.active;
     if (!vehicle) return;
-    if (this.firstPerson) {
+    if (this.firstPerson && !this.drivingVehicle) {
       const view = this.vehicles.cabinView(vehicle);
       this.camera.position.copy(view.pos);
       const sway = Math.sin(this.playTime * 9) * 0.004 * Math.min(1, Math.abs(vehicle.speed) / 10);
@@ -5538,8 +5589,7 @@ const startDeadHorizon = () => {
   }
 };
 
-// boot-diag.js importa este módulo después de DOMContentLoaded; en ese caso
-// el listener original nunca se ejecutaba y el juego quedaba en la pantalla de arranque.
+// El cargador de la landing puede importar este módulo después de DOMContentLoaded.
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', startDeadHorizon, { once: true });
 } else {

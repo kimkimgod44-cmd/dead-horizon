@@ -72,3 +72,23 @@ test('a completed match XP reward is idempotent by run id', async () => {
   assert.equal(repeated.amount, 0);
   assert.equal(wallet.getRewardWallet().bonusXp, 900);
 });
+
+
+test('rejects unsafe coin balances and additions instead of overflowing', async () => {
+  storage();
+  const wallet = await loadWallet();
+  assert.equal(wallet.setWalletCoins(Number.MAX_SAFE_INTEGER + 1), false);
+  assert.equal(wallet.addCoinsOnce(Number.MAX_SAFE_INTEGER, 'overflow:coins').ok, false);
+  assert.equal(wallet.getRewardWallet().coins, 350);
+});
+
+test('rejects XP additions that would exceed safe integer precision', async () => {
+  storage({ 'cloneXit.rewardWallet.v1': JSON.stringify({
+    version: 1, coins: 350, bonusXp: Number.MAX_SAFE_INTEGER - 2,
+    weekly: { week: '2099-W01', earned: 0 }, receipts: []
+  }) });
+  const wallet = await loadWallet();
+  const result = wallet.addXp(10, 'overflow:xp');
+  assert.equal(result.ok, false);
+  assert.equal(wallet.getRewardWallet().bonusXp, Number.MAX_SAFE_INTEGER - 2);
+});

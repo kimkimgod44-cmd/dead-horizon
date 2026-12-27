@@ -33,8 +33,19 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
-    // Nunca se confía en una sesión local hasta validarla con el servidor.
-    this.overlay.classList.remove('hidden');
+    // Jugar permite entrar como invitado; solo el acceso explícito de login
+    // abre el modal. Los avisos de sesión sobreviven a la recarga de aislamiento.
+    let openAuthOnLaunch = false;
+    let authNotice = '';
+    try {
+      openAuthOnLaunch = sessionStorage.getItem('deadHorizon.openAuthOnLaunch') === '1';
+      sessionStorage.removeItem('deadHorizon.openAuthOnLaunch');
+      authNotice = sessionStorage.getItem('deadHorizon.authNotice') || '';
+      sessionStorage.removeItem('deadHorizon.authNotice');
+    } catch (_) {}
+    if (openAuthOnLaunch || authNotice) this.overlay.classList.remove('hidden');
+    else this.overlay.classList.add('hidden');
+    if (authNotice) this.showMessage(authNotice);
 
 
     this.tabLogin?.addEventListener('click', (e) => {
@@ -78,7 +89,8 @@ export class AuthClient {
       } else {
         this.exchangeGithubCode(ghCode);
       }
-    } else if (this.token && this.user) {
+    } else if (this.token) {
+      // Un JWT almacenado se valida aunque falte el perfil cacheado.
       this.validateStoredSession();
     }
   }
@@ -91,12 +103,17 @@ export class AuthClient {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success || !data.user) {
         if (response.status === 401 || response.status === 403 || response.status === 404) {
+          const notice = data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.';
+          try { sessionStorage.setItem('deadHorizon.authNotice', notice); } catch (_) {}
           localStorage.removeItem('deadHorizon.authToken');
           localStorage.removeItem('deadHorizon.authUser');
           this.token = null;
           this.user = null;
-          this.showMessage(data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
+          // Reinicia el juego para reconstruir todas las instancias con scope de invitado.
+          window.location.reload();
+          return;
         } else {
+          this.overlay.classList.remove('hidden');
           this.showMessage(data.error || 'No se pudo comprobar la sesión. Comprueba tu conexión e inténtalo otra vez.');
         }
         return;
@@ -107,7 +124,14 @@ export class AuthClient {
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (_) {
-      // Fallar de forma segura: no se entra al juego con una sesión sin validar.
+      // Sin perfil cacheado no hay ámbito de cuenta fiable: descarta el token
+      // para impedir que un guardado de invitado se suba bajo una sesión huérfana.
+      if (!this.user) {
+        localStorage.removeItem('deadHorizon.authToken');
+        localStorage.removeItem('deadHorizon.authUser');
+        this.token = null;
+      }
+      this.overlay.classList.remove('hidden');
       this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
     }
   }
@@ -187,7 +211,7 @@ export class AuthClient {
 
     const endpoint = this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
     const payload = this.isRegisterMode
-      ? { email: gmail, handle, username: nick, password, playerId: this.localPlayerId() }
+      ? { email: gmail, handle, username: nick, password }
       : { identifier: ident, password };
 
     try {
@@ -247,14 +271,6 @@ export class AuthClient {
       this.btnSubmit.disabled = false;
       this.btnSubmit.textContent = this.isRegisterMode ? 'REGISTRAR CON GMAIL' : 'INGRESAR AL SISTEMA';
     }
-  }
-
-  // ID de jugador del juego (se guarda en el navegador) para mantenerlo igual en el servidor
-  localPlayerId() {
-    try {
-      const id = (JSON.parse(localStorage.getItem('cloneXit.identity.v1')) || {}).id || '';
-      return /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(id) ? id : null;
-    } catch (e) { return null; }
   }
 
   // Inicio real con GitHub OAuth (el servidor entrega el client_id)

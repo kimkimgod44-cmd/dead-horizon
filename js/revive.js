@@ -23,7 +23,11 @@ export class Revive {
       this.downed.set(m.username, { x: Number(m.x) || 0, z: Number(m.z) || 0, t: performance.now() });
       this.toast(`${m.username} ha caído. Acércate y mantén REVIVIR ${HOLD_SECONDS} s.`);
     });
-    mp.on('revive_up', (m) => { if (m && m.username) this.downed.delete(m.username); });
+    mp.on('revive_up', (m) => {
+      if (!m || !m.username) return;
+      this.downed.delete(m.username);
+    });
+    mp.on('revive_error', (m) => this.toast(m && m.error || 'No se pudo completar la reanimación.'));
     mp.on('revive_do', (m) => this.accept(m && m.by));
   }
 
@@ -117,11 +121,10 @@ export class Revive {
     this._show(true, held ? `REVIVIENDO A ${best}...` : `MANTÉN PARA REVIVIR A ${best}`, this.hold / HOLD_SECONDS);
     if (this.hold >= HOLD_SECONDS) {
       this.mp.send({ type: 'revive_do', target: best });
-      this.downed.delete(best);
       this.hold = 0;
       this.pointerHeld = false;
       this._show(false);
-      this.toast(`Reviviste a ${best}.`);
+      this.toast(`Solicitud enviada para reanimar a ${best}.`);
     }
   }
 }

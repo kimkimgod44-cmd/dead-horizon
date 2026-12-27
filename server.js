@@ -1,5 +1,9 @@
 const express = require('express');
 const { validateLeaderboardSubmission, validateCloudSave } = require('./server-input-guards.cjs');
+const { validateCurrencySpend } = require('./server-currency.cjs');
+const { createNextPlayerId } = require('./server-player-id.cjs');
+const { validateTelemetryEvent } = require('./telemetry-guard.cjs');
+const { SHOP_PRICES, SHOP_BANNERS, getPublicShopCatalog } = require('./shop-catalog.cjs');
 const cors = require('cors');
 const http = require('http');
 const crypto = require('crypto');
@@ -54,11 +58,52 @@ const githubAuthRateLimit = createRateLimiter({
   message: 'Demasiados intentos de autenticación. Intenta más tarde.'
 });
 
+// Límites de escritura para reducir spam en ranking, tienda y guardados.
+const leaderboardSubmitRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: 'Has enviado demasiados resultados. Espera un momento.'
+});
+const shopBuyRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 12,
+  message: 'Demasiadas compras seguidas. Espera un momento.'
+});
+const dailyClaimRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 3,
+  message: 'Demasiados intentos de reclamar monedas. Espera un momento.'
+});
+const cloudSaveRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: 'Demasiados guardados seguidos. Espera un momento.'
+});
+const telemetryRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: 'Demasiados eventos de diagnóstico. Espera un momento.'
+});
+
+app.post('/api/telemetry', telemetryRateLimit, (req, res) => {
+  const result = validateTelemetryEvent(req.body);
+  if (!result.ok) return res.status(400).json({ error: result.error });
+  // Solo eventos agregables; no se registran cuenta, IP ni texto libre.
+  console.info('[telemetry]', JSON.stringify(result.data));
+  return res.status(204).end();
+});
+const goldSpendRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: 'Demasiados gastos seguidos. Espera un momento.'
+});
+
 // ========================================================
 // 1. BASE DE DATOS GLOBAL: NEON POSTGRESQL (Tablas y Rankings)
 // ========================================================
-const APP_DB_SCHEMA = process.env.DB_SCHEMA || 'dead_horizon_app';
-const pool = new Pool(createDatabaseConfig(process.env.DATABASE_URL, APP_DB_SCHEMA, !process.env.DB_SCHEMA));
+// Las cuentas existentes viven en public. Otro esquema solo si se configura explícitamente.
+const APP_DB_SCHEMA = process.env.DB_SCHEMA || 'public';
+const pool = new Pool(createDatabaseConfig(process.env.DATABASE_URL, APP_DB_SCHEMA, false));
 
 // La API no debe escribir en una tabla users de otro formato.
 let dbReady = false;
@@ -104,6 +149,8 @@ async function initDB() {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_expires_at TIMESTAMPTZ;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_sent_at TIMESTAMPTZ;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS player_id VARCHAR(20) UNIQUE;
+      CREATE SEQUENCE IF NOT EXISTS player_id_seq START WITH 4 INCREMENT BY 1;
+      SELECT setval('player_id_seq', GREATEST((SELECT last_value FROM player_id_seq), 3), (SELECT is_called FROM player_id_seq));
       ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS handle VARCHAR(16);
       CREATE UNIQUE INDEX IF NOT EXISTS users_handle_uq ON users (lower(handle)) WHERE handle IS NOT NULL;
@@ -340,13 +387,7 @@ function verifyPage(res, status, title, message) {
 // 4. RUTAS REST: AUTENTICACIÓN, GITHUB, RANKINGS, CLANES
 // ========================================================
 
-const PLAYER_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const PLAYER_ID_RE = /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/;
-function newPlayerId() {
-  const b = crypto.randomBytes(8);
-  const chars = Array.from(b, (x) => PLAYER_ID_ALPHABET[x % PLAYER_ID_ALPHABET.length]).join('');
-  return `CX-${chars.slice(0, 4)}-${chars.slice(4)}`;
-}
+const newPlayerId = () => createNextPlayerId(pool);
 
 const WELCOME_BG = 'https://kimkimgod44-cmd.github.io/dead-horizon/assets/bienvenida.jpg';
 const WHATSAPP_CANAL = 'https://whatsapp.com/channel/0029VbDDvAt1XquedSsO4w21';
@@ -427,9 +468,9 @@ app.post('/api/auth/register', registerRateLimit, async (req, res) => {
       return res.status(409).json({ error: what + ' Elige otro.' });
     }
 
-    const givenId = typeof body.playerId === 'string' && PLAYER_ID_RE.test(body.playerId) ? body.playerId : null;
     const hash = await bcrypt.hash(password, 10);
-    let pid = givenId || newPlayerId();
+    // El ID lo asigna siempre el servidor; nunca se acepta uno propuesto por el navegador.
+    let pid = await newPlayerId();
     let user = null;
     for (let attempt = 0; attempt < 5 && !user; attempt++) {
       try {
@@ -441,7 +482,7 @@ app.post('/api/auth/register', registerRateLimit, async (req, res) => {
         user = q.rows[0];
       } catch (err) {
         if (err.code === '23505' && String(err.constraint || '').includes('player_id')) {
-          pid = newPlayerId();
+          pid = await newPlayerId();
           continue;
         }
         throw err;
@@ -672,6 +713,40 @@ function requireAuth(req, res) {
   catch (e) { res.status(401).json({ error: 'Tu sesión caducó. Vuelve a iniciar sesión.' }); return null; }
 }
 
+// Comprueba que la sesión siga vigente y devuelve la identidad canónica desde Neon.
+app.get('/api/auth/me', async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  const userId = Number(auth.id);
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    return res.status(401).json({ success: false, error: 'Sesión no válida. Inicia sesión de nuevo.' });
+  }
+  try {
+    const result = await pool.query(
+      'SELECT id, email, username, handle, player_id, verified FROM users WHERE id = $1 LIMIT 1',
+      [userId]
+    );
+    const user = result.rows[0];
+    if (!user || !user.verified) {
+      return res.status(401).json({ success: false, error: 'La cuenta ya no está disponible o no está verificada.' });
+    }
+    return res.json({
+      success: true,
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        handle: user.handle || auth.handle || null,
+        playerId: user.player_id || null
+      }
+    });
+  } catch (err) {
+    console.error('Error comprobando sesión:', err.message);
+    return res.status(500).json({ success: false, error: 'No se pudo comprobar la sesión.' });
+  }
+});
+
 // Ranking global (Leaderboard)
 app.get('/api/leaderboard', async (req, res) => {
   if (!requireDB(res)) return;
@@ -685,7 +760,7 @@ app.get('/api/leaderboard', async (req, res) => {
 });
 
 // Guardar puntaje en el ranking
-app.post('/api/leaderboard/submit', async (req, res) => {
+app.post('/api/leaderboard/submit', leaderboardSubmitRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
@@ -714,8 +789,71 @@ app.post('/api/leaderboard/submit', async (req, res) => {
   }
 });
 
+// Registro de partidas: la clave de almacenamiento siempre se deriva del usuario autenticado.
+app.post('/api/saves/match-ledger', cloudSaveRateLimit, async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  if (!Number.isSafeInteger(Number(auth.id)) || Number(auth.id) <= 0) {
+    return res.status(401).json({ error: 'La sesión no identifica una cuenta válida.' });
+  }
+  const incoming = req.body && req.body.ledger;
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+    return res.status(400).json({ error: 'Falta un registro de partidas válido.' });
+  }
+  try {
+    if (Buffer.byteLength(JSON.stringify(incoming), 'utf8') > 900_000) {
+      return res.status(413).json({ error: 'El registro de partidas supera el tamaño permitido.' });
+    }
+    const { createMatchLedger, mergeMatchLedgers } = await import('./js/match-ledger.mjs');
+    // La misma normalización estricta del cliente rechaza contadores, IDs y fechas inválidos.
+    const validatedIncoming = mergeMatchLedgers(createMatchLedger(), incoming);
+    const client = await pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      // Serializa escrituras incluso cuando todavía no existe una fila para esta cuenta.
+      await client.query('SELECT pg_advisory_xact_lock(742019, $1::integer)', [Number(auth.id)]);
+      const current = await client.query(
+        'SELECT save_data FROM cloud_saves WHERE user_id = $1 AND save_slot = $2 FOR UPDATE',
+        [auth.id, 'match-ledger']
+      );
+      let merged = validatedIncoming;
+      if (current.rows[0]?.save_data) {
+        const stored = current.rows[0].save_data.ledger || current.rows[0].save_data;
+        merged = mergeMatchLedgers(stored, validatedIncoming);
+      }
+      if (Buffer.byteLength(JSON.stringify(merged), 'utf8') > 900_000) {
+        throw Object.assign(new Error('El registro combinado supera el tamaño permitido.'), { statusCode: 413 });
+      }
+      await client.query(
+        `INSERT INTO cloud_saves (user_id, save_slot, save_data, updated_at)
+         VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+         ON CONFLICT (user_id, save_slot) DO UPDATE
+         SET save_data = EXCLUDED.save_data, updated_at = CURRENT_TIMESTAMP`,
+        [auth.id, 'match-ledger', JSON.stringify({ version: 1, ledger: merged })]
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return res.json({ success: true, ledger: merged });
+    } finally {
+      if (!committed) {
+        try { await client.query('ROLLBACK'); } catch (_) { /* conservar error original */ }
+      }
+      client.release();
+    }
+  } catch (err) {
+    if (err instanceof TypeError || err instanceof RangeError) {
+      return res.status(400).json({ error: err.message });
+    }
+    if (err.statusCode === 413) return res.status(413).json({ error: err.message });
+    console.error('Error en /api/saves/match-ledger:', err.message);
+    return res.status(500).json({ error: 'No se pudo sincronizar el registro de partidas.' });
+  }
+});
+
 // Guardado y carga en la nube (cualquier cuenta con sesión válida)
-app.post('/api/saves/cloud-save', async (req, res) => {
+app.post('/api/saves/cloud-save', cloudSaveRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
@@ -879,12 +1017,12 @@ app.post('/api/identity/claim', async (req, res) => {
 // ========================================================
 // TIENDA (monedas y artículos). Los precios viven SOLO en el servidor.
 // ========================================================
-const SHOP_PRICES = {
-  neon: 200, gold: 350, crimson: 250, toxic: 180, void: 400, ice: 180,
-  nv_scope: 350
-};
-const SHOP_BANNERS = new Set(['default', 'neon', 'gold', 'crimson', 'toxic', 'void', 'ice']);
 const DAILY_COINS = 100;
+
+app.get('/api/shop/catalog', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  return res.json({ items: getPublicShopCatalog() });
+});
 
 async function shopState(userId) {
   const u = await pool.query('SELECT coins, banner_id, daily_claim FROM users WHERE id = $1', [userId]);
@@ -915,7 +1053,7 @@ app.get('/api/shop/state', async (req, res) => {
 });
 
 // Compra un artículo: el precio lo decide el servidor, no el navegador
-app.post('/api/shop/buy', async (req, res) => {
+app.post('/api/shop/buy', shopBuyRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
@@ -978,7 +1116,7 @@ app.post('/api/shop/equip', async (req, res) => {
 });
 
 // Monedas diarias: una vez por día (fecha del servidor)
-app.post('/api/shop/daily-claim', async (req, res) => {
+app.post('/api/shop/daily-claim', dailyClaimRateLimit, async (req, res) => {
   const auth = requireAuth(req, res);
   if (!auth) return;
   if (!requireDB(res)) return;
@@ -1348,6 +1486,29 @@ app.post('/api/mail/claim', async (req, res) => {
 // DATOS DEL JUGADOR (logros y progreso del navegador, solo claves permitidas)
 // ========================================================
 const USER_DATA_KEYS = new Set(['cloneXit.achv95.v1', 'cloneXit.friends.v1', 'cloneXit.skills.v1', 'cloneXit.profileExtra.v1', 'cloneXit.stash.v1']);
+
+// Gasto de Bolsa de Oro: el servidor valida la cantidad y descuenta de forma atómica.
+app.post('/api/gold/spend', goldSpendRateLimit, async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  const validation = validateCurrencySpend(req.body || {});
+  if (!validation.ok) return res.status(400).json({ error: validation.error });
+  try {
+    const result = await pool.query(
+      'UPDATE users SET gold = COALESCE(gold, 0) - $2 WHERE id = $1 AND COALESCE(gold, 0) >= $2 RETURNING gold',
+      [auth.id, validation.amount]
+    );
+    if (!result.rows.length) {
+      const account = await pool.query('SELECT gold FROM users WHERE id = $1', [auth.id]);
+      if (!account.rows.length) return res.status(404).json({ error: 'Cuenta no encontrada.' });
+      return res.status(402).json({ error: 'No tienes suficiente Bolsa de Oro.' });
+    }
+    return res.json({ success: true, gold: result.rows[0].gold, spent: validation.amount });
+  } catch (err) {
+    return res.status(500).json({ error: 'No se pudo completar el gasto.' });
+  }
+});
 
 app.get('/api/data/:key', async (req, res) => {
   const auth = requireAuth(req, res);
