@@ -1,5 +1,8 @@
 const express = require('express');
 const { validateLeaderboardSubmission, validateCloudSave } = require('./server-input-guards.cjs');
+const { validateCurrencySpend } = require('./server-currency.cjs');
+const { validateTelemetryEvent } = require('./telemetry-guard.cjs');
+const { SHOP_PRICES, SHOP_BANNERS, getPublicShopCatalog } = require('./shop-catalog.cjs');
 const cors = require('cors');
 const http = require('http');
 const crypto = require('crypto');
@@ -75,12 +78,31 @@ const cloudSaveRateLimit = createRateLimiter({
   max: 20,
   message: 'Demasiados guardados seguidos. Espera un momento.'
 });
+app.post('/api/telemetry', telemetryRateLimit, (req, res) => {
+  const result = validateTelemetryEvent(req.body);
+  if (!result.ok) return res.status(400).json({ error: result.error });
+  // Solo eventos agregables; no se registran cuenta, IP ni texto libre.
+  console.info('[telemetry]', JSON.stringify(result.data));
+  return res.status(204).end();
+});
+
+const telemetryRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: 'Demasiados eventos de diagnóstico. Espera un momento.'
+});
+const goldSpendRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: 'Demasiados gastos seguidos. Espera un momento.'
+});
 
 // ========================================================
 // 1. BASE DE DATOS GLOBAL: NEON POSTGRESQL (Tablas y Rankings)
 // ========================================================
-const APP_DB_SCHEMA = process.env.DB_SCHEMA || 'dead_horizon_app';
-const pool = new Pool(createDatabaseConfig(process.env.DATABASE_URL, APP_DB_SCHEMA, !process.env.DB_SCHEMA));
+// Las cuentas existentes viven en public. Otro esquema solo si se configura explícitamente.
+const APP_DB_SCHEMA = process.env.DB_SCHEMA || 'public';
+const pool = new Pool(createDatabaseConfig(process.env.DATABASE_URL, APP_DB_SCHEMA, false));
 
 // La API no debe escribir en una tabla users de otro formato.
 let dbReady = false;
@@ -694,6 +716,40 @@ function requireAuth(req, res) {
   catch (e) { res.status(401).json({ error: 'Tu sesión caducó. Vuelve a iniciar sesión.' }); return null; }
 }
 
+// Comprueba que la sesión siga vigente y devuelve la identidad canónica desde Neon.
+app.get('/api/auth/me', async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  const userId = Number(auth.id);
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    return res.status(401).json({ success: false, error: 'Sesión no válida. Inicia sesión de nuevo.' });
+  }
+  try {
+    const result = await pool.query(
+      'SELECT id, email, username, handle, player_id, verified FROM users WHERE id = $1 LIMIT 1',
+      [userId]
+    );
+    const user = result.rows[0];
+    if (!user || !user.verified) {
+      return res.status(401).json({ success: false, error: 'La cuenta ya no está disponible o no está verificada.' });
+    }
+    return res.json({
+      success: true,
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        handle: user.handle || auth.handle || null,
+        playerId: user.player_id || null
+      }
+    });
+  } catch (err) {
+    console.error('Error comprobando sesión:', err.message);
+    return res.status(500).json({ success: false, error: 'No se pudo comprobar la sesión.' });
+  }
+});
+
 // Ranking global (Leaderboard)
 app.get('/api/leaderboard', async (req, res) => {
   if (!requireDB(res)) return;
@@ -964,12 +1020,12 @@ app.post('/api/identity/claim', async (req, res) => {
 // ========================================================
 // TIENDA (monedas y artículos). Los precios viven SOLO en el servidor.
 // ========================================================
-const SHOP_PRICES = {
-  neon: 200, gold: 350, crimson: 250, toxic: 180, void: 400, ice: 180,
-  nv_scope: 350
-};
-const SHOP_BANNERS = new Set(['default', 'neon', 'gold', 'crimson', 'toxic', 'void', 'ice']);
 const DAILY_COINS = 100;
+
+app.get('/api/shop/catalog', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  return res.json({ items: getPublicShopCatalog() });
+});
 
 async function shopState(userId) {
   const u = await pool.query('SELECT coins, banner_id, daily_claim FROM users WHERE id = $1', [userId]);
@@ -1433,6 +1489,29 @@ app.post('/api/mail/claim', async (req, res) => {
 // DATOS DEL JUGADOR (logros y progreso del navegador, solo claves permitidas)
 // ========================================================
 const USER_DATA_KEYS = new Set(['cloneXit.achv95.v1', 'cloneXit.friends.v1', 'cloneXit.skills.v1', 'cloneXit.profileExtra.v1', 'cloneXit.stash.v1']);
+
+// Gasto de Bolsa de Oro: el servidor valida la cantidad y descuenta de forma atómica.
+app.post('/api/gold/spend', goldSpendRateLimit, async (req, res) => {
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+  if (!requireDB(res)) return;
+  const validation = validateCurrencySpend(req.body || {});
+  if (!validation.ok) return res.status(400).json({ error: validation.error });
+  try {
+    const result = await pool.query(
+      'UPDATE users SET gold = COALESCE(gold, 0) - $2 WHERE id = $1 AND COALESCE(gold, 0) >= $2 RETURNING gold',
+      [auth.id, validation.amount]
+    );
+    if (!result.rows.length) {
+      const account = await pool.query('SELECT gold FROM users WHERE id = $1', [auth.id]);
+      if (!account.rows.length) return res.status(404).json({ error: 'Cuenta no encontrada.' });
+      return res.status(402).json({ error: 'No tienes suficiente Bolsa de Oro.' });
+    }
+    return res.json({ success: true, gold: result.rows[0].gold, spent: validation.amount });
+  } catch (err) {
+    return res.status(500).json({ error: 'No se pudo completar el gasto.' });
+  }
+});
 
 app.get('/api/data/:key', async (req, res) => {
   const auth = requireAuth(req, res);
