@@ -1,0 +1,18 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const authClient = fs.readFileSync(path.join(root, 'js', 'auth-client.js'), 'utf8');
+
+test('public landing exposes a login shortcut without bypassing the game boot flow', () => {
+  assert.match(html, /id="btn-login-web"/);
+  assert.match(html, /document\.getElementById\('btn-login-web'\)\.addEventListener\('click'/);
+  assert.match(html, /document\.getElementById\('btn-web'\)\.click\(\)/);
+  assert.match(html, /id="modal-auth"/);
+  assert.match(authClient, /this\.overlay\.classList\.remove\('hidden'\)/);
+});
