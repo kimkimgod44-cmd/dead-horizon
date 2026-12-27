@@ -42,6 +42,14 @@ export class AuthClient {
       this.setMode(false);
     });
 
+    // Cerrar sesión: elimina únicamente las credenciales de autenticación y vuelve al acceso público.
+    const logoutBtn = document.getElementById('btn-logout');
+    logoutBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!window.confirm('¿Cerrar sesión de esta cuenta? Tus partidas guardadas en la nube no se borrarán.')) return;
+      this.logout();
+    });
+
     // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
     const testBtn = document.getElementById('btn-auth-test');
     const testBox = document.getElementById('auth-test-box');
