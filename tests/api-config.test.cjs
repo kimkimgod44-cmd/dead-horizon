@@ -20,9 +20,10 @@ function resolve(hostname, override = null) {
   return context.__getApiBase();
 }
 
-test('routes both staging frontends to the isolated backend', () => {
+test('routes every staging frontend to the isolated backend', () => {
   assert.equal(resolve('dead-horizon-isolated-web.onrender.com'), 'https://zombi-servidor-isolated-test.onrender.com');
   assert.equal(resolve('dead-horizon-auth-staging.onrender.com'), 'https://zombi-servidor-isolated-test.onrender.com');
+  assert.equal(resolve('dead-horizon-pr40-preview.onrender.com'), 'https://zombi-servidor-isolated-test.onrender.com');
   assert.equal(resolve('dead-horizon-auth-staging.onrender.com', 'https://zombi-servidor.onrender.com'), 'https://zombi-servidor-isolated-test.onrender.com');
   assert.equal(resolve('dead-horizon-web.onrender.com'), 'https://zombi-servidor.onrender.com');
   assert.equal(resolve('example.com'), 'https://zombi-servidor.onrender.com');
@@ -39,6 +40,8 @@ test('routes isolated frontend WebSockets to isolated server only', () => {
   vm.runInNewContext(source, context, { filename: 'api-config.js' });
   assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor-isolated-test.onrender.com');
   context.window.location.hostname = 'dead-horizon-auth-staging.onrender.com';
+  assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor-isolated-test.onrender.com');
+  context.window.location.hostname = 'dead-horizon-pr40-preview.onrender.com';
   assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor-isolated-test.onrender.com');
   values.set('deadHorizon.wsUrl', 'wss://zombi-servidor.onrender.com');
   assert.equal(context.__getWebSocketBase(), 'wss://zombi-servidor-isolated-test.onrender.com');
