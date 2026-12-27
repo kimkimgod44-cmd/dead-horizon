@@ -187,7 +187,7 @@ export class AuthClient {
 
     const endpoint = this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
     const payload = this.isRegisterMode
-      ? { email: gmail, handle, username: nick, password, playerId: this.localPlayerId() }
+      ? { email: gmail, handle, username: nick, password }
       : { identifier: ident, password };
 
     try {
@@ -247,14 +247,6 @@ export class AuthClient {
       this.btnSubmit.disabled = false;
       this.btnSubmit.textContent = this.isRegisterMode ? 'REGISTRAR CON GMAIL' : 'INGRESAR AL SISTEMA';
     }
-  }
-
-  // ID de jugador del juego (se guarda en el navegador) para mantenerlo igual en el servidor
-  localPlayerId() {
-    try {
-      const id = (JSON.parse(localStorage.getItem('cloneXit.identity.v1')) || {}).id || '';
-      return /^CX-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(id) ? id : null;
-    } catch (e) { return null; }
   }
 
   // Inicio real con GitHub OAuth (el servidor entrega el client_id)
