@@ -5324,6 +5324,8 @@ class DeadHorizon {
 // DOMContentLoaded, así que no dependemos de volver a despachar un evento sintético.
 window.__startDeadHorizon = () => {
   if (window.__cloneXit) return window.__cloneXit;
+  if (window.__dhStartAttempted) return null;
+  window.__dhStartAttempted = true;
   try {
     window.__cloneXit = new DeadHorizon();
     return window.__cloneXit;
