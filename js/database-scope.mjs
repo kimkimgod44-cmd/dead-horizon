@@ -4,3 +4,13 @@ export function assertDatabaseScope(expectedScope, currentScope) {
   }
   return true;
 }
+
+// Las partidas heredadas sin propietario quedan reservadas para la migración
+// del dueño original. Los invitados usan un almacén separado.
+export function scopedDatabaseName(scope) {
+  return scope ? 'deadHorizonDB_' + scope : 'deadHorizonDB_guest';
+}
+
+export function scopedFallbackKey(scope) {
+  return scope ? 'deadHorizon.saves.fallback.v1' : 'deadHorizon.saves.fallback.guest.v1';
+}
