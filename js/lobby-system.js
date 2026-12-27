@@ -876,6 +876,7 @@ export class LobbySystem {
     const picker = document.getElementById('pf-banner-picker');
     if (picker) {
       picker.innerHTML = BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === ex.banner ? ' sel' : ''}" data-banner="${b.id}" style="background:${b.css};overflow:hidden;padding:0" title="${b.name}">${b.img ? `<img src="${b.img}" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover">` : ''}</button>`).join('');
+      picker.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove(), { once: true }));
     }
     const total = Object.keys(this.achievements || {}).length;
     const totalEl = document.getElementById('pf-ach-total');
