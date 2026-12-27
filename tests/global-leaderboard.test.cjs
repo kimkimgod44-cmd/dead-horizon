@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test('normaliza resultados válidos y rechaza valores fuera de los límites del servidor', async () => {
   const { normalizeLeaderboardSubmission } = await import('../js/global-leaderboard.mjs');
@@ -32,4 +34,16 @@ test('reconoce exactamente el resultado pendiente que puede eliminarse tras sinc
     { kills: 5, wave_reached: 2, survived_time: 90 },
     { kills: 4, wave_reached: 2, survived_time: 90 }
   ), false);
+});
+
+test('stops retrying client scores explicitly held for server validation', () => {
+  const lobby = fs.readFileSync(path.join(__dirname, '..', 'js', 'lobby-system.js'), 'utf8');
+  const start = lobby.indexOf("if (response?.ok) {", lobby.indexOf('async _syncGlobalLeaderboardPending'));
+  const end = lobby.indexOf("if (attempt < 2)", start);
+  const handler = lobby.slice(start, end);
+  assert.notEqual(start, -1);
+  assert.match(handler, /response\.status === 202/);
+  assert.match(handler, /data\?\.pendingServerValidation === true/);
+  assert.match(handler, /localStorage\.removeItem\(K_GLOBAL_LEADER_PENDING\)/);
+  assert.match(handler, /Tu puntuación queda pendiente de validación del servidor/);
 });
