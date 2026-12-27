@@ -79,18 +79,18 @@ const cloudSaveRateLimit = createRateLimiter({
   max: 20,
   message: 'Demasiados guardados seguidos. Espera un momento.'
 });
+const telemetryRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: 'Demasiados eventos de diagnóstico. Espera un momento.'
+});
+
 app.post('/api/telemetry', telemetryRateLimit, (req, res) => {
   const result = validateTelemetryEvent(req.body);
   if (!result.ok) return res.status(400).json({ error: result.error });
   // Solo eventos agregables; no se registran cuenta, IP ni texto libre.
   console.info('[telemetry]', JSON.stringify(result.data));
   return res.status(204).end();
-});
-
-const telemetryRateLimit = createRateLimiter({
-  windowMs: 60 * 1000,
-  max: 60,
-  message: 'Demasiados eventos de diagnóstico. Espera un momento.'
 });
 const goldSpendRateLimit = createRateLimiter({
   windowMs: 60 * 1000,
