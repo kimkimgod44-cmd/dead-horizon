@@ -2,9 +2,9 @@ name: Validate Dead Horizon changes
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/account-isolation-and-stats]
   push:
-    branches: [fix/account-isolation-and-stats]
+    branches: [fix/account-isolation-and-stats, fix/auth-lobby-webgl-staging]
 
 jobs:
   syntax:
@@ -24,6 +24,11 @@ jobs:
           node --check server-ws-session.cjs
       - name: Check account scope module syntax
         run: node --input-type=module --check < js/account-scope.js
+      - name: Check authentication and game startup syntax
+        run: |
+          node --input-type=module --check < js/auth-client.js
+          node --input-type=module --check < js/main.js
+          node --check js/boot-diag.js
       - name: Check database module syntax
         run: node --input-type=module --check < js/database.js
       - name: Check lobby system syntax

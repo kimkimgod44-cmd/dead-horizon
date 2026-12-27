@@ -223,7 +223,7 @@ export class LobbySystem {
     const forced = new URLSearchParams(window.location.search).get('id');
     if (forced && ID_ANY_RE.test(forced) && (!data || data.id !== forced)) {
       data = Object.assign(data || {
-        name: 'Superviviente', nick: 'USER' + String(Math.floor(1000 + Math.random() * 9000)),
+        name: 'Superviviente', nick: 'INVITADO', isGuest: true,
         createdAt: Date.now(), pending: { name: true, nick: true }
       }, { id: forced });
       writeJSON(K_IDENTITY, data);
@@ -233,7 +233,7 @@ export class LobbySystem {
       data = {
         id: generateId(),
         name: old && NAME_RE.test(old.name || '') ? old.name : 'Superviviente',
-        nick: 'USER' + String(Math.floor(1000 + Math.random() * 9000)),
+        nick: 'INVITADO', isGuest: true,
         createdAt: Date.now(),
         pending: { name: true, nick: true }
       };
@@ -244,10 +244,19 @@ export class LobbySystem {
       const u = JSON.parse(localStorage.getItem('deadHorizon.authUser')) || null;
       if (u) {
         let changed = false;
+        if (data.isGuest) { data.isGuest = false; changed = true; }
         if (u.playerId && ID_ANY_RE.test(u.playerId) && data.id !== u.playerId) { data.id = u.playerId; changed = true; }
         if (data.pending && data.pending.nick && u.username && NAME_RE.test(u.username)) { data.nick = u.username; data.pending.nick = false; changed = true; }
         if (data.pending && data.pending.name && u.handle && NAME_RE.test(u.handle)) { data.name = u.handle; data.pending.name = false; changed = true; }
         if (changed) writeJSON(K_IDENTITY, data);
+      } else {
+        // Sin JWT validado no presentamos un perfil local como si fuera una cuenta.
+        // El perfil de invitado permanece en el espacio local del dispositivo.
+        if (data.nick !== 'INVITADO' || data.isGuest !== true) {
+          data.nick = 'INVITADO';
+          data.isGuest = true;
+          writeJSON(K_IDENTITY, data);
+        }
       }
     } catch (e) { /* sin sesión */ }
     return data;
@@ -696,6 +705,8 @@ export class LobbySystem {
   }
 
   claimIdentity() {
+    // Los invitados no reclaman identidades en el servidor.
+    if (!this._token()) return;
     try {
       fetch(`${this.apiBase}/api/identity/claim`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -705,6 +716,8 @@ export class LobbySystem {
   }
 
   async verifyPending() {
+    // La verificación de nombres solo corresponde a una cuenta autenticada.
+    if (!this._token()) return;
     const p = this.identity.pending || {};
     for (const field of ['nick', 'name']) {
       if (!p[field]) continue;
@@ -713,7 +726,7 @@ export class LobbySystem {
       if (!result.available) {
         this.toast(`Tu ${field === 'nick' ? 'apodo' : 'nombre'} ya lo usa otro jugador. Cámbialo en Perfil.`, 6000);
         this.identity.pending[field] = false;
-        this.identity[field] = field === 'nick' ? 'USER' + Math.floor(1000 + Math.random() * 9000) : 'Superviviente';
+        this.identity[field] = field === 'nick' ? 'INVITADO' : 'Superviviente';
         writeJSON(K_IDENTITY, this.identity);
         this.renderLobby();
       } else {

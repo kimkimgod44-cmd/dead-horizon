@@ -33,6 +33,16 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
+    // Recupera el aviso después de reiniciar el ámbito local de la cuenta.
+    try {
+      const notice = sessionStorage.getItem('deadHorizon.authNotice');
+      if (notice) {
+        sessionStorage.removeItem('deadHorizon.authNotice');
+        this.overlay.classList.remove('hidden');
+        this.showMessage(notice);
+      }
+    } catch (_) {}
+
     // La web/lobby pública se muestra primero. La autenticación se abre bajo demanda.
     // La sesión local nunca se considera válida hasta validarla con el servidor.
     const openAuth = document.getElementById('btn-open-auth');
@@ -44,6 +54,9 @@ export class AuthClient {
 
     // Cerrar sesión: elimina únicamente las credenciales de autenticación y vuelve al acceso público.
     const logoutBtn = document.getElementById('btn-logout');
+    this.openAuthButton = openAuth;
+    this.logoutButton = logoutBtn;
+    this._paintAuthControls(!!(this.token && this.user));
     logoutBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       if (!window.confirm('¿Cerrar sesión de esta cuenta? Tus partidas guardadas en la nube no se borrarán.')) return;
@@ -123,12 +136,19 @@ export class AuthClient {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success || !data.user) {
         if (response.status === 401 || response.status === 403 || response.status === 404) {
+          // El módulo account-scope se inicializa una sola vez al cargar la página.
+          // Recargar tras invalidar el JWT restablece el ámbito sin cuenta y evita
+          // que el lobby siga leyendo/escribiendo datos bajo la identidad anterior.
+          const notice = data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.';
+          try { sessionStorage.setItem('deadHorizon.authNotice', notice); } catch (_) {}
           localStorage.removeItem('deadHorizon.authToken');
           localStorage.removeItem('deadHorizon.authUser');
           this.token = null;
           this.user = null;
-          this.showMessage(data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
+          window.location.reload();
+          return;
         } else {
+          this.overlay.classList.remove('hidden');
           this.showMessage(data.error || 'No se pudo comprobar la sesión. Comprueba tu conexión e inténtalo otra vez.');
         }
         return;
@@ -140,6 +160,7 @@ export class AuthClient {
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (_) {
       // Fallar de forma segura: no se entra al juego con una sesión sin validar.
+      this.overlay.classList.remove('hidden');
       this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
     }
   }
@@ -152,6 +173,11 @@ export class AuthClient {
     if (changed) return; // la página se recarga y entra directo con la sesión guardada
     this.overlay.classList.add('hidden');
     if (this.onAuthenticated) this.onAuthenticated(user);
+  }
+
+  _paintAuthControls(authenticated) {
+    if (this.openAuthButton) this.openAuthButton.style.display = authenticated ? 'none' : '';
+    if (this.logoutButton) this.logoutButton.style.display = authenticated ? '' : 'none';
   }
 
   showMessage(text, isError = true) {
@@ -356,6 +382,7 @@ export class AuthClient {
     this.user = user;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
+    this._paintAuthControls(true);
     // Si los datos cargados no son los de esta cuenta, se reinicia
     if (changed) {
       try { if (fresh) sessionStorage.setItem('cx.freshScope', scopeOf(user)); } catch (e) { /* sin sesión */ }
