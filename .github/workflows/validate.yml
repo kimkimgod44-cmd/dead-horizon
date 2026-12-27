@@ -2,7 +2,7 @@ name: Validate Dead Horizon changes
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/account-isolation-and-stats]
   push:
     branches: [fix/account-isolation-and-stats, fix/auth-lobby-webgl-staging]
 
