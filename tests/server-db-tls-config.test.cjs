@@ -6,7 +6,12 @@ test('requires verify-full and certificate validation for configured PostgreSQL 
   const config = createDatabaseConfig('postgresql://example.invalid/db?sslmode=require');
   assert.equal(new URL(config.connectionString).searchParams.get('sslmode'), 'verify-full');
   assert.deepEqual(config.ssl, { rejectUnauthorized: true });
-  assert.equal(config.options, '-c search_path=dead_horizon_app,public');
+  assert.equal(config.options, '-c search_path=public');
+});
+
+test('uses public by default and isolates an explicitly selected schema', () => {
+  assert.equal(createDatabaseConfig('postgresql://example.invalid/db').options, '-c search_path=public');
+  assert.equal(createDatabaseConfig('postgresql://example.invalid/db', 'dead_horizon_stage', false).options, '-c search_path=dead_horizon_stage');
 });
 
 test('disables TLS only when no database URL is configured', () => {
