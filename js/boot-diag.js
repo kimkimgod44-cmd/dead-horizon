@@ -87,13 +87,16 @@
   }, 500);
   save();
 
-  // Carga de main.js: si el módulo falla, se registra el error exacto. Si el juego ya terminó de cargar antes de ejecutarse, se reenvía el evento de arranque.
-  document.addEventListener('DOMContentLoaded', function () {
-    import('./main.js').then(function () {
-      if (!window.__cloneXit && !window.__dhRetry) { window.__dhRetry = 1; document.dispatchEvent(new Event('DOMContentLoaded')); }
-    }, function (e) { recordError('carga de js/main.js', e); });
+  // El juego solo arranca cuando el usuario pulsa Jugar o Iniciar sesión en la landing.
+  // El cargador de index.html es el único responsable de importar main.js.
+  window.addEventListener('dh:game-launch', function () {
+    var startedAt = performance.now();
+    log('inicio del juego solicitado desde la página principal');
+    if (window.__diag && window.__diag.step) window.__diag.step('carga de main.js');
     setTimeout(function () {
-      if (!window.__cloneXit) recordError('arranque', 'El juego no se creó tras 20 s (main.js no inició).');
+      if (!window.__cloneXit && performance.now() - startedAt >= 20000) {
+        recordError('arranque', 'El juego no se creó tras 20 s desde que se pulsó Jugar.');
+      }
     }, 20000);
   });
 
