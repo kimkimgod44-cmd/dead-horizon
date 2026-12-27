@@ -5320,12 +5320,23 @@ class DeadHorizon {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+// Inicio explícito e idempotente: boot-diag importa este módulo después de
+// DOMContentLoaded, así que no dependemos de volver a despachar un evento sintético.
+window.__startDeadHorizon = () => {
+  if (window.__cloneXit) return window.__cloneXit;
   try {
     window.__cloneXit = new DeadHorizon();
+    return window.__cloneXit;
   } catch (error) {
     console.error(error);
     const label = document.getElementById('boot-label');
-    if (label) label.textContent = 'Error al iniciar WebGL. Revisa la consola.';
+    if (label) label.textContent = 'Error al iniciar WebGL: ' + (error?.message || 'error desconocido') + '. Toca 🩺 para el diagnóstico.';
+    window.__dhReportError?.('constructor DeadHorizon', error);
+    return null;
   }
-});
+};
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', window.__startDeadHorizon, { once: true });
+} else {
+  window.__startDeadHorizon();
+}
