@@ -89,7 +89,8 @@ export class AuthClient {
       } else {
         this.exchangeGithubCode(ghCode);
       }
-    } else if (this.token && this.user) {
+    } else if (this.token) {
+      // Un JWT almacenado se valida aunque falte el perfil cacheado.
       this.validateStoredSession();
     }
   }
@@ -123,7 +124,13 @@ export class AuthClient {
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (_) {
-      // Fallar de forma segura: no se entra al juego con una sesión sin validar.
+      // Sin perfil cacheado no hay ámbito de cuenta fiable: descarta el token
+      // para impedir que un guardado de invitado se suba bajo una sesión huérfana.
+      if (!this.user) {
+        localStorage.removeItem('deadHorizon.authToken');
+        localStorage.removeItem('deadHorizon.authUser');
+        this.token = null;
+      }
       this.overlay.classList.remove('hidden');
       this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
     }
