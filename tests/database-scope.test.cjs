@@ -20,3 +20,11 @@ test('también detecta el cierre de sesión', () => {
     /Recarga la página/
   );
 });
+
+test('guest save storage never opens the unowned legacy database', () => {
+  const { scopedDatabaseName, scopedFallbackKey } = require('../js/database-scope.mjs');
+  assert.equal(scopedDatabaseName('u12'), 'deadHorizonDB_u12');
+  assert.equal(scopedDatabaseName(''), 'deadHorizonDB_guest');
+  assert.equal(scopedFallbackKey('u12'), 'deadHorizon.saves.fallback.v1');
+  assert.equal(scopedFallbackKey(''), 'deadHorizon.saves.fallback.guest.v1');
+});
