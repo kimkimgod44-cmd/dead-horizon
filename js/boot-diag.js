@@ -97,6 +97,17 @@
     setTimeout(function () {
       if (!window.__cloneXit && performance.now() - startedAt >= timeoutMs) {
         recordError('arranque', 'El juego no se creó tras ' + Math.round(timeoutMs / 1000) + ' s desde que se pulsó Jugar.');
+        var boot = document.getElementById('screen-boot');
+        if (boot && !document.getElementById('boot-timeout-retry')) {
+          var retry = document.createElement('button');
+          retry.id = 'boot-timeout-retry';
+          retry.type = 'button';
+          retry.className = 'btn primary';
+          retry.textContent = 'VOLVER A LA PÁGINA Y REINTENTAR';
+          retry.style.marginTop = '18px';
+          retry.addEventListener('click', function () { window.location.reload(); });
+          boot.appendChild(retry);
+        }
       }
     }, timeoutMs);
   });
