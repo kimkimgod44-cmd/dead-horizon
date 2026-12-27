@@ -3491,7 +3491,9 @@ export class LobbySystem {
         Number.isSafeInteger(Number(row.wave_reached)) && Number(row.wave_reached) >= 1 &&
         Number.isSafeInteger(Number(row.survived_time)) && Number(row.survived_time) >= 0
       ).slice(0, 25);
-      if (!safeRows.length) {
+      if (payload?.pendingServerValidation === true) {
+        container.innerHTML = '<div class="lead-empty">El ranking competitivo está temporalmente oculto hasta que el servidor pueda verificar las partidas. Tu progreso personal sigue guardado.</div>';
+      } else if (!safeRows.length) {
         container.innerHTML = '<div class="lead-empty">Todavía no hay resultados globales registrados.</div>';
       } else {
         container.innerHTML = safeRows.map((row, index) => {
@@ -3508,7 +3510,9 @@ export class LobbySystem {
           </div>`;
         }).join('');
       }
-      if (status) status.textContent = 'Datos del servidor · Los resultados aún no tienen verificación antitrampas.';
+      if (status) status.textContent = payload?.pendingServerValidation === true
+        ? 'Clasificación pausada · Se conservan los datos personales.'
+        : 'Datos del servidor · Los resultados aún no tienen verificación antitrampas.';
     } catch (error) {
       if (requestId !== this._globalLeaderboardRequestId) return;
       container.innerHTML = '<div class="lead-empty">No se pudo conectar al ranking global. Tu progreso local no se modificó.</div>';
