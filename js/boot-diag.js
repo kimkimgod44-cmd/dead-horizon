@@ -91,13 +91,14 @@
   // El cargador de index.html es el único responsable de importar main.js.
   window.addEventListener('dh:game-launch', function () {
     var startedAt = performance.now();
+    var timeoutMs = /Android/i.test(navigator.userAgent) ? 45000 : 30000;
     log('inicio del juego solicitado desde la página principal');
     if (window.__diag && window.__diag.step) window.__diag.step('carga de main.js');
     setTimeout(function () {
-      if (!window.__cloneXit && performance.now() - startedAt >= 20000) {
-        recordError('arranque', 'El juego no se creó tras 20 s desde que se pulsó Jugar.');
+      if (!window.__cloneXit && performance.now() - startedAt >= timeoutMs) {
+        recordError('arranque', 'El juego no se creó tras ' + Math.round(timeoutMs / 1000) + ' s desde que se pulsó Jugar.');
       }
-    }, 20000);
+    }, timeoutMs);
   });
 
   function report(r) {
