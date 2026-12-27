@@ -34,14 +34,18 @@ export class AuthClient {
     if (!this.overlay) return;
 
     // Jugar permite entrar como invitado; solo el acceso explícito de login
-    // abre el modal. Una sesión local se valida en segundo plano.
+    // abre el modal. Los avisos de sesión sobreviven a la recarga de aislamiento.
     let openAuthOnLaunch = false;
+    let authNotice = '';
     try {
       openAuthOnLaunch = sessionStorage.getItem('deadHorizon.openAuthOnLaunch') === '1';
       sessionStorage.removeItem('deadHorizon.openAuthOnLaunch');
+      authNotice = sessionStorage.getItem('deadHorizon.authNotice') || '';
+      sessionStorage.removeItem('deadHorizon.authNotice');
     } catch (_) {}
-    if (openAuthOnLaunch) this.overlay.classList.remove('hidden');
+    if (openAuthOnLaunch || authNotice) this.overlay.classList.remove('hidden');
     else this.overlay.classList.add('hidden');
+    if (authNotice) this.showMessage(authNotice);
 
 
     this.tabLogin?.addEventListener('click', (e) => {
@@ -98,13 +102,17 @@ export class AuthClient {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success || !data.user) {
         if (response.status === 401 || response.status === 403 || response.status === 404) {
+          const notice = data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.';
+          try { sessionStorage.setItem('deadHorizon.authNotice', notice); } catch (_) {}
           localStorage.removeItem('deadHorizon.authToken');
           localStorage.removeItem('deadHorizon.authUser');
           this.token = null;
           this.user = null;
-          this.overlay.classList.remove('hidden');
-          this.showMessage(data.error || 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
+          // Reinicia el juego para reconstruir todas las instancias con scope de invitado.
+          window.location.reload();
+          return;
         } else {
+          this.overlay.classList.remove('hidden');
           this.showMessage(data.error || 'No se pudo comprobar la sesión. Comprueba tu conexión e inténtalo otra vez.');
         }
         return;
@@ -116,6 +124,7 @@ export class AuthClient {
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (_) {
       // Fallar de forma segura: no se entra al juego con una sesión sin validar.
+      this.overlay.classList.remove('hidden');
       this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
     }
   }
