@@ -54,6 +54,9 @@ export class AuthClient {
 
     // Cerrar sesión: elimina únicamente las credenciales de autenticación y vuelve al acceso público.
     const logoutBtn = document.getElementById('btn-logout');
+    this.openAuthButton = openAuth;
+    this.logoutButton = logoutBtn;
+    this._paintAuthControls(!!(this.token && this.user));
     logoutBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       if (!window.confirm('¿Cerrar sesión de esta cuenta? Tus partidas guardadas en la nube no se borrarán.')) return;
@@ -170,6 +173,11 @@ export class AuthClient {
     if (changed) return; // la página se recarga y entra directo con la sesión guardada
     this.overlay.classList.add('hidden');
     if (this.onAuthenticated) this.onAuthenticated(user);
+  }
+
+  _paintAuthControls(authenticated) {
+    if (this.openAuthButton) this.openAuthButton.style.display = authenticated ? 'none' : '';
+    if (this.logoutButton) this.logoutButton.style.display = authenticated ? '' : 'none';
   }
 
   showMessage(text, isError = true) {
@@ -374,6 +382,7 @@ export class AuthClient {
     this.user = user;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
+    this._paintAuthControls(true);
     // Si los datos cargados no son los de esta cuenta, se reinicia
     if (changed) {
       try { if (fresh) sessionStorage.setItem('cx.freshScope', scopeOf(user)); } catch (e) { /* sin sesión */ }
