@@ -20,4 +20,6 @@ test('public landing exposes a login shortcut without bypassing the game boot fl
   assert.match(bootDiag, /boot-timeout-retry/);
   assert.match(html, /id="modal-auth"/);
   assert.match(authClient, /this\.overlay\.classList\.remove\('hidden'\)/);
+  assert.doesNotMatch(authClient, /playerId:\s*this\.localPlayerId\(\)/);
+  assert.doesNotMatch(authClient, /localPlayerId\(\)/);
 });
