@@ -705,6 +705,8 @@ export class LobbySystem {
   }
 
   claimIdentity() {
+    // Los invitados no reclaman identidades en el servidor.
+    if (!this._token()) return;
     try {
       fetch(`${this.apiBase}/api/identity/claim`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -714,6 +716,8 @@ export class LobbySystem {
   }
 
   async verifyPending() {
+    // La verificación de nombres solo corresponde a una cuenta autenticada.
+    if (!this._token()) return;
     const p = this.identity.pending || {};
     for (const field of ['nick', 'name']) {
       if (!p[field]) continue;
@@ -722,7 +726,7 @@ export class LobbySystem {
       if (!result.available) {
         this.toast(`Tu ${field === 'nick' ? 'apodo' : 'nombre'} ya lo usa otro jugador. Cámbialo en Perfil.`, 6000);
         this.identity.pending[field] = false;
-        this.identity[field] = field === 'nick' ? 'USER' + Math.floor(1000 + Math.random() * 9000) : 'Superviviente';
+        this.identity[field] = field === 'nick' ? 'INVITADO' : 'Superviviente';
         writeJSON(K_IDENTITY, this.identity);
         this.renderLobby();
       } else {
