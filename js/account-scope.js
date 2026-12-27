@@ -23,6 +23,9 @@ const PER_ACCOUNT = new Set([
 const OWNER_KEY = 'cloneXit.scopeOwner';
 
 function currentUser() {
+  // Un perfil almacenado sin credencial no representa una sesión autenticada.
+  const token = raw('deadHorizon.authToken');
+  if (!token || token === 'test-local') return null;
   try { return JSON.parse(raw('deadHorizon.authUser')) || null; } catch (e) { return null; }
 }
 export function scopeOf(user) {
