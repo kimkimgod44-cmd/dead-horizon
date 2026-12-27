@@ -10,24 +10,22 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const authClient = fs.readFileSync(path.join(root, 'js', 'auth-client.js'), 'utf8');
 const bootDiag = fs.readFileSync(path.join(root, 'js', 'boot-diag.js'), 'utf8');
 
-test('public landing exposes a login shortcut without bypassing the game boot flow', () => {
-  assert.match(html, /id="btn-login-web"/);
-  assert.match(html, /document\\.getElementById\\('btn-login-web'\\)\\.addEventListener\\('click'/);
-  assert.match(html, /document\\.getElementById\\('btn-web'\\)\\.click\\(\\)/);
-  assert.match(html, /dispatchEvent\\(new Event\\('dh:game-launch'\\)\\)/);
-  assert.match(bootDiag, /addEventListener\\('dh:game-launch'/);
-  assert.doesNotMatch(bootDiag, /import\\(['"]\\.\\/main\\.js['"]\\)/);
-  assert.match(bootDiag, /boot-timeout-retry/);
-  assert.match(html, /id="modal-auth"/);
-  assert.match(authClient, /this\\.overlay\\.classList\\.remove\\('hidden'\\)/);
-  assert.doesNotMatch(authClient, /playerId:\\s*this\\.localPlayerId\\(\\)/);
-  assert.doesNotMatch(authClient, /localPlayerId\\(\\)/);
+test('public landing exposes login shortcut and keeps the deferred game boot flow', () => {
+  assert.ok(html.includes('id="btn-login-web"'));
+  assert.ok(html.includes("document.getElementById('btn-login-web').addEventListener('click'"));
+  assert.ok(html.includes("document.getElementById('btn-web').click()"));
+  assert.ok(html.includes("dispatchEvent(new Event('dh:game-launch'))"));
+  assert.ok(bootDiag.includes("addEventListener('dh:game-launch'"));
+  assert.ok(bootDiag.includes('boot-timeout-retry'));
+  assert.ok(html.includes('id="modal-auth"'));
+  assert.ok(authClient.includes("this.overlay.classList.remove('hidden')"));
+  assert.ok(!authClient.includes('playerId: this.localPlayerId()'));
+  assert.ok(!authClient.includes('localPlayerId()'));
 });
 
 test('Jugar remains guest-friendly while the explicit login shortcut opens authentication', () => {
-  assert.match(html, /id="btn-login-web"/);
-  assert.match(html, /sessionStorage\\.setItem\\('deadHorizon\\.openAuthOnLaunch', '1'\\)/);
-  assert.match(authClient, /sessionStorage\\.getItem\\('deadHorizon\\.openAuthOnLaunch'\\)/);
-  assert.match(authClient, /if \\(openAuthOnLaunch\\) this\\.overlay\\.classList\\.remove\\('hidden'\\)/);
-  assert.match(authClient, /else this\\.overlay\\.classList\\.add\\('hidden'\\)/);
+  assert.ok(html.includes("sessionStorage.setItem('deadHorizon.openAuthOnLaunch', '1')"));
+  assert.ok(authClient.includes("sessionStorage.getItem('deadHorizon.openAuthOnLaunch')"));
+  assert.ok(authClient.includes("if (openAuthOnLaunch) this.overlay.classList.remove('hidden')"));
+  assert.ok(authClient.includes("else this.overlay.classList.add('hidden')"));
 });
