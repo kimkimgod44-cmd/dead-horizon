@@ -15,7 +15,7 @@ const source = helperSource + '\n' +
 // Un dispositivo real tiene un solo localStorage y una sola sesión activa.
 // Cambiar de cuenta modifica deadHorizon.authUser en ese mismo almacenamiento.
 function bootDevice(shared, initialUser) {
-  if (initialUser) shared.set('deadHorizon.authUser', JSON.stringify(initialUser));
+  if (initialUser) { shared.set('deadHorizon.authToken', 'test-token'); shared.set('deadHorizon.authUser', JSON.stringify(initialUser)); }
   class Storage {
     getItem(key) { return shared.has(key) ? shared.get(key) : null; }
     setItem(key, value) { shared.set(key, String(value)); }
@@ -33,8 +33,8 @@ function bootDevice(shared, initialUser) {
     localStorage,
     scope: context.__accountScopeTest.accountScope,
     adoptLegacy: context.__accountScopeTest.adoptLegacy,
-    login(user) { shared.set('deadHorizon.authUser', JSON.stringify(user)); },
-    logout() { shared.delete('deadHorizon.authUser'); }
+    login(user) { shared.set('deadHorizon.authToken', 'test-token'); shared.set('deadHorizon.authUser', JSON.stringify(user)); },
+    logout() { shared.delete('deadHorizon.authToken'); shared.delete('deadHorizon.authUser'); }
   };
 }
 
@@ -221,4 +221,13 @@ test('guest scope cannot read legacy unowned account data or leak into a real ac
   device.localStorage.setItem('cloneXit.stats.v1', JSON.stringify({ kills: 90 }));
   device.logout();
   assert.deepEqual(JSON.parse(device.localStorage.getItem('cloneXit.stats.v1')), { kills: 2 });
+});
+
+
+test('a cached profile without a token is treated as a guest session', () => {
+  const shared = new Map([['deadHorizon.authUser', JSON.stringify(A)]]);
+  const device = bootDevice(shared);
+  assert.equal(device.scope(), '');
+  device.localStorage.setItem('cloneXit.stats.v1', JSON.stringify({ kills: 1 }));
+  assert.deepEqual(JSON.parse(shared.get('cloneXit.stats.v1@guest')), { kills: 1 });
 });
