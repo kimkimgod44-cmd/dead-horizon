@@ -791,6 +791,7 @@
   document.getElementById('btn-web').addEventListener('click', function(){
     if (gameLaunching) return;
     gameLaunching = true;
+    window.dispatchEvent(new Event('dh:game-launch'));
     playSound('click');
     this.disabled = true;
     this.setAttribute('aria-busy', 'true');
