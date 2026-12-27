@@ -204,3 +204,21 @@ test('separa la lista de clanes y el historial del chat de clan entre cuentas', 
   device.logout(); device.login(B);
   for (const key of keys) assert.equal(device.localStorage.getItem(key), 'B:' + key);
 });
+
+test('guest scope cannot read legacy unowned account data or leak into a real account', () => {
+  const shared = new Map([
+    ['cloneXit.stats.v1', JSON.stringify({ kills: 77 })],
+    ['cloneXit.identity.v1', JSON.stringify({ id: 'CX-AAAA-BBBB', nick: 'JugadorA', name: 'JugadorA' })]
+  ]);
+  const device = bootDevice(shared);
+  assert.equal(device.localStorage.getItem('cloneXit.stats.v1'), null);
+  device.localStorage.setItem('cloneXit.stats.v1', JSON.stringify({ kills: 2 }));
+  assert.deepEqual(JSON.parse(shared.get('cloneXit.stats.v1@guest')), { kills: 2 });
+
+  device.login({ id: 101, username: 'JugadorA', playerId: 'CX-AAAA-BBBB', handle: 'JugadorA' });
+  assert.equal(device.scope(), 'u101');
+  assert.deepEqual(JSON.parse(device.localStorage.getItem('cloneXit.stats.v1')), { kills: 77 });
+  device.localStorage.setItem('cloneXit.stats.v1', JSON.stringify({ kills: 90 }));
+  device.logout();
+  assert.deepEqual(JSON.parse(device.localStorage.getItem('cloneXit.stats.v1')), { kills: 2 });
+});
