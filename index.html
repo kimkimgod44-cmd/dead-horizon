@@ -800,6 +800,8 @@
     loadGame(document.querySelectorAll('script[type="dh-defer"]'), 0);
   });
   document.getElementById('btn-login-web').addEventListener('click', function(){
+    // El acceso de login solicita abrir el modal después de cargar el cliente.
+    try { sessionStorage.setItem('deadHorizon.openAuthOnLaunch', '1'); } catch (_) {}
     document.getElementById('btn-web').click();
   });
 })();
