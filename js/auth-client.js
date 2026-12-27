@@ -33,8 +33,14 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
-    // Nunca se confía en una sesión local hasta validarla con el servidor.
-    this.overlay.classList.remove('hidden');
+    // La web/lobby pública se muestra primero. La autenticación se abre bajo demanda.
+    // La sesión local nunca se considera válida hasta validarla con el servidor.
+    const openAuth = document.getElementById('btn-open-auth');
+    openAuth?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.overlay.classList.remove('hidden');
+      this.setMode(false);
+    });
 
     // Modo prueba local: entra directo al lobby sin servidor (cuenta "test", apodo "test-prueba")
     const testBtn = document.getElementById('btn-auth-test');
