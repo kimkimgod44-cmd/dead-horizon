@@ -512,3 +512,21 @@ document.addEventListener('click', (e) => {
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
 })();
+
+// Monedas visibles arriba en el lobby, estilo FF
+(function ffCoins() {
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active')) return;
+    let coins = 0;
+    try { coins = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').coins || 0); } catch (e) {}
+    let el = document.getElementById('ff-coins');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ff-coins';
+      el.style.cssText = 'position:absolute;top:10px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#ffd83d;padding:6px 14px;border-radius:20px;font-weight:900';
+      menu.appendChild(el);
+    }
+    el.textContent = `🪙 ${coins}`;
+  }, 1500);
+})();
