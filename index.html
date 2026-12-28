@@ -11,7 +11,13 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>DEAD HORIZON — APOCALYPSE ZERO</title>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/loading-screen.js" defer></script>
+<script src="js/intro-song.js" defer></script>
 <link rel="stylesheet" href="css/ux-pack.css">
+<link rel="stylesheet" href="css/buttons-layout.css">
+<link rel="stylesheet" href="css/login-v2.css">
+<link rel="stylesheet" href="css/hud-v2.css">
+<link rel="stylesheet" href="css/extras.css">
 <script src="js/boot-diag.js"></script>
 <script type="importmap">
 {
@@ -445,14 +451,43 @@
       transform: translateX(-50%) translateY(0);
       opacity: 1;
     }
+
+/* ===== AJUSTE MÓVIL: la web llena toda la pantalla (sin franjas negras ni formato PC) ===== */
+#dh-landing .dh-page{ padding-left: 10px !important; padding-right: 10px !important; }
+#dh-landing .container{ max-width: 100% !important; width: 100% !important; }
+@media (min-width: 560px) and (max-width: 1100px){
+  /* zoom lo calcula el script */
+}
+@media (min-width: 1101px){
+  #dh-landing .container{ max-width: 640px !important; }
+}
+
+/* Fondo animado ligero (reemplaza al video si no existe) */
+#dh-landing .dh-page::before{content:"";position:fixed;inset:-20%;z-index:-3;pointer-events:none;
+  background:radial-gradient(40% 35% at 25% 30%,rgba(232,65,24,.28),transparent 70%),radial-gradient(45% 40% at 78% 70%,rgba(199,255,61,.16),transparent 70%),radial-gradient(60% 50% at 50% 100%,rgba(120,0,0,.35),transparent 70%),#030507;
+  animation:dh-fog 22s ease-in-out infinite alternate;will-change:transform}
+@keyframes dh-fog{0%{transform:translate3d(-3%,-2%,0) scale(1)}100%{transform:translate3d(3%,2%,0) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){#dh-landing .dh-page::before{animation:none}}
 </style>
+<style>#dh-landing{display:none !important}#screen-boot,#screen-loading{display:none !important}#dh-load-perks{margin-top:14px;max-width:min(420px,82vw);text-align:center;font-size:11px;color:#8b958a}</style>
 </head>
 <body>
+<div id="dh-loading">
+  <div class="scan"></div>
+  <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+  <div class="pulse"></div>
+  <div class="lg"><h1>DEAD HORIZON</h1><p>Apocalypse Zero</p></div>
+  <div class="bar"><i id="dh-load-fill"></i></div>
+  <div class="st" id="dh-load-step">Preparando el terreno…</div>
+  <div class="tip" id="dh-load-tip"></div>
+  <div class="perks" id="dh-load-perks"></div>
+</div>
+
 <div id="dh-landing"><div class="dh-page">
 
 
   <video class="bg-video" autoplay loop muted playsinline webkit-playsinline>
-    <source src="bg-video.mp4" type="video/mp4">
+    <source src="bg-video.mp4" type="video/mp4" onerror="this.parentNode.style.display='none'">
   </video>
   <div class="bg-overlay"></div>
 
@@ -467,7 +502,7 @@
     <div class="top-island">
       <div class="top-logo">Dead <span>Horizon</span></div>
       <div class="island-right">
-        <div class="status-badge">Online</div>
+        <div class="status-badge" style="background:rgba(232,65,24,0.2);color:#ff4a1c;border-color:rgba(232,65,24,0.4);">☣️ ZONA 07: INFECTADA</div>
         <div class="sound-toggle sound-click" id="btn-sound" title="Sonidos táctiles">🔊</div>
       </div>
     </div>
@@ -487,6 +522,9 @@
         </div>
       </div>
 
+      <div class="zombie-warning">
+        <span>⚠️</span> ALERTA BIOLÓGICA: HORDAS ACTIVAS EN ZONA 07
+      </div>
       <p class="app-desc">
         Descarga directa del juego en alta definición. Conduce camionetas todoterreno, combate oleadas de infectados y únete con tus amigos en salas privadas.
       </p>
@@ -504,6 +542,28 @@
         <button type="button" class="btn-play-web" id="btn-login-web" aria-label="Iniciar sesión" style="width:100%;cursor:pointer;font-family:inherit;border-color:rgba(127,224,192,.4);">
           <span>🔐 Iniciar sesión</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Galería de Capturas In-Game -->
+    <div class="glass-section">
+      <div class="sec-header">
+        <div class="sec-title"><span>📸</span> Zona de Combate // Gameplay</div>
+        <div class="sec-badge" style="background:rgba(199,255,61,0.15);color:var(--acid);">Capturas</div>
+      </div>
+      <div class="gameplay-gallery">
+        <div class="gameplay-card">
+          <img src="gameplay-1.webp" alt="Ranger 4x4 todoterreno" loading="lazy" onerror="this.onerror=null;this.style.display='none'">
+          <p>🚙 Ranger 4x4 con Turbo</p>
+        </div>
+        <div class="gameplay-card">
+          <img src="gameplay-2.webp" alt="Combate contra infectados" loading="lazy" onerror="this.onerror=null;this.style.display='none'">
+          <p>🧟 Horda de Infectados</p>
+        </div>
+        <div class="gameplay-card">
+          <img src="gameplay-3.webp" alt="Salas privadas cooperativas" loading="lazy" onerror="this.onerror=null;this.style.display='none'">
+          <p>👥 Salas Privadas Coop</p>
+        </div>
       </div>
     </div>
 
@@ -609,12 +669,12 @@
         <div class="com-arrow">›</div>
       </a>
 
-      <a href="https://discord.gg/abTmsr5qvc" target="_blank" rel="noopener" class="com-item sound-click" id="btn-discord">
+      <a href="https://discord.gg/UQ8t8xgncG" target="_blank" rel="noopener" class="com-item sound-click" id="btn-discord">
         <div class="com-left">
           <div class="com-icon" style="background:#5865F2;">🎮</div>
           <div class="com-text">
             <b>Servidor de Discord</b>
-            <span style="color:var(--acid);">discord.gg/abTmsr5qvc · Entrar</span>
+            <span style="color:var(--acid);">discord.gg/UQ8t8xgncG · Entrar</span>
           </div>
         </div>
         <div class="com-arrow">›</div>
@@ -846,8 +906,9 @@
   <div class="auth-card">
     <div class="auth-header">
       <span class="auth-badge">PROTOCOLO DE ACCESO · ZONA 07</span>
-      <h2>IDENTIFICACIÓN REQUERIDA</h2>
-      <p>Para ingresar al sector de cuarentena y registrar tu progreso en la nube, autentícate con tus credenciales.</p>
+      <h2>Identificación <span>requerida</span></h2>
+      <p>Solo se juega con una cuenta real y verificada por Gmail. No hay modo invitado ni cuentas locales.</p>
+      <ul class="auth-points"><li><i>☁</i>Progreso en la nube</li><li><i>👥</i>Multijugador cooperativo</li><li><i>🔒</i>Cuenta segura</li></ul>
     </div>
 
     <div class="auth-tabs">
@@ -883,6 +944,8 @@
       <div id="auth-error-msg" class="auth-error"></div>
 
       <button type="submit" id="btn-auth-submit" class="btn primary block">INGRESAR AL SISTEMA</button>
+      <div class="auth-divider"><span>O</span></div>
+      <button type="button" id="btn-auth-github" class="auth-gh">CONTINUAR CON GITHUB</button>
     </form>
 
     <div class="auth-footer-status">
@@ -1393,12 +1456,12 @@
       <div class="rk-emblem" id="rk-emblem">🎖️</div>
       <div class="rk-info">
         <h3 id="rk-name">Novato</h3>
-        <p id="rk-xp">0 XP</p>
+        <p id="rk-xp">1000 PR</p>
         <div class="rk-bar"><i id="rk-fill"></i></div>
-        <small id="rk-next">Siguiente rango en 500 XP</small>
+        <small id="rk-next">Siguiente rango en 100 PR</small>
       </div>
     </div>
-    <p class="rk-how">XP: 10 por baja · 100 por día sobrevivido · 5 por minuto vivo · 500 por extracción</p>
+    <p class="rk-how">Cada partida da entre +1 y +95 PR según el tiempo vivo, las bajas, los km recorridos, lo explorado y la batalla. Morir el primer día resta entre −1 y −35 PR: menos si sobreviviste bien las primeras horas.</p>
     <div id="rk-ladder" class="rk-ladder"></div>
   </div>
 </section>
@@ -1721,7 +1784,7 @@
     </label>
     <label class="setting">
       <div><strong>Intensidad de color</strong><small>Saturación y viveza de los colores del mundo</small></div>
-      <input id="opt-color" type="range" min="50" max="200" step="5" value="130">
+      <input id="opt-color" type="range" min="20" max="200" step="5" value="55">
     </label>
     <label class="setting">
       <div><strong>Intensidad de luz</strong><small>Exposición global de la iluminación y el sol</small></div>
@@ -2038,6 +2101,7 @@
 <button type="button" class="sight-card" data-optic-pick="iron"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><line x1="4" y1="20" x2="15" y2="20" stroke="#ff4d3d" stroke-width="2"/><line x1="25" y1="20" x2="36" y2="20" stroke="#ff4d3d" stroke-width="2"/><line x1="20" y1="4" x2="20" y2="15" stroke="#ff4d3d" stroke-width="2"/><line x1="20" y1="25" x2="20" y2="36" stroke="#ff4d3d" stroke-width="2"/></svg></span><b>Mira de hierro</b><small>1.35×</small></button>
 <button type="button" class="sight-card" data-optic-pick="reddot"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="3.4" fill="#ff4d3d"/></svg></span><b>Punto rojo</b><small>1.8×</small></button>
 <button type="button" class="sight-card" data-optic-pick="holo"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="13" fill="none" stroke="#ff4d3d" stroke-width="1.8"/><circle cx="20" cy="20" r="1.8" fill="#ff4d3d"/></svg></span><b>Holográfica</b><small>2.4×</small></button>
+<button type="button" class="sight-card" data-optic-pick="scope2"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><line x1="20" y1="4" x2="20" y2="36" stroke="#ff4d3d" stroke-width="1.4"/><line x1="4" y1="20" x2="36" y2="20" stroke="#ff4d3d" stroke-width="1.4"/><circle cx="20" cy="20" r="2" fill="none" stroke="#ff4d3d" stroke-width="1.2"/></svg></span><b>Telescópica 2×</b><small>2×</small></button>
 <button type="button" class="sight-card" data-optic-pick="scope4"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><path d="M10 28 L20 16 L30 28" fill="none" stroke="#ff4d3d" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="20" r="1.2" fill="#ff4d3d"/></svg></span><b>Telescópica</b><small>4×</small></button>
 <button type="button" class="sight-card" data-optic-pick="scope8"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><line x1="2" y1="20" x2="38" y2="20" stroke="#ff4d3d" stroke-width="0.9"/><line x1="20" y1="2" x2="20" y2="38" stroke="#ff4d3d" stroke-width="0.9"/><circle cx="20" cy="20" r="1" fill="#ff4d3d"/><line x1="16" y1="26" x2="24" y2="26" stroke="#ff4d3d" stroke-width="0.9"/><line x1="17.5" y1="31" x2="22.5" y2="31" stroke="#ff4d3d" stroke-width="0.9"/></svg></span><b>Francotirador</b><small>8×</small></button>
 <button type="button" class="sight-card" data-optic-pick="night"><span class="sight-draw"><svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="14" fill="none" stroke="#39ff6b" stroke-width="1.6"/><line x1="4" y1="20" x2="36" y2="20" stroke="#39ff6b" stroke-width="0.8"/><line x1="20" y1="4" x2="20" y2="36" stroke="#39ff6b" stroke-width="0.8"/><circle cx="20" cy="20" r="1.5" fill="#39ff6b"/></svg></span><b>Nocturna 🔒</b><small>3×</small></button>
@@ -2076,7 +2140,7 @@
       <div id="prof-list" class="prof-list"></div>
     </div>
     <label class="setting">
-      <div><strong>Vibración al recibir daño</strong><small>El teléfono vibra cuando te golpean</small></div>
+      <div><strong>Vibración (disparo, daño, salto y caída)</strong><small>El teléfono vibra al disparar, saltar, caer y cuando te golpean</small></div>
       <input id="ex-vibrate" type="checkbox" checked>
     </label>
     <label class="setting">
@@ -2309,7 +2373,7 @@
 <section id="screen-victory" class="screen">
   <div class="victory-card">
     <p class="eyebrow victory-eyebrow">EXTRACCIÓN AÉREA EXITOSA · DÍA 1000</p>
-    <div class="booyah-wrap"><img src="assets/booyah_victory.png" alt="BOOYAH!" class="booyah-banner-img"></div><h1 class="victory-title">VICTORIA</h1>
+    <div class="booyah-wrap"><img src="assets/booyah_victory.webp" alt="BOOYAH!" class="booyah-banner-img"></div><h1 class="victory-title">VICTORIA</h1>
     <p class="victory-lead">El avión de rescate militar C-130 Hércules rompió el perímetro de cuarentena y aseguró tu evacuación.</p>
     <div class="victory-stats-box">
       <p id="victory-stats">Infectados eliminados: 0 · Días completados: 1000</p>
@@ -2324,7 +2388,7 @@
 <section id="screen-last-standing" class="screen">
   <div class="victory-card">
     <p class="eyebrow victory-eyebrow">SALA DESPEJADA · ÚLTIMO SUPERVIVIENTE</p>
-    <div class="booyah-wrap"><img src="assets/booyah_victory.png" alt="BOOYAH!" class="booyah-banner-img"></div><h1 class="victory-title">ÚLTIMO EN PIE</h1>
+    <div class="booyah-wrap"><img src="assets/booyah_victory.webp" alt="BOOYAH!" class="booyah-banner-img"></div><h1 class="victory-title">ÚLTIMO EN PIE</h1>
     <p class="victory-lead">Todos los demás cayeron o abandonaron la sala. La ciudad es tuya, por ahora.</p>
     <div class="victory-stats-box"><div id="last-standing-stats" class="last-standing-stats"></div></div>
     <div class="victory-actions">
@@ -2434,12 +2498,12 @@
       <span class="perf-unit">RAM</span> <span id="plv-ram">-- MB</span>
     </div>
     <div class="hud-actions">
-      <button id="btn-radio-hud" class="icon-btn" aria-label="Radio / Música" title="Radio del superviviente">📻</button>
-      <button id="btn-perf-hud" class="icon-btn" aria-label="Apagar los 13 efectos" title="Apagar los 13 efectos de rendimiento">⚡</button>
-      <button id="btn-missions-hud" class="icon-btn" aria-label="Misiones">📋</button>
-      <button id="btn-map-hud" class="icon-btn" aria-label="Mapa">🗺️</button>
-      <button id="btn-inventory-hud" class="icon-btn" aria-label="Inventario">🎒</button>
-      <button id="btn-pause" class="icon-btn" aria-label="Pausa">⏸️</button>
+      <button id="btn-radio-hud" data-label="RADIO" class="icon-btn" aria-label="Radio / Música" title="Radio del superviviente">📻</button>
+      <button id="btn-perf-hud" data-label="RENDIM." class="icon-btn" aria-label="Apagar los 13 efectos" title="Apagar los 13 efectos de rendimiento">⚡</button>
+      <button id="btn-missions-hud" data-label="MISIONES" class="icon-btn" aria-label="Misiones">📋</button>
+      <button id="btn-map-hud" data-label="MAPA" class="icon-btn" aria-label="Mapa">🗺️</button>
+      <button id="btn-inventory-hud" data-label="MOCHILA" class="icon-btn" aria-label="Inventario">🎒</button>
+      <button id="btn-pause" data-label="PAUSA" class="icon-btn" aria-label="Pausa">⏸️</button>
     </div>
   </div>
   <div id="mission-hud">
@@ -2549,13 +2613,13 @@
 <div id="mobile-controls">
   <div id="joystick"><div id="joystick-knob"></div></div>
   <div class="touch-actions">
-    <button class="touch-btn small" data-action="sprint" aria-label="Correr">🏃</button>
-    <button class="touch-btn" data-action="fire">🔥</button>
-    <button class="touch-btn small" data-action="jump" aria-label="Saltar">⬆️</button>
-    <button class="touch-btn small" data-action="reload" aria-label="Recargar">🔄</button>
-    <button class="touch-btn small melee-only" id="btn-melee-heavy" aria-label="Golpe fuerte">💥</button>
-    <button class="touch-btn small melee-only" data-action="block" aria-label="Bloquear">🛡️</button>
-    <button class="touch-btn small interact-touch" data-action="interact" aria-label="Interactuar">🤚</button>
+    <button class="touch-btn small" data-label="CORRER" data-action="sprint" aria-label="Correr">🏃</button>
+    <button class="touch-btn" data-label="FUEGO" data-action="fire" aria-label="Disparar">🔥</button>
+    <button class="touch-btn small" data-label="SALTAR" data-action="jump" aria-label="Saltar">⬆️</button>
+    <button class="touch-btn small" data-label="RECARGAR" data-action="reload" aria-label="Recargar">🔄</button>
+    <button class="touch-btn small melee-only" data-label="GOLPE" id="btn-melee-heavy" aria-label="Golpe fuerte">💥</button>
+    <button class="touch-btn small melee-only" data-label="BLOQUEAR" data-action="block" aria-label="Bloquear">🛡️</button>
+    <button class="touch-btn small interact-touch" data-label="USAR" data-action="interact" aria-label="Interactuar">🤚</button>
   </div>
 
   <div id="car-steer" class="car-controls car-left" aria-label="Dirección del vehículo">
@@ -2642,7 +2706,22 @@
 <div id="fade"></div>
 <script type="dh-defer" data-src="js/pwa.js"></script>
 <script type="dh-defer" data-src="js/main.js" data-module></script>
+<script src="js/orientation.js" defer></script>
+<script src="js/net-indicator.js" defer></script>
+<script src="js/offline-cache.js" defer></script>
+<script src="js/battery-indicator.js" defer></script>
+<script src="js/immersion.js" defer></script>
+<script src="js/skip-landing.js" defer></script>
 <script type="dh-defer" data-src="js/ux-pack.js" data-module></script>
+<script type="dh-defer" data-src="js/game-modes.js" data-module></script>
+<script type="dh-defer" data-src="js/auto-perf.js" data-module></script>
+<script type="dh-defer" data-src="js/dh-extras.js" data-module></script>
+<script type="dh-defer" data-src="js/weather-gameplay.js" data-module></script>
+<script type="dh-defer" data-src="js/detail-everywhere.js" data-module></script>
+<script type="dh-defer" data-src="js/weather-details.js" data-module></script>
+<script type="dh-defer" data-src="js/real-textures.js" data-module></script>
+<script type="dh-defer" data-src="js/bullet-holes.js" data-module></script>
+<script type="dh-defer" data-src="js/blood-walls.js" data-module></script>
 <svg id="display-filters" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
     <filter id="gamma-adjust" color-interpolation-filters="sRGB">
@@ -2735,5 +2814,19 @@
   <small>Dead Horizon se juega en horizontal</small>
 </div>
 
+
+<script>
+/* Ajuste móvil: si el celular abre la web en modo "sitio de escritorio", la escala para llenar la pantalla */
+(function(){
+  function fit(){
+    var c = document.querySelector('#dh-landing .container'); if(!c) return;
+    var touch = (navigator.maxTouchPoints||0) > 0 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    var w = window.innerWidth || document.documentElement.clientWidth;
+    if (touch && w > 480) { c.style.maxWidth = '100%'; c.style.zoom = Math.min(w / 400, 3).toFixed(2); }
+    else { c.style.zoom = ''; }
+  }
+  fit(); window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit);
+})();
+</script>
 </body>
 </html>
