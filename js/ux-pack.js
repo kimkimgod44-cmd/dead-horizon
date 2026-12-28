@@ -590,3 +590,26 @@ document.addEventListener('click', (e) => {
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
 })();
+
+// Selector Solo / Duo / Escuadron en el lobby
+(function dhTeamSize() {
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('dh-team')) return;
+    clearInterval(iv);
+    const wrap = document.createElement('div');
+    wrap.id = 'dh-team';
+    wrap.style.cssText = 'position:absolute;right:12px;bottom:150px;z-index:7;display:flex;flex-direction:column;gap:6px';
+    wrap.innerHTML = ['SOLO', 'DÚO', 'ESCUADRÓN'].map((t, i) =>
+      `<button type="button" data-team="${i}" style="background:${i === 0 ? '#f5b921' : 'rgba(13,20,40,.92)'};color:${i === 0 ? '#1a1200' : '#fff'};border:1px solid #f5b921;font-weight:900;padding:8px 18px;border-radius:4px;cursor:pointer;text-align:left">${t}</button>`).join('');
+    menu.appendChild(wrap);
+    wrap.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-team]'); if (!b) return;
+      wrap.querySelectorAll('button').forEach((x) => { x.style.background = 'rgba(13,20,40,.92)'; x.style.color = '#fff'; });
+      b.style.background = '#f5b921'; b.style.color = '#1a1200';
+      try { localStorage.setItem('dh.teamSize', b.dataset.team); } catch (err) {}
+      if (b.dataset.team !== '0') { const sala = document.getElementById('btn-lobby'); if (sala) sala.click(); }
+    });
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
