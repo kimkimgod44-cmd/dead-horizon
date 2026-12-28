@@ -49,6 +49,7 @@ export class EffectsSystem {
     this.scene.add(points);
     this.bursts.push({ points, velocities, life: 1.05, maxLife: 1.05 });
 
+    if (this.bursts.length > 70) return;
     // Niebla de sangre (spray más fino y suspendido)
     const mistCount = critical ? 22 : 12;
     const mistPos = new Float32Array(mistCount * 3);
@@ -77,16 +78,17 @@ export class EffectsSystem {
     if (this.decals.length >= this.maxDecals) {
       const old = this.decals.shift();
       this.scene.remove(old.mesh);
-      old.mesh.geometry.dispose();
       old.mesh.material.dispose();
     }
     const radius = critical ? 0.55 + Math.random() * 0.3 : 0.35 + Math.random() * 0.2;
-    const geo = new THREE.CircleGeometry(radius, 14);
+    if (!this._poolGeo) this._poolGeo = new THREE.CircleGeometry(1, 14);
+    const geo = this._poolGeo;
     const mat = new THREE.MeshBasicMaterial({
       color: '#4a0a0a', transparent: true, opacity: 0.6,
       depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
     });
     const mesh = new THREE.Mesh(geo, mat);
+    mesh.scale.setScalar(radius);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(position.x, (position.y || 0) + 0.02, position.z);
     this.scene.add(mesh);
@@ -160,7 +162,6 @@ export class EffectsSystem {
       decal.mesh.material.opacity = Math.max(0, (decal.life / decal.maxLife) * 0.6);
       if (decal.life <= 0) {
         this.scene.remove(decal.mesh);
-        decal.mesh.geometry.dispose();
         decal.mesh.material.dispose();
         this.decals.splice(i, 1);
       }
