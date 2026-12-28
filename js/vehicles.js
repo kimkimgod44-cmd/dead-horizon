@@ -571,9 +571,15 @@ export class VehicleManager {
       }
       if (spd > 16) v.health = Math.max(0, v.health - (spd - 16) * 0.6);
     }
-    if (!Number.isFinite(v.group.position.x) || !Number.isFinite(v.group.position.y) || !Number.isFinite(v.group.position.z)) {
-      v.group.position.set(0, 0, 0);
-      v.dyn.vx = 0; v.dyn.vz = 0; v.dyn.forwardSpeed = 0;
+    if (!Number.isFinite(v.group.position.x) || !Number.isFinite(v.group.position.y) || !Number.isFinite(v.group.position.z)
+      || !Number.isFinite(v.dyn.vx) || !Number.isFinite(v.dyn.vz) || !Number.isFinite(v.dyn.heading)) {
+      // Recuperación sin explotar: forwardSpeed es de solo lectura (se deriva de vx/vz)
+      const px = Number.isFinite(v.group.position.x) ? v.group.position.x : (this.player.position.x || 0);
+      const pz = Number.isFinite(v.group.position.z) ? v.group.position.z : (this.player.position.z || 16);
+      v.group.position.set(px, terrainH(px, pz), pz);
+      v.dyn.vx = 0; v.dyn.vz = 0;
+      if (!Number.isFinite(v.dyn.heading)) v.dyn.heading = v.heading || 0;
+      v.heading = v.dyn.heading;
     }
     v.group.position.x += v.dyn.vx * dt;
     v.group.position.z += v.dyn.vz * dt;

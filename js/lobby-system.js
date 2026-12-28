@@ -398,6 +398,30 @@ export class LobbySystem {
     document.getElementById('rkup-title').textContent = (rank.name || 'SUPERVIVIENTE').toUpperCase();
     document.getElementById('rkup-level').textContent = `NIVEL DE CUENTA: ${this.levelInfo.level}`;
     modal.style.display = 'flex';
+    if (!own) {
+      const t = this._token();
+      if (t && this.apiBase) {
+        fetch(`${this.apiBase}/api/users/profile?nick=${encodeURIComponent(nick)}`, { headers: { Authorization: `Bearer ${t}` } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            const prof = data && data.profile;
+            if (!prof || modal.style.display === 'none') return;
+            if (idEl) idEl.textContent = 'ID: ' + (prof.id || dash);
+            const s = prof.stats;
+            if (s && statsGrid) {
+              const kd2 = (s.kills / Math.max(1, s.deaths || 1)).toFixed(1);
+              statsGrid.innerHTML = `
+                <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${s.kills}</strong></div>
+                <div class="st-card"><small>Partidas jugadas</small><strong>🎮 ${s.matches}</strong></div>
+                <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd2}</strong></div>
+                <div class="st-card"><small>Mejor racha</small><strong>🔥 ${s.bestStreak || 0}</strong></div>`;
+            } else if (statsGrid) {
+              statsGrid.innerHTML = '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Este jugador aún no sincroniza sus partidas.</p>';
+            }
+          })
+          .catch(() => { /* sin red: se queda como estaba */ });
+      }
+    }
     if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 880, 2.2, 0.35);
 
     document.getElementById('btn-rkup-close').onclick = () => {
@@ -1418,7 +1442,7 @@ export class LobbySystem {
     let sw = document.getElementById('fr-auto');
     if (!sw) {
       const label = document.createElement('label');
-      label.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;';
+      label.className = 'fr-auto-row'; label.style.cssText = 'display:flex;gap:8px;align-items:center;margin:6px 0;font-size:12px;color:#c3d2c0;cursor:pointer;';
       label.innerHTML = '<input id="fr-auto" type="checkbox"><span>Aceptar automáticamente las solicitudes que me lleguen</span>';
       list.parentNode.insertBefore(label, list);
       sw = label.querySelector('input');

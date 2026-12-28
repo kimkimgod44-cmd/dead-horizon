@@ -350,7 +350,12 @@ runBootSteps(loader, [
   { label: 'Preparando el motor del juego…', weight: 2, run: waitGame, gap: 160 },
   feat('Vigilando el inicio de sesión…', (g) => initWarmup(g)),
   { label: 'Listo', weight: 0.2, run: async () => { window.__ux = true; } }
-]).then(() => setTimeout(() => loader.hide(), 350));
+]).then(() => {
+  setTimeout(() => loader.hide(), 350);
+  // Si ya eligió gráficos, el lobby se prepara en segundo plano sin espera:
+  // perfil, funciones y demás módulos deben existir igual.
+  try { if (localStorage.getItem('cloneXit.gfxChoice')) runLobbySteps(); } catch (e) { /* sin almacenamiento */ }
+});
 
 // FASE 2 - lobby: se carga poco a poco mientras corre el botón de 10 segundos
 const LOBBY_STEPS = [
@@ -390,10 +395,29 @@ window.__dhMatchInit = (onProgress) => {
   return matchReady;
 };
 
+let lobbyStepsPromise = null;
+function runLobbySteps(onStep) {
+  if (!lobbyStepsPromise) {
+    lobbyStepsPromise = (async () => {
+      for (const s of LOBBY_STEPS.slice(0, -1)) {
+        if (onStep) onStep(s.label);
+        try { await s.run(() => {}); } catch (e) { console.warn('paso', s.label, e); }
+        await nextFrame();
+      }
+      try { await LOBBY_STEPS[LOBBY_STEPS.length - 1].run(() => {}); } catch (e) { /* precarga opcional */ }
+    })();
+  }
+  return lobbyStepsPromise;
+}
+
 window.__dhLobbyPrep = (go) => {
   let prepSeen = false;
   try { prepSeen = sessionStorage.getItem('dh.lobbyPrepDone') === '1'; } catch (e) { /* sin almacenamiento */ }
-  if (window.__dhPrepDone || prepSeen || !G) { window.__dhPrepDone = true; go(); return; }
+  if (window.__dhPrepDone || prepSeen || !G) {
+    window.__dhPrepDone = true;
+    runLobbySteps().then(go, go);
+    return;
+  }
   try { sessionStorage.setItem('dh.lobbyPrepDone', '1'); } catch (e) { /* sin almacenamiento */ }
   window.__dhPrepDone = true;
   const DUR = 10000;
@@ -414,15 +438,8 @@ window.__dhLobbyPrep = (go) => {
     txt.textContent = 'ENTRAR AL LOBBY'; btn.disabled = false; btn.classList.add('ready'); setTimeout(enter, 600);
   };
   requestAnimationFrame(tick);
-  (async () => {
-    const slot = DUR / (LOBBY_STEPS.length + 1);
-    for (let i = 0; i < LOBBY_STEPS.length; i++) {
-      const wait = t0 + i * slot - performance.now(); if (wait > 0) await pause(wait);
-      const s = LOBBY_STEPS[i]; stepEl.textContent = s.label;
-      try { await s.run(() => {}); } catch (e) { console.warn('paso', s.label, e); }
-      await nextFrame();
-    }
+  runLobbySteps((label) => { stepEl.textContent = label; }).then(() => {
     stepEl.textContent = 'Lobby listo';
     stepsDone = true;
-  })();
+  });
 };

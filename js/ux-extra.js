@@ -283,10 +283,10 @@ export function hudExtras(g, baseXZ) {
   let lowFuel = false; const pill = (c, t) => `<span class="${c}">${t}</span>`;
   setInterval(() => {
     const on = inGame(); wrap.style.display = on ? 'flex' : 'none'; q.style.display = on ? 'flex' : 'none'; low.style.opacity = '0'; if (!on) return;
-    const p = g.player.position; const d = Math.hypot(baseXZ.cx - p.x, baseXZ.cz - p.z); const dir = new THREE.Vector3(); g.camera.getWorldDirection(dir);
+    const p = g.player.position; const d = Math.hypot((baseXZ.cx || 0) - (p.x || 0), (baseXZ.cz || 0) - (p.z || 0)); const dir = new THREE.Vector3(); g.camera.getWorldDirection(dir);
     const ang = Math.atan2(baseXZ.cx - p.x, baseXZ.cz - p.z) - Math.atan2(dir.x, dir.z); const arrow = '↑↗→↘↓↙←↖'[((Math.round(((ang % 6.2832) + 6.2832) % 6.2832 / 0.7854)) % 8)];
     const Z = (g.zombies.zombies || []).filter((z) => z.state !== 'dead' && Math.hypot(z.model.position.x - p.x, z.model.position.z - p.z) < 14).length;
-    let h = pill('b', `🏠 BASE ${Math.round(d)} m ${arrow}`); if (Z) h += pill('z', `⚠ ${Z} cerca`);
+    let h = pill('b', `🏠 BASE ${Number.isFinite(d) ? Math.round(d) : 0} m ${arrow || '↑'}`); if (Z) h += pill('z', `⚠ ${Z} cerca`);
     const v = g.vehicles.active; if (v) { if (v.fuel < 15 && !lowFuel) { lowFuel = true; toast(g, '⛽ Combustible bajo. Repostar en el garaje.'); } if (v.fuel > 30) lowFuel = false; h += pill(v.fuel < 15 ? 'z' : 'b', `⛽ ${Math.round(v.fuel)}%`); }
     try { if (window.__uxPillExtra) h += window.__uxPillExtra(); } catch (e) { /* */ }
     wrap.innerHTML = h;
