@@ -319,6 +319,7 @@ export class Sights {
     const ov = $('scope-overlay');
     const showScope = this.aiming && this.opt.overlay && this.zoom > this.opt.zoom * 0.8;
     if (ov) {
+      ov.dataset.optic = this.optic;
       ov.classList.toggle('on', !!showScope);
       let img = ov.querySelector('.scope-custom-art');
       if (this.opt.scopeImg) {
@@ -327,13 +328,13 @@ export class Sights {
           img.className = 'scope-custom-art';
           ov.appendChild(img);
         }
-        img.src = this.opt.scopeImg;
+        if (img.dataset.src !== this.opt.scopeImg) { img.dataset.src = this.opt.scopeImg; img.src = this.opt.scopeImg; }
         img.style.display = showScope ? 'block' : 'none';
       } else if (img) {
         img.style.display = 'none';
       }
     }
-    document.body.classList.toggle('scope-on', !!showScope);
+    document.body.classList.toggle('scope-on', !!(this.aiming && this.opt.overlay));
     this.nvActive = !!(this.aiming && this.opt.nv && this.zoom > 1.6);
     document.body.classList.toggle('nv-on', this.nvActive);
     // Marca de objetivo

@@ -1693,18 +1693,21 @@ body.fps-hidden #fps-counter, body.fps-hidden #fps-alert { display: none !import
 /* ===================================================================
    v116 · SELECTOR DE CALIDAD GRÁFICA (Alto / Bajo / Personalizado)
    =================================================================== */
-.gate-screen { flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: radial-gradient(ellipse at 50% 40%, rgba(12,20,16,0.9), rgba(3,5,6,0.98)); overflow-y: auto; z-index: 12; }
+.gate-screen { flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: linear-gradient(180deg, rgba(3,6,5,0.45), rgba(3,6,5,0.92) 78%), url('../assets/loading_wallpaper.webp') center/cover no-repeat, #050807; overflow-y: auto; z-index: 12; }
 .gate-screen::before { display: none; }
 .gate-head { text-align: center; display: grid; gap: 6px; justify-items: center; }
-.gate-head h2 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(24px, 4.4vw, 40px); letter-spacing: 4px; color: #f4ffde; }
-.gate-head p { margin: 0; color: #8c9d8c; font-size: 12px; }
+.gate-head h2 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(28px, 5vw, 44px); letter-spacing: 4px; color: #f4ffde; text-shadow: 0 2px 14px rgba(0,0,0,0.9); }
+.gate-head p { margin: 0; color: #c3d2c0; font-size: 13px; text-shadow: 0 1px 8px rgba(0,0,0,0.9); }
 .gate-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: min(100%, 860px); }
-.gate-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 170px; padding: 18px 14px; text-align: center; color: #e6efe2; background: rgba(9, 15, 14, 0.82); border: 1px solid rgba(199, 255, 61, 0.25); border-radius: 14px; transition: 0.18s; }
+.gate-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 170px; padding: 18px 14px; text-align: center; color: #e6efe2; background: rgba(9, 15, 14, 0.82); border: 1px solid rgba(199, 255, 61, 0.4); border-radius: 16px; transition: 0.18s; box-shadow: 0 14px 34px rgba(0,0,0,0.55); overflow: hidden; }
+#gate-high { background: linear-gradient(180deg, rgba(5,10,8,0.35), rgba(5,10,8,0.88)), url('../assets/banners/img09.jpg') center/cover no-repeat; }
+#gate-low { background: linear-gradient(180deg, rgba(5,10,8,0.35), rgba(5,10,8,0.88)), url('../assets/banners/img04.jpg') center/cover no-repeat; }
+#gate-custom { background: linear-gradient(180deg, rgba(5,10,8,0.35), rgba(5,10,8,0.88)), url('../assets/banners/img03.jpg') center/cover no-repeat; }
 .gate-card:hover, .gate-card:active { border-color: #c7ff3d; background: rgba(199, 255, 61, 0.1); transform: translateY(-2px); }
-.gate-card.last { border-color: rgba(199, 255, 61, 0.7); box-shadow: 0 0 0 1px rgba(199,255,61,0.25) inset; }
+.gate-card.last { border-color: #c7ff3d; box-shadow: 0 0 0 2px rgba(199,255,61,0.55), 0 14px 34px rgba(0,0,0,0.55); }
 .gate-ico { font-size: 38px; line-height: 1; }
 .gate-card b { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; letter-spacing: 2.4px; color: #f4ffde; }
-.gate-card small { font-size: 11px; line-height: 1.45; color: #9aa89a; max-width: 230px; }
+.gate-card small { font-size: 12px; line-height: 1.45; color: #c3d2c0; max-width: 230px; text-shadow: 0 1px 6px rgba(0,0,0,0.9); }
 .gate-last { position: absolute; top: 8px; right: 8px; font-style: normal; font-size: 8px; letter-spacing: 1.2px; padding: 3px 7px; border-radius: 10px; background: #c7ff3d; color: #0b1008; }
 .gate-last[hidden] { display: none; }
 

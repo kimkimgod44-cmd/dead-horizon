@@ -855,6 +855,15 @@ export function buildWorld(scene) {
       scene.add(this.chunkGroup);
       this.maxLoaded = 0;
       this.ready = false;
+      this.viewRadius = 2;
+    }
+
+    setViewRadius(r) {
+      const next = Math.max(1, Math.min(3, r | 0));
+      if (next === this.viewRadius) return;
+      this.viewRadius = next;
+      this.centerCell = null;
+      this.queue = [];
     }
 
     // Genera los sectores cercanos poco a poco (uno por fotograma) con progreso real
@@ -1238,8 +1247,9 @@ export function buildWorld(scene) {
 
     refreshQueue(cx, cz) {
       this.queue = [];
-      for (let dz = -VIEW_RADIUS; dz <= VIEW_RADIUS; dz++) {
-        for (let dx = -VIEW_RADIUS; dx <= VIEW_RADIUS; dx++) {
+      const vr = this.viewRadius ?? VIEW_RADIUS;
+      for (let dz = -vr; dz <= vr; dz++) {
+        for (let dx = -vr; dx <= vr; dx++) {
           const x = cx + dx;
           const z = cz + dz;
           if (x < 0 || z < 0 || x >= CHUNK_GRID || z >= CHUNK_GRID) continue;
@@ -1261,7 +1271,7 @@ export function buildWorld(scene) {
         this.centerCell = cell;
         this.refreshQueue(cell.cx, cell.cz);
         for (const [key, chunk] of this.chunks) {
-          if (Math.abs(chunk.cx - cell.cx) > VIEW_RADIUS + 1 || Math.abs(chunk.cz - cell.cz) > VIEW_RADIUS + 1) {
+          if (Math.abs(chunk.cx - cell.cx) > (this.viewRadius ?? VIEW_RADIUS) + 1 || Math.abs(chunk.cz - cell.cz) > (this.viewRadius ?? VIEW_RADIUS) + 1) {
             this.unloadChunk(key);
           }
         }

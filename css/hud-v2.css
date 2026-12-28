@@ -65,3 +65,21 @@ body:has(> .screen.active) :is(#hud,#mobile-controls,#quick-use,#combo-pill,#kil
   /* las pills del centro solo conservan BASE / infectados; hora, zona segura y munición ya se ven */
   #ux-pills .b:not(:first-child){display:none !important}
 }
+
+/* ===== v62.3: apuntando con mira, pantalla limpia =====
+   Quedan FUEGO, salir de mira, cambiar mira/zoom y joystick tenue para moverte. */
+body.is-aiming #hud.active ~ #quick-use.on,
+body.is-aiming #mobile-controls .touch-actions > :not([data-action="fire"]),
+body.is-aiming :is(#btn-aim,#btn-firemode,#btn-suppress,.hud-actions,.objective,
+  #mission-hud,.minimap-wrap,#env-hud,#hud-compass,.hud-left,.weapon-panel,.hud-right,
+  #tactical-bar,#btn-flashlight,#btn-crouch,#ux-quick,#ux-pills,#ux-radar,#ux-garage,
+  #vitals-panel,#kill-counter,#weather-chip,#stealth-hud,#status-hud,#tension-meter,
+  #eco-bar,#players-online,#combo-pill,#interact-prompt,#death-hud,#horde-hud,#dh-watch){
+  display:none !important; pointer-events:none !important;
+}
+body.is-aiming #mobile-controls #joystick{opacity:.35}
+/* Una sola retícula: grid/mildot ya traen la suya en la imagen */
+#scope-overlay[data-optic="grid"] svg,#scope-overlay[data-optic="mildot"] svg{display:none !important}
+/* FPS y menú rápido nunca sobre menús/pantallas */
+body:has(> .screen.active) :is(#fps-counter,#perf-live,#fps-alert,#ux-quick){display:none !important}
+body:not(.dh-playing) #ux-quick{display:none !important}

@@ -294,7 +294,7 @@ export function initFeatures(g) {
   $('ux-ft-x').onclick = close; pn.addEventListener('click', (e) => { if (e.target === pn) close(); }); $('ux-ft-stats').onclick = () => { close(); showStats(); };
   const LOBBY_EXTRA = ['btn-dhx-tex','btn-dhx-alarma','btn-dhx-clima','btn-dhx-detail','btn-dhx-vibe','btn-dhx-radar','btn-dhx-rays','btn-dhx-hudmin','btn-dhx-mapa','btn-dhx-orient','btn-auto-perf','btn-dhx-save','btn-anim-open','btn-saves','btn-leaderboard','btn-radio-menu','btn-show-tutorial','btn-open-daily','btn-training','btn-copy-id','btn-quick-mute','btn-quick-theme','btn-install'];
   const place = () => {
-    const chips = document.querySelector('#screen-menu .lb-secondary'); if (chips && !$('btn-feat-open')) { const b = document.createElement('button'); b.id = 'btn-feat-open'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '⚙ Funciones'; b.onclick = open; chips.appendChild(b); }
+    const oldChip = $('btn-feat-open'); if (oldChip) oldChip.remove();
     // La barra inferior queda corta: interruptores y duplicados se mudan aquí,
     // conservando su botón y su función (solo cambia de sitio).
     const host = $('ux-ft-lobby');

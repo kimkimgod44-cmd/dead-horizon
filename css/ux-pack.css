@@ -433,8 +433,8 @@ body.xh-thin .crosshair i{box-shadow:none}
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(92vw, 540px);
-  height: min(92vw, 540px);
+  width: min(92vmin, 540px);
+  height: min(92vmin, 540px);
   object-fit: contain;
   pointer-events: none;
   z-index: 12;
@@ -667,14 +667,14 @@ body:not(:has(#screen-menu.active)) #build-tag{display:none!important}
 #lb-fx-pop button{padding:6px;border-radius:8px;border:1px solid rgba(199,255,61,.4);background:rgba(199,255,61,.1);color:#e6efe2;font:inherit}
 
 /* Preparación del lobby: botón de 10 segundos */
-#dh-prep{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,rgba(18,40,28,.96),rgba(4,8,6,.99));transition:opacity .35s}
+#dh-prep{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;background:linear-gradient(180deg,rgba(3,6,5,.4),rgba(3,6,5,.92) 80%),url('../assets/loading_wallpaper.webp') center/cover no-repeat,#050807;transition:opacity .35s}
 #dh-prep.off{opacity:0;pointer-events:none}
-.dh-prep-card{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(88%,460px);text-align:center}
-.dh-prep-card h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:26px;letter-spacing:4px;color:#f4ffde}
+.dh-prep-card{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(88%,520px);text-align:center;padding:26px 22px;border-radius:18px;background:rgba(8,16,12,.72);border:1px solid rgba(199,255,61,.35);box-shadow:0 20px 50px rgba(0,0,0,.6);backdrop-filter:blur(8px)}
+.dh-prep-card h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:clamp(26px,4.5vw,38px);letter-spacing:4px;color:#f4ffde;text-shadow:0 2px 12px rgba(0,0,0,.8)}
 .dh-prep-card p{margin:0;min-height:18px;color:#9fe0b4;font-size:13px}
 .dh-prep-card small{color:#7f9a8a;font-size:11px}
 #dh-prep-btn{position:relative;overflow:hidden;width:100%;padding:15px 12px;border-radius:12px;border:1px solid rgba(199,255,61,.5);background:rgba(10,18,12,.9);color:#f4ffde;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:3px}
-#dh-prep-btn i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(61,255,122,.35),rgba(199,255,61,.5))}
+#dh-prep-btn i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(46,230,200,.55),rgba(199,255,61,.75));box-shadow:0 0 18px rgba(199,255,61,.45)}
 #dh-prep-btn span{position:relative}
 #dh-prep-btn.ready{background:#c7ff3d;color:#0b1008}
 

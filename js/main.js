@@ -131,6 +131,8 @@ class DeadHorizon {
     this.graphics = initialPreset;
     this.resolutionScale = 100;
     try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
+    this.loadDistPct = 70;
+    try { const ld = parseInt(localStorage.getItem('deadHorizon.loadDist'), 10); if (ld >= 40 && ld <= 100) this.loadDistPct = ld; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
     this.quality = initialQuality;
     this.displayBrightness = 1;
@@ -595,13 +597,14 @@ class DeadHorizon {
   footSurface() {
     const pos = this.player.position;
     const shelter = this.bases.currentShelter;
-    let surface = shelter ? 'wood' : this.world.getSurface(pos.x, pos.z);
+    const onSlab = (this.bases.shelters || []).some((s) => s.big && Math.hypot(pos.x - s.x, pos.z - s.z) <= 28);
+    let surface = onSlab ? 'concrete' : shelter ? 'wood' : this.world.getSurface(pos.x, pos.z);
     const indoorKind = this.urban ? this.urban.indoorAt(pos.x, pos.z) : null;
     if (indoorKind) {
       surface = indoorKind === 'factory' ? 'metal' : (indoorKind === 'mall' || indoorKind === 'hospital' || indoorKind === 'station') ? 'tile' : 'concrete';
     }
     const rain = this.environment?.rainAmount || 0;
-    const wet = (shelter || indoorKind) ? 0 : rain;
+    const wet = (onSlab || shelter || indoorKind) ? 0 : rain;
     if (wet > 0.5 && (surface === 'dirt' || surface === 'grass')) surface = 'mud';
     this.currentSurface = surface;
     return { surface, wet };
@@ -1024,6 +1027,18 @@ class DeadHorizon {
         if (resVal) resVal.textContent = this.resolutionScale + ' %';
         this.applyRenderResolution();
         try { localStorage.setItem('deadHorizon.resScale', String(this.resolutionScale)); } catch (err) { /* sin almacenamiento */ }
+      });
+    }
+    const loadSlider = document.getElementById('opt-load-dist');
+    const loadVal = document.getElementById('opt-load-dist-val');
+    if (loadSlider) {
+      loadSlider.value = String(this.loadDistPct);
+      if (loadVal) loadVal.textContent = this.loadDistPct + ' %';
+      loadSlider.addEventListener('input', () => {
+        this.loadDistPct = Math.max(40, Math.min(100, parseInt(loadSlider.value, 10) || 70));
+        if (loadVal) loadVal.textContent = this.loadDistPct + ' %';
+        this.applyLoadDistance();
+        try { localStorage.setItem('deadHorizon.loadDist', String(this.loadDistPct)); } catch (err) { /* sin almacenamiento */ }
       });
     }
     const duoAlertBox = document.getElementById('opt-duo-alert');
@@ -1818,8 +1833,7 @@ class DeadHorizon {
     this.graphics = GRAPHICS_PRESETS[key];
     this.applyRenderResolution();
 
-    this.camera.far = this.graphics.drawDistance;
-    this.camera.updateProjectionMatrix();
+    this.applyLoadDistance();
     this.renderer.shadowMap.enabled = this.graphics.shadows;
     this.world.moon.castShadow = this.graphics.shadows;
     if (this.world.moon.shadow) {
@@ -1889,6 +1903,19 @@ class DeadHorizon {
     el.innerHTML = `GPU: <strong>${(this._gpuName || 'detectando').slice(0, 46)}</strong> · Ultra 4K ${yes ? 'disponible' : 'bloqueado por hardware'}`;
     const opt = document.querySelector('#opt-quality option[value="ultra4k"]');
     if (opt) opt.disabled = !yes;
+  }
+
+  // Zona que carga alrededor del jugador: 100% = como antes, 70% por defecto.
+  applyLoadDistance() {
+    const pct = Math.max(40, Math.min(100, this.loadDistPct ?? 70));
+    const base = (this.graphics && this.graphics.drawDistance) || 300;
+    if (this.camera) {
+      this.camera.far = Math.round(base * (0.6 + 0.4 * pct / 100));
+      this.camera.updateProjectionMatrix();
+    }
+    const radius = pct >= 85 ? 3 : pct >= 50 ? 2 : 1;
+    if (this.world && this.world.streaming && this.world.streaming.setViewRadius) this.world.streaming.setViewRadius(radius);
+    if (this.urban) this.urban.loadR = radius;
   }
 
   applyRenderResolution() {

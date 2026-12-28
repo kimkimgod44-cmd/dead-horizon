@@ -406,7 +406,7 @@ window.__dhLobbyPrep = (go) => {
   const tick = () => {
     const el_ = performance.now() - t0, p = Math.min(1, el_ / DUR);
     fill.style.width = (p * 100).toFixed(1) + '%';
-    if (p < 1) { txt.textContent = 'CARGANDO LOBBY… ' + Math.max(1, Math.ceil((DUR - el_) / 1000)) + ' s'; requestAnimationFrame(tick); return; }
+    if (p < 1) { txt.textContent = 'CARGANDO LOBBY… ' + Math.round(p * 100) + '% · ' + Math.max(1, Math.ceil((DUR - el_) / 1000)) + ' s'; requestAnimationFrame(tick); return; }
     if (!stepsDone) { txt.textContent = 'TERMINANDO…'; requestAnimationFrame(tick); return; }
     txt.textContent = 'ENTRAR AL LOBBY'; btn.disabled = false; btn.classList.add('ready'); setTimeout(enter, 600);
   };
