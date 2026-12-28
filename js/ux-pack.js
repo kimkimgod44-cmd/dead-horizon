@@ -709,3 +709,47 @@ document.addEventListener('click', (e) => {
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
 })();
+
+// Pase de temporada con niveles y recompensas reclamables
+(function dhPass() {
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('dh-pass-btn')) return;
+    clearInterval(iv);
+    const btn = document.createElement('button');
+    btn.id = 'dh-pass-btn'; btn.type = 'button'; btn.textContent = '🎟 Pase';
+    btn.style.cssText = 'position:absolute;top:172px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    menu.appendChild(btn);
+    btn.onclick = () => {
+      document.getElementById('dh-pass')?.remove();
+      let xp = 0;
+      try { xp = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').bonusXp || 0); } catch (e) {}
+      const level = Math.min(50, Math.floor(xp / 200) + 1);
+      const claimed = JSON.parse(localStorage.getItem('dh.passClaimed') || '[]');
+      const el = document.createElement('div');
+      el.id = 'dh-pass';
+      el.style.cssText = 'position:fixed;inset:0;z-index:86;background:linear-gradient(180deg,#1a2440,#0d1428);color:#fff;padding:18px;overflow:auto';
+      let rows = '';
+      for (let i = 1; i <= 10; i++) {
+        const reward = i * 50;
+        const can = level >= i && !claimed.includes(i);
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(245,185,33,.4);border-radius:6px;padding:12px;margin:8px 0;background:rgba(13,20,40,.9)"><span><b>Nivel ${i}</b> · 🪙 ${reward}</span><button data-lv="${i}" ${can ? '' : 'disabled'} style="background:${can ? '#f5b921' : '#555'};border:0;font-weight:900;padding:10px 18px;border-radius:6px;cursor:pointer">${claimed.includes(i) ? 'RECLAMADO' : can ? 'RECLAMAR' : '🔒'}</button></div>`;
+      }
+      el.innerHTML = `<button id="dh-pass-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer">← VOLVER</button>
+        <h2 style="color:#ffd83d;text-align:center">🎟 PASE DE TEMPORADA</h2>
+        <p style="text-align:center">Tu nivel: <b style="color:#ffd83d">${level}</b> · XP ${xp}</p>${rows}
+        <h3 style="color:#ffd83d">🕺 EMOTES</h3><p style="font-size:34px;text-align:center">👋 😎 💃 🕺 🙌 🔥</p>
+        <h3 style="color:#ffd83d">🔬 LABORATORIO</h3><p>Mejora tus armas jugando: cada nivel de pase da monedas para cofres y equipo.</p>`;
+      document.body.appendChild(el);
+      el.querySelector('#dh-pass-x').onclick = () => el.remove();
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-lv]'); if (!b || b.disabled) return;
+        const lv = Number(b.dataset.lv);
+        claimed.push(lv); localStorage.setItem('dh.passClaimed', JSON.stringify(claimed));
+        try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = (w.coins || 0) + lv * 50; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (err) {}
+        b.textContent = 'RECLAMADO'; b.disabled = true; b.style.background = '#555';
+      });
+    };
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
