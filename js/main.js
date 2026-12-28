@@ -5475,6 +5475,10 @@ class DeadHorizon {
       return;
     }
     this._menuBlank = false;
+    if (this.state === 'menu' && document.querySelector('.panel-screen.active')) {
+      this.updateFps(dt);
+      return;
+    }
     if (this.state === 'menu') {
       const nowMenu = performance.now();
       if (nowMenu - (this._menuRenderAt || 0) < 33) { this.updateFps(dt); return; }

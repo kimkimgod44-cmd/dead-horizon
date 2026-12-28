@@ -1119,3 +1119,8 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 /* ===== v62.23: el panel de amigos ya no tapa AJUSTES ===== */
 #lb-friends{right:118px!important;top:150px!important}
 @media (max-width:760px){#lb-friends{right:104px!important;width:150px!important}}
+
+/* ===== v62.24: fondos fijos en apartados, sin mundo 3D detras ===== */
+.panel-screen{background:linear-gradient(rgba(6,10,11,.82),rgba(8,15,13,.88)),url('../assets/bg-grunge.jpg') center/cover no-repeat!important;backdrop-filter:none!important}
+#screen-shop,#screen-weapons{background:linear-gradient(rgba(10,12,4,.78),rgba(8,15,13,.86)),url('../assets/bg-biohazard.jpg') center/cover no-repeat!important}
+#screen-friends,#screen-clans,#screen-missions,#screen-achievements{background:linear-gradient(rgba(12,10,6,.80),rgba(8,15,13,.88)),url('../assets/bg-periodicos.jpg') center/cover no-repeat!important}
