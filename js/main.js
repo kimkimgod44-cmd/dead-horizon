@@ -4783,6 +4783,10 @@ class DeadHorizon {
   }
 
   update(dt) {
+    if (this.player && (!Number.isFinite(this.player.position.x) || !Number.isFinite(this.player.position.y) || !Number.isFinite(this.player.position.z))) {
+      this.player.position.set(0, 2, 16);
+      if (this.player.group) this.player.group.position.copy(this.player.position);
+    }
     this.updateCollisionDebug(dt);
     if (this.state === 'paused') return;
     if (this.state === 'menu') {

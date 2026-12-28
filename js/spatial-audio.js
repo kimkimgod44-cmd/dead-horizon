@@ -133,6 +133,8 @@ export class SpatialAudio {
 
   updateVehicleEngine(sound, speed, throttle) {
     if (!sound || !this.ready) return;
+    speed = Number.isFinite(speed) ? speed : 0;
+    throttle = Number.isFinite(throttle) ? throttle : 0;
     if (sound.userData?._engineStopTimer) {
       clearTimeout(sound.userData._engineStopTimer);
       sound.userData._engineStopTimer = null;

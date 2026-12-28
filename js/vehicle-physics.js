@@ -137,6 +137,15 @@ export class CarDynamics {
   get lateralSpeed() { return this.vx * Math.cos(this.heading) - this.vz * Math.sin(this.heading); }
 
   step(dt, throttle, steer, handbrake, powered = true, surfaceGrip = 1) {
+    dt = Number.isFinite(dt) ? Math.min(0.05, Math.max(0, dt)) : 0;
+    throttle = Number.isFinite(throttle) ? Math.max(-1, Math.min(1, throttle)) : 0;
+    steer = Number.isFinite(steer) ? Math.max(-1, Math.min(1, steer)) : 0;
+    surfaceGrip = Number.isFinite(surfaceGrip) ? Math.max(0.1, Math.min(2, surfaceGrip)) : 1;
+    if (!Number.isFinite(this.heading)) this.heading = 0;
+    if (!Number.isFinite(this.vx)) this.vx = 0;
+    if (!Number.isFinite(this.vz)) this.vz = 0;
+    if (!Number.isFinite(this.yaw)) this.yaw = 0;
+    if (!Number.isFinite(this.boost)) this.boost = 0;
     const sh = Math.sin(this.heading), ch = Math.cos(this.heading);
     let f = this.forwardSpeed;
     let l = this.lateralSpeed;
@@ -172,6 +181,11 @@ export class CarDynamics {
     this.vz = ch2 * f - sh2 * l;
     this.longAcc = (f - prevF) / Math.max(dt, 1e-4);
     this.latAcc = this.yaw * f;
+    if (!Number.isFinite(this.vx) || !Number.isFinite(this.vz) || !Number.isFinite(this.heading)) {
+      this.vx = 0; this.vz = 0; this.yaw = 0;
+      if (!Number.isFinite(this.heading)) this.heading = 0;
+      f = 0; l = 0;
+    }
     return { forward: f, lateral: l };
   }
 }

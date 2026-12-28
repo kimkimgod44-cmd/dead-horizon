@@ -1421,6 +1421,8 @@ export class AudioSystem {
   }
 
   updateEngine(speed = 0, throttle = 0, kind = 'car') {
+    speed = Number.isFinite(speed) ? speed : 0;
+    throttle = Number.isFinite(throttle) ? Math.max(0, Math.min(1, throttle)) : 0;
     if (!this.engine) { this.startEngine(kind); if (!this.engine) return; }
     const e = this.engine;
     const now = this.ctx.currentTime;
