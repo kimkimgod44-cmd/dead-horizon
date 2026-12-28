@@ -391,7 +391,10 @@ window.__dhMatchInit = (onProgress) => {
 };
 
 window.__dhLobbyPrep = (go) => {
-  if (window.__dhPrepDone || !G) { window.__dhPrepDone = true; go(); return; }
+  let prepSeen = false;
+  try { prepSeen = sessionStorage.getItem('dh.lobbyPrepDone') === '1'; } catch (e) { /* sin almacenamiento */ }
+  if (window.__dhPrepDone || prepSeen || !G) { window.__dhPrepDone = true; go(); return; }
+  try { sessionStorage.setItem('dh.lobbyPrepDone', '1'); } catch (e) { /* sin almacenamiento */ }
   window.__dhPrepDone = true;
   const DUR = 10000;
   const el = document.createElement('div'); el.id = 'dh-prep';

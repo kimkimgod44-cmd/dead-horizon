@@ -121,7 +121,13 @@ export class GraphicsGate {
   }
 
   finish(choice) {
-    try { localStorage.setItem(K_CHOICE, choice); } catch (e) { /* sin almacenamiento */ }
+    try {
+      localStorage.setItem(K_CHOICE, choice);
+      const dest = `${localStorage.getItem('cloneXit.map.v1') || 'original'}|${localStorage.getItem('dh.mode') || 'none'}|${localStorage.getItem('dh.mod') || 'none'}`;
+      const seen = JSON.parse(localStorage.getItem('cloneXit.gfxChoiceFor') || '{}');
+      seen[dest] = choice;
+      localStorage.setItem('cloneXit.gfxChoiceFor', JSON.stringify(seen));
+    } catch (e) { /* sin almacenamiento */ }
     this.markLast();
     const go = () => this.game.showScreen('menu');
     // Primero se prepara el lobby poco a poco (botón de 10 s) y luego se entra

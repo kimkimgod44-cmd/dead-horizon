@@ -1074,3 +1074,21 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
   #btn-copy-id,#btn-quick-mute,#btn-quick-theme,#btn-install){display:none !important}
 #ux-ft-lobby{display:flex;flex-wrap:wrap;gap:6px;padding:8px 2px}
 #ux-ft-lobby .lb-chip{position:static !important}
+
+/* ===== v62.4: lobby renovado (cristal, un acento lima, fondo que respira) ===== */
+#screen-menu.lobby-screen{background-position:center 32%!important}
+#screen-menu.lobby-screen::before{background:linear-gradient(180deg,rgba(0,0,0,.34) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 58%,rgba(0,0,0,.58) 100%)!important}
+#screen-menu .lb-btn,#screen-menu .lb-chip,#lb-friends,#screen-menu .lb-plate-box{
+  background:rgba(10,16,13,.62)!important;border:1px solid rgba(255,255,255,.16)!important;
+  border-left:3px solid #c7ff3d!important;border-radius:9px!important;
+  backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#screen-menu .lb-btn{height:clamp(28px,8.2vh,38px);font-size:12.5px}
+#screen-menu .lb-btn:active,#screen-menu .lb-chip:active{background:rgba(199,255,61,.22)!important}
+#screen-menu .lb-chip{border-left:1px solid rgba(255,255,255,.16)!important;border-bottom:2px solid #c7ff3d!important}
+#lb-friends .lbf-head button{background:#c7ff3d}
+.lbf-row button{color:#c7ff3d;border-color:rgba(199,255,61,.5)}
+#screen-menu .lb-center::before{content:"";position:absolute;left:50%;top:46%;width:min(46vmin,420px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(46,230,200,.20),rgba(199,255,61,.08) 45%,transparent 68%);pointer-events:none}
+#lb-map-btn{height:30px!important;padding:0 14px!important;border-radius:9px!important;border:1px solid rgba(199,255,61,.65)!important;background:rgba(10,16,13,.72)!important;color:#eaffc9!important;font-size:13px!important;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#screen-menu #menu-mode-indicator{border-radius:9px!important;backdrop-filter:blur(6px)}
+#screen-menu .lb-play{border-radius:12px!important;box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 22px rgba(199,255,61,.35)}
+#screen-menu #net-status{background:rgba(10,16,13,.62);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;backdrop-filter:blur(6px)}

@@ -1,5 +1,6 @@
 import './account-scope.js';
 import { recommendGraphicsPreset } from './graphics-preset.mjs';
+import { activeMap, setActiveMap } from './terrain.js';
 import { trackTelemetry } from './telemetry.js';
 import { getApiBase } from './api-config.js';
 import { getShopState } from './shop-api.mjs';
@@ -131,7 +132,7 @@ class DeadHorizon {
     this.graphics = initialPreset;
     this.resolutionScale = 100;
     try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
-    this.loadDistPct = 70;
+    this.loadDistPct = 50;
     try { const ld = parseInt(localStorage.getItem('deadHorizon.loadDist'), 10); if (ld >= 40 && ld <= 100) this.loadDistPct = ld; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
     this.quality = initialQuality;
@@ -568,9 +569,45 @@ class DeadHorizon {
       fill.style.width = value + '%';
       label.textContent = text;
       if (index < steps.length) setTimeout(tick, 260);
-      else setTimeout(() => this.showScreen(this.gfxGate ? 'gfxgate' : 'menu'), 360);
+      else setTimeout(() => this.showScreen(this.gfxGate && this.shouldShowGfxGate() ? 'gfxgate' : 'menu'), 360);
     };
     setTimeout(tick, 280);
+  }
+
+  // La elección de gráficos sale solo la primera vez, o si el mundo/modo
+  // elegido es pesado y los gráficos actuales pueden trabar el celular.
+  shouldShowGfxGate() {
+    try {
+      const choice = localStorage.getItem('cloneXit.gfxChoice');
+      if (!choice) return true;
+      const map = activeMap();
+      const mode = localStorage.getItem('dh.mode') || 'none';
+      const mod = localStorage.getItem('dh.mod') || 'none';
+      const heavy = map === 'nexterra' || map === 'isla' || mode === 'endless' || mode === 'siege' || mod === 'horde';
+      if (!heavy) return false;
+      const quality = localStorage.getItem('deadHorizon.graphicsQuality') || 'low';
+      if (!['standard', 'high', 'max', 'ultra4k', 'custom'].includes(quality)) return false;
+      const seen = JSON.parse(localStorage.getItem('cloneXit.gfxChoiceFor') || '{}');
+      return !seen[`${map}|${mode}|${mod}`];
+    } catch (e) { return false; }
+  }
+
+  // Al salir de una partida en otro mapa/modo se vuelve al mundo 0 (normal).
+  resetToWorldZero() {
+    try {
+      localStorage.removeItem('dh.mode');
+      localStorage.removeItem('dh.mod');
+      localStorage.removeItem('dh.endless');
+    } catch (e) { /* sin almacenamiento */ }
+    this._modeInit = false;
+    this._gameMode = 'none';
+    const inRoom = !!(this.multiplayer && this.multiplayer.currentRoom);
+    if (!inRoom && activeMap() !== 'original') {
+      setActiveMap('original');
+      setTimeout(() => location.reload(), 250);
+      return true;
+    }
+    return false;
   }
 
   // Cada partida nueva: empieza de día y con una semilla de mundo distinta
@@ -854,7 +891,9 @@ class DeadHorizon {
     });
     document.querySelectorAll('[data-back="menu"]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (this.state === 'playing' || this.state === 'paused') this.endGame();
+        const inMatch = ['playing', 'paused', 'victory', 'extracting'].includes(this.state)
+          || document.querySelector('#screen-gameover.active, #screen-victory.active');
+        if (inMatch) this.endGame();
         this.showScreen('menu');
       });
     });
@@ -1824,7 +1863,7 @@ class DeadHorizon {
   }
 
   applyGraphicsQuality(value) {
-    let key = value === 'auto' ? this.getRecommendedGraphicsPreset() : (GRAPHICS_PRESETS[value] ? value : 'standard');
+    let key = value === 'auto' ? this.getRecommendedGraphicsPreset() : (GRAPHICS_PRESETS[value] ? value : 'low');
     if (key === 'ultra4k' && !this.supports4K()) {
       key = 'max';
       if (this.depth3 && this.depth3.showToast) this.depth3.showToast('4K no disponible en esta GPU. Se aplicó Máximo.', 4200);
@@ -1913,7 +1952,7 @@ class DeadHorizon {
       this.camera.far = Math.round(base * (0.6 + 0.4 * pct / 100));
       this.camera.updateProjectionMatrix();
     }
-    const radius = pct >= 85 ? 3 : pct >= 50 ? 2 : 1;
+    const radius = pct >= 85 ? 3 : pct >= 55 ? 2 : 1;
     if (this.world && this.world.streaming && this.world.streaming.setViewRadius) this.world.streaming.setViewRadius(radius);
     if (this.urban) this.urban.loadR = radius;
   }
@@ -2249,6 +2288,7 @@ class DeadHorizon {
     }
     this.clearMatchHud();
     this.state = 'menu';
+    this.resetToWorldZero();
   }
 
   refreshWeatherButtons() {

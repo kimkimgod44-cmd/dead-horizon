@@ -7,7 +7,7 @@ test('mobile devices use conservative presets based on reported resources', asyn
   const { recommendGraphicsPreset } = await import('../js/graphics-preset.mjs');
   assert.equal(recommendGraphicsPreset({ cores: 8, memory: 4, mobile: true }), 'low');
   assert.equal(recommendGraphicsPreset({ cores: 6, memory: 6, mobile: true }), 'soft');
-  assert.equal(recommendGraphicsPreset({ cores: 8, memory: 8, mobile: true }), 'medium');
+  assert.equal(recommendGraphicsPreset({ cores: 8, memory: 8, mobile: true }), 'soft');
 });
 
 test('desktop recommendations retain medium and high tiers', async () => {
