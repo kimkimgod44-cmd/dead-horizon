@@ -1148,3 +1148,14 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 .ff-mode small{color:#c8d2e8}
 .ff-mode.sel{background:linear-gradient(135deg,#f5b921,#f5a921);color:#1a1200}
 .ff-mode.sel small{color:#4a3800}
+
+/* v62.32: recompensa diaria 7 dias estilo FF */
+#ff-daily{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(4,8,20,.78)}
+#ff-daily .box{background:linear-gradient(180deg,#1a2440,#0d1428);border:2px solid #f5b921;border-radius:6px;padding:22px;text-align:center;color:#fff;max-width:92vw}
+#ff-daily h2{color:#ffd83d;letter-spacing:2px;margin:0 0 4px}
+#ff-daily .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:16px 0}
+#ff-daily .day{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.25);border-radius:4px;padding:10px 4px;font-size:12px}
+#ff-daily .day b{display:block;font-size:20px}
+#ff-daily .day.today{border-color:#f5b921;background:rgba(245,185,33,.22)}
+#ff-daily .day.done{opacity:.45}
+#ff-daily button{background:linear-gradient(180deg,#ffd83d,#f5a921);color:#1a1200;font-weight:900;letter-spacing:2px;border:0;border-radius:4px;padding:12px 40px;font-size:17px;cursor:pointer}

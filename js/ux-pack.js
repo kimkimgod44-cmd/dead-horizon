@@ -461,3 +461,36 @@ document.addEventListener('click', (e) => {
   const play = document.getElementById('btn-play');
   if (play) play.click();
 });
+
+// Recompensa diaria de 7 dias estilo FF
+(function ffDaily() {
+  const REWARDS = [50, 80, 100, 120, 150, 200, 300];
+  const today = () => new Date().toISOString().slice(0, 10);
+  let st = { day: 0, last: '' };
+  try { st = JSON.parse(localStorage.getItem('dh.daily7') || 'null') || st; } catch (e) {}
+  if (st.last === today() || document.getElementById('ff-daily')) return;
+  const show = () => {
+    if (document.getElementById('ff-daily')) return;
+    const day = st.day % 7;
+    const el = document.createElement('div');
+    el.id = 'ff-daily';
+    el.innerHTML = `<div class="box"><h2>RECOMPENSA DIARIA</h2><small>Entra cada día y gana más monedas</small>
+      <div class="days">${REWARDS.map((r, i) => `<div class="day ${i < day ? 'done' : i === day ? 'today' : ''}"><b>🪙</b>Día ${i + 1}<br>${r}</div>`).join('')}</div>
+      <button type="button">RECLAMAR</button></div>`;
+    document.body.appendChild(el);
+    el.querySelector('button').onclick = () => {
+      try {
+        const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || 'null');
+        if (w && Number.isSafeInteger(w.coins)) { w.coins += REWARDS[day]; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); }
+        localStorage.setItem('dh.daily7', JSON.stringify({ day: st.day + 1, last: today() }));
+      } catch (e) {}
+      el.querySelector('.box').innerHTML = `<h2>🎉 FELICIDADES</h2><p>Ganaste <b>🪙 ${REWARDS[day]} monedas</b></p><button type="button">OK</button>`;
+      el.querySelector('button').onclick = () => el.remove();
+    };
+  };
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (menu && menu.classList.contains('active')) { clearInterval(iv); setTimeout(show, 900); }
+  }, 700);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
