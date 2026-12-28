@@ -1991,6 +1991,11 @@ class DeadHorizon {
 
   // Botón INICIAR PARTIDA: si estás en una sala, avisa a la sala; si no, juegas solo
   playPressed() {
+    if (!this.auth?.sessionVerified || !this.auth?.token || !this.auth?.user) {
+      this.auth?.overlay?.classList.remove('hidden');
+      this.auth?.showMessage?.('Necesitas una cuenta y una sesión válida para jugar.');
+      return;
+    }
     const inRoom = this.lobby && this.lobby.mode === 'multiplayer' && this.lobby.activeRoom && this.multiplayer && this.multiplayer.currentRoom;
     if (inRoom) {
       this.multiplayer.startRoom();
@@ -2036,6 +2041,13 @@ class DeadHorizon {
   }
 
   startGame() {
+    // Defensa central del cliente: cubre entrenamiento, solitario y cualquier
+    // otro botón que intente iniciar una partida sin sesión validada.
+    if (!this.auth?.sessionVerified || !this.auth?.token || !this.auth?.user) {
+      this.auth?.overlay?.classList.remove('hidden');
+      this.auth?.showMessage?.('Necesitas una cuenta y una sesión válida para jugar.');
+      return;
+    }
     // En multijugador el tiempo de la sala se detiene mientras se juega
     if (this.multiplayer && this.multiplayer.currentRoom && this.multiplayer.freezeRoomTimer) {
       this.multiplayer.freezeRoomTimer();
