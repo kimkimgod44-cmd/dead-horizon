@@ -1015,6 +1015,78 @@ export class AudioSystem {
     this.noiseBurst(0.08, 1200, 2.0, 0.18);
   }
 
+  zombieDeath() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    // Gemido final descendente + desgarre
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(120 + Math.random() * 40, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.7);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(700, now);
+    filter.frequency.exponentialRampToValueAtTime(160, now + 0.7);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.16 * (this.zombiesVol ?? 1), now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.75);
+    this.noiseBurst(0.18, 320, 1.8, 0.12 * (this.zombiesVol ?? 1));
+  }
+
+  thunder() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    // Retumbo grave y largo
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(48, now);
+    osc.frequency.exponentialRampToValueAtTime(26, now + 1.8);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(240, now);
+    filter.frequency.exponentialRampToValueAtTime(90, now + 1.8);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 2.05);
+    // Crujido inicial
+    this.noiseBurst(0.5, 900, 1.4, 0.22);
+  }
+
+  hordeRoar() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    // Rugido lejano de una masa de infectados
+    for (const base of [58, 74, 92]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.linearRampToValueAtTime(base * 0.7, now + 2.4);
+      osc.detune.value = (Math.random() - 0.5) * 14;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(360, now);
+      filter.frequency.linearRampToValueAtTime(150, now + 2.4);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.08 * (this.zombiesVol ?? 1), now + 0.4);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+      osc.connect(filter).connect(gain).connect(this.master);
+      osc.start(now);
+      osc.stop(now + 2.6);
+    }
+  }
+
   zombieSpit() {
     if (!this.ctx) return;
     const ctx = this.ctx;

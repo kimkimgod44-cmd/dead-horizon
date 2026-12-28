@@ -389,7 +389,7 @@ function verifyPage(res, status, title, message) {
 
 const newPlayerId = () => createNextPlayerId(pool);
 
-const WELCOME_BG = 'https://kimkimgod44-cmd.github.io/dead-horizon/assets/bienvenida.jpg';
+const WELCOME_BG = 'https://kimkimgod44-cmd.github.io/dead-horizon/assets/bienvenida.webp';
 const WHATSAPP_CANAL = 'https://whatsapp.com/channel/0029VbDDvAt1XquedSsO4w21';
 
 async function sendWelcomeEmail(user) {
@@ -1772,9 +1772,10 @@ wss.on('connection', (ws) => {
           return;
         }
       } else {
-        // Los invitados no pueden elegir el nombre de una cuenta existente.
-        me.username = 'Invitado_' + me.id.slice(-6);
-        me.authenticated = false;
+        // Sin cuenta verificada no hay acceso: no existen invitados ni cuentas fantasma.
+        sendTo(ws, { type: 'auth_error', error: 'Inicia sesión con tu cuenta para jugar en línea.' });
+        ws.close(4001, 'Authentication required');
+        return;
       }
       me.joined = true;
       me.avatar = String(msg.avatar || me.avatar || '').slice(0, 16);
@@ -2159,8 +2160,45 @@ wss.on('connection', (ws) => {
     }
 
     // Mensajes de equipo (multijugador extendido): se reenvían a la sala
-    if (['ammo_gift','beacon_flare','heal_gift','radar_ping','tactical_ping','team_emote','vehicle_horn','zombie_eliminated'].includes(msg.type)) {
+    if (['ammo_gift','beacon_flare','heal_gift','radar_ping','tactical_ping','team_emote','vehicle_horn','zombie_eliminated','horde_state'].includes(msg.type)) {
       broadcastRoom(room, { ...msg, id: me.id, username: me.username }, ws);
+      return;
+    }
+
+    // Instantánea de infectados del anfitrión: se reenvía al resto de la sala
+    if (msg.type === 'zombie_state') {
+      if (room.host !== me.id) return;
+      // Límite de tráfico: 6 instantáneas por segundo y por jugador
+      const nowSnap = Date.now();
+      if (!me.zSnapWin || nowSnap - me.zSnapWin.t > 1000) me.zSnapWin = { t: nowSnap, n: 0 };
+      if (++me.zSnapWin.n > 6) return;
+      if (!Array.isArray(msg.z) || msg.z.length > 40) return;
+      const rows = [];
+      for (const row of msg.z) {
+        if (!Array.isArray(row) || row.length !== 7) continue;
+        const [ti, x, y, z, yaw, id, hp] = row;
+        if (!Number.isInteger(ti) || ti < 0 || ti > 32) continue;
+        if (![x, y, z, yaw, hp].every((v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 20000)) continue;
+        if (typeof id !== 'string' || !id || id.length > 80) continue;
+        rows.push([ti, x, y, z, yaw, id, hp]);
+      }
+      if (!rows.length) return;
+      broadcastRoom(room, { type: 'zombie_state', hostId: me.id, z: rows }, ws);
+      return;
+    }
+
+    // Disparos de los invitados: el anfitrión es quien aplica el daño
+    if (msg.type === 'zombie_hit') {
+      // Límite de tráfico: 60 impactos por segundo y por jugador
+      const nowHit = Date.now();
+      if (!me.zHitWin || nowHit - me.zHitWin.t > 1000) me.zHitWin = { t: nowHit, n: 0 };
+      if (++me.zHitWin.n > 60) return;
+      if (typeof msg.id !== 'string' || !msg.id || msg.id.length > 80) return;
+      const amount = Number(msg.amount);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 4000) return;
+      const hostWs = roomMembers(room).find((w) => clients.get(w)?.id === room.host);
+      if (!hostWs) return;
+      sendTo(hostWs, { type: 'zombie_hit', id: msg.id, amount, head: !!msg.head, from: me.username });
       return;
     }
 
@@ -2220,3 +2258,21 @@ wss.on('connection', (ws) => {
 server.listen(port, () => {
   console.log(`Servidor Multijugador y API Dead Horizon activo en puerto ${port}`);
 });
+
+// Limpieza de cuentas fantasma: borra registros que nunca se verificaron por Gmail.
+async function purgeUnverifiedAccounts() {
+  if (!dbReady) return;
+  try {
+    const r = await pool.query(
+      `DELETE FROM users
+       WHERE verified = false
+         AND github_id IS NULL
+         AND created_at < NOW() - INTERVAL '48 hours'`
+    );
+    if (r.rowCount) console.log(`Cuentas sin verificar eliminadas: ${r.rowCount}`);
+  } catch (err) {
+    console.error('No se pudo limpiar cuentas sin verificar:', err.message);
+  }
+}
+setTimeout(purgeUnverifiedAccounts, 60 * 1000).unref?.();
+setInterval(purgeUnverifiedAccounts, 6 * 60 * 60 * 1000).unref?.();

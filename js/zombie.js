@@ -25,10 +25,16 @@ export class ZombieManager {
     this.hordeWave = 0;
     this.hordeSpawnFailures = 0;
     this.maxHordeAlive = 80;
+    this.hordeMultiplier = 1;
+    try { const m = parseFloat(localStorage.getItem('dh.hordeMult')); if (m >= 1 && m <= 20) this.hordeMultiplier = m; } catch (e) {}
+    this.endless = false;
+    try { this.endless = localStorage.getItem('dh.endless') === '1'; } catch (e) {}
     this.maxTotalAlive = 100;
     this.alertMaterials = this.createAlertMaterials();
     this.spawnAll();
   }
+
+  get gameRef() { return this.game || (this.player && this.player.game) || null; }
 
   setSpatialAudio(spatial) {
     this.spatialAudio = spatial;
@@ -142,6 +148,7 @@ export class ZombieManager {
     const speedFactor = 0.9 + Math.random() * 0.2;
     const initialSpeed = config.speed * speedFactor;
     const zombie = {
+      flankSeed: this.zombieIdCounter + 1,
       id: `z_${Date.now().toString(36)}_${(++this.zombieIdCounter).toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       model,
       type,
@@ -180,6 +187,13 @@ export class ZombieManager {
       screamed: false
     };
     model.userData.entity = zombie;
+    if (type === 'bloater') {
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff8a1a', transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+      glow.position.set(0, 1.15, 0.22);
+      glow.userData.uxOwnedGeometry = true;
+      model.add(glow);
+      zombie.glowMesh = glow;
+    }
     const alertIcon = new THREE.Sprite(this.alertMaterials.alert);
     alertIcon.scale.set(0.55, 0.55, 1);
     alertIcon.position.set(0, 2.18, 0);
@@ -194,9 +208,10 @@ export class ZombieManager {
   startHorde(count = null) {
     if (this.hordeActive) return false;
     const nextWave = this.hordeWave + 1;
-    const requested = count == null ? Math.min(32, 12 + nextWave * 3) : Number(count);
+    const mult = this.hordeMultiplier || 1;
+    const requested = count == null ? Math.min(48, Math.round((16 + nextWave * 5) * mult)) : Number(count);
     if (!Number.isFinite(requested)) return false;
-    const size = Math.max(0, Math.min(32, Math.floor(requested)));
+    const size = Math.max(0, Math.min(48, Math.floor(requested)));
     if (size === 0) return false;
     this.hordeWave = nextWave;
     this.hordeActive = true;
@@ -217,7 +232,9 @@ export class ZombieManager {
       if (this.canStand(x, z)) { valid = true; break; }
     }
     if (!valid) return false;
-    const type = this.hordeWave > 2 && Math.random() < 0.18 ? 'brute'
+    const type = this.hordeWave > 3 && Math.random() < 0.08 ? 'bloater'
+      : this.hordeWave > 2 && Math.random() < 0.10 ? 'climber'
+      : this.hordeWave > 2 && Math.random() < 0.18 ? 'brute'
       : Math.random() < 0.28 ? 'runner'
       : Math.random() < 0.2 ? 'spitter'
       : Math.random() < 0.1 ? 'screamer'
@@ -232,6 +249,7 @@ export class ZombieManager {
     const meshes = [];
     for (const z of this.zombies) {
       if (z.state === 'dead') continue;
+      if (z.slowTimer > 0) { z.slowTimer -= dt; if (z.state !== 'dead') z.speed = Math.min(z.speed, (z.baseSpeed || z.speed) * 0.45); } else if (z.state !== 'dead' && z.speed < (z.baseSpeed || z.speed)) { z.speed = z.baseSpeed; }
       z.model.traverse((child) => {
         if (child.isMesh) {
           child.userData.entity = z;
@@ -268,8 +286,10 @@ export class ZombieManager {
     zombie.headLost = headshot;
     if (headshot) zombie.model.userData.parts.head.visible = false;
     this.kills++;
+    if (this.audio && this.audio.zombieDeath) this.audio.zombieDeath();
     if (this.game && this.game.skills) this.game.skills.onKill(headshot);
     if (this.game && this.game.status) this.game.status.onHurt(1);
+    if (zombie.type === 'bloater' && !zombie.exploded) this.explodeBloater(zombie);
     if (zombie.config.screams && !zombie.screamed) {
       zombie.screamed = true;
       this.startHorde(8 + this.hordeWave * 2);
@@ -277,9 +297,42 @@ export class ZombieManager {
     }
   }
 
+  explodeBloater(zombie) {
+    zombie.exploded = true;
+    if (zombie.glowMesh) zombie.glowMesh.visible = false;
+    const pos = zombie.model.position;
+    const R = 5.5;
+    const gr = this.gameRef;
+    const fx = gr ? (gr.effects || gr.fx || null) : null;
+    const p3 = new THREE.Vector3(pos.x, pos.y + 1.1, pos.z);
+    if (fx && fx.bloodBurst) { fx.bloodBurst(p3, true); fx.bloodBurst(p3.clone().add(new THREE.Vector3(0.3, 0.2, 0)), true); }
+    if (this.audio && this.audio.crash) this.audio.crash(1.2);
+    if (this.audio && this.audio.thunder) this.audio.thunder();
+    // Daño al jugador según la cercanía
+    const dp = Math.hypot(this.player.position.x - pos.x, this.player.position.z - pos.z);
+    if (dp < R && this.player.alive !== false) {
+      const k = 1 - dp / R;
+      this.player.damage(Math.round(10 + 30 * k) * (gr && gr.damageMult ? gr.damageMult : 1), pos);
+    }
+    // Daño en cadena a otros infectados cercanos
+    for (const other of this.zombies) {
+      if (other === zombie || other.state === 'dead') continue;
+      const d = Math.hypot(other.model.position.x - pos.x, other.model.position.z - pos.z);
+      if (d < R) this.damage(other, Math.round(140 * (1 - d / R)) + 20, { stagger: 1.4 });
+    }
+    if (this.emitNoise) this.emitNoise(pos.clone(), 40, 3, 'explosion');
+  }
+
   damage(zombie, amount, info = {}) {
-    // Las réplicas son solo visuales: ningún cliente no anfitrión decide daño o eliminaciones.
-    if (this.networkReplica) return { killed: false, damage: 0, dismembered: false };
+    // Las réplicas son visuales: el invitado avisa al anfitrión y él aplica el daño real.
+    if (this.networkReplica) {
+      const replicaAmount = Number(amount);
+      if (zombie && zombie.id && Number.isFinite(replicaAmount) && replicaAmount > 0) {
+        zombie.hitFlash = 0.12;
+        try { this.onReplicaHit?.(zombie, Math.min(4000, replicaAmount), info); } catch (e) { /* sin conexión */ }
+      }
+      return { killed: false, damage: 0, dismembered: false };
+    }
     const damageAmount = Number(amount);
     if (!zombie || zombie.state === 'dead' || !Number.isFinite(damageAmount) || damageAmount <= 0) {
       return { killed: false, damage: 0, dismembered: false };
@@ -663,7 +716,7 @@ export class ZombieManager {
     } else {
       this.hordeSpawnTimer -= dt;
       if (this.hordeQueue > 0 && this.hordeSpawnTimer <= 0) {
-        this.hordeSpawnTimer = 0.32;
+        this.hordeSpawnTimer = 0.18; // Invasión rápida de horda
         const spawned = this.spawnHordeZombie();
         if (spawned === true) {
           this.hordeQueue--;
@@ -678,7 +731,7 @@ export class ZombieManager {
       }
       if (this.hordeQueue <= 0 && !this.zombies.some((z) => z.inHorde && z.state !== 'dead')) {
         this.hordeActive = false;
-        this.hordeTimer = 180;
+        this.hordeTimer = this.endless ? 6 : 180;
         if (this.onHordeEnd) this.onHordeEnd(this.hordeWave);
       }
     }
@@ -716,6 +769,7 @@ export class ZombieManager {
         if (tm && tm.emissive) { tm.emissive.setRGB(flash, 0, 0); if ('emissiveIntensity' in tm) tm.emissiveIntensity = flash > 0 ? 0.6 : 0; }
       }
 
+      if (z.glowMesh && z.glowMesh.visible) { const s = 1 + Math.sin(performance.now() * 0.008 + z.walkTime) * 0.25; z.glowMesh.scale.setScalar(s); }
       const eyes = model.userData.uxEyes;
       if (eyes) {
         const k = (z.state === 'chase' || z.state === 'attack') ? 1 : (z.state === 'idle' || z.state === 'return') ? 0.3 : 0.6;
@@ -820,11 +874,33 @@ export class ZombieManager {
       } else if (z.state === 'chase') {
         if (distance > 1.85) {
           let speed = z.speed;
-          if (z.type === 'runner' && distance < 13) speed *= 1.32;
+          if (z.type === 'runner' && distance < 15) speed *= 1.38; // Corredor más feroz
           if (z.cornered && z.lastKnown) speed *= 0.85;
-          const tx = z.cornered && z.lastKnown ? z.lastKnown.x : this.player.position.x;
-          const tz = z.cornered && z.lastKnown ? z.lastKnown.z : this.player.position.z;
+          // IA DE FLANQUEO / ENCERRAMIENTO:
+          // Desfase angular para que la horda rodee al jugador y no choquen entre sí en fila
+          const flankAngle = (((z.flankSeed || 0) % 7) - 3) * 0.28;
+          const pPos = this.player.position;
+          const cosF = Math.cos(flankAngle), sinF = Math.sin(flankAngle);
+          const relX = (z.cornered && z.lastKnown ? z.lastKnown.x : pPos.x) - model.position.x;
+          const relZ = (z.cornered && z.lastKnown ? z.lastKnown.z : pPos.z) - model.position.z;
+          const tx = model.position.x + (relX * cosF - relZ * sinF);
+          const tz = model.position.z + (relX * sinF + relZ * cosF);
+          let leapLift = 0;
+          if (z.type === 'climber') {
+            z.leapCd = (z.leapCd ?? (1.5 + Math.random() * 2)) - dt;
+            if (z.leapT > 0) {
+              z.leapT -= dt;
+              const k = Math.min(1, Math.max(0, 1 - z.leapT / 0.55));
+              leapLift = Math.sin(Math.PI * k) * 1.5;
+              speed *= 3.4;
+              if (z.leapT <= 0) z.leapCd = 3.2 + Math.random() * 2.2;
+            } else if (z.leapCd <= 0 && distance > 3.5 && distance < 11) {
+              z.leapT = 0.55; z.leapCd = 99;
+              if (audio && audio.zombieGrowlType) audio.zombieGrowlType('runner');
+            }
+          }
           this.moveToward(z, tx, tz, speed, dt);
+          if (z.type === 'climber') { model.position.y += leapLift - (z.liftApplied || 0); z.liftApplied = leapLift; }
         } else {
           this.setState(z, 'attack');
         }
@@ -836,7 +912,11 @@ export class ZombieManager {
           if (z.attackTimer <= 0) {
             z.attackTimer = z.type === 'brute' ? 1.5 : 1.15;
             z.attackAnim = 0.34;
-            this.player.damage(z.damage, model.position);
+            this.player.damage(z.damage * (this.gameRef && this.gameRef.damageMult ? this.gameRef.damageMult : 1), model.position);
+            if (z.type === 'climber' && this.gameRef && this.gameRef.drivingVehicle && Number.isFinite(this.gameRef.drivingVehicle.health)) {
+              const v = this.gameRef.drivingVehicle;
+              v.health = Math.max(0, v.health - 2.5);
+            }
             if (audio && audio.zombieBite) audio.zombieBite();
           }
         }

@@ -1,0 +1,13 @@
+/* Solo ACOMODO de botones del lobby (sin cambiar colores ni estilo) */
+@media (orientation:landscape) and (max-height:520px){
+  #screen-menu .lb-left{display:grid !important;grid-template-columns:repeat(2,68px) !important;gap:6px !important;width:auto !important;top:52px !important;left:10px !important}
+  #screen-menu .lb-right{display:grid !important;grid-template-columns:68px !important;gap:6px !important;width:auto !important;top:52px !important;right:10px !important;left:auto !important;justify-content:end}
+  #screen-menu .lb-btn{width:68px !important;height:52px !important;min-height:0 !important;padding:3px 2px !important;flex-direction:column !important;justify-content:center !important;align-items:center !important;gap:2px !important;text-align:center !important}
+  #screen-menu .lb-btn i{font-size:19px !important;width:auto !important;line-height:1}
+  #screen-menu .lb-btn span{font-size:9px !important;letter-spacing:.08em !important;flex:none !important;overflow:visible !important;text-overflow:clip !important;max-width:100%}
+  #screen-menu .lb-btn em{position:absolute;top:2px;right:4px}
+  #screen-menu .lb-bottom{left:10px !important;right:10px !important;bottom:8px !important;gap:8px !important;align-items:stretch !important}
+  #screen-menu .lb-secondary{align-items:center}
+  #screen-menu #btn-play{flex:0 0 auto;min-width:178px;display:flex;align-items:center;justify-content:center;gap:8px}
+  #screen-menu .lb-center{left:calc(10px + 142px + 8px) !important;right:calc(10px + 68px + 8px) !important}
+}

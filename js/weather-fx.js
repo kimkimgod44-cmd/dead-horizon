@@ -9,6 +9,12 @@ export class DynamicWeatherFx {
     this.drops = [];
     this.splashes = null;
     this.time = 0;
+    this.flashEl = document.createElement('div');
+    this.flashEl.id = 'dh-lightning';
+    this.flashEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;background:rgba(200,225,255,0);transition:background .08s;';
+    document.body.appendChild(this.flashEl);
+    this.flashTimer = 6 + Math.random() * 8;
+    this.flashActive = 0;
     this._initAttackSlices();
     this._initSplashes();
     this._resize();
@@ -141,6 +147,24 @@ export class DynamicWeatherFx {
     if (this.enabled === false) return;
     const env = this.game.environment;
     const rain = env ? (env.rainAmount || 0) : 0;
+
+    // RELÁMPAGOS durante tormenta (lluvia intensa)
+    if (rain > 0.5 && this.flashEl) {
+      this.flashTimer -= dt;
+      if (this.flashActive > 0) {
+        this.flashActive -= dt;
+        const a = Math.max(0, this.flashActive) * 1.6;
+        this.flashEl.style.background = `rgba(200,225,255,${Math.min(0.85, a)})`;
+        if (this.flashActive <= 0) this.flashEl.style.background = 'rgba(200,225,255,0)';
+      } else if (this.flashTimer <= 0) {
+        this.flashActive = 0.28 + Math.random() * 0.12;
+        this.flashTimer = 5 + Math.random() * 9;
+        if (this.game.audio) {
+          if (this.game.audio.thunder) this.game.audio.thunder();
+          else if (this.game.audio.noiseBurst) this.game.audio.noiseBurst(0.9, 120, 1.3, 0.18);
+        }
+      }
+    }
     const player = this.game.player ? this.game.player.position : null;
 
 

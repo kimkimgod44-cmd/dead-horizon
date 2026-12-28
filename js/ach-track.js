@@ -7,7 +7,7 @@ export function initAchTrack(game) {
   if (game.achTrack) return game.achTrack;
   let d = {};
   try { d = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { /* sin datos */ }
-  const data = Object.assign({ shots: 0, reloads: 0, crates: 0, meleeSwings: 0, moneyEarned: 0, heals: 0, vehicleEnters: 0, swims: 0, crafts: 0, houseLoot: 0, headshots: 0, killsNight: 0, killsRain: 0, killsStorm: 0, killsFog: 0, killsDriving: 0, killsRunner: 0, killsBrute: 0, meleeKills: 0, longKills: 0, multikills: 0, dismember: 0, refuels: 0, bestCombo: 0 }, d);
+  const data = Object.assign({ shots: 0, reloads: 0, crates: 0, meleeSwings: 0, moneyEarned: 0, heals: 0, vehicleEnters: 0, swims: 0, crafts: 0, houseLoot: 0, headshots: 0, killsNight: 0, killsRain: 0, killsStorm: 0, killsFog: 0, killsDriving: 0, killsRunner: 0, killsBrute: 0, meleeKills: 0, longKills: 0, multikills: 0, dismember: 0, refuels: 0, bestCombo: 0, structures: 0, traps: 0, mines: 0, maxWave: 0, killsTimeattack: 0, killsSiege: 0, killsEndless: 0, killsRealistic: 0 }, d);
   for (const s of SETS) data[s] = new Set(Array.isArray(d[s]) ? d[s] : []);
   let dirty = false, lastSave = 0;
   const save = (force) => {
@@ -45,12 +45,24 @@ export function initAchTrack(game) {
     const b = n(); const r = o(...a); if (n() < b) inc('heals'); return r;
   });
   wrap(game.zombies, 'dismember', (o, a) => { const r = o(...a); if (r) inc('dismember'); return r; });
+  wrap(game.bases, 'placeStructure', (o, a) => {
+    const r = o(...a);
+    if (r) {
+      inc('structures');
+      const t = game.bases.selectedType;
+      if (t === 'spikes' || t === 'mine') inc('traps');
+    }
+    return r;
+  });
+  wrap(game.bases, 'detonateMine', (o, a) => { inc('mines'); return o(...a); });
   if (window.__eco && !window.__eco._achWrapped) {
     const eco = window.__eco; const orig = eco.addMoney.bind(eco);
     eco.addMoney = (n) => { inc('moneyEarned', Math.max(0, Math.floor(n))); return orig(n); };
     eco._achWrapped = true;
   }
 
+  const modeNow = () => { try { return localStorage.getItem('dh.mode') || (localStorage.getItem('dh.endless') === '1' ? 'endless' : 'none'); } catch (e) { return 'none'; } };
+  const realNow = () => { try { return localStorage.getItem('dh.mod') === 'realistic'; } catch (e) { return false; } };
   let recent = [], combo = [];
   wrap(game.zombies, 'kill', (o, a) => {
     const z = a[0]; const head = !!a[1];
@@ -66,6 +78,12 @@ export function initAchTrack(game) {
     if (game.drivingVehicle) inc('killsDriving');
     if (z.type === 'runner') inc('killsRunner');
     if (z.type === 'brute') inc('killsBrute');
+    const mode = modeNow();
+    if (mode === 'timeattack') inc('killsTimeattack');
+    else if (mode === 'siege') inc('killsSiege');
+    else if (mode === 'endless') inc('killsEndless');
+    if (realNow()) inc('killsRealistic');
+    if (game.zombies && game.zombies.hordeWave > data.maxWave) { data.maxWave = game.zombies.hordeWave; dirty = true; }
     const m = game.melee;
     if (m && ((m.swingTime || 0) > 0 || (m.cooldown || 0) > 0) && !game.drivingVehicle) inc('meleeKills');
     else if (game.weapons && game.weapons.current && !game.drivingVehicle) { data.weapons.add(game.weapons.current.id); dirty = true; }
@@ -86,6 +104,7 @@ export function initAchTrack(game) {
     const env = game.environment;
     if (env && env.weather) data.weather.add(env.weather);
     data.maps.add(activeMap());
+    if (game.zombies && game.zombies.hordeWave > data.maxWave) { data.maxWave = game.zombies.hordeWave; dirty = true; }
     try { const p = game.player.position; const z = game.world && game.world.getZone && game.world.getZone(p.x, p.z); if (z) data.zones.add(z); } catch (e) { /* sin zona */ }
     dirty = true; save(false);
   }, 2000);

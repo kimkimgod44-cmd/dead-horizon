@@ -16,6 +16,10 @@ import { initKillCounter } from './ux-killcounter.js';
 import { initMapSize } from './ux-map-size.js';
 import { initPlayersList } from './ux-players-list.js';
 import { initShotSfx } from './ux-shot-sfx.js';
+import { initWeaponSfx } from './weapon-sfx.js';
+import { initMovementSfx } from './movement-sfx.js';
+import { initHaptics } from './haptics.js';
+import { initMatchLog } from './match-log.js';
 import { initSoundStealth } from './ux-sound-stealth.js';
 import { initStealth } from './ux-stealth.js';
 import { initTensionMusic } from './ux-tension-music.js';
@@ -155,13 +159,11 @@ function profile(g) {
       ability: prof ? `${prof.icon} ${prof.name}` : 'Sin oficio', bio: ex.bio || '', banner: ex.banner || 'default', avatar: getAvatarId(), verified: isVerified(lobby.identity) };
   }
   function dataOther(nick) {
-    const key = nick.toLowerCase(); const peer = (lobby.peerAchievements || {})[key]; const h = hash(key);
-    const kills = peer ? (peer.best || 12) * 6 : 40 + (h % 260); const xp = kills * 10 + (h % 400);
-    const RK = [{ icon: '🪖', name: 'Novato', xp: 0 }, { icon: '🛡️', name: 'Superviviente', xp: 500 }, { icon: '⭐', name: 'Veterano', xp: 2000 }, { icon: '🎯', name: 'Cazador de Hordas', xp: 5000 }];
-    const rk = RK.reduce((a, r) => (xp >= r.xp ? r : a), RK[0]); const ch = CHARACTERS[h % CHARACTERS.length]; const wp = WEAPONS[h % WEAPONS.length];
-    return { self: false, nick, name: nick, id: 'CX-' + String(1000 + (h % 9000)) + '-' + String(1000 + ((h >> 5) % 9000)), level: Math.min(100, Math.max(1, Math.floor(kills / 5))), pct: h % 100, rank: rk,
-      streak: peer ? peer.best || 0 : h % 9, kills, matches: Math.floor(kills / 4) + 3, wins: Math.floor(kills / 30), days: 1 + (h % 40), time: kills * 40, bestKills: Math.floor(kills / 3), ch,
-      weapon: wp && wp.name, ability: ['Oficio: Médico', 'Oficio: Mecánico', 'Oficio: Explorador', 'Oficio: Carpintero'][h % 4], bio: '', banner: 'default', avatar: avatarIdFor ? avatarIdFor(nick) : null, verified: false };
+    // Solo datos verificables: de otros jugadores no se inventa ninguna estadística
+    const key = nick.toLowerCase(); const peer = (lobby.peerAchievements || {})[key];
+    return { self: false, nick, name: nick, id: '—', level: '—', pct: 0, rank: { icon: '🎖️', name: 'Sin datos', next: null }, unknown: true,
+      streak: peer && peer.best ? peer.best : '—', kills: '—', matches: '—', wins: '—', days: '—', time: '—', bestKills: '—',
+      ch: { name: '—', role: 'JUGADOR' }, weapon: null, ability: '—', bio: '', banner: 'default', avatar: avatarIdFor ? avatarIdFor(nick) : null, verified: false };
   }
   const bannerCss = (id) => (PROFILE_BANNERS.find((b) => b.id === id) || PROFILE_BANNERS[0]).css;
   const stat = (l, v) => `<div class="p2-stat"><small>${l}</small><b>${v}</b></div>`;
@@ -174,18 +176,18 @@ function profile(g) {
     if (tab === 'galeria') {
       const nx = d.rank.next ? `${d.rank.next.name}` : 'Rango máximo';
       body = `<div class="p2-sec">CLASIFICACIÓN</div><div class="p2-rank"><span class="p2-medal">${d.rank.icon}</span><div><b>${esc(d.rank.name.toUpperCase())}</b>
-        <div class="p2-stars">${'★'.repeat(Math.min(5, 1 + Math.floor(d.level / 20)))}${'☆'.repeat(5 - Math.min(5, 1 + Math.floor(d.level / 20)))}</div></div><div class="p2-streak">RACHA <b>${d.streak}</b></div></div>
+        <div class="p2-stars">${d.unknown ? '' : '★'.repeat(Math.min(5, 1 + Math.floor(d.level / 20))) + '☆'.repeat(5 - Math.min(5, 1 + Math.floor(d.level / 20)))}</div></div><div class="p2-streak">RACHA <b>${d.streak}</b></div></div>
         <div class="p2-row"><span>Mis héroes</span><b>${esc(d.ch.name)}</b></div>
         <div class="p2-two"><div><small>HABILIDAD ACTIVA</small><b>${esc(d.ability)}</b></div><div><small>ARMA FAVORITA</small><b>${esc(d.weapon || '—')}</b></div></div>
         <div class="p2-bio"><span>${esc(d.bio || (d.self ? 'Escribe tu lema…' : 'Sin descripción'))}</span>${d.self ? '<button id="p2-edit-bio" type="button">✎</button>' : ''}</div>`;
     } else if (tab === 'resumen') {
-      body = `<div class="p2-sec">RESUMEN</div><div class="p2-grid">${stat('Partidas', d.matches)}${stat('Victorias', d.wins)}${stat('Bajas', d.kills)}${stat('Mejor racha', d.streak)}${stat('Días máx.', d.days)}${stat('Tiempo', Math.floor(d.time / 60) + ' min')}</div>`;
+      body = `<div class="p2-sec">RESUMEN</div><div class="p2-grid">${stat('Partidas', d.matches)}${stat('Victorias', d.wins)}${stat('Bajas', d.kills)}${stat('Mejor racha', d.streak)}${stat('Días máx.', d.days)}${stat('Tiempo', d.unknown ? '—' : Math.floor(d.time / 60) + ' min')}</div>`;
     } else if (tab === 'historial') {
       body = `<div class="p2-sec">RÉCORDS</div><div class="p2-list"><div><span>Más bajas en una partida</span><b>${d.bestKills}</b></div><div><span>Más días sobrevividos</span><b>${d.days}</b></div><div><span>Mejor racha de victorias</span><b>${d.streak}</b></div><div><span>Victorias totales</span><b>${d.wins}</b></div></div>`;
     } else if (tab === 'insignias') {
       if (d.self) lobby.renderProfileExtra && lobby.renderProfileExtra();
       const u = $('pf-ach-unlocked'), p = $('pf-ach-pending');
-      body = `<div class="p2-sec">INSIGNIAS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Sin datos públicos todavía</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
+      body = `<div class="p2-sec">INSIGNIAS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Las estadísticas de otros jugadores aún no están disponibles</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
     } else if (tab === 'marcos') {
       body = `<div class="p2-sec">MARCOS Y FOTOS</div><div class="p2-avs">${AVATARS.map((a) => `<button type="button" class="av-opt${a.id === d.avatar ? ' sel' : ''}" data-av="${a.id}" ${d.self ? '' : 'disabled'}><span class="av-slot av-md"></span></button>`).join('')}</div>`;
     } else if (tab === 'sellos') {
@@ -304,7 +306,7 @@ let G = null, baseXZ = null;
 const waitGame = (prog) => new Promise((res) => { const t0 = performance.now(); const t = setInterval(() => { const g = window.__cloneXit; prog(Math.min(0.95, (performance.now() - t0) / 12000)); if ((g && g.lobby && g.lobby.net && g.screens && g.camera && g.zombies && g.vehicles && g.bases) || performance.now() - t0 > 25000) { clearInterval(t); G = g; res(); } }, 200); });
 const feat = (label, fn) => ({ label, run: async () => { if (window.__diag) window.__diag.step(label); if (G) fn(G); } });
 const MODELS = ['assets/models/survivor.glb', 'assets/models/pistol.glb', 'assets/models/rifle.glb', 'assets/models/shotgun.glb', 'models/zombie_caminante.glb', 'models/zombie_corredor.glb', 'models/perro_callejero.glb', 'models/cuervo.glb', 'models/coche_abandonado.glb', 'models/contenedor_basura.glb', 'models/poste_luz.glb'];
-const IMGS = ['assets/banners/img04.jpg', 'assets/banners/img09.jpg', 'assets/banners/img03.jpg', 'assets/banners/img17.jpg', 'assets/banners/img05.jpg', 'assets/avatars/icono-1.jpg', 'assets/avatars/icono-2.jpg', 'assets/avatars/marco-dorado.png', 'assets/bienvenida.jpg'];
+const IMGS = ['assets/banners/img04.jpg', 'assets/banners/img09.jpg', 'assets/banners/img03.jpg', 'assets/banners/img17.jpg', 'assets/banners/img05.jpg', 'assets/avatars/icono-1.webp', 'assets/avatars/icono-2.webp', 'assets/avatars/marco-dorado.webp', 'assets/bienvenida.webp'];
 // ---------------------------------------------------------------------------------------------
 // Carga por fases (lenta y suave): 1) arranque + login, 2) lobby (10 s tras elegir gráficos), 3) partida (solo el mapa elegido)
 const pause = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -335,9 +337,9 @@ const MATCH_STEPS = [
   feat('Activando utilidades…', (g) => hudExtras(g, baseXZ || { cx: 16.5, cz: 30 })),
   feat('Efectos de ambiente…', (g) => { ambientFx(g); gunSmoke(g); }), feat('Realismo del mundo…', (g) => new WorldRealism(g)),
   feat('Salud y munición…', (g) => initVitals(g)), feat('Contador de eliminados…', () => initKillCounter()), feat('Indicador de daño…', (g) => initDamageIndicator(g)),
-  feat('Lista de jugadores…', (g) => initPlayersList(g)), feat('Sonidos de recarga…', (g) => initGunSfx(g)), feat('Sonidos de disparo…', (g) => initShotSfx(g)),
+  feat('Lista de jugadores…', (g) => initPlayersList(g)), feat('Sonidos de recarga…', (g) => initGunSfx(g)), feat('Sonidos de disparo…', (g) => initShotSfx(g)), feat('Sonido por arma…', (g) => initWeaponSfx(g)), feat('Vibración de disparo y daño…', (g) => initHaptics(g)), feat('Registro de partidas…', (g) => initMatchLog(g)),
   feat('Música de tensión…', (g) => initTensionMusic(g)), feat('Audio del clima…', (g) => initWeatherAudio(g)), feat('Zombis y clima…', (g) => initWeatherZombies(g)),
-  feat('Pisadas mojadas…', (g) => initWetFootsteps(g)), feat('Oído de los zombis…', (g) => initSoundStealth(g)), feat('Distracciones…', (g) => initDistractions(g)), feat('Habilidad de sigilo…', (g) => initStealth(g))
+  feat('Pisadas mojadas…', (g) => initWetFootsteps(g)), feat('Sonido al caminar y correr…', (g) => initMovementSfx(g)), feat('Oído de los zombis…', (g) => initSoundStealth(g)), feat('Distracciones…', (g) => initDistractions(g)), feat('Habilidad de sigilo…', (g) => initStealth(g))
 ];
 
 async function runPhase(steps, onProgress, gap) {

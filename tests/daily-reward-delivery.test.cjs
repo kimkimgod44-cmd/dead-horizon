@@ -25,7 +25,7 @@ async function loadDailyMissions() {
   return import(dataModule(source));
 }
 
-test('mission outbox retries failed inventory delivery without paying coins or XP twice', async () => {
+test('mission outbox retries failed inventory delivery without paying coins twice and without granting XP', async () => {
   makeStorage();
   const { DailyMissions } = await loadDailyMissions();
   const inventoryReceipts = new Set();
@@ -53,13 +53,13 @@ test('mission outbox retries failed inventory delivery without paying coins or X
   assert.equal(daily.data.pendingDeliveries.length, 1);
   const walletAfterFirstAttempt = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1'));
   assert.equal(walletAfterFirstAttempt.coins, 380);
-  assert.equal(walletAfterFirstAttempt.bonusXp, 120);
+  assert.equal(walletAfterFirstAttempt.bonusXp, 0);
 
   allowInventorySave = true;
   daily.deliverPendingRewards();
   assert.equal(daily.data.pendingDeliveries.length, 0);
   const walletAfterRetry = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1'));
   assert.equal(walletAfterRetry.coins, 380);
-  assert.equal(walletAfterRetry.bonusXp, 120);
+  assert.equal(walletAfterRetry.bonusXp, 0);
   assert.equal(inventoryReceipts.size, 1);
 });

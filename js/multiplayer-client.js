@@ -15,7 +15,7 @@ export class MultiplayerClient {
     this.socket = null;
     this.selfId = null;
     this.remotePlayers = new Map(); // id -> { mesh, data, label }
-    this.sendInterval = 0.05; // 20 updates por segundo
+    this.sendInterval = 0.066; // 15 updates por segundo
     this.sendTimer = 0;
     this.isConnected = false;
     this.currentRoom = null;
@@ -259,6 +259,11 @@ export class MultiplayerClient {
   spectateFriend(name) { this.send({ type: 'spectate_friend', target: String(name || '').trim() }); }
   stopSpectate() { this.send({ type: 'spectate_stop' }); }
   watchZombies(on) { this.send({ type: 'spec_watch', on: !!on }); }
+  sendZombieHit(id, amount, head = false) {
+    if (!this.currentRoom || !id) return false;
+    return this.send({ type: 'zombie_hit', id: String(id), amount: Math.min(4000, Math.max(1, Math.round(Number(amount) || 0))), head: !!head });
+  }
+
   sendZombieSnapshot(z) { if (!this.isRoomHost || !this.currentRoom || !Array.isArray(z)) return false; return this.send({ type: 'zombie_state', z: z.slice(0, 40) }); }
   sendChat(text) {
     const t = String(text || '').trim();
@@ -390,6 +395,8 @@ export class MultiplayerClient {
     if (msg.type === 'spec_stream') { this.streamZombies = !!msg.on; return; }
     if (msg.type === 'spec_zombies') { this.emit('spec_zombies', msg); return; }
     if (msg.type === 'zombie_state') { this.lastZombieSnapshot = msg; this.emit('zombie_state', msg); return; }
+    if (msg.type === 'zombie_hit') { this.emit('zombie_hit', msg); return; }
+    if (msg.type === 'horde_state') { this.emit('horde_state', msg); return; }
 
     if (msg.type === 'supply_taken') { this.emit('supply_taken', msg); return; }
     if (msg.type === 'achievements') { this.emit('peer_achievements', msg); return; }
@@ -499,9 +506,9 @@ export class MultiplayerClient {
     // Crear avatar 3D para el otro jugador en línea
     const mesh = createSurvivor({
       gender: data.character || 'male_athletic',
-      shirt: '#3b82f6',
-      pants: '#1d4ed8',
-      skin: '#e2ab88'
+      shirt: '#5d6b73',
+      pants: '#3b444a',
+      skin: '#c9a78c'
     });
     mesh.position.set(data.x || 0, data.y || 0, data.z || 16);
     mesh.rotation.y = data.yaw || 0;
@@ -517,7 +524,7 @@ export class MultiplayerClient {
     else ctx.rect(10, 10, 236, 44);
     ctx.fill();
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillStyle = '#ffd453';
+    ctx.fillStyle = '#d8d3c4';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(data.username || '?').slice(0, 14), 128, 32);
@@ -576,12 +583,19 @@ export class MultiplayerClient {
     const p = this.getPlayer();
     if (!p || !p.position || !p.group) return; // el jugador aún no está listo
 
-    // El anfitrión publica el estado compartido de infectados a 4 Hz.
+    // El anfitrión publica los infectados a 4 Hz, y baja el ritmo si hay muchos o la red va lenta.
     if (this.isRoomHost && this.currentRoom && this.getZombieSnapshot) {
+      const alive = this._lastSnapshotCount || 0;
+      const slowNet = (this.pingMs || 0) > 150;
+      const interval = alive > 36 ? 0.42 : (alive > 24 || slowNet ? 0.32 : 0.25);
       this._hostZombieTimer = (this._hostZombieTimer || 0) + dt;
-      if (this._hostZombieTimer >= 0.25) {
+      if (this._hostZombieTimer >= interval) {
         this._hostZombieTimer = 0;
-        try { this.sendZombieSnapshot(this.getZombieSnapshot()); } catch (e) { /* snapshot no disponible */ }
+        try {
+          const rows = this.getZombieSnapshot();
+          if (Array.isArray(rows)) this._lastSnapshotCount = rows.length;
+          this.sendZombieSnapshot(rows);
+        } catch (e) { /* snapshot no disponible */ }
       }
     }
 
@@ -605,10 +619,11 @@ export class MultiplayerClient {
       if (!moved && this._idle < 1) return;
       if (!moved) this._idle = 0;
       this._lastSent = { x, y, z, yaw };
+      const clamp = (v, lim) => (Number.isFinite(v) ? Math.max(-lim, Math.min(lim, Math.round(v * 100) / 100)) : 0);
       this.socket.send(JSON.stringify({
-        type: 'move', x, y, z, yaw,
+        type: 'move', x: clamp(x, 20000), y: clamp(y, 20000), z: clamp(z, 20000), yaw: clamp(yaw, 10),
         action: p.stamina < 10 ? 'exhausted' : 'move',
-        health: p.health
+        health: Math.max(0, Math.round(Number(p.health) || 0))
       }));
     }
   }

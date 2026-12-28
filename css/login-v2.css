@@ -1,0 +1,64 @@
+/* ===== Inicio de sesión aprobado: panel dividido (marca | formulario) ===== */
+#modal-auth.ux-login{background:radial-gradient(90% 80% at 20% 10%,rgba(199,255,61,.10),transparent 60%),radial-gradient(80% 70% at 85% 90%,rgba(46,230,200,.07),transparent 60%),linear-gradient(160deg,#08110d,#050807 60%,#0a0f0b) !important}
+#modal-auth .auth-card{
+  position:relative;width:min(760px,calc(100vw - 24px)) !important;max-width:760px !important;max-height:calc(100vh - 20px);overflow-y:auto;overflow-x:hidden;
+  display:grid !important;grid-template-columns:.92fr 1.08fr;grid-template-areas:"head tabs" "head form" "head foot";column-gap:0;row-gap:0;padding:0 !important;
+  border-radius:16px !important;border:1px solid rgba(199,255,61,.28) !important;
+  background:linear-gradient(160deg,rgba(17,25,19,.94),rgba(8,12,9,.96)) !important;
+  box-shadow:0 24px 70px rgba(0,0,0,.85),0 0 40px rgba(199,255,61,.08),inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+#modal-auth .auth-card::before{content:"";position:absolute;left:24px;right:24px;top:0;height:2px;background:linear-gradient(90deg,transparent,#c7ff3d,transparent);z-index:2}
+#modal-auth .auth-header{
+  grid-area:head;display:flex;flex-direction:column;text-align:left !important;padding:20px 22px 16px 28px;
+  border-right:1px solid rgba(199,255,61,.14);background:linear-gradient(180deg,rgba(199,255,61,.05),transparent 60%);
+}
+#modal-auth .auth-badge{align-self:flex-start;font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.28em;color:#c7ff3d;border:1px solid rgba(199,255,61,.4);background:rgba(199,255,61,.08);padding:4px 9px;border-radius:20px;margin:0}
+#modal-auth .auth-header h2{font:800 28px/1 'Barlow Condensed',sans-serif;letter-spacing:.07em;text-transform:uppercase;margin:10px 0 8px;text-align:left}
+#modal-auth .auth-header h2 span{display:block;color:#c7ff3d}
+#modal-auth .auth-header p{font-size:11.5px;line-height:1.4;color:#9fb0a2;max-width:290px;margin:0;text-align:left}
+#modal-auth .auth-points{list-style:none;margin:auto 0 0;padding:10px 0 0;display:flex;flex-direction:column;gap:7px}
+#modal-auth .auth-points li{display:flex;align-items:center;gap:10px;font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#cfdacb;text-transform:uppercase}
+#modal-auth .auth-points i{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:12px;background:rgba(199,255,61,.1);border:1px solid rgba(199,255,61,.28)}
+#modal-auth .auth-tabs{grid-area:tabs;display:flex;margin:16px 24px 0 24px !important;border-bottom:1px solid rgba(255,255,255,.1);background:transparent !important;padding:0 !important;gap:0}
+#modal-auth .auth-tab{flex:1;text-align:center;padding:6px 0 8px !important;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.2em;color:#7d8c80 !important;background:transparent !important;border:0 !important;border-radius:0 !important}
+#modal-auth .auth-tab.active{color:#c7ff3d !important;box-shadow:inset 0 -2px 0 #c7ff3d !important}
+#modal-auth .auth-form{grid-area:form;padding:11px 24px 0 24px;display:flex;flex-direction:column;gap:0 !important}
+#modal-auth .auth-field{position:relative;margin:0 0 8px !important}
+#modal-auth .auth-field label{display:block;font:600 9.5px 'Barlow Condensed',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#8e9b92;margin:0 0 4px !important}
+#modal-auth .auth-field input{width:100%;height:34px;border-radius:9px !important;background:rgba(0,0,0,.4) !important;border:1px solid rgba(255,255,255,.13) !important;color:#e8eee4;padding:0 38px 0 36px !important;font-size:13px !important;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+#modal-auth .auth-field input:focus{border-color:rgba(199,255,61,.75) !important;box-shadow:0 0 0 3px rgba(199,255,61,.12) !important}
+#modal-auth .auth-field::before{position:absolute;left:11px;bottom:7px;font-size:13px;opacity:.7;pointer-events:none;z-index:1}
+#modal-auth #field-email::before{content:"👤"}
+#modal-auth #field-gmail::before{content:"✉️"}
+#modal-auth #field-username::before{content:"🏷"}
+#modal-auth #field-nick::before{content:"🎭"}
+#modal-auth .auth-field:has(#auth-password)::before{content:"🔑"}
+#modal-auth #field-pass2::before{content:"🔑"}
+#modal-auth .ux-eye{position:absolute;right:8px;bottom:5px}
+#modal-auth #btn-auth-submit{height:38px;border-radius:10px !important;margin-top:4px;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.3em;display:grid;place-items:center;
+  background:linear-gradient(115deg,#dcff74,#b6ff2e 45%,#8bd613) !important;color:#0a1407 !important;box-shadow:0 0 22px rgba(199,255,61,.35),inset 0 1px 0 rgba(255,255,255,.5) !important}
+#modal-auth .auth-divider{display:flex;align-items:center;gap:10px;margin:6px 0 !important;color:#6f7d72;font:600 10px 'Barlow Condensed',sans-serif;letter-spacing:.24em}
+#modal-auth .auth-divider::before,#modal-auth .auth-divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1);border:0}
+#modal-auth .auth-divider span{padding:0}
+#modal-auth .auth-gh{height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.04);color:#e6efe2;font:800 12px 'Barlow Condensed',sans-serif;letter-spacing:.2em;display:grid;place-items:center;cursor:pointer}
+#modal-auth .auth-gh:hover{border-color:rgba(199,255,61,.5);background:rgba(199,255,61,.08)}
+#modal-auth .auth-error{min-height:0;margin:0 0 4px;font-size:11px}
+#modal-auth .auth-footer-status{grid-area:foot;padding:6px 24px 12px 24px;margin:0 !important;text-align:left;font-size:10px;color:#7d8c80;display:flex;align-items:center;gap:7px}
+#modal-auth .auth-footer-status::before{content:"";width:7px;height:7px;border-radius:50%;background:#2ee6c8;box-shadow:0 0 8px #2ee6c8;flex:none}
+/* en el registro hay más campos: se oculta GitHub para que todo quepa */
+#modal-auth .auth-card:has(#tab-register.active) .auth-divider,#modal-auth .auth-card:has(#tab-register.active) .auth-gh{display:none}
+@media (max-width:700px){
+  #modal-auth .auth-card{grid-template-columns:.78fr 1.22fr}
+  #modal-auth .auth-header{padding:16px 14px 12px 18px}
+  #modal-auth .auth-header h2{font-size:24px}
+  #modal-auth .auth-header p{display:none}
+  #modal-auth .auth-tabs{margin:12px 18px 0 18px !important}
+  #modal-auth .auth-form{padding:10px 18px 0 18px}
+  #modal-auth .auth-footer-status{padding:6px 18px 10px 18px}
+}
+@media (max-width:520px),(orientation:portrait){
+  #modal-auth .auth-card{grid-template-columns:1fr;grid-template-areas:"head" "tabs" "form" "foot"}
+  #modal-auth .auth-header{border-right:0;border-bottom:1px solid rgba(199,255,61,.14);padding:16px 18px 10px}
+  #modal-auth .auth-points{display:none}
+  #modal-auth .auth-header p{display:block}
+}

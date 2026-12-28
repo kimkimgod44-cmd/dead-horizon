@@ -1,7 +1,7 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
-import { compareSaveProgress, normalizeCloudSave } from './save-conflict.mjs?v=20261228-0421';
+import { compareSaveProgress } from './save-conflict.mjs';
 import { trackTelemetry } from './telemetry.js';
 import { createScopedLock } from './scoped-lock.mjs';
 import { createCheckpointGate } from './checkpoint-gate.mjs';
@@ -214,8 +214,9 @@ export class SaveSystem {
 
       for (const row of saves || []) {
         if (session.token !== this.token() || session.scope !== accountScope()) return false;
-        const cloud = normalizeCloudSave(row);
-        if (!cloud) continue;
+        let cloud = row.save_data;
+        if (typeof cloud === 'string') { try { cloud = JSON.parse(cloud); } catch (_) { continue; } }
+        if (!cloud || !cloud.id) continue;
         if (!cloud.updatedAt && row.updated_at) cloud.updatedAt = row.updated_at;
         cloudById.set(cloud.id, cloud);
         const local = localById.get(cloud.id);

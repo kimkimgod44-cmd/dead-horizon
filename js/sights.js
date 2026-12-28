@@ -9,6 +9,7 @@ export const OPTICS = {
   iron:   { name: 'Mira de hierro',    zoom: 1.35, reticle: 'classic', overlay: false, desc: 'Ligero acercamiento. Visión amplia.' },
   reddot: { name: 'Punto rojo',        zoom: 1.8,  reticle: 'dot',     overlay: false, desc: 'Punto luminoso: rápida para media distancia.' },
   holo:   { name: 'Holográfica',       zoom: 2.4,  reticle: 'circle',  overlay: false, desc: 'Círculo con punto: precisa y cómoda.' },
+  scope2: { name: 'Telescópica 2×',    zoom: 2,    reticle: 'chevron', overlay: true,  desc: 'Zoom 2×: equilibrio entre campo de visión y precisión media.' },
   scope4: { name: 'Telescópica 4×',    zoom: 4,    reticle: 'chevron', overlay: true,  desc: 'Zoom 4×: ideal para disparar de lejos.' },
   scope8: { name: 'Francotirador 8×',  zoom: 8,    reticle: 'sniper',  overlay: true,  desc: 'Zoom 8×: largo alcance con retícula fina.' },
   acog:   { name: 'Óptica Táctica ACOG', zoom: 4.5, reticle: 'acog',   overlay: true,  scopeImg: 'assets/scopes/scope_acog.png', desc: 'Mira militar ACOG de precisión con carcasa táctica.' },
@@ -149,9 +150,9 @@ export class Sights {
     const wrap = document.createElement('div');
     wrap.id = 'sight-controls';
     wrap.innerHTML = `
-      <button id="btn-aim" class="touch-btn small" type="button" aria-label="Apuntar">🎯</button>
-      <button id="btn-optic" class="touch-btn small" type="button" aria-label="Cambiar mira"><span id="optic-zoom">1×</span></button>
-      <div id="zoom-step"><button id="btn-zoom-in" class="touch-btn small" type="button" aria-label="Acercar">➕</button><button id="btn-zoom-out" class="touch-btn small" type="button" aria-label="Alejar">➖</button></div>`;
+      <button id="btn-aim" class="touch-btn small" data-label="APUNTAR" type="button" aria-label="Apuntar">🎯</button>
+      <button id="btn-optic" class="touch-btn small" data-label="MIRA" type="button" aria-label="Cambiar mira"><span id="optic-zoom">1×</span></button>
+      <div id="zoom-step"><button id="btn-zoom-in" class="touch-btn small" data-label="ZOOM +" type="button" aria-label="Acercar">➕</button><button id="btn-zoom-out" class="touch-btn small" data-label="ZOOM −" type="button" aria-label="Alejar">➖</button></div>`;
     hud.appendChild(wrap);
     $('btn-aim').addEventListener('click', (e) => { e.stopPropagation(); this.toggleAim(); });
     $('btn-optic').addEventListener('click', (e) => { e.stopPropagation(); this.cycleOptic(); });
@@ -164,14 +165,36 @@ export class Sights {
     ov.id = 'scope-overlay';
     ov.innerHTML = `
       <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
-        <circle cx="100" cy="100" r="99" fill="none" stroke="rgba(0,0,0,.9)" stroke-width="2"/>
-        <line x1="2" y1="100" x2="198" y2="100" stroke="rgba(0,0,0,.8)" stroke-width="0.6"/>
-        <line x1="100" y1="2" x2="100" y2="198" stroke="rgba(0,0,0,.8)" stroke-width="0.6"/>
-        <circle cx="100" cy="100" r="1" fill="#ff3b30"/>
+        <defs>
+          <radialGradient id="dh-lens" cx="50%" cy="50%" r="50%">
+            <stop offset="70%" stop-color="rgba(120,180,255,0.03)"/>
+            <stop offset="100%" stop-color="rgba(0,0,0,0.35)"/>
+          </radialGradient>
+        </defs>
+        <circle cx="100" cy="100" r="99" fill="url(#dh-lens)" stroke="rgba(0,0,0,.95)" stroke-width="2.4"/>
+        <circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="0.5"/>
+        <line x1="6" y1="100" x2="194" y2="100" stroke="rgba(0,0,0,.85)" stroke-width="0.7"/>
+        <line x1="100" y1="6" x2="100" y2="194" stroke="rgba(0,0,0,.85)" stroke-width="0.7"/>
         <g stroke="rgba(0,0,0,.85)" stroke-width="0.7">
-          <line x1="94" y1="112" x2="106" y2="112"/><line x1="96" y1="124" x2="104" y2="124"/><line x1="97" y1="136" x2="103" y2="136"/>
-          <line x1="112" y1="98" x2="112" y2="102"/><line x1="124" y1="98" x2="124" y2="102"/><line x1="88" y1="98" x2="88" y2="102"/><line x1="76" y1="98" x2="76" y2="102"/>
+          <line x1="88" y1="112" x2="112" y2="112"/><line x1="91" y1="124" x2="109" y2="124"/>
+          <line x1="93" y1="136" x2="107" y2="136"/><line x1="95" y1="148" x2="105" y2="148"/>
+          <line x1="88" y1="88" x2="112" y2="88"/><line x1="91" y1="76" x2="109" y2="76"/>
+          <line x1="93" y1="64" x2="107" y2="64"/><line x1="95" y1="52" x2="105" y2="52"/>
         </g>
+        <g stroke="rgba(0,0,0,.85)" stroke-width="0.7">
+          <line x1="112" y1="94" x2="112" y2="106"/><line x1="124" y1="96" x2="124" y2="104"/>
+          <line x1="136" y1="97" x2="136" y2="103"/><line x1="148" y1="98" x2="148" y2="102"/>
+          <line x1="88" y1="94" x2="88" y2="106"/><line x1="76" y1="96" x2="76" y2="104"/>
+          <line x1="64" y1="97" x2="64" y2="103"/><line x1="52" y1="98" x2="52" y2="102"/>
+        </g>
+        <g fill="rgba(0,0,0,.85)">
+          <circle cx="100" cy="100" r="0.9"/>
+          <circle cx="112" cy="112" r="0.8"/><circle cx="124" cy="124" r="0.8"/>
+          <circle cx="88" cy="112" r="0.8"/><circle cx="76" cy="124" r="0.8"/>
+        </g>
+        <circle cx="100" cy="100" r="2.2" fill="none" stroke="rgba(255,59,48,.95)" stroke-width="0.9"/>
+        <circle cx="100" cy="100" r="0.7" fill="#ff3b30"/>
+        <line x1="100" y1="100" x2="100" y2="52" stroke="rgba(255,59,48,.5)" stroke-width="0.5"/>
       </svg>`;
     document.body.appendChild(ov);
 

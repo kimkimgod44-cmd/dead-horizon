@@ -8,7 +8,7 @@ import { stripGlbTextures } from './glb-texture-fallback.mjs';
 
 const FILES = { caminante: './models/zombie_caminante.glb', corredor: './models/zombie_corredor.glb' };
 // tipo de zombi del juego -> modelo que usa
-const MODEL_FOR_TYPE = { walker: 'caminante', brute: 'caminante', spitter: 'caminante', screamer: 'caminante', runner: 'corredor' };
+const MODEL_FOR_TYPE = { walker: 'caminante', brute: 'caminante', spitter: 'caminante', screamer: 'caminante', bloater: 'caminante', climber: 'corredor', runner: 'corredor' };
 const templates = {};
 // Ajuste de brillo de los infectados (sube TINT si se ven muy oscuros, bájalo si se ven claros)
 const ZOMBIE_LIFT = 0.4;

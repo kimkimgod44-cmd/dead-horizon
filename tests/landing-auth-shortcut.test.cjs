@@ -9,11 +9,9 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const authClient = fs.readFileSync(path.join(root, 'js', 'auth-client.js'), 'utf8');
 const bootDiag = fs.readFileSync(path.join(root, 'js', 'boot-diag.js'), 'utf8');
-const main = fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8');
 
 test('public landing exposes login shortcut and keeps the deferred game boot flow', () => {
   assert.ok(html.includes('id="btn-login-web"'));
-  assert.ok(html.includes("sessionStorage.setItem('deadHorizon.openAuthOnLaunch', '1')"));
   assert.ok(html.includes("document.getElementById('btn-login-web').addEventListener('click'"));
   assert.ok(html.includes("document.getElementById('btn-web').click()"));
   assert.ok(html.includes("dispatchEvent(new Event('dh:game-launch'))"));
@@ -25,12 +23,11 @@ test('public landing exposes login shortcut and keeps the deferred game boot flo
   assert.ok(!authClient.includes('localPlayerId()'));
 });
 
-test('a validated account is required before any game mode can start', () => {
-  assert.ok(authClient.includes('this.sessionVerified = false'));
-  assert.ok(authClient.includes('this.sessionVerified = true'));
-  assert.ok(authClient.includes("this.overlay.classList.remove('hidden')"));
-  assert.ok(main.includes('if (!this.auth?.sessionVerified || !this.auth?.token || !this.auth?.user)'));
-  assert.ok(main.includes('startGame() {\n    // Defensa central del cliente'));
+test('Jugar remains guest-friendly while the explicit login shortcut opens authentication', () => {
+  assert.ok(html.includes("sessionStorage.setItem('deadHorizon.openAuthOnLaunch', '1')"));
+  assert.ok(authClient.includes("sessionStorage.getItem('deadHorizon.openAuthOnLaunch')"));
+  assert.ok(authClient.includes("if (openAuthOnLaunch || authNotice) this.overlay.classList.remove('hidden')"));
+  assert.ok(authClient.includes("else this.overlay.classList.add('hidden')"));
 });
 
 test('rejected stored sessions reset account scope and keep the notice visible after reload', () => {

@@ -47,11 +47,11 @@ export function fixMaterials(root, opts = {}) {
 }
 
 const FINISHES = [
-  { n: 'negro', c: '#1c1e20', m: 0.85, r: 0.38 }, { n: 'grafito', c: '#3a3f44', m: 0.8, r: 0.42 },
-  { n: 'inox', c: '#b4bac0', m: 0.95, r: 0.28 }, { n: 'arena', c: '#8b7a58', m: 0.55, r: 0.55 },
-  { n: 'oliva', c: '#4a5238', m: 0.5, r: 0.6 }, { n: 'bronce', c: '#6b5a3d', m: 0.75, r: 0.4 }
+  { n: 'negro', c: '#1a1b1b', m: 0.85, r: 0.42 }, { n: 'grafito', c: '#35393b', m: 0.8, r: 0.46 },
+  { n: 'acero', c: '#7d8284', m: 0.92, r: 0.34 }, { n: 'arena', c: '#6f6650', m: 0.5, r: 0.6 },
+  { n: 'oliva', c: '#43483a', m: 0.5, r: 0.64 }, { n: 'oxido', c: '#5a4b3c', m: 0.7, r: 0.5 }
 ];
-const ACCENTS = ['#c7ff3d', '#ff5a3a', '#ffd453', '#4fd1ff', '#ff7ad9', '#ffffff'];
+const ACCENTS = ['#8a8f82', '#8a5a43', '#a28a52', '#5c7480', '#8f8383', '#c9c9c0'];
 
 // Hace que cada arma sea distinta: acabado, escala, miras, rieles, empunadura, accesorios
 export function decorateWeapon(model, weapon) {
@@ -105,6 +105,19 @@ export function decorateWeapon(model, weapon) {
       add(new THREE.BoxGeometry(0.024, 0.026, 0.05), dark, ct.x, box.min.y + H * 0.2, box.max.z - L * 0.22);
       add(new THREE.BoxGeometry(0.006, 0.006, 0.004), new THREE.MeshBasicMaterial({ color: '#ff2b1d' }), ct.x, box.min.y + H * 0.2, box.max.z - L * 0.22 + 0.026);
     }
+    // --- detalle extra: miras, ranuras de riel, guardamonte, puerto de expulsión y desgaste de bordes ---
+    const worn = new THREE.MeshStandardMaterial({ color: '#8d9291', metalness: 0.95, roughness: 0.38 });
+    const nSlots = cls === 'Pistola' ? 4 : 9;
+    for (let i = 0; i < nSlots; i++) add(new THREE.BoxGeometry(Math.min(W * 0.5, 0.024), 0.003, L * 0.012), worn, ct.x, box.max.y + 0.0085, box.min.z + L * (cls === 'Pistola' ? 0.3 : 0.26) + i * L * (cls === 'Pistola' ? 0.045 : 0.055));
+    add(new THREE.TorusGeometry(0.022, 0.0026, 6, 18, Math.PI), dark, ct.x, box.min.y + H * 0.34, ct.z + L * 0.06, Math.PI);
+    add(new THREE.BoxGeometry(0.004, 0.012, L * 0.1), dark, ct.x + (W / 2 + 0.002), ct.y + H * 0.24, box.min.z + L * 0.36);
+    add(new THREE.BoxGeometry(0.012, 0.012, 0.012), dark, ct.x, box.max.y + 0.012, box.max.z - L * 0.04);
+    add(new THREE.BoxGeometry(0.003, 0.014, 0.003), worn, ct.x, box.max.y + 0.024, box.max.z - L * 0.04);
+    for (const s of [-1, 1]) {
+      add(new THREE.BoxGeometry(0.0025, 0.0025, L * 0.82), worn, ct.x + s * (W / 2 + 0.0005), box.max.y - 0.0025, ct.z);
+      add(new THREE.BoxGeometry(0.0025, 0.0025, L * 0.6), worn, ct.x + s * (W / 2 + 0.0005), box.min.y + 0.004, ct.z + L * 0.1);
+    }
+    if (cls !== 'Pistola') add(new THREE.BoxGeometry(0.02, 0.05, 0.03), dark, ct.x, box.min.y + H * 0.1, ct.z + L * 0.02);
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.003, 0.012, L * 0.08), metalMat, ct.x + s * (W / 2 + 0.001), ct.y + H * 0.2, ct.z + L * 0.12);
     model.add(det);
     det.position.set(0, 0, 0);
@@ -150,6 +163,38 @@ export function decorateSurvivor(group, ctx = {}) {
       const y = b.min.y + s.y * 0.2 - arm.position.y;
       const wrap = mark(new THREE.Mesh(new THREE.CylinderGeometry(Math.max(s.x, s.z) * 0.56, Math.max(s.x, s.z) * 0.52, 0.07, 14), cloth('#e9e9e4', 0.9)));
       wrap.position.set(c.x - arm.position.x, y, c.z - arm.position.z); arm.add(wrap);
+    }
+    // --- detalles extra de todo sobreviviente: mochila, cantimplora, funda, placas y rodilleras ---
+    if (torso) {
+      const b = new THREE.Box3().setFromObject(torso); const s = b.getSize(new THREE.Vector3()); const c = b.getCenter(new THREE.Vector3());
+      const rz2 = s.z / 2;
+      const pack = mark(new THREE.Mesh(new THREE.BoxGeometry(s.x * 0.55, s.y * 0.55, 0.16), cloth('#3d4438', 0.95)));
+      pack.position.set(c.x, c.y + s.y * 0.06, c.z - rz2 - 0.07); torso.add(pack);
+      const pocket = mark(new THREE.Mesh(new THREE.BoxGeometry(s.x * 0.4, s.y * 0.18, 0.06), cloth('#2f352c', 0.95)));
+      pocket.position.set(c.x, c.y - s.y * 0.1, c.z - rz2 - 0.16); torso.add(pocket);
+      const roll = mark(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, s.x * 0.6, 10), cloth('#55584a', 1)));
+      roll.rotation.z = Math.PI / 2; roll.position.set(c.x, c.y + s.y * 0.32, c.z - rz2 - 0.1); torso.add(roll);
+      for (const o of [-1, 1]) {
+        const strapB = mark(new THREE.Mesh(new THREE.BoxGeometry(0.03, s.y * 0.62, 0.014), strap));
+        strapB.position.set(c.x + o * s.x * 0.22, c.y + s.y * 0.05, c.z - rz2 - 0.006); torso.add(strapB);
+      }
+      const bottle = mark(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.11, 8), cloth('#5b6552', 0.6, 0.3)));
+      bottle.position.set(c.x + s.x * 0.42, c.y - s.y * 0.18, c.z + rz2 * 0.7); torso.add(bottle);
+      const holster = mark(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.05), leather));
+      holster.position.set(c.x - s.x * 0.44, c.y - s.y * 0.26, c.z + rz2 * 0.6); torso.add(holster);
+      const tags = mark(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.006), metal));
+      tags.position.set(c.x, c.y + s.y * 0.28, c.z + rz2 + 0.006); torso.add(tags);
+    }
+    for (const arm of arms) {
+      const b = new THREE.Box3().setFromObject(arm); const s = b.getSize(new THREE.Vector3()); const c = b.getCenter(new THREE.Vector3());
+      const y = b.min.y + s.y * 0.62 - arm.position.y;
+      const patch = mark(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.045, 0.006), accM));
+      patch.position.set(c.x - arm.position.x, y, c.z - arm.position.z + Math.max(s.z, 0.08) * 0.5); arm.add(patch);
+    }
+    if (head) {
+      const b = new THREE.Box3().setFromObject(head); const s = b.getSize(new THREE.Vector3()); const c = b.getCenter(new THREE.Vector3());
+      const strapH = mark(new THREE.Mesh(new THREE.BoxGeometry(0.03, s.y * 0.95, 0.018), strap));
+      strapH.position.set(c.x - head.position.x + s.x * 0.42, c.y - head.position.y, c.z - head.position.z); head.add(strapH);
     }
     if (head && gender !== 'tactical') {
       const b = new THREE.Box3().setFromObject(head); const s = b.getSize(new THREE.Vector3()); const c = b.getCenter(new THREE.Vector3());

@@ -96,32 +96,11 @@ export class DailyMissions {
     return getRewardWallet().weekly;
   }
 
-  addXp(n, rewardId = null) {
-    const result = addWalletXp(Math.max(0, Math.floor(Number(n) || 0)), rewardId, 5000);
-    if (!result.ok) {
-      this.toast('No se pudo guardar la XP. La recompensa seguirá pendiente.');
-      return 0;
-    }
-    if (result.amount === 0 && !result.duplicate && n > 0) {
-      this.toast('Has alcanzado el límite semanal de XP (5,000/5,000). Se reinicia el próximo lunes.');
-    }
-    return result.amount;
-  }
+  // La XP de cuenta solo se gana jugando partidas; misiones y cofres ya no la entregan
+  addXp() { return 0; }
 
-  // Otorga XP al finalizar o salir de partida según desempeño
-  rewardMatchXP(kills = 0, minutes = 0, victory = false, rewardId = null) {
-    const base = Math.floor(kills * 12 + minutes * 8 + (victory ? 250 : 40));
-    const result = addWalletXp(base, rewardId, 5000);
-    if (!result.ok) {
-      this.toast('No se pudo guardar la XP de la partida. Se podrá reintentar.');
-      return false;
-    }
-    if (result.amount > 0) {
-      const rec = this.getWeeklyXpEarned();
-      this.toast(`🎮 Fin de partida: +${result.amount} XP ganada (${rec.earned}/5,000 XP esta semana).`);
-    }
-    return true;
-  }
+  // La XP de partida se calcula en el perfil a partir de bajas, días, tiempo y victorias
+  rewardMatchXP() { return true; }
 
   toast(t) { const d3 = this.game.depth3; if (d3 && d3.showToast) d3.showToast(t, 4200); }
 
@@ -199,7 +178,7 @@ export class DailyMissions {
     this.deliverPendingRewards();
     this.toast(`🎁 ¡Misión completada! Recompensa registrada: ${isWeekly ? '🎖️ Cofre Militar Élite' : '🧰 Caja de Suministros'}`);
     if (completesDailySet) {
-      this.toast(`👑 ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo (+${STREAK_BONUS} XP, +150 🪙)`);
+      this.toast(`👑 ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo (+150 🪙)`);
       if (this.game.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 1300, 2.2, 0.35);
     }
     this.render();
@@ -217,7 +196,7 @@ export class DailyMissions {
         remaining.push(delivery);
         continue;
       }
-      const xp = addWalletXp(Math.max(0, Math.floor(Number(delivery.xp) || 0)), `${delivery.id}:xp`, 5000);
+      const xp = { ok: true, amount: 0 };
       const coins = addCoinsOnce(Math.max(0, Math.floor(Number(delivery.coins) || 0)), `${delivery.id}:coins`);
       if (!xp.ok || !coins.ok) {
         remaining.push(delivery);
@@ -274,7 +253,7 @@ export class DailyMissions {
       return `<div class="dm-row${m.done ? ' done' : ''}">
         <div class="dm-top">
           <span>${this.def(m).text(m.need)}</span>
-          <em style="display:flex;align-items:center;gap:6px;"><span style="color:#ffd453;font-size:10px;">📦 ${crateBadge}</span> +${m.xp} XP</em>
+          <em style="display:flex;align-items:center;gap:6px;"><span style="color:#ffd453;font-size:10px;">📦 ${crateBadge}</span></em>
         </div>
         <div class="dm-bar"><i style="width:${pct}%"></i></div>
         <small>${m.done ? '✓ Reclamado y abierto' : `${Math.min(shown, m.need)} / ${m.need}`}</small>
@@ -284,14 +263,8 @@ export class DailyMissions {
     const weekly = (this.data.weekly ? this.data.weekly.missions : []).map(row).join('');
     const wCap = this.getWeeklyXpEarned();
     const capPct = Math.min(100, (wCap.earned / 5000) * 100);
-    body.innerHTML = `<div style="background:rgba(199,255,61,0.1);border:1px solid rgba(199,255,61,0.3);border-radius:10px;padding:8px 12px;margin-bottom:10px;">
-      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#c7ff3d;">
-        <span>LÍMITE SEMANAL DE XP</span>
-        <span>${wCap.earned} / 5,000 XP</span>
-      </div>
-      <div style="height:6px;background:rgba(0,0,0,0.4);border-radius:4px;overflow:hidden;margin-top:4px;">
-        <div style="height:100%;width:${capPct.toFixed(1)}%;background:#c7ff3d;"></div>
-      </div>
-    </div><div class="dm-sec">HOY</div>${daily}<div class="dm-sec">ESTA SEMANA</div>${weekly}<div class="dm-foot"><span>Racha diaria: <b>${this.data.streak}</b></span><span>Las de hoy cambian en ${this.untilReset()}</span></div><small class="dm-note">Completar las 3 de hoy da +${STREAK_BONUS} XP extra. Las semanales se renuevan cada lunes. El progreso solo cuenta mientras juegas.</small>`;
+    body.innerHTML = `<div style="background:rgba(199,255,61,0.1);border:1px solid rgba(199,255,61,0.3);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:11px;font-weight:700;color:#c7ff3d;">
+      LAS MISIONES DAN MONEDAS Y CAJAS. LA XP SOLO SE GANA JUGANDO PARTIDAS.
+    </div><div class="dm-sec">HOY</div>${daily}<div class="dm-sec">ESTA SEMANA</div>${weekly}<div class="dm-foot"><span>Racha diaria: <b>${this.data.streak}</b></span><span>Las de hoy cambian en ${this.untilReset()}</span></div><small class="dm-note">Completar las 3 de hoy da +150 🪙 extra. Las semanales se renuevan cada lunes. El progreso solo cuenta mientras juegas.</small>`;
   }
 }

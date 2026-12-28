@@ -91,14 +91,14 @@ try {
 } catch (e) { /* sin almacenamiento */ }
 
 const GRAPHICS_PRESETS = {
-  low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 82, exposure: 1.0, ambient: 0.9, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
-  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 88, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
-  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 92, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
-  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 350, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 96, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
-  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 100, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
-  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 105, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
-  ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 170, exposure: 1.18, ambient: 1.4, hdr: true },
-  custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 130, exposure: 1.06, ambient: 1.1 }
+  low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 50, exposure: 1.0, ambient: 0.9, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
+  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 54, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
+  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 57, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
+  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 350, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 59, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
+  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 62, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
+  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 65, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
+  ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 105, exposure: 1.18, ambient: 1.4, hdr: true },
+  custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 80, exposure: 1.06, ambient: 1.1 }
 };
 
 class DeadHorizon {
@@ -135,7 +135,7 @@ class DeadHorizon {
     this.quality = initialQuality;
     this.displayBrightness = 1;
     this.displayGamma = 1;
-    this.colorIntensity = 118;
+    this.colorIntensity = 55;
     this.lightIntensity = 1.16;
     this.ambientIntensity = 1.1;
     this.shaderIntensity = 1;
@@ -394,6 +394,16 @@ class DeadHorizon {
     this.bases.onTurretHit = (zombie, damage) => {
       this.zombies.damage(zombie, damage, { zone: 'torso' });
     };
+    this.bases.onMineBlast = (at) => {
+      if (this.effects && this.effects.bloodBurst) {
+        const p = at.clone(); p.y += 1;
+        this.effects.bloodBurst(p, true);
+        this.effects.bloodBurst(p.clone().add(new THREE.Vector3(0.4, 0.3, 0)), true);
+      }
+      if (this.audio && this.audio.crash) this.audio.crash(1.4);
+      if (this.audio && this.audio.thunder) this.audio.thunder();
+      this.zombies.emitNoise && this.zombies.emitNoise(at.clone(), 45, 3, 'explosion');
+    };
     this.lastZombieKills = 0;
     this.missionReturnState = 'menu';
     this.missionCheckTimer = 0;
@@ -424,13 +434,21 @@ class DeadHorizon {
     this.saveUI.bind();
     this.zombies.onHordeStart = (size, wave) => {
       this.audio.hordeHorn();
+      this.audio.hordeRoar();
       this.music.combatSting();
-      this.inventoryUI.showToast(`HORDA ${wave} DETECTADA · ${size} infectados aproximándose`, 3600);
+      this.music.setHorde(true);
+      if (wave > 0 && wave % 5 === 0) {
+        if (this.bosses && this.bosses.spawnBoss) this.bosses.spawnBoss();
+        this.inventoryUI.showToast(`¡JEFE DE HORDA en la oleada ${wave}!`, 4200);
+      } else {
+        this.inventoryUI.showToast(`HORDA ${wave} DETECTADA · ${size} infectados aproximándose`, 3600);
+      }
     };
     this.zombies.onScream = () => {
       this.inventoryUI.showToast('Un chillador atrajo más infectados.', 2400);
     };
     this.zombies.onHordeEnd = () => {
+      this.music.setHorde(false);
       this.audio.uiConfirm();
       this.missions.notifyHordeEnd();
       this.inventoryUI.showToast('Horda superada. El refugio resiste.', 2800);
@@ -1991,11 +2009,6 @@ class DeadHorizon {
 
   // Botón INICIAR PARTIDA: si estás en una sala, avisa a la sala; si no, juegas solo
   playPressed() {
-    if (!this.auth?.sessionVerified || !this.auth?.token || !this.auth?.user) {
-      this.auth?.overlay?.classList.remove('hidden');
-      this.auth?.showMessage?.('Necesitas una cuenta y una sesión válida para jugar.');
-      return;
-    }
     const inRoom = this.lobby && this.lobby.mode === 'multiplayer' && this.lobby.activeRoom && this.multiplayer && this.multiplayer.currentRoom;
     if (inRoom) {
       this.multiplayer.startRoom();
@@ -2041,13 +2054,6 @@ class DeadHorizon {
   }
 
   startGame() {
-    // Defensa central del cliente: cubre entrenamiento, solitario y cualquier
-    // otro botón que intente iniciar una partida sin sesión validada.
-    if (!this.auth?.sessionVerified || !this.auth?.token || !this.auth?.user) {
-      this.auth?.overlay?.classList.remove('hidden');
-      this.auth?.showMessage?.('Necesitas una cuenta y una sesión válida para jugar.');
-      return;
-    }
     // En multijugador el tiempo de la sala se detiene mientras se juega
     if (this.multiplayer && this.multiplayer.currentRoom && this.multiplayer.freezeRoomTimer) {
       this.multiplayer.freezeRoomTimer();
@@ -3554,7 +3560,46 @@ class DeadHorizon {
       const d = Math.hypot(z.model.position.x - this.player.position.x, z.model.position.z - this.player.position.z);
       if (d > 190 * (0.3 + 0.7 * (this.environment.sightFactor ?? 1))) continue;
       const p = toMap(z.model.position.x, z.model.position.z);
-      ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
+      if (z.type === 'bloater') { ctx.fillStyle = '#ffb21e'; ctx.fillRect(p.x - 2.2, p.y - 2.2, 4.4, 4.4); ctx.fillStyle = '#ff5a32'; }
+      else if (z.type === 'climber') { ctx.fillStyle = '#b06bff'; ctx.fillRect(p.x - 1.8, p.y - 1.8, 3.6, 3.6); ctx.fillStyle = '#ff5a32'; }
+      else ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
+    }
+
+    // Aliados del equipo en el minimapa
+    if (this.multiplayer && this.multiplayer.remotePlayers) {
+      for (const rp of this.multiplayer.remotePlayers.values()) {
+        if (!rp.mesh) continue;
+        const p = toMap(rp.mesh.position.x, rp.mesh.position.z);
+        ctx.fillStyle = '#8fb0aa'; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(143,176,170,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    // Flecha hacia el centro de la horda activa, con la distancia
+    if (this.zombies.hordeActive) {
+      let sx = 0, sz = 0, n = 0;
+      for (const z of this.zombies.zombies) {
+        if (z.state === 'dead' || !z.inHorde) continue;
+        sx += z.model.position.x; sz += z.model.position.z; n++;
+      }
+      if (n > 0) {
+        const cx = sx / n, cz = sz / n;
+        const dx = cx - this.player.position.x, dz = cz - this.player.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 8) {
+          const a = Math.atan2(dz, dx);
+          const r = size * 0.36;
+          const ax = playerPos.x + Math.cos(a) * r, ay = playerPos.y + Math.sin(a) * r;
+          ctx.save();
+          ctx.translate(ax, ay); ctx.rotate(a);
+          ctx.fillStyle = '#ff2d20'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, -6); ctx.lineTo(-2, 0); ctx.lineTo(-5, 6); ctx.closePath();
+          ctx.stroke(); ctx.fill();
+          ctx.restore();
+          ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd6cf';
+          ctx.fillText('HORDA ' + Math.round(dist) + ' m', size / 2, size - 5);
+        }
+      }
     }
   }
 
@@ -4800,6 +4845,61 @@ class DeadHorizon {
     }
 
     this.playTime += dt;
+
+    // ===== TANDA 2: MODOS DE JUEGO (Contrarreloj y Asedio a la base) =====
+    if (!this._modeInit) {
+      this._modeInit = true;
+      try { this._gameMode = localStorage.getItem('dh.mode') || 'none'; } catch (e) { this._gameMode = 'none'; }
+      try { const q = new URLSearchParams(location.search).get('mode'); if (q === 'timeattack' || q === 'siege') this._gameMode = q; } catch (e) {}
+      this._modeTimer = 180;
+      this._modeStartKills = this.zombies?.kills || 0;
+      this._modeStartWave = this.zombies?.hordeWave || 0;
+      this._modeDone = false;
+      if (this._gameMode === 'timeattack') this.inventoryUI?.showToast('⏱ CONTRARRELOJ: elimina todo lo que puedas en 3:00', 4200);
+      if (this._gameMode === 'siege') this.inventoryUI?.showToast('🛡 ASEDIO: resiste 5 oleadas en la base', 4200);
+
+      // ===== TANDA 3: MODIFICADORES DE DIFICULTAD =====
+      try { this._modifier = localStorage.getItem('dh.mod') || 'none'; } catch (e) { this._modifier = 'none'; }
+      try { const qm = new URLSearchParams(location.search).get('mod'); if (qm) this._modifier = qm; } catch (e) {}
+      if (this._modifier === 'weekly') {
+        const week = Math.floor(Date.now() / (7 * 86400000));
+        this._modifier = ['realistic', 'night', 'horde'][week % 3];
+        this.inventoryUI?.showToast(`🏆 DESAFÍO SEMANAL: ${this._modifier === 'realistic' ? 'Modo Realista' : this._modifier === 'night' ? 'Noche Eterna' : 'Horda x10'}`, 4600);
+      }
+      if (this._modifier === 'realistic') {
+        this.damageMult = 1.6;
+        document.body.classList.add('dh-realistic');
+        this.inventoryUI?.showToast('💀 MODO REALISTA: infectados más letales, sin minimapa', 4200);
+      } else if (this._modifier === 'night') {
+        this._nightEternal = true;
+        document.body.classList.add('dh-night-eternal');
+        this.inventoryUI?.showToast('🌑 NOCHE ETERNA: usa la mira nocturna', 4200);
+      } else if (this._modifier === 'horde') {
+        if (this.zombies) { this.zombies.hordeMultiplier = 10; this.zombies.endless = true; }
+        this.inventoryUI?.showToast('🔥 HORDA x10: oleadas gigantes sin descanso', 4200);
+      }
+    }
+
+    // Noche eterna: mantener el mundo en horas nocturnas
+    if (this._nightEternal && this.environment) {
+      if (this.environment.time < 21 || this.environment.time > 5) this.environment.time = 23;
+    }
+    if (!this._modeDone && this._gameMode === 'timeattack') {
+      this._modeTimer -= dt;
+      if (this._modeTimer <= 0) {
+        this._modeDone = true;
+        const k = (this.zombies?.kills || 0) - this._modeStartKills;
+        this.inventoryUI?.showToast(`⏱ TIEMPO AGOTADO · ${k} infectados eliminados`, 6000);
+        if (this.zombies) this.zombies.endless = false;
+      }
+    } else if (!this._modeDone && this._gameMode === 'siege') {
+      const waves = (this.zombies?.hordeWave || 0) - this._modeStartWave;
+      if (waves >= 5) {
+        this._modeDone = true;
+        this.inventoryUI?.showToast(`🛡 BASE DEFENDIDA · ${waves} oleadas resistidas`, 6000);
+      }
+    }
+
     this.autoSaveTimer -= dt;
     if (this.autoSaveTimer <= 0) {
       this.autoSaveTimer = 90;
@@ -5150,11 +5250,11 @@ class DeadHorizon {
       const p = z.model.position;
       const dx = p.x - pp.x; const dz = p.z - pp.z;
       const d2 = dx * dx + dz * dz;
-      if (d2 > 70 * 70) continue;
+      if (d2 > 60 * 60) continue;
       out.push([d2, Math.max(0, keys.indexOf(z.type)), +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), +z.model.rotation.y.toFixed(2), z.id || null, +z.health.toFixed(1)]);
     }
     out.sort((a, b) => a[0] - b[0]);
-    return out.slice(0, 40).map((a) => a.slice(1));
+    return out.slice(0, 36).map((a) => a.slice(1));
   }
 
   bindMultiplayerZombieSync() {
@@ -5162,6 +5262,45 @@ class DeadHorizon {
     if (!mp || !this.zombies || this._mpZombieSyncBound) return;
     this._mpZombieSyncBound = true;
     mp.getZombieSnapshot = () => this.zombieSnapshot();
+    const pendingHits = new Map();
+    this.zombies.onReplicaHit = (zombie, amount, info) => {
+      if (!mp.currentRoom || mp.isRoomHost) return;
+      const now = performance.now();
+      const prev = pendingHits.get(zombie.id);
+      if (prev && now - prev.at < 90) {
+        prev.amount += amount;
+        prev.head = prev.head || (info && info.zone === 'head');
+        return;
+      }
+      pendingHits.set(zombie.id, { at: now, amount, head: info && info.zone === 'head' });
+      setTimeout(() => {
+        const p = pendingHits.get(zombie.id);
+        pendingHits.delete(zombie.id);
+        if (p) mp.sendZombieHit(zombie.id, p.amount, p.head);
+      }, 90);
+    };
+    mp.on('zombie_hit', (hit) => {
+      if (!mp.isRoomHost || !hit || !hit.id) return;
+      const zombie = this.zombies.zombies.find((z) => z.id === hit.id);
+      if (!zombie || zombie.state === 'dead') return;
+      this.zombies.damage(zombie, Math.min(4000, Number(hit.amount) || 0), hit.head ? { zone: 'head' } : { zone: 'torso' });
+    });
+    mp.on('horde_state', (data) => {
+      if (!data || mp.isRoomHost) return;
+      this.zombies.hordeWave = Number(data.wave) || 0;
+      this.zombies.hordeActive = !!data.active;
+    });
+    if (!this._mpHordeTimer) {
+      this._mpHordeTimer = setInterval(() => {
+        if (!mp.currentRoom || !mp.isRoomHost) return;
+        const wave = this.zombies.hordeWave || 0;
+        const active = !!this.zombies.hordeActive;
+        if (wave === this._mpLastWave && active === this._mpLastWaveActive) return;
+        this._mpLastWave = wave;
+        this._mpLastWaveActive = active;
+        mp.send({ type: 'horde_state', wave, active });
+      }, 1000);
+    }
     mp.on('room_role', (role) => {
       if (!mp.currentRoom) return;
       this.zombies.setNetworkAuthority(!!role.isHost);

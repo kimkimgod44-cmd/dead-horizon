@@ -1,0 +1,50 @@
+/* ===== Pantalla de juego aprobada: HUD ordenado por zonas (celular horizontal) ===== */
+@media (orientation:landscape) and (max-height:520px){
+  /* ARRIBA IZQUIERDA: objetivo */
+  html body #hud .objective{position:fixed !important;left:8px !important;top:8px !important;right:auto !important;bottom:auto !important;transform:none !important;
+    width:232px !important;max-width:232px;padding:5px 10px !important;margin:0 !important;z-index:30}
+  html body #hud .objective strong{font-size:13px !important;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  html body #hud .objective small{font-size:8px !important}
+  html body #hud .objective-meta{font-size:9px !important;gap:8px !important;display:flex}
+  /* ARRIBA DERECHA: acciones, contadores y entorno */
+  html body #hud .hud-actions{position:fixed !important;right:8px !important;top:8px !important;left:auto !important;bottom:auto !important;transform:none !important;z-index:31}
+  html body #horde-hud{position:fixed !important;right:8px !important;left:auto !important;top:62px !important;bottom:auto !important;transform:none !important;z-index:30}
+  html body #death-hud{position:fixed !important;right:94px !important;left:auto !important;top:62px !important;bottom:auto !important;transform:none !important;z-index:30}
+  html body #env-hud{position:fixed !important;width:auto !important;right:8px !important;left:auto !important;flex-wrap:nowrap !important;top:120px !important;bottom:auto !important;transform:none !important;z-index:29;max-width:230px}
+  /* IZQUIERDA: minimapa y vitales */
+  html body #hud .minimap-wrap{position:fixed !important;left:8px !important;right:auto !important;top:60px !important;bottom:auto !important;transform:scale(.58) !important;transform-origin:top left !important;z-index:28}
+  html body #hud .hud-left{position:fixed !important;left:8px !important;right:auto !important;top:154px !important;bottom:auto !important;transform:none !important;width:132px;z-index:28}
+  /* ABAJO: joystick | munición y arma | apuntar */
+  html body #joystick{left:14px !important;bottom:8px !important}
+  html body #hud .hud-right{position:fixed !important;width:auto !important;max-width:150px !important;left:118px !important;right:auto !important;top:auto !important;bottom:66px !important;transform:none !important;z-index:30}
+  html body #hud .weapon-panel{position:fixed !important;width:auto !important;max-width:260px !important;left:118px !important;right:auto !important;top:auto !important;bottom:6px !important;transform:none !important;z-index:30}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-height:381px){
+  html body #hud .hud-left{top:172px !important}
+  html body #hud .minimap-wrap{transform:scale(.7) !important}
+}
+/* brújula y misión: solo hay espacio en pantallas anchas */
+@media (orientation:landscape) and (max-height:520px) and (min-width:800px){
+  html body #hud #hud-compass{display:block !important;position:fixed !important;left:248px !important;top:8px !important;right:auto !important;bottom:auto !important;transform:none !important;width:min(230px,calc(100vw - 530px)) !important;height:24px !important;z-index:29}
+  html body #hud #mission-hud{display:block !important;position:fixed !important;left:248px !important;top:36px !important;right:auto !important;bottom:auto !important;transform:none !important;width:min(230px,calc(100vw - 530px)) !important;padding:5px 10px !important;z-index:29}
+  html body #hud #mission-hud p,#hud #mission-hud #mission-progress{display:none}
+}
+/* pantallas angostas: el panel de arma pasa arriba al centro para no chocar con los botones */
+@media (orientation:landscape) and (max-height:380px){
+  html body #env-hud{transform:scale(.8) !important;transform-origin:top right !important}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:767px){
+  html body #hud .weapon-panel{left:248px !important;top:8px !important;bottom:auto !important;max-width:150px;flex-direction:column;height:auto}
+  html body #hud .weapon-panel .weapon-slots{flex-wrap:wrap}
+  html body #hud .hud-right{left:118px !important;bottom:8px !important}
+  html body #hud .objective{width:170px !important;max-width:170px}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px){
+  html body #hud .weapon-panel{max-width:112px !important}
+  html body #hud .hud-right{transform:scale(.82) !important;transform-origin:left bottom !important}
+  html body #hud .objective{display:block !important;width:150px !important;max-width:150px !important}
+}
+@media (orientation:landscape) and (max-height:350px){
+  html body #hud .hud-left{top:148px !important}
+  html body #hud .minimap-wrap{transform:scale(.52) !important}
+}

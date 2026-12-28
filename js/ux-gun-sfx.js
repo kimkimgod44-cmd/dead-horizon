@@ -39,6 +39,7 @@ export function initGunSfx(game) {
 
   // Secuencia de recarga según arma
   const playReload = (id = 'pistol') => {
+    if (window.DHWeaponSfx) { try { window.DHWeaponSfx.playReload(id); return; } catch (_) {} }
     thud(120, 0.12, 0.06);
     setTimeout(() => click(1400, 0.07, 0.04), 90);
     if (id === 'shotgun') {
@@ -53,6 +54,7 @@ export function initGunSfx(game) {
   };
 
   const playEmpty = () => {
+    if (window.DHWeaponSfx && game.weapons && game.weapons.current) { try { window.DHWeaponSfx.playEmpty(game.weapons.current.id); return; } catch (_) {} }
     click(2200, 0.08, 0.03);
     setTimeout(() => click(1200, 0.09, 0.05), 40);
     setTimeout(() => beep(520, 0.05, 0.09), 110);
@@ -80,7 +82,7 @@ export function initGunSfx(game) {
     const ammo = w.current ? w.current.ammo : 0;
 
     if (reloading && !lastReloading) playReload(w.current ? w.current.id : 'pistol');
-    if (!reloading && lastReloading) playMagIn();
+    if (!reloading && lastReloading) { playMagIn(); if (window.DHWeaponSfx && w.current) { try { setTimeout(() => window.DHWeaponSfx.playReloadEnd(w.current.id), 110); } catch (_) {} } }
 
     if (ammo !== lastAmmo && lastAmmo !== -1) {
       if (ammo === 0 && lastAmmo > 0) { playEmpty(); wasEmpty = true; }

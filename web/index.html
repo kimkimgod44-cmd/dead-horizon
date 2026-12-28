@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DEAD HORIZON — Guía del mundo</title>
+<meta name="theme-color" content="#0d100e">
+<style>
+:root{--bg:#0b0e0c;--bg2:#111512;--panel:#151a16;--line:rgba(190,200,180,.14);
+  --txt:#cfd4c8;--muted:#8b9487;--acid:#a9b69c;--warn:#c9a24a;--red:#b5523d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:'Barlow Condensed','Helvetica Neue',Arial,sans-serif}
+body{overflow-x:hidden;line-height:1.5}
+img{max-width:100%}
+a{color:var(--acid)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+/* top bar */
+.top{position:sticky;top:0;z-index:50;background:rgba(9,12,10,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;max-width:1120px;margin:0 auto}
+.logo{font-weight:800;letter-spacing:.22em;font-size:15px}
+.logo span{color:var(--acid)}
+.nav{display:none;gap:18px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.nav a{color:inherit;text-decoration:none}
+.nav a:hover{color:var(--txt)}
+@media(min-width:820px){.nav{display:flex}}
+/* hero */
+.hero{position:relative;padding:56px 0 40px;text-align:center;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%,#1a201b 0%,#0b0e0c 60%)}
+.hero:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.25;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 4px)}
+.hero h1{margin:0;font-size:clamp(30px,7vw,58px);letter-spacing:.16em;font-weight:800}
+.hero h1 span{color:var(--acid)}
+.hero p{max-width:640px;margin:14px auto 0;color:var(--muted);font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:8px;margin-bottom:16px;padding:5px 14px;border:1px solid rgba(201,162,74,.45);
+  border-radius:20px;color:var(--warn);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:190px;padding:14px 22px;border-radius:6px;
+  border:1px solid var(--line);background:#171d18;color:#9aa295;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.2em;
+  text-transform:uppercase;cursor:not-allowed;position:relative;overflow:hidden}
+.btn.primary{background:linear-gradient(180deg,#2a332a,#1a211a);border-color:rgba(169,182,156,.35);color:#c9d0c0}
+.btn .tag{font-size:9px;letter-spacing:.14em;padding:2px 7px;border-radius:10px;background:rgba(201,162,74,.16);color:var(--warn)}
+.btn small{display:block;font-size:9px;letter-spacing:.12em;color:#7d867a;margin-top:2px}
+/* sections */
+section{padding:44px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(20px,4vw,30px);letter-spacing:.14em;margin:0 0 6px;text-transform:uppercase}
+h2 span{color:var(--acid)}
+.sub{color:var(--muted);font-size:13px;margin:0 0 22px;letter-spacing:.06em}
+.grid{display:grid;gap:14px}
+@media(min-width:640px){.g2{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:900px){.g3{grid-template-columns:repeat(3,1fr)}}
+.card{background:linear-gradient(180deg,var(--panel),#101410);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card h3{margin:0 0 8px;font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:#dfe3d6}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+.card ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+.card li{margin-bottom:5px}
+.k{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:#c2c9b8;background:#0f130f}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(190,200,180,.1);font-size:13px}
+.stat:last-child{border:0}
+.stat b{color:#dfe3d6}
+.warnbox{border-left:3px solid var(--warn);background:rgba(201,162,74,.07);padding:12px 14px;border-radius:0 6px 6px 0;color:#c9c3ac;font-size:13.5px}
+/* map */
+#worldmap{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#0e120f;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+/* weapons */
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{padding:8px 14px;border:1px solid var(--line);background:#121712;color:#98a193;border-radius:20px;
+  font:700 11px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.chip.on{background:#212a21;color:#dfe3d6;border-color:rgba(169,182,156,.4)}
+.search{flex:1;min-width:180px;padding:9px 12px;background:#121712;border:1px solid var(--line);border-radius:20px;color:var(--txt);
+  font:400 13px 'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:620px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(190,200,180,.08);white-space:nowrap}
+th{position:sticky;top:0;background:#131813;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8f988a;cursor:pointer}
+tbody tr:hover{background:rgba(169,182,156,.05)}
+td.n{color:#dfe3d6;font-weight:700}
+.pill{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(169,182,156,.12);color:#aab49f;letter-spacing:.08em}
+.pill.best{background:rgba(201,162,74,.16);color:var(--warn)}
+
+/* ===== Capturas y preguntas ===== */
+.shots{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){.shots{grid-template-columns:repeat(3,1fr)}}
+.shot{padding:8px}.shot b{font-size:11px}.shot small{font-size:9.5px}
+.shot{position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  background:linear-gradient(145deg,#151a16,#0e120f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px}
+.shot .ph{font-size:30px;opacity:.75;filter:grayscale(.3)}
+.shot b{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c2c9b8;font-weight:700}
+.shot small{font-size:10.5px;color:#7f887b;letter-spacing:.08em}
+.shot:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.25;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+.faq{max-width:840px}
+.faq details{border:1px solid var(--line);border-radius:8px;background:linear-gradient(180deg,var(--panel),#101410);margin-bottom:10px;overflow:hidden}
+.faq summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;font-size:14.5px;letter-spacing:.06em;color:#dfe3d6;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:'+';color:var(--acid);font-size:18px;line-height:1;transition:.2s}
+.faq details[open] summary:after{content:'–'}
+.faq details[open] summary{border-bottom:1px solid var(--line)}
+.faq .a{padding:12px 16px 16px;color:var(--muted);font-size:13.5px}
+.faq .a b{color:#c9d0c0}
+
+
+/* ===== Apartados (pestañas) ===== */
+.hero{padding:30px 0 22px}
+.hero h1{font-size:clamp(26px,6vw,44px)}
+.hero p{font-size:13.5px;margin-top:10px}
+.actions{margin-top:16px}
+.btn{min-width:150px;padding:11px 16px}
+.tabsbar{position:sticky;top:44px;z-index:49;background:rgba(9,12,10,.96);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:9px 14px;border:1px solid var(--line);background:#121712;color:#98a193;border-radius:20px;
+  font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.tab.on{background:#232d23;color:#e0e5d6;border-color:rgba(169,182,156,.5)}
+main > section{display:none;border-top:0;padding:20px 0 30px}
+main > section.on{display:block;animation:tabIn .25s ease-out}
+@keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+section h2{font-size:clamp(18px,3.4vw,24px)}
+.card{padding:13px}
+.card h3{font-size:14.5px}
+.grid{gap:10px}
+.grid.g3,.grid.g2{grid-template-columns:1fr}
+@media(min-width:640px){.grid.g2,.grid.g3{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:960px){.grid.g3{grid-template-columns:repeat(3,1fr)}}
+.sub{margin-bottom:14px}
+.top .row{padding:8px 16px}
+.hero .badge{margin-bottom:10px;padding:4px 12px;font-size:10px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.pager button{flex:1;padding:12px;border:1px solid var(--line);background:#141914;color:#b2baa8;border-radius:8px;
+  font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.pager button:disabled{opacity:.3}
+
+
+/* tarjetas plegables y tabla corta */
+.card.fold h3{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0}
+.card.fold h3:after{content:'+';color:var(--acid);font-size:18px;line-height:1}
+.card.fold.open h3{margin-bottom:8px}
+.card.fold.open h3:after{content:'–'}
+.card.fold:not(.open)>*:not(h3){display:none}
+.more{display:block;width:100%;margin-top:10px;padding:11px;border:1px solid var(--line);background:#141914;color:#b2baa8;border-radius:8px;
+  font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.more[hidden]{display:none}
+
+
+/* audio */
+.audiobtn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);background:#141914;color:#b2baa8;border-radius:20px;
+  font:700 11px 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.audiobtn.on{background:#232d23;color:#e0e5d6;border-color:rgba(169,182,156,.5)}
+.vol{display:none;align-items:center;gap:6px;color:var(--muted);font-size:11px}
+.vol.show{display:flex}
+.vol input{width:70px;accent-color:#a9b69c}
+.audiobox{display:flex;align-items:center;gap:8px}
+
+
+.song{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.vinyl{width:96px;height:96px;border-radius:50%;flex:0 0 auto;background:radial-gradient(circle,#2a332a 0 14%,#0c0f0c 15% 100%);border:1px solid var(--line);position:relative;box-shadow:0 0 0 6px rgba(255,255,255,.03)}
+.vinyl:before{content:'';position:absolute;inset:8px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,rgba(255,255,255,.05) 3px 4px)}
+.vinyl i{position:absolute;inset:34px;border-radius:50%;background:#9db39b}
+.vinyl.play{animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.songbody{flex:1;min-width:220px}
+.songbody h3{margin:0}
+.songbody p{margin:2px 0 10px;color:var(--muted);font-size:13px}
+.songbody audio{width:100%;max-width:420px;filter:grayscale(.4) contrast(.95)}
+.songbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.songbtns a.chip{text-decoration:none;display:inline-block}
+
+footer{padding:26px 0 40px;border-top:1px solid var(--line);color:#6d766b;font-size:12px;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#1c231d;border:1px solid var(--line);
+  color:#cfd4c8;padding:10px 18px;border-radius:24px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:0;
+  transition:.25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="top"><div class="row">
+  <div class="logo">DEAD <span>HORIZON</span></div>
+  <div class="audiobox"><label class="vol" id="volbox">🔉<input id="vol" type="range" min="0" max="100" value="55" aria-label="Volumen"></label><button class="audiobtn" id="audiobtn" type="button" aria-pressed="false">🔇 Sonido</button></div>
+  
+</div></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="badge">⬤ Servidor en mantenimiento</div>
+    <h1>DEAD <span>HORIZON</span></h1>
+    <p>Apocalypse Zero. Guía completa del mundo: cómo sobrevivir, qué puedes construir, el mapa de la Zona 07 y qué arma conviene llevar en cada momento.</p>
+    <div class="actions">
+      <button class="btn primary" id="btn-play" type="button">Jugar <span class="tag">EN ACTUALIZACIÓN</span><small>volvemos pronto</small></button>
+      <button class="btn" id="btn-apk" type="button">APK <span class="tag">ACTUALIZACIÓN</span><small>versión en revisión</small></button>
+    </div>
+  </div>
+</header>
+
+
+<div class="tabsbar" id="tabsbar"><div class="wrap"><div class="tabs" role="tablist">
+  <button class="tab on" data-t="sobrevivir" role="tab">🧟 Sobrevivir</button>
+  <button class="tab" data-t="crear" role="tab">🛠 Crear</button>
+  <button class="tab" data-t="mapa" role="tab">🗺 Mapa</button>
+  <button class="tab" data-t="armas" role="tab">🔫 Armas</button>
+  <button class="tab" data-t="mundo" role="tab">🌍 Mundo</button>
+  <button class="tab" data-t="musica" role="tab">🎵 Música</button>
+  <button class="tab" data-t="capturas" role="tab">📶 Capturas</button>
+  <button class="tab" data-t="faq" role="tab">❓ Preguntas</button>
+</div></div></div>
+<main class="wrap">
+
+<section id="sobrevivir">
+  <h2>Cómo <span>sobrevivir</span></h2>
+  <p class="sub">Lo que mata no es la horda: es el ruido, la sed y la prisa.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Las cuatro barras</h3>
+      <div class="stat"><span>Vida</span><b>0 – 100</b></div>
+      <div class="stat"><span>Resistencia</span><b>correr y golpear</b></div>
+      <div class="stat"><span>Hambre</span><b>baja con el tiempo</b></div>
+      <div class="stat"><span>Sed</span><b>baja más rápido</b></div>
+      <p style="margin-top:8px">Si el hambre o la sed llegan a cero, empiezas a perder vida. Come y bebe antes de pelear.</p>
+    </div>
+    <div class="card"><h3>El ruido te delata</h3>
+      <ul>
+        <li>Disparar se oye hasta 95 m.</li>
+        <li>Correr atrae a los infectados de la zona.</li>
+        <li>Agachado haces mucho menos ruido.</li>
+        <li>La lluvia y el viento tapan el sonido: muévete con mal tiempo.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Día y noche</h3>
+      <ul>
+        <li>De día ves lejos y los infectados también.</li>
+        <li>De noche casi no hay luz: usa la linterna, que no gasta batería.</li>
+        <li>La fogata y los faroles del refugio se ven a distancia.</li>
+        <li>Con niebla densa tu puntería empeora.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Reglas de oro</h3>
+      <ul>
+        <li>Recarga detrás de una barricada, nunca al aire libre.</li>
+        <li>No dispares si puedes evitarlo: atrae a toda la zona.</li>
+        <li>Vuelve al refugio antes de que anochezca del todo.</li>
+        <li>Guarda una venda y algo de comida para la vuelta.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Heridas y curación</h3>
+      <ul>
+        <li>Los golpes de infectado dañan y desangran.</li>
+        <li>Las vendas cortan el sangrado; el botiquín cura más.</li>
+        <li>Junto a la fogata del refugio recuperas vida poco a poco.</li>
+        <li>Con vida baja oirás latidos: es la señal para huir.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Controles</h3>
+      <div class="stat"><span>Mover</span><b><span class="k">W A S D</span></b></div>
+      <div class="stat"><span>Disparar</span><b><span class="k">Click</span></b></div>
+      <div class="stat"><span>Recargar</span><b><span class="k">R</span></b></div>
+      <div class="stat"><span>Correr</span><b><span class="k">Shift</span></b></div>
+      <div class="stat"><span>Mapa</span><b><span class="k">M</span></b></div>
+      <div class="stat"><span>Inventario</span><b><span class="k">I</span></b></div>
+      <div class="stat"><span>Linterna</span><b><span class="k">F</span></b></div>
+      <p style="margin-top:8px">En celular: joystick a la izquierda, fuego a la derecha y botones alrededor.</p>
+    </div>
+  </div>
+</section>
+
+<section id="crear">
+  <h2>Crear <span>cosas</span></h2>
+  <p class="sub">Todo se construye desde el modo construcción, dentro de la zona del refugio.</p>
+  <div class="grid g3">
+    <div class="card"><h3>▤ Barricada</h3><div class="stat"><span>Cuesta</span><b>4 madera · 2 chatarra</b></div><div class="stat"><span>Resistencia</span><b>540</b></div><p>Cobertura baja. Frena a los infectados y te deja disparar por encima.</p></div>
+    <div class="card"><h3>▥ Muro reforzado</h3><div class="stat"><span>Cuesta</span><b>6 madera · 3 chatarra</b></div><div class="stat"><span>Resistencia</span><b>830</b></div><p>Defensa alta para cerrar accesos y proteger el equipo.</p></div>
+    <div class="card"><h3>△ Fogata</h3><div class="stat"><span>Cuesta</span><b>3 madera · 1 chatarra</b></div><div class="stat"><span>Radio</span><b>4,5 m</b></div><p>Ilumina de noche y regenera salud si te quedas cerca.</p></div>
+    <div class="card"><h3>⌖ Torreta automática</h3><div class="stat"><span>Cuesta</span><b>12 chatarra · 4 electrónica</b></div><div class="stat"><span>Alcance</span><b>20 m</b></div><p>Detecta y dispara sola. Suena una alarma la primera vez que ve un infectado.</p></div>
+    <div class="card"><h3>✳ Pinchos</h3><div class="stat"><span>Cuesta</span><b>3 madera · 3 chatarra</b></div><div class="stat"><span>Resistencia</span><b>260</b></div><p>Trampa barata: hiere y frena. Los infectados no la atacan.</p></div>
+    <div class="card"><h3>◎ Mina explosiva</h3><div class="stat"><span>Cuesta</span><b>5 chatarra · 2 electrónica</b></div><div class="stat"><span>Daño</span><b>área de 4,5 m</b></div><p>Explota con el primer infectado que se acerca. De un solo uso.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Materiales</h3>
+      <ul><li><b>Madera:</b> cajas, muebles y cercas.</li><li><b>Chatarra:</b> coches y contenedores.</li><li><b>Electrónica:</b> radios, generadores y torretas caídas.</li><li><b>Telas y vendas:</b> tiendas de campaña y botiquines.</li></ul>
+    </div>
+    <div class="card"><h3>Accesorios de arma</h3>
+      <ul><li><b>Silenciador:</b> baja mucho el ruido del disparo.</li><li><b>Empuñadura frontal:</b> menos retroceso.</li><li><b>Cañón pesado:</b> más daño y más alcance.</li><li><b>Cargador ampliado:</b> más balas antes de recargar.</li></ul>
+      <p style="margin-top:8px">Cada arma sube de nivel con las bajas: más daño, más cargador y menos dispersión.</p>
+    </div>
+  </div>
+</section>
+
+<section id="mapa">
+  <h2>Mapa de la <span>Zona 07</span></h2>
+  <p class="sub">Un solo mundo abierto de 1.920 × 1.920 metros, con cuatro refugios y rutas entre ellos.</p>
+  <canvas id="worldmap" width="1000" height="760" aria-label="Mapa del mundo con refugios"></canvas>
+  <div class="legend">
+    <span><i style="background:#9db39b"></i>Refugio con torreta</span>
+    <span><i style="background:#c9a24a"></i>Base Central</span>
+    <span><i style="background:#6f7a68"></i>Bosque</span>
+    <span><i style="background:#7d6a4f"></i>Zona urbana</span>
+    <span><i style="background:#4d565f"></i>Carretera</span>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Base Central</h3><div class="stat"><span>Posición</span><b>0, 16</b></div><p>Muro perimetral, cuatro torretas en las esquinas, portones al norte y al sur, minas en los accesos y luces de emergencia. Aquí aparece el jugador.</p></div>
+    <div class="card"><h3>Refugio Alpha</h3><div class="stat"><span>Posición</span><b>24, 24</b></div><p>Cerca del punto de inicio. Atalaya, tanque de agua, puesto médico y dos torretas. Ideal para las primeras noches.</p></div>
+    <div class="card"><h3>Refugio Bravo</h3><div class="stat"><span>Posición</span><b>-132, 96</b></div><p>Al noroeste, entre árboles. Camino largo: lleva agua y vendas antes de salir.</p></div>
+    <div class="card"><h3>Refugio Charlie</h3><div class="stat"><span>Posición</span><b>176, -72</b></div><p>Al sureste, el más lejano. Zona de paso de hordas: no llegues de noche sin linterna.</p></div>
+  </div>
+</section>
+
+<section id="armas">
+  <h2>Qué <span>arma</span> es mejor</h2>
+  <p class="sub">Daño por segundo real de las 132 armas del juego. Toca una columna para ordenar.</p>
+  <div class="tools">
+    <button class="chip on" data-c="all">Todas</button>
+    <button class="chip" data-c="Pistola">Pistolas</button>
+    <button class="chip" data-c="Subfusil">Subfusiles</button>
+    <button class="chip" data-c="Fusil">Fusiles</button>
+    <button class="chip" data-c="Escopeta">Escopetas</button>
+    <button class="chip" data-c="Francotirador">Francotiradores</button>
+    <button class="chip" data-c="Ametralladora">Ametralladoras</button>
+    <input class="search" id="q" placeholder="Buscar arma…">
+  </div>
+  <div class="tablewrap"><table id="wt">
+    <thead><tr><th data-s="n">Arma</th><th data-s="c">Tipo</th><th data-s="d">Daño</th><th data-s="h">Cabeza</th><th data-s="r">Cadencia</th><th data-s="m">Cargador</th><th data-s="dps">Daño/seg</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <button class="more" id="more" type="button">Ver más armas</button>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Mejor para hordas</h3><p><b>Ametralladora.</b> Cargador de 100 balas y fuego sostenido. La Minigun M134 Micro dispara tan rápido que borra cualquier grupo, pero pesa y recarga eterno.</p></div>
+    <div class="card"><h3>Mejor para explorar</h3><p><b>Subfusil.</b> La KRISS Vector .45 da el mejor daño por segundo con cargador corto, y con silenciador casi no hace ruido.</p></div>
+    <div class="card"><h3>Mejor para lejos</h3><p><b>Francotirador.</b> El Barrett M82A1 hace 220 de daño de un tiro; la VSS Vintorez es silenciosa y rápida, ideal para limpiar sin alarmar.</p></div>
+  </div>
+  <div class="warnbox" style="margin-top:14px">Un tiro a la cabeza multiplica el daño entre 1,6 y 3,2 veces según el arma. Contra un jefe, apunta siempre arriba.</div>
+</section>
+
+<section id="mundo">
+  <h2>Todo lo que hay en el <span>mundo</span></h2>
+  <div class="grid g3">
+    <div class="card"><h3>Infectados</h3><ul><li><b>Caminante:</b> lento, resistente, va en grupo.</li><li><b>Corredor:</b> rápido y frágil.</li><li><b>Bruto:</b> aguanta mucho y golpea fuerte.</li><li><b>Escupidor:</b> ataca a distancia.</li><li><b>Hinchado:</b> explota al morir.</li><li><b>Trepador:</b> sube muros y tejados.</li><li><b>Chillón:</b> llama a la horda.</li></ul></div>
+    <div class="card"><h3>Clima</h3><ul><li><b>Despejado:</b> buena visibilidad.</li><li><b>Nublado:</b> luz plana y gris.</li><li><b>Lluvia:</b> tapa el ruido y borra tus huellas.</li><li><b>Tormenta:</b> relámpagos y viento fuerte.</li><li><b>Niebla densa:</b> poca visibilidad y peor puntería.</li></ul></div>
+    <div class="card"><h3>Personajes</h3><ul><li><b>Ren:</b> luchador, el mejor cuerpo a cuerpo.</li><li><b>Aoi:</b> ágil, corre más y se cansa menos.</li><li><b>Kane Knox:</b> táctico, mejor control de armas.</li></ul></div>
+    <div class="card"><h3>Vehículos</h3><ul><li>Coches y camionetas para cruzar el mapa.</li><li>Consumen combustible y hacen mucho ruido.</li><li>Los faros iluminan de noche, pero atraen infectados.</li></ul></div>
+    <div class="card"><h3>Multijugador</h3><ul><li>Salas cooperativas con otros supervivientes.</li><li>Aliados en el minimapa y en el radar.</li><li>Chat de voz y de texto dentro de la partida.</li><li>Puedes revivir a un compañero caído.</li></ul></div>
+    <div class="card"><h3>Progresión</h3><ul><li>Misiones diarias y semanales.</li><li>Habilidades por personaje.</li><li>Niveles de arma por bajas.</li><li>Logros y rangos de superviviente.</li></ul></div>
+  </div>
+</section>
+
+
+<section id="musica">
+  <h2>La <span>canción</span></h2>
+  <p class="sub">«Felices Fiestas» · Dead Horizon. También suena en la radio del juego.</p>
+  <div class="card song">
+    <div class="vinyl" id="vinyl" aria-hidden="true"><i></i></div>
+    <div class="songbody">
+      <h3>Felices Fiestas</h3>
+      <p>Dead Horizon · 2:25</p>
+      <audio id="song" controls preload="none" playsinline>
+        <source src="audio/felices-fiestas.mp3" type="audio/mpeg">
+        <source src="audio/felices-fiestas.ogg" type="audio/ogg; codecs=opus">
+        Tu navegador no puede reproducir audio.
+      </audio>
+      <div class="songbtns">
+        <button class="chip" id="song-loop" type="button" aria-pressed="false">🔁 Repetir</button>
+        <a class="chip" href="audio/felices-fiestas.mp3" download="Dead-Horizon-Felices-Fiestas.mp3">⬇ Descargar</a>
+      </div>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:12px">Al reproducirla se apaga el fondo musical de la página para que no se mezclen.</p>
+</section>
+
+<section id="capturas">
+  <h2>Capturas del <span>juego</span></h2>
+  <p class="sub">Las imágenes reales se suben cuando termine la actualización. Por ahora cada espacio queda marcado. Toca uno para oír el disparo.</p>
+  <div class="shots">
+    <div class="shot"><span class="ph">📶</span><b>La Base Central</b><small>Muro, torretas y portones</small></div>
+    <div class="shot"><span class="ph">📶</span><b>Noche cerrada</b><small>Linterna y faroles</small></div>
+    <div class="shot"><span class="ph">📶</span><b>Horda en el portón</b><small>Torretas y alarma</small></div>
+    <div class="shot"><span class="ph">📶</span><b>Refugio Alpha</b><small>Atalaya y puesto médico</small></div>
+    <div class="shot"><span class="ph">📶</span><b>Armería</b><small>Modelos 3D de las armas</small></div>
+    <div class="shot"><span class="ph">📶</span><b>Mapa de papel</b><small>Rutas entre refugios</small></div>
+  </div>
+</section>
+
+
+<section id="faq">
+  <h2>Preguntas <span>frecuentes</span></h2>
+  <p class="sub">Lo que más se pregunta sobre el juego y la actualización.</p>
+  <div class="faq">
+    <details open><summary>¿Cuándo vuelve a estar disponible el juego?</summary>
+      <div class="a">Ahora mismo está <b>en actualización</b>. El botón de jugar y la descarga del APK se activan solos cuando el mantenimiento termine; no hace falta hacer nada más.</div></details>
+    <details><summary>¿Por qué el botón de jugar y el APK dicen "en actualización"?</summary>
+      <div class="a">Porque estamos subiendo la versión nueva. Así nadie entra a una partida a medias ni descarga un APK viejo. Los dos avisos desaparecen a la vez.</div></details>
+    <details><summary>¿El juego funciona en celular?</summary>
+      <div class="a">Sí. Está hecho para jugar en <b>horizontal</b>, con joystick a la izquierda y los botones de fuego a la derecha. Puedes elegir la orientación en el lobby y poner pantalla completa desde el mismo menú.</div></details>
+    <details><summary>¿Se puede jugar sin conexión?</summary>
+      <div class="a">Sí, después de la primera carga. En el lobby hay un botón para <b>guardar el juego en el teléfono</b>: con eso abre rápido y sin datos. El multijugador sí necesita internet.</div></details>
+    <details><summary>¿Hay multijugador?</summary>
+      <div class="a">Sí. Hay salas cooperativas con otros supervivientes, chat de texto y voz, y puedes revivir a un compañero caído. Tus aliados aparecen en el minimapa y en el radar.</div></details>
+    <details><summary>¿Cuántas armas hay y cuál es la mejor?</summary>
+      <div class="a">Hay <b>132 armas</b> repartidas en pistolas, subfusiles, fusiles, escopetas, francotiradores y ametralladoras. No hay una mejor absoluta: para hordas conviene una ametralladora, para explorar un subfusil con silenciador y para distancias largas un francotirador. En la tabla de arriba puedes verlas todas con su daño por segundo.</div></details>
+    <details><summary>¿Qué pasa si me quedo sin comida o sin agua?</summary>
+      <div class="a">Empiezas a perder vida poco a poco. Come y bebe antes de salir de ruta larga, y guarda siempre una ración para la vuelta.</div></details>
+    <details><summary>¿Los zombis me oyen disparar?</summary>
+      <div class="a">Sí. Un disparo se escucha hasta 95 metros y atrae a los infectados de la zona. Con silenciador ese ruido baja mucho, y con lluvia o viento también se tapa.</div></details>
+    <details><summary>¿Puedo construir mi propia base?</summary>
+      <div class="a">Sí, dentro de la zona de cada refugio. Puedes levantar barricadas, muros, fogatas, torretas, pinchos y minas, con madera, chatarra y electrónica que recoges por el mapa.</div></details>
+    <details><summary>¿Qué hago si el juego se ve lento?</summary>
+      <div class="a">Activa el ahorro automático en Ajustes. Baja sombras, niebla y polvo, y deja solo lo esencial. También puedes apagar la niebla y los rayos de luz desde el lobby.</div></details>
+    <details><summary>¿Se borra mi progreso al actualizar?</summary>
+      <div class="a">No. El progreso y los ajustes quedan guardados en el teléfono. Si borras los datos del sitio o cambias de dispositivo, necesitarás volver a iniciar sesión con tu cuenta.</div></details>
+    <details><summary>¿Habrá más contenido?</summary>
+      <div class="a">Sí. Esta actualización trae el mundo en gris apagado, la noche más oscura, refugios detallados, clima que afecta la puntería y el ruido, radar de zombis, reloj y mapa de papel. Lo siguiente apunta a heridas con sangrado e inventario con peso.</div></details>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">DEAD HORIZON · Apocalypse Zero · Guía del mundo<br>Servidor en actualización. El botón de jugar y la descarga del APK vuelven cuando termine el mantenimiento.</div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const WEAPONS = [{"id": "m1911", "n": "M1911", "c": "Pistola", "d": 28.0, "h": 2.1, "r": 0.22, "m": 12, "rl": 1.25, "dps": 127.3}, {"id": "glock_17", "n": "Glock 17", "c": "Pistola", "d": 24.0, "h": 2.0, "r": 0.16, "m": 17, "rl": 1.15, "dps": 150.0}, {"id": "glock_19x", "n": "Glock 19X", "c": "Pistola", "d": 25.0, "h": 2.0, "r": 0.17, "m": 19, "rl": 1.18, "dps": 147.1}, {"id": "beretta_92fs", "n": "Beretta 92FS", "c": "Pistola", "d": 26.0, "h": 2.1, "r": 0.19, "m": 15, "rl": 1.22, "dps": 136.8}, {"id": "sig_p226", "n": "SIG P226", "c": "Pistola", "d": 27.0, "h": 2.1, "r": 0.18, "m": 15, "rl": 1.2, "dps": 150.0}, {"id": "sig_p320", "n": "SIG P320", "c": "Pistola", "d": 26.0, "h": 2.0, "r": 0.17, "m": 17, "rl": 1.16, "dps": 152.9}, {"id": "colt_python__357", "n": "Colt Python .357", "c": "Pistola", "d": 54.0, "h": 2.4, "r": 0.42, "m": 6, "rl": 2.1, "dps": 128.6}, {"id": "desert_eagle__50_ae", "n": "Desert Eagle .50 AE", "c": "Pistola", "d": 78.0, "h": 2.5, "r": 0.52, "m": 7, "rl": 1.95, "dps": 150.0}, {"id": "fn_five_seven", "n": "FN Five-seveN", "c": "Pistola", "d": 22.0, "h": 2.3, "r": 0.14, "m": 20, "rl": 1.1, "dps": 157.1}, {"id": "hk_usp__45", "n": "HK USP .45", "c": "Pistola", "d": 34.0, "h": 2.2, "r": 0.24, "m": 12, "rl": 1.28, "dps": 141.7}, {"id": "walther_ppk", "n": "Walther PPK", "c": "Pistola", "d": 21.0, "h": 2.0, "r": 0.18, "m": 8, "rl": 1.05, "dps": 116.7}, {"id": "cz_75b", "n": "CZ 75B", "c": "Pistola", "d": 26.0, "h": 2.1, "r": 0.18, "m": 16, "rl": 1.22, "dps": 144.4}, {"id": "smith_and_wesson_mandp9", "n": "Smith & Wesson M&P9", "c": "Pistola", "d": 25.0, "h": 2.0, "r": 0.17, "m": 17, "rl": 1.18, "dps": 147.1}, {"id": "taurus_raging_bull__44", "n": "Taurus Raging Bull .44", "c": "Pistola", "d": 68.0, "h": 2.4, "r": 0.48, "m": 6, "rl": 2.2, "dps": 141.7}, {"id": "makarov_pm", "n": "Makarov PM", "c": "Pistola", "d": 20.0, "h": 2.0, "r": 0.2, "m": 8, "rl": 1.12, "dps": 100.0}, {"id": "tt_33_tokarev", "n": "TT-33 Tokarev", "c": "Pistola", "d": 29.0, "h": 2.2, "r": 0.22, "m": 8, "rl": 1.24, "dps": 131.8}, {"id": "browning_hi_power", "n": "Browning Hi-Power", "c": "Pistola", "d": 25.0, "h": 2.1, "r": 0.19, "m": 13, "rl": 1.25, "dps": 131.6}, {"id": "ruger_gp100", "n": "Ruger GP100", "c": "Pistola", "d": 52.0, "h": 2.3, "r": 0.4, "m": 6, "rl": 2.05, "dps": 130.0}, {"id": "hk_p30", "n": "HK P30", "c": "Pistola", "d": 26.0, "h": 2.0, "r": 0.17, "m": 15, "rl": 1.18, "dps": 152.9}, {"id": "glock_18c_auto", "n": "Glock 18C Auto", "c": "Pistola", "d": 19.0, "h": 1.9, "r": 0.07, "m": 33, "rl": 1.35, "dps": 271.4}, {"id": "beretta_m9a3", "n": "Beretta M9A3", "c": "Pistola", "d": 27.0, "h": 2.1, "r": 0.18, "m": 17, "rl": 1.2, "dps": 150.0}, {"id": "chiappa_rhino_60ds", "n": "Chiappa Rhino 60DS", "c": "Pistola", "d": 56.0, "h": 2.4, "r": 0.38, "m": 6, "rl": 1.95, "dps": 147.4}, {"id": "fn_509_tactical", "n": "FN 509 Tactical", "c": "Pistola", "d": 26.0, "h": 2.1, "r": 0.17, "m": 17, "rl": 1.2, "dps": 152.9}, {"id": "springfield_xd_m", "n": "Springfield XD-M", "c": "Pistola", "d": 27.0, "h": 2.1, "r": 0.18, "m": 19, "rl": 1.22, "dps": 150.0}, {"id": "kel_tec_pmr_30", "n": "Kel-Tec PMR-30", "c": "Pistola", "d": 18.0, "h": 1.9, "r": 0.12, "m": 30, "rl": 1.28, "dps": 150.0}, {"id": "mp5a3", "n": "MP5A3", "c": "Subfusil", "d": 21.0, "h": 2.0, "r": 0.08, "m": 30, "rl": 1.45, "dps": 262.5}, {"id": "mp7a1", "n": "MP7A1", "c": "Subfusil", "d": 19.0, "h": 2.1, "r": 0.065, "m": 40, "rl": 1.35, "dps": 292.3}, {"id": "p90", "n": "P90", "c": "Subfusil", "d": 18.0, "h": 2.1, "r": 0.07, "m": 50, "rl": 1.75, "dps": 257.1}, {"id": "kriss_vector__45", "n": "KRISS Vector .45", "c": "Subfusil", "d": 26.0, "h": 2.1, "r": 0.055, "m": 25, "rl": 1.4, "dps": 472.7}, {"id": "ump_45", "n": "UMP-45", "c": "Subfusil", "d": 31.0, "h": 2.2, "r": 0.1, "m": 25, "rl": 1.55, "dps": 310.0}, {"id": "mac_10", "n": "MAC-10", "c": "Subfusil", "d": 18.0, "h": 1.8, "r": 0.052, "m": 32, "rl": 1.48, "dps": 346.2}, {"id": "uzi_9mm", "n": "Uzi 9mm", "c": "Subfusil", "d": 22.0, "h": 1.9, "r": 0.095, "m": 32, "rl": 1.5, "dps": 231.6}, {"id": "cz_scorpion_evo_3", "n": "CZ Scorpion Evo 3", "c": "Subfusil", "d": 22.0, "h": 2.0, "r": 0.072, "m": 30, "rl": 1.42, "dps": 305.6}, {"id": "sig_mpx", "n": "SIG MPX", "c": "Subfusil", "d": 23.0, "h": 2.0, "r": 0.075, "m": 30, "rl": 1.38, "dps": 306.7}, {"id": "pp_19_vityaz", "n": "PP-19 Vityaz", "c": "Subfusil", "d": 22.0, "h": 2.0, "r": 0.082, "m": 30, "rl": 1.45, "dps": 268.3}, {"id": "ppsh_41", "n": "PPSh-41", "c": "Subfusil", "d": 17.0, "h": 1.8, "r": 0.062, "m": 71, "rl": 2.4, "dps": 274.2}, {"id": "thompson_m1a1", "n": "Thompson M1A1", "c": "Subfusil", "d": 29.0, "h": 2.1, "r": 0.092, "m": 30, "rl": 1.65, "dps": 315.2}, {"id": "bandt_mp9", "n": "B&T MP9", "c": "Subfusil", "d": 20.0, "h": 2.0, "r": 0.068, "m": 30, "rl": 1.32, "dps": 294.1}, {"id": "colt_9mm_smg", "n": "Colt 9mm SMG", "c": "Subfusil", "d": 22.0, "h": 2.0, "r": 0.085, "m": 32, "rl": 1.45, "dps": 258.8}, {"id": "spectre_m4", "n": "Spectre M4", "c": "Subfusil", "d": 21.0, "h": 1.9, "r": 0.072, "m": 30, "rl": 1.4, "dps": 291.7}, {"id": "calico_m960", "n": "Calico M960", "c": "Subfusil", "d": 19.0, "h": 1.9, "r": 0.078, "m": 50, "rl": 1.95, "dps": 243.6}, {"id": "walther_mpk", "n": "Walther MPK", "c": "Subfusil", "d": 21.0, "h": 1.9, "r": 0.09, "m": 32, "rl": 1.45, "dps": 233.3}, {"id": "sterling_l2a3", "n": "Sterling L2A3", "c": "Subfusil", "d": 23.0, "h": 2.0, "r": 0.11, "m": 34, "rl": 1.6, "dps": 209.1}, {"id": "beretta_mx4_storm", "n": "Beretta Mx4 Storm", "c": "Subfusil", "d": 23.0, "h": 2.0, "r": 0.078, "m": 30, "rl": 1.4, "dps": 294.9}, {"id": "pp_2000", "n": "PP-2000", "c": "Subfusil", "d": 22.0, "h": 2.0, "r": 0.08, "m": 30, "rl": 1.36, "dps": 275.0}, {"id": "fn_scar_sc", "n": "FN SCAR-SC", "c": "Subfusil", "d": 27.0, "h": 2.1, "r": 0.09, "m": 30, "rl": 1.55, "dps": 300.0}, {"id": "apc9_pro", "n": "APC9 PRO", "c": "Subfusil", "d": 23.0, "h": 2.0, "r": 0.072, "m": 30, "rl": 1.35, "dps": 319.4}, {"id": "ar_15", "n": "AR-15", "c": "Fusil", "d": 23.0, "h": 2.2, "r": 0.105, "m": 30, "rl": 1.85, "dps": 219.0}, {"id": "m4a1_carbine", "n": "M4A1 Carbine", "c": "Fusil", "d": 26.0, "h": 2.2, "r": 0.082, "m": 30, "rl": 1.75, "dps": 317.1}, {"id": "ak_47", "n": "AK-47", "c": "Fusil", "d": 34.0, "h": 2.2, "r": 0.1, "m": 30, "rl": 1.95, "dps": 340.0}, {"id": "ak_74m", "n": "AK-74M", "c": "Fusil", "d": 28.0, "h": 2.2, "r": 0.092, "m": 30, "rl": 1.85, "dps": 304.3}, {"id": "ak_12", "n": "AK-12", "c": "Fusil", "d": 29.0, "h": 2.2, "r": 0.086, "m": 30, "rl": 1.8, "dps": 337.2}, {"id": "fn_scar_l", "n": "FN SCAR-L", "c": "Fusil", "d": 28.0, "h": 2.2, "r": 0.096, "m": 30, "rl": 1.78, "dps": 291.7}, {"id": "fn_scar_h_7_62", "n": "FN SCAR-H 7.62", "c": "Fusil", "d": 42.0, "h": 2.3, "r": 0.115, "m": 20, "rl": 1.92, "dps": 365.2}, {"id": "hk416", "n": "HK416", "c": "Fusil", "d": 28.0, "h": 2.2, "r": 0.082, "m": 30, "rl": 1.7, "dps": 341.5}, {"id": "steyr_aug_a3", "n": "Steyr AUG A3", "c": "Fusil", "d": 27.0, "h": 2.2, "r": 0.088, "m": 30, "rl": 1.82, "dps": 306.8}, {"id": "iwi_tavor_tar_21", "n": "IWI Tavor TAR-21", "c": "Fusil", "d": 27.0, "h": 2.2, "r": 0.085, "m": 30, "rl": 1.76, "dps": 317.6}, {"id": "g36c", "n": "G36C", "c": "Fusil", "d": 26.0, "h": 2.2, "r": 0.085, "m": 30, "rl": 1.68, "dps": 305.9}, {"id": "famas_f1", "n": "FAMAS F1", "c": "Fusil", "d": 25.0, "h": 2.1, "r": 0.065, "m": 25, "rl": 1.8, "dps": 384.6}, {"id": "sig_mcx_virtus", "n": "SIG MCX Virtus", "c": "Fusil", "d": 27.0, "h": 2.2, "r": 0.084, "m": 30, "rl": 1.72, "dps": 321.4}, {"id": "cz_805_bren", "n": "CZ 805 BREN", "c": "Fusil", "d": 28.0, "h": 2.2, "r": 0.088, "m": 30, "rl": 1.78, "dps": 318.2}, {"id": "galil_ace_22", "n": "Galil ACE 22", "c": "Fusil", "d": 32.0, "h": 2.2, "r": 0.092, "m": 30, "rl": 1.85, "dps": 347.8}, {"id": "as_val_9x39mm", "n": "AS Val 9x39mm", "c": "Fusil", "d": 38.0, "h": 2.3, "r": 0.075, "m": 20, "rl": 1.7, "dps": 506.7}, {"id": "honey_badger__300", "n": "Honey Badger .300", "c": "Fusil", "d": 35.0, "h": 2.2, "r": 0.08, "m": 30, "rl": 1.65, "dps": 437.5}, {"id": "m16a4", "n": "M16A4", "c": "Fusil", "d": 30.0, "h": 2.3, "r": 0.11, "m": 30, "rl": 1.85, "dps": 272.7}, {"id": "sa80_l85a2", "n": "SA80 L85A2", "c": "Fusil", "d": 28.0, "h": 2.2, "r": 0.09, "m": 30, "rl": 1.88, "dps": 311.1}, {"id": "fn_f2000", "n": "FN F2000", "c": "Fusil", "d": 26.0, "h": 2.1, "r": 0.072, "m": 30, "rl": 1.75, "dps": 361.1}, {"id": "qbz_95", "n": "QBZ-95", "c": "Fusil", "d": 27.0, "h": 2.2, "r": 0.092, "m": 30, "rl": 1.82, "dps": 293.5}, {"id": "beretta_arx160", "n": "Beretta ARX160", "c": "Fusil", "d": 27.0, "h": 2.2, "r": 0.085, "m": 30, "rl": 1.74, "dps": 317.6}, {"id": "hk_g3a3", "n": "HK G3A3", "c": "Fusil", "d": 46.0, "h": 2.3, "r": 0.12, "m": 20, "rl": 2.1, "dps": 383.3}, {"id": "fn_fal_7_62", "n": "FN FAL 7.62", "c": "Fusil", "d": 48.0, "h": 2.3, "r": 0.118, "m": 20, "rl": 2.15, "dps": 406.8}, {"id": "m14_tactical", "n": "M14 Tactical", "c": "Fusil", "d": 49.0, "h": 2.4, "r": 0.13, "m": 20, "rl": 2.05, "dps": 376.9}, {"id": "acr_bushmaster", "n": "ACR Bushmaster", "c": "Fusil", "d": 28.0, "h": 2.2, "r": 0.086, "m": 30, "rl": 1.72, "dps": 325.6}, {"id": "remington_r5_rgp", "n": "Remington R5 RGP", "c": "Fusil", "d": 28.0, "h": 2.2, "r": 0.084, "m": 30, "rl": 1.7, "dps": 333.3}, {"id": "desert_tech_mdr", "n": "Desert Tech MDR", "c": "Fusil", "d": 31.0, "h": 2.2, "r": 0.088, "m": 30, "rl": 1.8, "dps": 352.3}, {"id": "m870", "n": "M870", "c": "Escopeta", "d": 12.0, "h": 1.7, "r": 0.82, "m": 6, "rl": 2.2, "dps": 14.6}, {"id": "mossberg_590_shockwave", "n": "Mossberg 590 Shockwave", "c": "Escopeta", "d": 13.0, "h": 1.7, "r": 0.78, "m": 6, "rl": 2.1, "dps": 16.7}, {"id": "benelli_m4_super_90", "n": "Benelli M4 Super 90", "c": "Escopeta", "d": 14.0, "h": 1.8, "r": 0.28, "m": 7, "rl": 1.95, "dps": 50.0}, {"id": "spas_12", "n": "SPAS-12", "c": "Escopeta", "d": 14.0, "h": 1.8, "r": 0.32, "m": 8, "rl": 2.15, "dps": 43.8}, {"id": "saiga_12", "n": "Saiga-12", "c": "Escopeta", "d": 13.0, "h": 1.7, "r": 0.24, "m": 10, "rl": 1.85, "dps": 54.2}, {"id": "aa_12_automática", "n": "AA-12 Automática", "c": "Escopeta", "d": 11.0, "h": 1.6, "r": 0.18, "m": 20, "rl": 2.3, "dps": 61.1}, {"id": "winchester_model_1897", "n": "Winchester Model 1897", "c": "Escopeta", "d": 13.0, "h": 1.8, "r": 0.65, "m": 6, "rl": 2.25, "dps": 20.0}, {"id": "kel_tec_ksg", "n": "Kel-Tec KSG", "c": "Escopeta", "d": 13.0, "h": 1.7, "r": 0.72, "m": 14, "rl": 2.45, "dps": 18.1}, {"id": "dp_12_doble_cañón", "n": "DP-12 Doble Cañón", "c": "Escopeta", "d": 14.0, "h": 1.8, "r": 0.22, "m": 16, "rl": 2.55, "dps": 63.6}, {"id": "origin_12", "n": "Origin-12", "c": "Escopeta", "d": 13.0, "h": 1.7, "r": 0.22, "m": 12, "rl": 1.9, "dps": 59.1}, {"id": "remington_11_87", "n": "Remington 11-87", "c": "Escopeta", "d": 13.0, "h": 1.7, "r": 0.35, "m": 7, "rl": 2.1, "dps": 37.1}, {"id": "browning_auto_5", "n": "Browning Auto-5", "c": "Escopeta", "d": 13.0, "h": 1.8, "r": 0.38, "m": 5, "rl": 2.15, "dps": 34.2}, {"id": "fabarm_stf_12", "n": "FABARM STF 12", "c": "Escopeta", "d": 14.0, "h": 1.8, "r": 0.75, "m": 7, "rl": 2.1, "dps": 18.7}, {"id": "uts_15", "n": "UTS-15", "c": "Escopeta", "d": 12.0, "h": 1.7, "r": 0.7, "m": 14, "rl": 2.5, "dps": 17.1}, {"id": "striker_12_armsel", "n": "Striker 12 Armsel", "c": "Escopeta", "d": 12.0, "h": 1.6, "r": 0.3, "m": 12, "rl": 2.8, "dps": 40.0}, {"id": "beretta_1301_tactical", "n": "Beretta 1301 Tactical", "c": "Escopeta", "d": 14.0, "h": 1.8, "r": 0.25, "m": 7, "rl": 1.85, "dps": 56.0}, {"id": "pancor_jackhammer", "n": "Pancor Jackhammer", "c": "Escopeta", "d": 12.0, "h": 1.7, "r": 0.22, "m": 10, "rl": 2.2, "dps": 54.5}, {"id": "stoeger_m3000", "n": "Stoeger M3000", "c": "Escopeta", "d": 13.0, "h": 1.7, "r": 0.34, "m": 6, "rl": 2.05, "dps": 38.2}, {"id": "franchi_spas_15", "n": "Franchi SPAS-15", "c": "Escopeta", "d": 13.0, "h": 1.7, "r": 0.26, "m": 8, "rl": 1.95, "dps": 50.0}, {"id": "super_shorty_12g", "n": "Super-Shorty 12G", "c": "Escopeta", "d": 16.0, "h": 1.8, "r": 0.92, "m": 3, "rl": 1.8, "dps": 17.4}, {"id": "barrett_m82a1__50", "n": "Barrett M82A1 .50", "c": "Francotirador", "d": 220.0, "h": 3.2, "r": 1.1, "m": 10, "rl": 2.65, "dps": 200.0}, {"id": "awm__338_lapua", "n": "AWM .338 Lapua", "c": "Francotirador", "d": 165.0, "h": 3.0, "r": 1.25, "m": 5, "rl": 2.4, "dps": 132.0}, {"id": "cheytac_m200_intervention", "n": "CheyTac M200 Intervention", "c": "Francotirador", "d": 195.0, "h": 3.2, "r": 1.3, "m": 7, "rl": 2.5, "dps": 150.0}, {"id": "remington_700", "n": "Remington 700", "c": "Francotirador", "d": 115.0, "h": 2.8, "r": 1.15, "m": 5, "rl": 2.1, "dps": 100.0}, {"id": "m40a5", "n": "M40A5", "c": "Francotirador", "d": 125.0, "h": 2.9, "r": 1.18, "m": 5, "rl": 2.15, "dps": 105.9}, {"id": "svd_dragunov", "n": "SVD Dragunov", "c": "Francotirador", "d": 78.0, "h": 2.5, "r": 0.35, "m": 10, "rl": 1.95, "dps": 222.9}, {"id": "knight's_sr_25", "n": "Knight's SR-25", "c": "Francotirador", "d": 72.0, "h": 2.5, "r": 0.32, "m": 20, "rl": 1.85, "dps": 225.0}, {"id": "m24_sws", "n": "M24 SWS", "c": "Francotirador", "d": 120.0, "h": 2.8, "r": 1.15, "m": 5, "rl": 2.12, "dps": 104.3}, {"id": "dvl_10_saboteur", "n": "DVL-10 Saboteur", "c": "Francotirador", "d": 110.0, "h": 2.9, "r": 1.05, "m": 10, "rl": 2.05, "dps": 104.8}, {"id": "sv_98", "n": "SV-98", "c": "Francotirador", "d": 130.0, "h": 2.9, "r": 1.2, "m": 10, "rl": 2.25, "dps": 108.3}, {"id": "steyr_ssg_08", "n": "Steyr SSG 08", "c": "Francotirador", "d": 135.0, "h": 2.9, "r": 1.18, "m": 10, "rl": 2.2, "dps": 114.4}, {"id": "vss_vintorez", "n": "VSS Vintorez", "c": "Francotirador", "d": 65.0, "h": 2.6, "r": 0.16, "m": 10, "rl": 1.7, "dps": 406.2}, {"id": "mk_14_ebr", "n": "Mk 14 EBR", "c": "Francotirador", "d": 68.0, "h": 2.4, "r": 0.28, "m": 20, "rl": 1.92, "dps": 242.9}, {"id": "m110_sass", "n": "M110 SASS", "c": "Francotirador", "d": 74.0, "h": 2.5, "r": 0.3, "m": 20, "rl": 1.88, "dps": 246.7}, {"id": "heckler_and_koch_psg1", "n": "Heckler & Koch PSG1", "c": "Francotirador", "d": 85.0, "h": 2.7, "r": 0.4, "m": 10, "rl": 2.05, "dps": 212.5}, {"id": "desert_tech_srs", "n": "Desert Tech SRS", "c": "Francotirador", "d": 145.0, "h": 3.0, "r": 1.22, "m": 6, "rl": 2.3, "dps": 118.9}, {"id": "sako_trg_42", "n": "Sako TRG-42", "c": "Francotirador", "d": 155.0, "h": 3.0, "r": 1.25, "m": 5, "rl": 2.35, "dps": 124.0}, {"id": "walther_wa2000", "n": "Walther WA2000", "c": "Francotirador", "d": 120.0, "h": 2.8, "r": 0.45, "m": 6, "rl": 2.15, "dps": 266.7}, {"id": "osv_96_12_7mm", "n": "OSV-96 12.7mm", "c": "Francotirador", "d": 210.0, "h": 3.1, "r": 1.15, "m": 5, "rl": 2.75, "dps": 182.6}, {"id": "g28_dmr", "n": "G28 DMR", "c": "Francotirador", "d": 75.0, "h": 2.5, "r": 0.28, "m": 20, "rl": 1.82, "dps": 267.9}, {"id": "scar_20s", "n": "SCAR-20S", "c": "Francotirador", "d": 76.0, "h": 2.5, "r": 0.26, "m": 20, "rl": 1.85, "dps": 292.3}, {"id": "mosin_nagant_m91_30", "n": "Mosin-Nagant M91/30", "c": "Francotirador", "d": 105.0, "h": 2.7, "r": 1.2, "m": 5, "rl": 2.3, "dps": 87.5}, {"id": "m249_saw", "n": "M249 SAW", "c": "Ametralladora", "d": 25.0, "h": 2.0, "r": 0.075, "m": 100, "rl": 3.4, "dps": 333.3}, {"id": "m240b", "n": "M240B", "c": "Ametralladora", "d": 38.0, "h": 2.2, "r": 0.092, "m": 100, "rl": 3.8, "dps": 413.0}, {"id": "pkm", "n": "PKM", "c": "Ametralladora", "d": 42.0, "h": 2.2, "r": 0.095, "m": 100, "rl": 3.9, "dps": 442.1}, {"id": "rpk_74", "n": "RPK-74", "c": "Ametralladora", "d": 28.0, "h": 2.1, "r": 0.09, "m": 45, "rl": 2.2, "dps": 311.1}, {"id": "mg42", "n": "MG42", "c": "Ametralladora", "d": 32.0, "h": 2.1, "r": 0.05, "m": 100, "rl": 3.9, "dps": 640.0}, {"id": "mg3", "n": "MG3", "c": "Ametralladora", "d": 31.0, "h": 2.1, "r": 0.052, "m": 100, "rl": 3.85, "dps": 596.2}, {"id": "m60e4", "n": "M60E4", "c": "Ametralladora", "d": 40.0, "h": 2.2, "r": 0.105, "m": 100, "rl": 3.7, "dps": 381.0}, {"id": "negev_ng7", "n": "Negev NG7", "c": "Ametralladora", "d": 36.0, "h": 2.2, "r": 0.082, "m": 125, "rl": 3.5, "dps": 439.0}, {"id": "ultimax_100", "n": "Ultimax 100", "c": "Ametralladora", "d": 26.0, "h": 2.0, "r": 0.1, "m": 100, "rl": 2.9, "dps": 260.0}, {"id": "stoner_96_lmg", "n": "Stoner 96 LMG", "c": "Ametralladora", "d": 26.0, "h": 2.0, "r": 0.085, "m": 100, "rl": 3.1, "dps": 305.9}, {"id": "fn_minimi_7_62", "n": "FN Minimi 7.62", "c": "Ametralladora", "d": 37.0, "h": 2.2, "r": 0.088, "m": 100, "rl": 3.5, "dps": 420.5}, {"id": "hk21", "n": "HK21", "c": "Ametralladora", "d": 41.0, "h": 2.2, "r": 0.092, "m": 80, "rl": 3.6, "dps": 445.7}, {"id": "qjy_88", "n": "QJY-88", "c": "Ametralladora", "d": 30.0, "h": 2.1, "r": 0.088, "m": 100, "rl": 3.3, "dps": 340.9}, {"id": "pecheneg_bullpup", "n": "Pecheneg Bullpup", "c": "Ametralladora", "d": 44.0, "h": 2.2, "r": 0.092, "m": 100, "rl": 3.75, "dps": 478.3}, {"id": "minigun_m134_micro", "n": "Minigun M134 Micro", "c": "Ametralladora", "d": 22.0, "h": 1.8, "r": 0.025, "m": 250, "rl": 4.5, "dps": 880.0}];
+
+// --- botones en actualización ---
+const toast=document.getElementById('toast');
+let tt=null;
+function say(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),2600);}
+document.getElementById('btn-play').addEventListener('click',()=>say('El juego está en actualización. Volvemos pronto.'));
+document.getElementById('btn-apk').addEventListener('click',()=>say('El APK está en actualización. Aún no hay descarga.'));
+document.querySelectorAll('.btn').forEach(b=>b.setAttribute('aria-disabled','true'));
+
+// --- tabla de armas ---
+const tbody=document.querySelector('#wt tbody');
+let cls='all', q='', sortKey='dps', dir=-1, limit=12;
+const best={};
+for(const w of WEAPONS){ if(!best[w.c]||w.dps>best[w.c].dps) best[w.c]=w; }
+function render(){
+  const rows=WEAPONS.filter(w=>(cls==='all'||w.c===cls)&&(!q||w.n.toLowerCase().includes(q.toLowerCase())))
+    .sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==='string'? x.localeCompare(y): x-y)*dir;});
+  const total=rows.length;
+  const shown=rows.slice(0,limit);
+  const mb=document.getElementById('more');
+  if(mb){mb.hidden=total<=limit;mb.textContent=`Ver más armas (${Math.min(12,total-limit)} de ${total-limit} restantes)`;}
+  tbody.innerHTML=shown.map(w=>`<tr>
+    <td class="n">${w.n}${best[w.c]&&best[w.c].id===w.id?' <span class="pill best">MEJOR</span>':''}</td>
+    <td><span class="pill">${w.c}</span></td>
+    <td>${w.d}</td><td>×${w.h}</td><td>${w.r}s</td><td>${w.m}</td><td><b style="color:#c9d0c0">${w.dps}</b></td></tr>`).join('');
+}
+document.querySelectorAll('.chip[data-c]').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('.chip[data-c]').forEach(x=>x.classList.remove('on'));c.classList.add('on');cls=c.dataset.c;limit=12;render();}));
+document.getElementById('q').addEventListener('input',e=>{q=e.target.value;limit=12;render();});
+document.getElementById('more').addEventListener('click',()=>{limit+=12;render();});
+document.querySelectorAll('#wt th').forEach(th=>th.addEventListener('click',()=>{
+  const k=th.dataset.s; dir = (sortKey===k)? -dir : (k==='n'||k==='c'?1:-1); sortKey=k; render();}));
+render();
+
+// --- mapa ---
+const c=document.getElementById('worldmap'), x=c.getContext('2d');
+const W=1000,H=760, WORLD=1920;
+const toMap=(wx,wz)=>({x:(wx+WORLD/2)/WORLD*W, y:(wz+WORLD/2)/WORLD*H});
+x.fillStyle='#0e120f';x.fillRect(0,0,W,H);
+// terreno
+const blobs=[[300,220,190,'#33402f'],[720,180,150,'#2e3a2b'],[220,560,170,'#2c3729'],[700,600,160,'#313d2c']];
+for(const [bx,by,r,col] of blobs){const g=x.createRadialGradient(bx,by,10,bx,by,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(20,26,20,0)');x.fillStyle=g;x.beginPath();x.arc(bx,by,r,0,7);x.fill();}
+// ciudad
+x.fillStyle='rgba(125,106,79,.28)';x.fillRect(560,430,250,190);
+x.strokeStyle='rgba(150,140,110,.22)';x.lineWidth=1;
+for(let i=0;i<9;i++){x.beginPath();x.moveTo(565+i*27,430);x.lineTo(565+i*27,620);x.stroke();}
+for(let j=0;j<7;j++){x.beginPath();x.moveTo(560,438+j*26);x.lineTo(810,438+j*26);x.stroke();}
+// carreteras
+x.strokeStyle='#4d565f';x.lineWidth=12;x.lineCap='round';
+function road(a,b,cc2,dd){const p=toMap(a,b),q2=toMap(cc2,dd);x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q2.x,q2.y);x.stroke();}
+road(-960,-20,960,-20);road(-20,-960,-20,960);
+x.strokeStyle='#3f474e';x.lineWidth=6;road(-132,96,24,24);road(24,24,176,-72);
+// rejilla
+x.strokeStyle='rgba(190,200,180,.06)';x.lineWidth=1;
+for(let i=0;i<=10;i++){x.beginPath();x.moveTo(i*W/10,0);x.lineTo(i*W/10,H);x.stroke();x.beginPath();x.moveTo(0,i*H/10);x.lineTo(W,i*H/10);x.stroke();}
+// refugios
+const SH=[{n:'BASE CENTRAL',x:0,z:16,big:true},{n:'ALPHA',x:24,z:24},{n:'BRAVO',x:-132,z:96},{n:'CHARLIE',x:176,z:-72}];
+for(const s of SH){const p=toMap(s.x,s.z);
+  x.fillStyle=s.big?'rgba(201,162,74,.22)':'rgba(157,179,155,.2)';
+  x.beginPath();x.arc(p.x,p.y,s.big?40:26,0,7);x.fill();
+  x.fillStyle=s.big?'#c9a24a':'#9db39b';x.beginPath();x.arc(p.x,p.y,s.big?9:6,0,7);x.fill();
+  x.strokeStyle='rgba(20,26,20,.9)';x.lineWidth=2;x.stroke();
+  x.fillStyle='#c2c9b8';x.font='700 13px "Barlow Condensed",sans-serif';x.textAlign='center';
+  x.fillText(s.n,p.x,p.y-(s.big?18:14));}
+// rosa
+x.strokeStyle='rgba(190,200,180,.25)';x.lineWidth=1.5;x.beginPath();x.arc(W-46,46,20,0,7);x.stroke();
+x.beginPath();x.moveTo(W-46,26);x.lineTo(W-46,66);x.moveTo(W-66,46);x.lineTo(W-26,46);x.stroke();
+x.fillStyle='#aab49f';x.font='700 11px "Barlow Condensed",sans-serif';x.fillText('N',W-46,20);
+// escala
+x.fillStyle='rgba(190,200,180,.45)';x.fillRect(30,H-40,90,3);x.fillStyle='#98a193';x.textAlign='left';
+x.font='700 11px "Barlow Condensed",sans-serif';x.fillText('300 m',30,H-50);
+
+
+// --- tarjetas plegables ---
+document.querySelectorAll('#sobrevivir .card, #crear .card, #mundo .card, #mapa .card').forEach((card,idx)=>{
+  card.classList.add('fold');
+  const h=card.querySelector('h3'); if(!h) return;
+  h.setAttribute('role','button'); h.tabIndex=0;
+  const tog=()=>card.classList.toggle('open');
+  h.addEventListener('click',tog);
+  h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});
+});
+['sobrevivir','crear','mundo','mapa'].forEach(id=>{const f=document.querySelector('#'+id+' .card');if(f)f.classList.add('open');});
+
+// --- apartados ---
+const ORDER=['sobrevivir','crear','mapa','armas','mundo','musica','capturas','faq'];
+const NAMES={sobrevivir:'Sobrevivir',crear:'Crear',mapa:'Mapa',armas:'Armas',mundo:'Mundo',musica:'Música',capturas:'Capturas',faq:'Preguntas'};
+function show(id,push){
+  if(!ORDER.includes(id)) id='sobrevivir';
+  document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('on',s.id===id));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===id));
+  const on=document.querySelector('.tab.on'); if(on&&on.scrollIntoView) on.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+  if(push) history.replaceState(null,'','#'+id);
+  const bar=document.getElementById('tabsbar');
+  window.scrollTo({top:Math.max(0,bar.offsetTop-44),behavior:'smooth'});
+  const i=ORDER.indexOf(id);
+  const pg=document.querySelector('#'+id+' .pager');
+  if(pg){pg.querySelector('.prev').disabled=i===0;pg.querySelector('.next').disabled=i===ORDER.length-1;}
+}
+document.querySelectorAll('main > section').forEach(s=>{
+  const i=ORDER.indexOf(s.id);
+  const p=document.createElement('div');p.className='pager';
+  p.innerHTML=`<button class="prev" type="button">← ${i>0?NAMES[ORDER[i-1]]:''}</button><button class="next" type="button">${i<ORDER.length-1?NAMES[ORDER[i+1]]:''} →</button>`;
+  p.querySelector('.prev').addEventListener('click',()=>show(ORDER[i-1],true));
+  p.querySelector('.next').addEventListener('click',()=>show(ORDER[i+1],true));
+  s.appendChild(p);
+});
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>show(t.dataset.t,true)));
+window.addEventListener('hashchange',()=>show(location.hash.slice(1),false));
+show((location.hash||'#sobrevivir').slice(1),false);
+window.scrollTo(0,0);
+
+
+// --- sonido y música (generados en el navegador, sin archivos) ---
+const Aud=(()=>{
+  let ctx=null,master=null,music=null,on=false,timers=[],vol=.55;
+  function init(){
+    if(ctx) return;
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+    music=ctx.createGain();music.gain.value=.55;music.connect(master);
+  }
+  function env(g,t,a,d,peak){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);}
+  function drone(freq,detune,type,gainv){
+    const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+    o.type=type;o.frequency.value=freq;o.detune.value=detune;f.type='lowpass';f.frequency.value=380;g.gain.value=gainv;
+    const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=.07+Math.random()*.08;lg.gain.value=140;l.connect(lg);lg.connect(f.frequency);l.start();
+    o.connect(f);f.connect(g);g.connect(music);o.start();return [o,l];
+  }
+  function noiseBuf(sec){const b=ctx.createBuffer(1,ctx.sampleRate*sec,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+(Math.random()*2-1)*.04)*.985;d[i]=l*6;}return b;}
+  let nodes=[];
+  function startMusic(){
+    nodes.push(...drone(55,0,'sawtooth',.11),...drone(55.4,8,'sawtooth',.08),...drone(82.4,-6,'triangle',.07),...drone(110,4,'sine',.05));
+    const n=ctx.createBufferSource();n.buffer=noiseBuf(4);n.loop=true;
+    const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.frequency.value=600;nf.Q.value=.6;const ng=ctx.createGain();ng.gain.value=.09;
+    n.connect(nf);nf.connect(ng);ng.connect(music);n.start();nodes.push(n);
+    const notes=[110,98,130.8,87.3,123.5,98];let i=0;
+    function pad(){
+      if(!on) return;const t=ctx.currentTime,fq=notes[i++%notes.length]*(Math.random()<.2?2:1);
+      const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type='sine';o.frequency.value=fq;f.type='lowpass';f.frequency.value=900;
+      env(g,t,1.8,3.6,.12);o.connect(f);f.connect(g);g.connect(music);o.start(t);o.stop(t+6);
+      if(Math.random()<.45){const o2=ctx.createOscillator(),g2=ctx.createGain();o2.type='triangle';o2.frequency.value=fq*1.5;env(g2,t+.6,2,3,.05);o2.connect(g2);g2.connect(music);o2.start(t+.6);o2.stop(t+6);}
+      timers.push(setTimeout(pad,3800+Math.random()*2200));
+    }
+    function thump(){
+      if(!on) return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(36,t+.35);
+      env(g,t,.02,.5,.28);o.connect(g);g.connect(music);o.start(t);o.stop(t+.7);
+      timers.push(setTimeout(()=>{thump2()},520));timers.push(setTimeout(thump,6500+Math.random()*3500));
+    }
+    function thump2(){if(!on)return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(60,t);o.frequency.exponentialRampToValueAtTime(34,t+.3);env(g,t,.02,.4,.16);o.connect(g);g.connect(music);o.start(t);o.stop(t+.6);}
+    pad();timers.push(setTimeout(thump,2500));
+  }
+  function stopMusic(){timers.forEach(clearTimeout);timers=[];nodes.forEach(n=>{try{n.stop()}catch(e){}});nodes=[];}
+  function setOn(v){
+    init();on=v;
+    if(ctx.state==='suspended') ctx.resume();
+    if(v){startMusic();master.gain.cancelScheduledValues(ctx.currentTime);master.gain.linearRampToValueAtTime(vol,ctx.currentTime+1.8);}
+    else{master.gain.cancelScheduledValues(ctx.currentTime);master.gain.linearRampToValueAtTime(0,ctx.currentTime+.5);setTimeout(()=>{if(!on)stopMusic();},700);}
+  }
+  function setVol(v){vol=v;if(master&&on)master.gain.linearRampToValueAtTime(v,ctx.currentTime+.1);}
+  function sfx(kind){
+    if(!on||!ctx) return;const t=ctx.currentTime,g=ctx.createGain(),o=ctx.createOscillator();g.connect(master);
+    if(kind==='tab'){o.type='square';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(130,t+.07);env(g,t,.005,.09,.12);o.connect(g);o.start(t);o.stop(t+.15);}
+    else if(kind==='open'){o.type='triangle';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(320,t+.09);env(g,t,.005,.1,.13);o.connect(g);o.start(t);o.stop(t+.18);}
+    else if(kind==='close'){o.type='triangle';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(150,t+.09);env(g,t,.005,.1,.1);o.connect(g);o.start(t);o.stop(t+.18);}
+    else if(kind==='locked'){o.type='sawtooth';o.frequency.setValueAtTime(130,t);o.frequency.setValueAtTime(95,t+.1);env(g,t,.01,.22,.16);const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=700;o.connect(f);f.connect(g);o.start(t);o.stop(t+.32);}
+    else if(kind==='shot'){const n=ctx.createBufferSource();n.buffer=noiseBuf(.4);const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(3400,t);f.frequency.exponentialRampToValueAtTime(260,t+.25);
+      env(g,t,.003,.3,.5);n.connect(f);f.connect(g);n.start(t);n.stop(t+.4);const b=ctx.createOscillator(),bg=ctx.createGain();b.frequency.setValueAtTime(140,t);b.frequency.exponentialRampToValueAtTime(40,t+.2);env(bg,t,.003,.25,.4);b.connect(bg);bg.connect(master);b.start(t);b.stop(t+.3);}
+    else if(kind==='filter'){o.type='sine';o.frequency.value=520;env(g,t,.004,.05,.07);o.connect(g);o.start(t);o.stop(t+.1);}
+  }
+  return {toggle(){setOn(!on);return on;},isOn:()=>on,setVol,sfx};
+})();
+const ab=document.getElementById('audiobtn'),vb=document.getElementById('volbox');
+function paintAudio(){const o=Aud.isOn();ab.classList.toggle('on',o);ab.setAttribute('aria-pressed',o);ab.textContent=o?'🔊 Sonido':'🔇 Sonido';vb.classList.toggle('show',o);}
+ab.addEventListener('click',()=>{Aud.toggle();paintAudio();Aud.sfx('open');try{localStorage.setItem('dh_web_audio',Aud.isOn()?'1':'0');}catch(e){}});
+document.getElementById('vol').addEventListener('input',e=>Aud.setVol(e.target.value/100));
+document.querySelectorAll('.tab,.pager button').forEach(b=>b.addEventListener('click',()=>Aud.sfx('tab')));
+document.querySelectorAll('.card h3').forEach(h=>h.addEventListener('click',()=>Aud.sfx(h.parentElement.classList.contains('open')?'open':'close')));
+document.querySelectorAll('.faq summary').forEach(s=>s.addEventListener('click',()=>Aud.sfx(s.parentElement.open?'close':'open')));
+document.querySelectorAll('.chip,.more').forEach(c=>c.addEventListener('click',()=>Aud.sfx('filter')));
+document.getElementById('btn-play').addEventListener('click',()=>Aud.sfx('locked'));
+document.getElementById('btn-apk').addEventListener('click',()=>Aud.sfx('locked'));
+document.querySelectorAll('.shot').forEach(s=>s.addEventListener('click',()=>Aud.sfx('shot')));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&Aud.isOn()){Aud.toggle();paintAudio();}});
+
+
+// --- canción ---
+const song=document.getElementById('song'), vinyl=document.getElementById('vinyl'), loopBtn=document.getElementById('song-loop');
+if(song){
+  song.addEventListener('play',()=>{vinyl.classList.add('play');if(Aud.isOn()){Aud.toggle();paintAudio();}});
+  song.addEventListener('pause',()=>vinyl.classList.remove('play'));
+  song.addEventListener('ended',()=>vinyl.classList.remove('play'));
+  loopBtn.addEventListener('click',()=>{song.loop=!song.loop;loopBtn.classList.toggle('on',song.loop);loopBtn.setAttribute('aria-pressed',song.loop);Aud.sfx('filter');});
+  document.addEventListener('visibilitychange',()=>{ /* la canción sigue sonando en segundo plano */ });
+}
+
+</script>
+</body>
+</html>

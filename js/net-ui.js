@@ -6,8 +6,8 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 const ROOM_MAPS = {
   original: { name: 'Mundo original', img: '' },
-  nexterra: { name: 'Nexterra', img: 'assets/maps/nexterra_thumb.jpg' },
-  isla: { name: 'Isla Delta', img: 'assets/maps/isla_thumb.jpg' }
+  nexterra: { name: 'Nexterra', img: 'assets/maps/nexterra_thumb.webp' },
+  isla: { name: 'Isla Delta', img: 'assets/maps/isla_thumb.webp' }
 };
 
 export class NetUI {

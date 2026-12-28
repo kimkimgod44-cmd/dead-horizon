@@ -148,11 +148,22 @@ export class Depth4Systems {
   }
 
   vote() {
-    const options = ['Reforzar la base', 'Salir a explorar', 'Aislar a los enfermos'];
-    this.pendingVote = options[Math.floor(Math.random() * options.length)];
-    const support = 40 + Math.random() * 45;
+    const b = this.base;
+    const guards = this.guards || [];
+    const tired = guards.length ? guards.reduce((a, g) => a + (g.fatigue || 0), 0) / guards.length : 0;
+    // Cada opción se elige según la necesidad real de la base, sin azar
+    const needs = [
+      { opt: 'Reforzar la base', score: (b.noise || 0) + tired * 0.4 },
+      { opt: 'Salir a explorar', score: Math.max(0, 40 - (b.food || 0)) * 2 + Math.max(0, 40 - (b.water || 0)) },
+      { opt: 'Aislar a los enfermos', score: (this.game.depth && this.game.depth.body ? (this.game.depth.body.nausea || 0) : 0) }
+    ].sort((x, y) => y.score - x.score);
+    this.pendingVote = needs[0].opt;
+    // Apoyo = ánimo real de la base: comida, agua, descanso de la guardia y penalización previa
+    const food = Math.min(100, (b.food || 0) * 5);
+    const water = Math.min(100, b.water || 0);
+    const support = Math.max(5, Math.min(95, 0.4 * food + 0.3 * water + 0.3 * (100 - tired) - (b.moralePenalty || 0)));
     this._note(`Votación: ${this.pendingVote} (${Math.round(support)}% a favor)`);
-    if (support < 50) this.base.moralePenalty = 6;
+    if (support < 50) b.moralePenalty = 6;
   }
 
   update(dt) {

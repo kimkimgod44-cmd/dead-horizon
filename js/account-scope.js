@@ -18,7 +18,7 @@ const PER_ACCOUNT = new Set([
   'cloneXit.status.v1', 'cloneXit.profession.v1', 'cloneXit.power.v1', 'cloneXit.loot.v1',
   'deadHorizon.cloudPending', 'deadHorizon.lastSyncAt', 'deadHorizon.userProfile.v1', 'deadHorizon.inventory.v2',
   'deadHorizon.loot.v1', 'deadHorizon.equipment.v1', 'deadHorizon.weaponmods.v1', 'deadHorizon.saves.fallback.v1',
-  'dead-horizon-save'
+  'dead-horizon-save', 'cloneXit.matchLog.v1', 'cloneXit.matchLog.v1.at', 'cloneXit.rankPts.v1'
 ]);
 const OWNER_KEY = 'cloneXit.scopeOwner';
 

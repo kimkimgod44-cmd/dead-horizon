@@ -54,7 +54,17 @@ export const ACHIEVEMENTS = [
   { id: 'a47', img: 'assets/ach/a47.png', tier: 'hard', name: "Equipo élite", desc: "Desbloquea la mira nocturna y el silenciador", target: 2, reward: 1950, get: (c) => c.gear },
   { id: 'a48', img: 'assets/ach/a48.png', tier: 'hard', name: "Medio año", desc: "Suma 200 días sobrevividos en todas tus partidas", target: 200, reward: 2100, get: (c) => c.s.days },
   { id: 'a49', img: 'assets/ach/a49.png', tier: 'hard', name: "Caer y levantarse", desc: "Muere 25 veces", target: 25, reward: 2300, get: (c) => c.s.deaths },
-  { id: 'a50', img: 'assets/ach/a50.png', tier: 'hard', name: "Cénit", desc: "Completa 45 logros", target: 45, reward: 2500, get: (c) => c.doneCount }
+  { id: 'a50', img: 'assets/ach/a50.png', tier: 'hard', name: "Cénit", desc: "Completa 45 logros", target: 45, reward: 2500, get: (c) => c.doneCount },
+  { id: 'a51', img: 'assets/ach/a51.png', tier: 'common', name: "Albañil", desc: "Construye 10 estructuras en tu base", target: 10, reward: 320, get: (c) => c.t.structures },
+  { id: 'a52', img: 'assets/ach/a52.png', tier: 'common', name: "Campo minado", desc: "Coloca 8 trampas (pinchos o minas)", target: 8, reward: 420, get: (c) => c.t.traps },
+  { id: 'a53', img: 'assets/ach/a53.png', tier: 'medium', name: "Bum", desc: "Detona 5 minas explosivas", target: 5, reward: 560, get: (c) => c.t.mines },
+  { id: 'a54', img: 'assets/ach/a54.png', tier: 'medium', name: "Oleada tras oleada", desc: "Llega a la oleada 10 de una horda", target: 10, reward: 700, get: (c) => c.t.maxWave },
+  { id: 'a55', img: 'assets/ach/a55.png', tier: 'medium', name: "Reloj de arena", desc: "Elimina 50 infectados en Contrarreloj", target: 50, reward: 780, get: (c) => c.t.killsTimeattack },
+  { id: 'a56', img: 'assets/ach/a56.png', tier: 'hard', name: "Muro humano", desc: "Elimina 100 infectados en Asedio", target: 100, reward: 1100, get: (c) => c.t.killsSiege },
+  { id: 'a57', img: 'assets/ach/a57.png', tier: 'hard', name: "Sin fondo", desc: "Elimina 200 infectados en modo Infinito", target: 200, reward: 1300, get: (c) => c.t.killsEndless },
+  { id: 'a58', img: 'assets/ach/a58.png', tier: 'hard', name: "Cazajefes", desc: "Derrota a 5 jefes zombi", target: 5, reward: 1500, get: (c) => c.bosses },
+  { id: 'a59', img: 'assets/ach/a59.png', tier: 'hard', name: "Piel dura", desc: "Elimina 30 infectados con el modificador Realista", target: 30, reward: 1600, get: (c) => c.t.killsRealistic },
+  { id: 'a60', img: 'assets/ach/a60.png', tier: 'hard', name: "Leyenda", desc: "Completa 55 logros", target: 55, reward: 3000, get: (c) => c.doneCount }
 ];
 
 export class Achievements {

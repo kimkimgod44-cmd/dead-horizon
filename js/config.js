@@ -2453,6 +2453,16 @@ export const ZOMBIE_TYPES = {
     headshot: 2.4, score: 26, hearing: 0.9, memory: 8, skin: '#71894f', cloth: '#2e3d36', eye: '#9eff48',
     weight: 12, ranged: true, desc: 'Proyecta ácido a distancia. Prioridad alta.'
   },
+  bloater: {
+    name: 'Hinchado', health: 150, speed: 1.05, damage: 8, scale: 1.22,
+    headshot: 1.6, score: 38, hearing: 0.8, memory: 7, skin: '#8a8f4a', cloth: '#4a3a24', eye: '#ff9d1e',
+    weight: 5, explodes: true, desc: 'Cuerpo inflado y tóxico. Explota al morir: elimínalo de lejos.'
+  },
+  climber: {
+    name: 'Trepador', health: 80, speed: 2.35, damage: 7, scale: 0.9,
+    headshot: 2.2, score: 24, hearing: 1.2, memory: 10, skin: '#6a6f8a', cloth: '#2c2f40', eye: '#b06bff',
+    weight: 6, leaps: true, desc: 'Salta sobre ti y sobre la camioneta. Se aferra y daña el vehículo.'
+  },
   screamer: {
     name: 'Chillador', health: 65, speed: 1.85, damage: 4, scale: 0.96,
     headshot: 2.6, score: 22, hearing: 1.3, memory: 12, skin: '#8b7658', cloth: '#40372f', eye: '#ffd453',

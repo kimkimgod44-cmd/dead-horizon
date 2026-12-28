@@ -107,13 +107,13 @@ function mat(key, params) {
 }
 function sharedMaterials() {
   return {
-    glass: mat('glass', { color: '#10181b', roughness: 0.06, metalness: 0.85, transparent: true, opacity: 0.58 }),
+    glass: mat('glass', { color: '#0c1417', roughness: 0.03, metalness: 0.95, transparent: true, opacity: 0.52 }),
     dark: mat('dark', { color: '#121615', roughness: 0.82, metalness: 0.2 }),
-    chrome: mat('chrome', { color: '#b7bdb5', roughness: 0.2, metalness: 0.95 }),
+    chrome: mat('chrome', { color: '#cdd3cb', roughness: 0.12, metalness: 1.0 }),
     metal: mat('metal', { color: '#6c736e', roughness: 0.45, metalness: 0.8 }),
     rubber: mat('rubber', { color: '#0e100f', roughness: 0.96, metalness: 0.0 }),
-    headlight: mat('headlight', { color: '#fff4c8', emissive: '#ffe9a0', emissiveIntensity: 1.9, roughness: 0.2 }),
-    tail: mat('tail', { color: '#7d1610', emissive: '#ff2418', emissiveIntensity: 1.2, roughness: 0.3 }),
+    headlight: mat('headlight', { color: '#fff7d6', emissive: '#fff0b0', emissiveIntensity: 2.6, roughness: 0.15 }),
+    tail: mat('tail', { color: '#8a1710', emissive: '#ff3020', emissiveIntensity: 1.7, roughness: 0.25 }),
     amber: mat('amber', { color: '#c98a1a', emissive: '#ff9a1a', emissiveIntensity: 0.8, roughness: 0.3 }),
     white: mat('white', { color: '#e8eae4', roughness: 0.5, metalness: 0.2 }),
     red: mat('red', { color: '#a8231c', roughness: 0.45, metalness: 0.35 }),

@@ -33,18 +33,31 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
-    // El juego exige una cuenta: el modal permanece visible hasta validar
-    // una sesión real con /api/auth/me o completar un inicio de sesión.
-    this.sessionVerified = false;
+    // Jugar permite entrar como invitado; solo el acceso explícito de login
+    // abre el modal. Los avisos de sesión sobreviven a la recarga de aislamiento.
+    let openAuthOnLaunch = false;
     let authNotice = '';
     try {
+      openAuthOnLaunch = sessionStorage.getItem('deadHorizon.openAuthOnLaunch') === '1';
       sessionStorage.removeItem('deadHorizon.openAuthOnLaunch');
       authNotice = sessionStorage.getItem('deadHorizon.authNotice') || '';
       sessionStorage.removeItem('deadHorizon.authNotice');
     } catch (_) {}
+    // Acceso obligatorio: sin cuenta verificada en el servidor no se puede jugar.
+    try {
+      if (localStorage.getItem('deadHorizon.authToken') === 'test-local') {
+        localStorage.removeItem('deadHorizon.authToken');
+        localStorage.removeItem('deadHorizon.authUser');
+        this.token = null; this.user = null;
+      }
+    } catch (_) {}
+    this.authed = false;
     this.overlay.classList.remove('hidden');
+    document.body.classList.add('auth-locked');
     if (authNotice) this.showMessage(authNotice);
-    else if (!this.token) this.showMessage('Inicia sesión o crea una cuenta para jugar.');
+    new MutationObserver(() => {
+      if (!this.authed && this.overlay.classList.contains('hidden')) this.overlay.classList.remove('hidden');
+    }).observe(this.overlay, { attributes: true, attributeFilter: ['class', 'style'] });
 
 
     this.tabLogin?.addEventListener('click', (e) => {
@@ -120,6 +133,8 @@ export class AuthClient {
 
       const scopeChanged = this.saveSession(this.token, data.user);
       if (scopeChanged) return;
+      this.authed = true;
+      document.body.classList.remove('auth-locked');
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (_) {
@@ -262,6 +277,8 @@ export class AuthClient {
 
       const scopeChanged = this.saveSession(data.token, data.user, this.isRegisterMode);
       if (scopeChanged) return; // No ejecutar callbacks con el espacio de la cuenta anterior.
+      this.authed = true;
+      document.body.classList.remove('auth-locked');
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (err) {
@@ -315,6 +332,8 @@ export class AuthClient {
       const scopeChanged = this.saveSession(data.token, data.user);
       if (scopeChanged) return; // El reload inicializa el aislamiento antes de entrar al juego.
       window.history.replaceState({}, document.title, window.location.pathname);
+      this.authed = true;
+      document.body.classList.remove('auth-locked');
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (err) {
@@ -328,7 +347,6 @@ export class AuthClient {
     const changed = scopeOf(user) !== accountScope();
     this.token = token;
     this.user = user;
-    this.sessionVerified = true;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
     // Si los datos cargados no son los de esta cuenta, se reinicia
@@ -346,7 +364,6 @@ export class AuthClient {
     localStorage.removeItem('deadHorizon.authUser');
     this.token = null;
     this.user = null;
-    this.sessionVerified = false;
     // Reinicia el módulo de aislamiento para que ninguna escritura posterior al
     // cierre de sesión siga usando el espacio de la cuenta anterior.
     location.reload();

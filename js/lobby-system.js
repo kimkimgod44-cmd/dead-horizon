@@ -1,3 +1,5 @@
+import { xpFromStats, levelFromXp } from './xp-table.mjs';
+import { RANK_STEPS, RP_START, rankFromRp, applyDelta } from './rank-system.mjs';
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { ID_ALPHABET, ID_ANY_RE } from './player-id.mjs';
@@ -22,6 +24,7 @@ import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerifie
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
+const K_RANK_PTS = 'cloneXit.rankPts.v1';
 const K_STATS_UPDATED = 'cloneXit.statsUpdatedAt.v1';
 const K_MATCH_LEDGER = 'cloneXit.matchLedger.v1';
 const K_WEAPONS = 'cloneXit.weaponsSeen.v1';
@@ -106,14 +109,7 @@ const NICK_RE = /^[A-Za-z0-9_.-]{3,16}$/;
 const NAME_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{2,19}$/;
 const RESERVED = ['admin', 'administrador', 'moderador', 'mod', 'soporte', 'sistema', 'system', 'clonexit', 'clone_xit', 'server', 'servidor', 'null', 'undefined', 'user'];
 
-export const RANKS = [
-  { id: 'novato', name: 'Novato', xp: 0, icon: '🪖' },
-  { id: 'superviviente', name: 'Superviviente', xp: 500, icon: '🛡️' },
-  { id: 'veterano', name: 'Veterano', xp: 2000, icon: '⭐' },
-  { id: 'cazador', name: 'Cazador de Hordas', xp: 5000, icon: '🎯' },
-  { id: 'elite', name: 'Élite', xp: 10000, icon: '💠' },
-  { id: 'leyenda', name: 'Leyenda del Apocalipsis', xp: 20000, icon: '👑' }
-];
+export const RANKS = RANK_STEPS;
 
 const CLASS_ICON = { Pistola: '🔫', Subfusil: '🔫', Fusil: '🔫', Escopeta: '🔫', Francotirador: '🎯', Ametralladora: '💥', 'Cuerpo a cuerpo': '🔪' };
 
@@ -375,28 +371,14 @@ export class LobbySystem {
   }
 
   get xp() {
-    const s = this.stats;
-    const bonus = getRewardWallet().bonusXp;
-    return Math.floor(s.kills * 10 + s.days * 100 + Math.floor(s.timeTotal / 60) * 5 + s.victories * 500 + bonus);
+    // Solo partidas: bajas, días, tiempo y victorias. No hay XP por misiones, cofres ni bonos.
+    return xpFromStats(this.stats);
   }
 
 
-  // Nivel de XP 1 a 100 (curva progresiva como en Free Fire)
+  // Nivel de cuenta 1 a 100 con la tabla de XP por nivel
   get levelInfo() {
-    const totalXp = this.xp;
-    // Nivel 1 arranca en 0 XP; cada nivel pide progresivamente más: xpNeed(L) = floor(120 * L^1.45)
-    let lvl = 1;
-    let acc = 0;
-    while (lvl < 100) {
-      const need = Math.floor(120 * Math.pow(lvl, 1.45));
-      if (totalXp < acc + need) {
-        const cur = totalXp - acc;
-        return { level: lvl, cur, need, pct: Math.min(100, (cur / need) * 100) };
-      }
-      acc += need;
-      lvl++;
-    }
-    return { level: 100, cur: totalXp - acc, need: 0, pct: 100, isMax: true };
+    return levelFromXp(this.xp);
   }
 
   checkRankUp() {
@@ -423,10 +405,24 @@ export class LobbySystem {
     };
   }
 
+  // Puntos de rango (PR): suben o bajan solo al terminar una partida
+  get rp() {
+    const raw = Number(readJSON(K_RANK_PTS, null)?.rp);
+    return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : RP_START;
+  }
+
   get rank() {
-    let current = RANKS[0], index = 0;
-    RANKS.forEach((r, i) => { if (this.xp >= r.xp) { current = r; index = i; } });
-    return { ...current, index, next: RANKS[index + 1] || null };
+    return rankFromRp(this.rp);
+  }
+
+  addRankPoints(delta) {
+    const before = this.rp;
+    const after = applyDelta(before, delta);
+    const rankBefore = rankFromRp(before);
+    const rankAfter = rankFromRp(after);
+    writeJSON(K_RANK_PTS, { rp: after, updatedAt: Date.now() });
+    try { this.renderLobby(); this.renderRank(); } catch (e) { /* pantalla no lista */ }
+    return { before, after, rankBefore, rankAfter };
   }
 
   getId() { return this.identity.id; }
@@ -877,7 +873,7 @@ export class LobbySystem {
     if (desc && document.activeElement !== desc) desc.value = ex.bio || '';
     const picker = document.getElementById('pf-banner-picker');
     if (picker) {
-      picker.innerHTML = BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === ex.banner ? ' sel' : ''}" data-banner="${b.id}" style="background:${b.css};overflow:hidden;padding:0" title="${b.name}">${b.img ? `<img src="${b.img}" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover">` : ''}</button>`).join('');
+      picker.innerHTML = BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === ex.banner ? ' sel' : ''}" data-banner="${b.id}" style="background:${b.css};overflow:hidden;padding:0" title="${b.name}">${b.img ? `<img src="${b.img}" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">` : ''}</button>`).join('');
       picker.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove(), { once: true }));
     }
     const total = Object.keys(this.achievements || {}).length;
@@ -1537,7 +1533,7 @@ export class LobbySystem {
     const matches = st ? st.matches : dash;
     const kd = st ? (st.kills / Math.max(1, st.deaths || 1)).toFixed(1) : dash;
     if (idEl) idEl.textContent = own ? 'ID: ' + this.identity.id : 'ID: ' + dash;
-    if (rkEl) rkEl.textContent = own ? `🎖️ NV. ${Math.max(1, Math.floor(this.xp / 100) || 1)} · SUPERVIVIENTE` : '🎖️ SUPERVIVIENTE';
+    if (rkEl) rkEl.textContent = own ? `🎖️ NV. ${this.levelInfo.level} · ${this.rank.name.toUpperCase()}` : '🎖️ SUPERVIVIENTE';
     if (statsGrid) {
       statsGrid.innerHTML = `
         <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${kills}</strong></div>
@@ -1625,32 +1621,59 @@ export class LobbySystem {
       ['📈', 'Bajas por muerte', kd],
       ['🧭', 'Distancia recorrida', (s.distance / 1000).toFixed(1) + ' km'],
       ['🔫', 'Armas conseguidas', `${this.ownedCount()} / ${this.allWeapons().length}`],
-      ['✨', 'XP total', this.xp]
+      ['✨', 'XP total', this.xp],
+      ['🏅', 'Rango', `${this.rank.icon} ${this.rank.name} · ${this.rp} PR`]
     ];
     document.getElementById('stats-grid').innerHTML = cards.map(([icon, label, value]) => `
       <div class="st-card"><span class="st-icon">${icon}</span><small>${label}</small><strong>${esc(value)}</strong></div>`).join('');
+    this._paintStatsSource(s);
+  }
+
+  // Aviso de origen: estas cifras salen solo de partidas jugadas, nunca de valores inventados
+  _paintStatsSource(s) {
+    const grid = document.getElementById('stats-grid');
+    if (!grid) return;
+    let note = document.getElementById('stats-source');
+    if (!note) {
+      note = document.createElement('p');
+      note.id = 'stats-source';
+      note.style.cssText = 'grid-column:1/-1;font-size:11px;opacity:.75;margin:10px 0 0;line-height:1.5;';
+      grid.insertAdjacentElement('afterend', note);
+    }
+    let last = 0;
+    try { last = Number(localStorage.getItem('deadHorizon.lastSyncAt')) || 0; } catch (e) { /* sin datos */ }
+    const when = last ? new Date(last).toLocaleString('es-MX') : 'nunca';
+    const issues = [];
+    if (s.bestKills > s.kills) issues.push('las bajas de la mejor partida superan las bajas totales');
+    if (s.maxTime > s.timeTotal) issues.push('el mayor tiempo vivo supera el tiempo total jugado');
+    if (s.matches === 0 && (s.kills > 0 || s.timeTotal > 0)) issues.push('hay bajas o tiempo sin partidas registradas');
+    note.textContent = 'Datos reales de tus partidas, guardados en este dispositivo. Última sincronización con la nube: ' + when + '.' +
+      (issues.length ? ' Atención: ' + issues.join('; ') + '. Pulsa SINCRONIZAR AHORA en el perfil.' : '');
+    note.style.color = issues.length ? '#ffb347' : '';
   }
 
   renderRank() {
     const r = this.rank;
+    const rp = this.rp;
     const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
     set('rk-emblem', r.icon);
     set('rk-name', r.name);
-    set('rk-xp', `${this.xp} XP`);
+    set('rk-xp', `${rp} PR`);
     const fill = document.getElementById('rk-fill');
     if (r.next) {
-      const span = r.next.xp - r.xp;
-      const pct = Math.max(0, Math.min(100, ((this.xp - r.xp) / span) * 100));
+      const span = r.next.rp - r.rp;
+      const pct = Math.max(0, Math.min(100, ((rp - r.rp) / span) * 100));
       if (fill) fill.style.width = pct + '%';
-      set('rk-next', `Faltan ${r.next.xp - this.xp} XP para ${r.next.name}`);
+      set('rk-next', `Faltan ${r.next.rp - rp} PR para ${r.next.name}`);
     } else {
       if (fill) fill.style.width = '100%';
       set('rk-next', 'Has alcanzado el rango máximo.');
     }
-    document.getElementById('rk-ladder').innerHTML = RANKS.map((k, i) => `
+    const ladder = document.getElementById('rk-ladder');
+    if (ladder) ladder.innerHTML = RANK_STEPS.map((k, i) => `
       <div class="rk-step ${i < r.index ? 'done' : ''} ${i === r.index ? 'now' : ''}">
         <span class="rk-ico">${k.icon}</span>
-        <div><b>${esc(k.name)}</b><small>${k.xp} XP</small></div>
+        <div><b>${esc(k.name)}</b><small>${k.rp} PR</small></div>
         <span class="rk-state">${i < r.index ? '✔' : i === r.index ? 'ACTUAL' : '🔒'}</span>
       </div>`).join('');
   }
@@ -2154,7 +2177,36 @@ export class LobbySystem {
       { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, category: 'banner', css: 'linear-gradient(120deg,#430d0d,#8f1d1d,#e52d27)', description: 'Rojo vivo con textura de advertencia biológica.' },
       { id: 'toxic', name: 'Zona Biohazard', price: 180, category: 'banner', css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)', description: 'Verde militar con residuos tóxicos.' },
       { id: 'void', name: 'Vacío Cósmico', price: 400, category: 'banner', css: 'linear-gradient(120deg,#090a0f,#1b1f3a,#4c2b64)', description: 'Fondo oscuro con gradiente nebulosa profunda.' },
-      { id: 'ice', name: 'Escarcha Polar', price: 180, category: 'banner', css: 'linear-gradient(120deg,#122430,#5f8fa8)', description: 'Hielo glacial para un perfil gélido y táctico.' }
+      { id: 'ice', name: 'Escarcha Polar', price: 180, category: 'banner', css: 'linear-gradient(120deg,#122430,#5f8fa8)', description: 'Hielo glacial para un perfil gélido y táctico.' },
+      { id: 'pin01', name: 'Pin 01', price: 150, category: 'banner', css: 'url(assets/pins/04186fe77ac17ee679e4408b4db207ef.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (01).' },
+      { id: 'pin02', name: 'Pin 02', price: 180, category: 'banner', css: 'url(assets/pins/0e24347a50e8f89a1b9a165b867edc72.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (02).' },
+      { id: 'pin03', name: 'Pin 03', price: 200, category: 'banner', css: 'url(assets/pins/15ce58fe2936da9697804865893b75f5.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (03).' },
+      { id: 'pin04', name: 'Pin 04', price: 220, category: 'banner', css: 'url(assets/pins/188fb711bfdfec8b7b924ee7b6943da8.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (04).' },
+      { id: 'pin05', name: 'Pin 05', price: 150, category: 'banner', css: 'url(assets/pins/272e0fdb1a64de9493fe71bdb78837bf.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (05).' },
+      { id: 'pin06', name: 'Pin 06', price: 180, category: 'banner', css: 'url(assets/pins/2e57cbe5353f6731a8debf3f958e07c2.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (06).' },
+      { id: 'pin07', name: 'Pin 07', price: 200, category: 'banner', css: 'url(assets/pins/39a623a20b97d94188c6c4540fe14ecd.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (07).' },
+      { id: 'pin08', name: 'Pin 08', price: 220, category: 'banner', css: 'url(assets/pins/61963e49454608599dad68759d4ead84.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (08).' },
+      { id: 'pin09', name: 'Pin 09', price: 150, category: 'banner', css: 'url(assets/pins/62f0f4049e8541b89cb4fca127b2c4cc.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (09).' },
+      { id: 'pin10', name: 'Pin 10', price: 180, category: 'banner', css: 'url(assets/pins/6854cbb93e60d58277a69cbfc9b0ddf8.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (10).' },
+      { id: 'pin11', name: 'Pin 11', price: 200, category: 'banner', css: 'url(assets/pins/9861e5cf14604a192bba92662cd65b31.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (11).' },
+      { id: 'pin12', name: 'Pin 12', price: 220, category: 'banner', css: 'url(assets/pins/ac56e261c51596e1cf2eac3c9cb27a4b.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (12).' },
+      { id: 'pin13', name: 'Pin 13', price: 150, category: 'banner', css: 'url(assets/pins/b165441bc299788a9801e77d1940b97f.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (13).' },
+      { id: 'pin14', name: 'Pin 14', price: 180, category: 'banner', css: 'url(assets/pins/da0b1f969afd7e454317e41857b8607b.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (14).' },
+      { id: 'pin15', name: 'Pin 15', price: 200, category: 'banner', css: 'url(assets/pins/e7a47cc5be7b4b60c2210a5036cbc26c.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (15).' },
+      { id: 'bnr01', name: 'Banner 01', price: 200, category: 'banner', css: 'url(assets/banners/043173c99049c4001f6eeb2d59ff7bb7.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (01).' },
+      { id: 'bnr02', name: 'Banner 02', price: 240, category: 'banner', css: 'url(assets/banners/096ce6773d3cd152bf89579fef0f1e31.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (02).' },
+      { id: 'bnr03', name: 'Banner 03', price: 280, category: 'banner', css: 'url(assets/banners/16183a4c0d460702a8fe20815e673602.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (03).' },
+      { id: 'bnr04', name: 'Banner 04', price: 320, category: 'banner', css: 'url(assets/banners/18303ddb424b4be3dc1ee46bdfc052ae.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (04).' },
+      { id: 'bnr05', name: 'Banner 05', price: 350, category: 'banner', css: 'url(assets/banners/3725393b5d7e6d6bfccbf1f2a0eef82e.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (05).' },
+      { id: 'bnr06', name: 'Banner 06', price: 200, category: 'banner', css: 'url(assets/banners/4a6b1b0660c069ac8a4197bd4e2f55fe.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (06).' },
+      { id: 'bnr07', name: 'Banner 07', price: 240, category: 'banner', css: 'url(assets/banners/71d2b62a980bd82ef377c4a7eb94d213.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (07).' },
+      { id: 'bnr08', name: 'Banner 08', price: 280, category: 'banner', css: 'url(assets/banners/7cba4998eeb298609e66e08f5aef35d6.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (08).' },
+      { id: 'bnr09', name: 'Banner 09', price: 320, category: 'banner', css: 'url(assets/banners/91ccfe69e28806ea4c2921019deb8e5e.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (09).' },
+      { id: 'bnr10', name: 'Banner 10', price: 350, category: 'banner', css: 'url(assets/banners/b7c0461aa54e43b828555d808c7ce908.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (10).' },
+      { id: 'bnr11', name: 'Banner 11', price: 200, category: 'banner', css: 'url(assets/banners/c150321cd8c27063d79a40d8b020aee6.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (11).' },
+      { id: 'bnr12', name: 'Banner 12', price: 240, category: 'banner', css: 'url(assets/banners/d3fd6235343053cd6cc8d76806f0f698.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (12).' },
+      { id: 'bnr13', name: 'Banner 13', price: 280, category: 'banner', css: 'url(assets/banners/dd2e2e46c87549f1de41f022d674bc20.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (13).' },
+      { id: 'bnr14', name: 'Banner 14', price: 320, category: 'banner', css: 'url(assets/banners/f595688479cf14043641680a32aacb66.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (14).' },
     ];
     const grid = document.getElementById('shop-items-grid');
     if (!grid) return;
@@ -2320,9 +2372,6 @@ export class LobbySystem {
             ? 'No se pudo guardar el botín. El cobro fue revertido.'
             : 'No se pudo guardar el botín ni revertir automáticamente el cobro. Contacta con soporte.', 4500);
           return;
-        }
-        if (type === 'legendary' && this.game?.daily?.addXp) {
-          this.game.daily.addXp(100, `${crateReceipt}:xp`);
         }
 
         if (modal) modal.style.display = 'flex';
@@ -2815,6 +2864,7 @@ export class LobbySystem {
     // Un segmento nuevo empieza en cero, incluso al reanudar una partida guardada.
     // _run conserva el baseline del juego para calcular solo el progreso posterior.
     this._ledgerRun = { kills: 0, days: 0, timeSeconds: 0, distance: 0, deathIds: new Set(), completed: false, victory: false, endedAt: 0 };
+    this._xpAtRunStart = this.xp;
     this._runCounted = false;
     this._runVictory = false;
     this._runRewarded = false;
@@ -2899,6 +2949,13 @@ export class LobbySystem {
 
     this._recordMatchLedger();
     writeJSON(K_STATS, s);
+    if (extra.victory || countedDeath) {
+      try {
+        const gained = Math.max(0, this.xp - (this._xpAtRunStart ?? this.xp));
+        this._xpAtRunStart = this.xp;
+        this.game?.depth3?.showToast?.(`🎮 Fin de partida: +${gained.toLocaleString('es-MX')} XP · Nivel ${this.levelInfo.level}`, 4200);
+      } catch (e) { /* sin aviso */ }
+    }
     try { localStorage.setItem(K_STATS_UPDATED, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
     this._recordStreak();
     this.syncMatchLedgerCloud();

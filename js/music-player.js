@@ -10,6 +10,7 @@ export class MusicPlayer {
     this.statusMessage = 'Lista para emitir';
 
     this.tracks = [
+      { id: 'track-00', title: 'Felices Fiestas', artist: 'Dead Horizon', src: 'audio/music/00_felices_fiestas_dead_horizon.mp3' },
       { id: 'track-01', title: 'Amor de Siempre', artist: 'Cuco', src: 'audio/music/01_amor_de_siempre.mp3' },
       { id: 'track-02', title: 'De Nube en Nube', artist: 'La Santa Grifa', src: 'audio/music/02_de_nube_en_nube.mp3' },
       { id: 'track-03', title: 'Aún Te Pienso', artist: 'La Santa Grifa', src: 'audio/music/03_aun_te_pienso.mp3' },

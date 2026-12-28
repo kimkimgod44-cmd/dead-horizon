@@ -15,6 +15,17 @@ export class CombatMusic {
     this.threat = 0;
     this.threatTarget = 0;
     this.tensionGain = null;
+    this.horde = false;
+    this.hordeStepTimer = 0;
+    this.hordeStep = 0;
+  }
+
+  setHorde(active) {
+    this.horde = !!active;
+    if (this.horde) {
+      this.setIntensity(Math.max(0.85, this.target));
+      this.hordeStepTimer = 0;
+    }
   }
 
   start() {
@@ -188,6 +199,59 @@ export class CombatMusic {
       if (this.step % 8 === 4) this.snare();
       if (this.intensity > 0.58) this.bassPulse();
       if (this.intensity > 0.8 && this.step % 8 === 6) this.tensionPing();
+    }
+
+    // CAPA DE MÚSICA DE HORDA: tambores de guerra acelerados mientras la horda está activa
+    if (this.horde) {
+      this.hordeStepTimer -= dt;
+      if (this.hordeStepTimer <= 0) {
+        this.hordeStepTimer = 0.15;
+        this.hordeStep++;
+        this.warDrum(this.hordeStep % 2 === 0 ? 1 : 0.6);
+        if (this.hordeStep % 4 === 0) this.warDrum(0.9, true);
+        if (this.hordeStep % 8 === 0) this.hordeBrass();
+      }
+    }
+  }
+
+  warDrum(level = 1, deep = false) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    const base = deep ? 62 : 88;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(deep ? 30 : 40, now + 0.22);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.34 * level, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(gain).connect(this.gain);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
+  hordeBrass() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    for (const freq of [82.4, 123.5, 164.8]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      osc.detune.value = (Math.random() - 0.5) * 10;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1100, now);
+      filter.frequency.exponentialRampToValueAtTime(300, now + 1.1);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+      osc.connect(filter).connect(gain).connect(this.gain);
+      osc.start(now);
+      osc.stop(now + 1.25);
     }
   }
 

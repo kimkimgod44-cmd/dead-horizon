@@ -7,7 +7,8 @@ const $ = (id) => document.getElementById(id);
 export class NightDark {
   constructor(game) {
     this.game = game;
-    let v = 90;
+    try { if (!localStorage.getItem('dh.gray.v1')) { localStorage.setItem(K, '97'); localStorage.setItem('dh.gray.v1', '1'); } } catch (e) { /* sin almacenamiento */ }
+    let v = 97;
     try { const s = localStorage.getItem(K); if (s !== null) v = Math.max(0, Math.min(100, parseInt(s, 10) || 0)); } catch (e) { /* sin datos */ }
     this.value = v;
     this.timer = 0;

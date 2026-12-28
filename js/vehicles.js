@@ -348,12 +348,18 @@ export class VehicleManager {
       if (Math.abs(zx - v.group.position.x) > v.spec.L || Math.abs(zz - v.group.position.z) > v.spec.L) continue;
       for (const off of v.circles) {
         const cx = v.group.position.x + sh * off, cz = v.group.position.z + ch * off;
-        if (Math.hypot(zx - cx, zz - cz) < v.radius + 0.35) {
-          zm.damage(z, speed * 11 + 12, { stagger: 1.6, bleed: 2 });
-          z.model.position.x += sh * 0.4 * Math.sign(v.dyn.forwardSpeed);
-          z.model.position.z += ch * 0.4 * Math.sign(v.dyn.forwardSpeed);
-          v.dyn.vx *= 0.985; v.dyn.vz *= 0.985;
-          if (v.active) v.health = Math.max(0, v.health - 0.8);
+        if (Math.hypot(zx - cx, zz - cz) < v.radius + 0.45) {
+          // DAÑO CINÉTICO MEJORADO: mayor velocidad = mayor impacto y derribo
+          const kineticDmg = speed * 18 + 24;
+          zm.damage(z, kineticDmg, { stagger: 2.2, bleed: 4 });
+          const knockFactor = Math.min(1.4, speed * 0.08);
+          z.model.position.x += sh * knockFactor * Math.sign(v.dyn.forwardSpeed);
+          z.model.position.z += ch * knockFactor * Math.sign(v.dyn.forwardSpeed);
+          z.model.rotation.x += 0.4; // inclinación por golpe
+          // La camioneta ya no pierde toda la inercia instantánea con zombis normales
+          const slowDown = (z.type === 'brute') ? 0.94 : 0.988;
+          v.dyn.vx *= slowDown; v.dyn.vz *= slowDown;
+          if (v.active) v.health = Math.max(0, v.health - (z.type === 'brute' ? 1.2 : 0.35));
           break;
         }
       }
