@@ -279,7 +279,7 @@ export class WeaponSystem {
     const weapon = this.current;
     const stats = this.currentStats;
     weapon.ammo--;
-    this.cooldown = Math.max(0, this.cooldown) + stats.fireRate;
+    this.cooldown = Math.max(-0.05, this.cooldown) + stats.fireRate;
     return weapon;
   }
 
@@ -365,7 +365,7 @@ export class WeaponSystem {
   }
 
   update(dt) {
-    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.cooldown = Math.max(-0.05, this.cooldown - dt);
     if (this.reloadTimer > 0) {
       this.reloadTimer -= dt;
       if (this.reloadTimer <= 0) {
