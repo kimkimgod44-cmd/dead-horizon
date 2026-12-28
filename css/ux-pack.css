@@ -1111,3 +1111,7 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
   #screen-friends .fr-side .fr-list{max-height:118px}
   #screen-friends .fr-row{padding:4px 6px}
 }
+
+/* ===== v62.17: botones del lobby mas faciles de tocar ===== */
+#screen-menu .lb-chip{height:clamp(34px,8vh,40px)!important;font-size:12.5px!important;padding:0 13px!important}
+#screen-menu .lb-btn{height:clamp(34px,8.6vh,42px)!important}
