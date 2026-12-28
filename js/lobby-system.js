@@ -187,6 +187,12 @@ export class LobbySystem {
         }
       });
       this._peerBound = true;
+      mp0.on('presence', (msg) => {
+        if (msg.online && msg.nick && this.friends.some((f) => f.nick && f.nick.toLowerCase() === String(msg.nick).toLowerCase())) {
+          this.game.depth3?.showToast('🟢 ' + msg.nick + ' se conectó a Dead Horizon', 4000);
+        }
+        this._paintPresence?.();
+      });
       mp0.on('peer_achievements', (msg) => this.receiveAchievements(msg));
       mp0.on('duo_invite_error', (msg) => {
         const pending = this.pendingDuoInvite;
@@ -1085,7 +1091,7 @@ export class LobbySystem {
         <select id="pf-duo-select" style="flex:1;background:#111814;border:1px solid rgba(199,255,61,0.4);color:#f1f5ee;padding:6px 10px;border-radius:8px;font-size:11px;">
           ${friends.map((n) => `<option value="${esc(n)}">👥 ${esc(n)}</option>`).join('')}
         </select>
-        <button class="btn primary" type="button" id="btn-duo-invite" style="font-weight:700;">FORMAR DÚO</button>
+        <button class="btn primary" type="button" id="btn-duo-invite" style="font-weight:700;">DÚO DINÁMICO (vínculo permanente)</button>
       </div>
     </div>` : '<div style="padding:6px 10px;color:#8c9d8c;font-size:11px;">Ve a la pestaña Amigos para agregar compañeros a tu lista.</div>'}`;
 
