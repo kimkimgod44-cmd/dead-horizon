@@ -132,7 +132,7 @@ class DeadHorizon {
     this.graphics = initialPreset;
     this.resolutionScale = 100;
     try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
-    this.loadDistPct = 50;
+    this.loadDistPct = (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 40 : 50;
     try { const ld = parseInt(localStorage.getItem('deadHorizon.loadDist'), 10); if (ld >= 40 && ld <= 100) this.loadDistPct = ld; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
     this.quality = initialQuality;
