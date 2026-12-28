@@ -279,7 +279,7 @@ export class WeaponSystem {
     const weapon = this.current;
     const stats = this.currentStats;
     weapon.ammo--;
-    this.cooldown = stats.fireRate;
+    this.cooldown = Math.max(0, this.cooldown) + stats.fireRate;
     return weapon;
   }
 

@@ -14,7 +14,7 @@ export class AudioSystem {
     if (this.started) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    this.ctx = new Ctx();
+    this.ctx = new Ctx({ latencyHint: 'interactive' });
     this.master = this.ctx.createGain();
     this.master.gain.value = this.volume;
     this.muffle = new WaterMuffle(this.ctx, this.ctx.destination);

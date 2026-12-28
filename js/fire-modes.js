@@ -93,8 +93,16 @@ export class FireModes {
     const mode = this.effective;
     const edge = fire && !this.held;
     this.held = fire;
+    if (edge) this._bufferAt = performance.now();
     if (mode === 'auto') return fire;
-    if (mode === 'semi') return edge;
+    if (mode === 'semi') {
+      if (edge) return true;
+      if (this._bufferAt && performance.now() - this._bufferAt < 180 && g.weapons.canFire) {
+        this._bufferAt = 0;
+        return true;
+      }
+      return false;
+    }
     if (edge) this.burstLeft = 3;
     if (this.burstLeft > 0) {
       if (g.weapons.canFire) { this.burstLeft--; return true; }
