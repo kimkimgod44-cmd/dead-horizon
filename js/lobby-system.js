@@ -478,6 +478,7 @@ export class LobbySystem {
     else if (name === 'leaderboard') { this._renderLeaderboard(); this._loadGlobalLeaderboard(); this._syncGlobalLeaderboardPending(); this._renderSquadLeaderboard(); this._renderStreaks(); this._renderAchievements(); this.syncStreaksCloud(); }
     else if (name === 'lobby') { this._renderModeState(); if (this.net) this.net.onLobbyOpen(); }
     else if (name === 'settings') this.renderSettingsAccount();
+    else if (name === 'friends') this.syncPublicStats();
     else if (name === 'clans') this.renderClans();
     else if (name === 'shop') this.renderShop();
   }
@@ -3304,7 +3305,28 @@ export class LobbySystem {
     }
   }
 
+  // Resumen público para que otros vean tus estadísticas en tu perfil,
+  // aunque tus partidas sean anteriores al registro por partidas.
+  async syncPublicStats() {
+    const t = this._token();
+    if (!t || !this.stats) return;
+    const s = this.stats;
+    const value = {
+      kills: s.kills || 0, matches: s.matches || 0, deaths: s.deaths || 0,
+      bestStreak: s.bestStreak || 0, victories: s.victories || 0,
+      days: s.days || 0, timeSeconds: s.timeSeconds || 0
+    };
+    try {
+      await fetch(`${this.apiBase}/api/data/cloneXit.stats.v1`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+        body: JSON.stringify({ value })
+      });
+    } catch (e) { /* sin red */ }
+  }
+
   async syncMatchLedgerCloud() {
+    this.syncPublicStats();
     const token = this._token();
     const scope = accountScope();
     if (!token) return false;
