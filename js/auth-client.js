@@ -33,19 +33,18 @@ export class AuthClient {
 
     if (!this.overlay) return;
 
-    // Jugar permite entrar como invitado; solo el acceso explícito de login
-    // abre el modal. Los avisos de sesión sobreviven a la recarga de aislamiento.
-    let openAuthOnLaunch = false;
+    // El juego exige una cuenta: el modal permanece visible hasta validar
+    // una sesión real con /api/auth/me o completar un inicio de sesión.
+    this.sessionVerified = false;
     let authNotice = '';
     try {
-      openAuthOnLaunch = sessionStorage.getItem('deadHorizon.openAuthOnLaunch') === '1';
       sessionStorage.removeItem('deadHorizon.openAuthOnLaunch');
       authNotice = sessionStorage.getItem('deadHorizon.authNotice') || '';
       sessionStorage.removeItem('deadHorizon.authNotice');
     } catch (_) {}
-    if (openAuthOnLaunch || authNotice) this.overlay.classList.remove('hidden');
-    else this.overlay.classList.add('hidden');
+    this.overlay.classList.remove('hidden');
     if (authNotice) this.showMessage(authNotice);
+    else if (!this.token) this.showMessage('Inicia sesión o crea una cuenta para jugar.');
 
 
     this.tabLogin?.addEventListener('click', (e) => {
@@ -329,6 +328,7 @@ export class AuthClient {
     const changed = scopeOf(user) !== accountScope();
     this.token = token;
     this.user = user;
+    this.sessionVerified = true;
     localStorage.setItem('deadHorizon.authToken', token);
     localStorage.setItem('deadHorizon.authUser', JSON.stringify(user));
     // Si los datos cargados no son los de esta cuenta, se reinicia
@@ -346,6 +346,7 @@ export class AuthClient {
     localStorage.removeItem('deadHorizon.authUser');
     this.token = null;
     this.user = null;
+    this.sessionVerified = false;
     // Reinicia el módulo de aislamiento para que ninguna escritura posterior al
     // cierre de sesión siga usando el espacio de la cuenta anterior.
     location.reload();
