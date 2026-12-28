@@ -5,7 +5,7 @@ const KEY = 'cloneXit.tutorialDone';
 
 const STEPS = [
   {
-    title: 'Bienvenido a Clone Xit',
+    title: 'Bienvenido a Dead Horizon',
     text: 'Sobrevive a la horda en una ciudad en ruinas. Este tutorial corto te enseña lo básico. Puedes saltarlo cuando quieras con el botón «Saltar».'
   },
   {

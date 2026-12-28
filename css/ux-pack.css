@@ -28,9 +28,9 @@
 .p2-rank{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(90deg,#1d2a55,#2a2f66);color:#ffd9b0}
 .p2-medal{font-size:30px}.p2-rank b{font-size:13px;color:#ffcf8a}.p2-stars{color:#f0c14a;letter-spacing:2px;font-size:12px}.p2-streak{margin-left:auto;font-size:10px;color:#fff}.p2-streak b{color:#fff;font-size:14px;margin-left:3px}
 .p2-row{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #c9d3d6;font-size:12px}
-.p2-two{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px}.p2-two small{display:block;font-size:8px;color:#5b6a73;letter-spacing:1px}.p2-two b{font-size:12px}
+.p2-two{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px}.p2-two small{display:block;font-size:10px;color:#5b6a73;letter-spacing:1px}.p2-two b{font-size:12px}
 .p2-bio{display:flex;justify-content:space-between;align-items:center;margin:4px 12px;padding:8px 10px;background:#d3dadd;font-size:11px;color:#42525b}.p2-bio button{border:0;background:none;color:#16222a}
-.p2-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px}.p2-stat{background:#d3dadd;padding:8px;text-align:center}.p2-stat small{display:block;font-size:8px;color:#5b6a73}.p2-stat b{font-size:15px}
+.p2-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px}.p2-stat{background:#d3dadd;padding:8px;text-align:center}.p2-stat small{display:block;font-size:10px;color:#5b6a73}.p2-stat b{font-size:15px}
 .p2-list div{display:flex;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #c9d3d6;font-size:12px}
 .p2-pills,.p2-avs,.p2-bans{display:flex;flex-wrap:wrap;gap:6px;padding:10px}.p2-pills .ach-pill{color:#16222a}.p2-bans .banner-opt{width:56px;height:34px;background-size:cover!important}
 @media (max-height:420px){.p2-body{gap:10px}.p2-tabs button{padding:7px 10px}.p2-head{padding:8px}.p2-row{padding:6px 12px}.p2-top h2{font-size:16px}}

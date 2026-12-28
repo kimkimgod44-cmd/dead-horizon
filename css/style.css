@@ -423,11 +423,11 @@ body:not(.mobile) #mobile-controls{display:none!important}
 }
 
 #mission-hud{position:absolute;left:24px;top:165px;width:215px;background:rgba(5,10,9,.55);border-left:2px solid var(--acid);padding:8px 10px;backdrop-filter:blur(7px)}
-#mission-hud small{display:block;font-size:6px;letter-spacing:1.7px;color:#7f8d83}
+#mission-hud small{display:block;font-size:9px;letter-spacing:1.7px;color:#7f8d83}
 #mission-hud strong{display:block;font-family:'Barlow Condensed';font-size:14px;letter-spacing:.6px;color:#dce6d7;margin-top:2px}
-#mission-hud p{font-size:8px;line-height:1.4;color:#9da99e;margin:4px 0 7px}
+#mission-hud p{font-size:11px;line-height:1.4;color:#9da99e;margin:4px 0 7px}
 #mission-hud .bar{height:3px}
-#mission-hud span{display:block;text-align:right;font-size:7px;color:var(--acid);margin-top:3px}
+#mission-hud span{display:block;text-align:right;font-size:10px;color:var(--acid);margin-top:3px}
 #hud.driving #mission-hud{display:none}
 #shelter-tag{position:absolute;left:50%;top:108px;transform:translateX(-50%);display:none;align-items:center;gap:7px;background:rgba(9,26,15,.74);border:1px solid rgba(199,255,61,.28);padding:5px 10px;backdrop-filter:blur(6px)}
 #shelter-tag.show{display:flex}
