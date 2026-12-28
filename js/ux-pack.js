@@ -644,3 +644,68 @@ document.addEventListener('click', (e) => {
   }, 1000);
   setTimeout(() => clearInterval(iv), 60000);
 })();
+
+// Extras FF: ruleta diaria, mascota, canjear codigo, eventos del servidor
+(function dhExtras() {
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('dh-extras-btn')) return;
+    clearInterval(iv);
+    const btn = document.createElement('button');
+    btn.id = 'dh-extras-btn'; btn.type = 'button'; btn.textContent = '🎡 Ruleta';
+    btn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    menu.appendChild(btn);
+    btn.onclick = () => {
+      document.getElementById('dh-extras')?.remove();
+      const el = document.createElement('div');
+      el.id = 'dh-extras';
+      el.style.cssText = 'position:fixed;inset:0;z-index:86;background:linear-gradient(180deg,#1a2440,#0d1428);color:#fff;padding:18px;overflow:auto;text-align:center';
+      el.innerHTML = `<button id="dh-ex-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer;float:left">← VOLVER</button>
+        <h2 style="color:#ffd83d">🎡 RULETA DE LA SUERTE</h2>
+        <div id="dh-wheel" style="font-size:90px;margin:18px">🎡</div>
+        <button id="dh-spin" style="background:#f5b921;border:0;font-weight:900;padding:14px 34px;border-radius:6px;cursor:pointer;font-size:18px">GIRAR GRATIS</button>
+        <p id="dh-spin-msg"></p>
+        <h3 style="color:#ffd83d">🐾 MASCOTA</h3><p id="dh-pet"></p>
+        <button id="dh-pet-btn" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid #f5b921;font-weight:900;padding:10px 20px;border-radius:6px;cursor:pointer">CAMBIAR MASCOTA</button>
+        <h3 style="color:#ffd83d">🎟 CANJEAR CÓDIGO</h3>
+        <input id="dh-code" placeholder="Código" style="padding:12px;border-radius:6px;border:1px solid #f5b921;background:#0d1428;color:#fff;text-align:center">
+        <button id="dh-code-btn" style="background:#f5b921;border:0;font-weight:900;padding:12px 20px;border-radius:6px;cursor:pointer">CANJEAR</button>
+        <p id="dh-code-msg"></p>
+        <h3 style="color:#ffd83d">🎉 EVENTOS</h3><div id="dh-events"><p>Cargando…</p></div>`;
+      document.body.appendChild(el);
+      el.querySelector('#dh-ex-x').onclick = () => el.remove();
+      const pets = ['🐕 Perro callejero', '🐦‍⬛ Cuervo', '🐺 Lobo', '🦉 Búho'];
+      let pet = Number(localStorage.getItem('dh.pet') || 0);
+      const showPet = () => { el.querySelector('#dh-pet').textContent = pets[pet % pets.length] + ' te acompaña en el lobby.'; };
+      showPet();
+      el.querySelector('#dh-pet-btn').onclick = () => { pet++; localStorage.setItem('dh.pet', pet); showPet(); };
+      el.querySelector('#dh-spin').onclick = () => {
+        const today = new Date().toDateString();
+        if (localStorage.getItem('dh.wheelDay') === today) { el.querySelector('#dh-spin-msg').textContent = 'Ya giraste hoy. Vuelve mañana.'; return; }
+        localStorage.setItem('dh.wheelDay', today);
+        const prizes = [20, 50, 80, 100, 150, 200];
+        const prize = prizes[Math.floor(Math.random() * prizes.length)];
+        el.querySelector('#dh-wheel').style.transition = 'transform 1.2s';
+        el.querySelector('#dh-wheel').style.transform = 'rotate(' + (720 + Math.random() * 360) + 'deg)';
+        setTimeout(() => {
+          try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = (w.coins || 0) + prize; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (e) {}
+          el.querySelector('#dh-spin-msg').textContent = '🎉 ¡Ganaste ' + prize + ' monedas!';
+        }, 1250);
+      };
+      el.querySelector('#dh-code-btn').onclick = () => {
+        const code = el.querySelector('#dh-code').value.trim().toUpperCase();
+        const codes = { DEADHORIZON: 200, YUMI: 150, ZOMBIE: 100 };
+        if (codes[code] && !localStorage.getItem('dh.code.' + code)) {
+          localStorage.setItem('dh.code.' + code, '1');
+          try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = (w.coins || 0) + codes[code]; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (e) {}
+          el.querySelector('#dh-code-msg').textContent = '🎉 +' + codes[code] + ' monedas';
+        } else el.querySelector('#dh-code-msg').textContent = 'Código no válido o ya canjeado.';
+      };
+      fetch('https://zombi-servidor.onrender.com/api/events').then((r) => r.json()).then((d) => {
+        const box = el.querySelector('#dh-events'); if (!box) return;
+        box.innerHTML = (d.events || []).length ? d.events.map((e) => `<p>🎉 <b>${e.title}</b> — ${e.description || ''} ⭐${e.gold || 0}</p>`).join('') : '<p>Sin eventos activos. Créarlos desde tu app Admin.</p>';
+      }).catch(() => {});
+    };
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
