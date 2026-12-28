@@ -1231,3 +1231,11 @@ input,select{border-radius:10px!important}
 /* v62.63 HUD sin fugas + textura */
 body:has(> .screen.active, .modal-backdrop.open) :is(#hud,#mobile-controls,#quick-use,#death-hud,#env-hud,#flight-hud,#horde-hud,#melee-hud,#mission-hud,#vehicle-hud,#combo-pill,#kill-marker,#fps-counter,#ux-radar,#ux-feed,#depth-hud,#med-hud,#base-hud,#phone-hud,#world-hud,#mp-compass,#mp-player-list){display:none!important}
 .touch-btn,.icon-btn{background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.35)),url('../assets/textures/concrete-polyhaven.webp')!important;background-size:cover,140px!important}
+/* v62.64 lobby ordenado */
+#dh-hub-btn{top:54px!important}
+#dh-squad-btn{top:94px!important}
+#dh-team{bottom:118px!important}
+#dh-team button{border-radius:10px!important;min-width:132px}
+#screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.55),rgba(5,8,20,.88)),url('../assets/bg-grunge.jpg')!important;background-size:cover!important;background-position:center!important}
+#dh-wheel-btn{top:134px!important}
+#dh-pass-btn{top:174px!important}
