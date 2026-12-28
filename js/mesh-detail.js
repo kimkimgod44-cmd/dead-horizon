@@ -93,7 +93,7 @@ export function applyFlatShading(root) {
     if (!obj.isMesh || !obj.material) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     mats.forEach((m) => {
-      if (m && 'flatShading' in m) { m.flatShading = true; m.needsUpdate = true; }
+      if (m && 'flatShading' in m) { m.flatShading = false; if('roughness' in m)m.roughness=0.55; if('metalness' in m)m.metalness=0.25; m.needsUpdate = true; }
     });
     if (obj.geometry && !obj.geometry.attributes.normal) obj.geometry.computeVertexNormals();
   });

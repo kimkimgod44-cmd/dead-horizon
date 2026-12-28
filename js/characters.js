@@ -158,18 +158,22 @@ function pixelTexture() {
   return _pixTex;
 }
 function pixelate8bit(group) {
-  const tex = pixelTexture();
+  // Acabado realista: sombreado suave, materiales fisicos y detalle de tela/piel
   group.traverse((o) => {
     if (!o.isMesh) return;
+    if (o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+      try { o.geometry.computeVertexNormals(); } catch (e) {}
+    }
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) {
       if (!m || m.isMeshBasicMaterial) continue;
-      m.flatShading = true;
-      if (!m.map && !m.vertexColors) m.map = tex;
-      if (m.map) { m.map.magFilter = THREE.NearestFilter; }
-      m.roughness = 1; m.metalness = 0;
+      m.flatShading = false;
+      if (m.map) { m.map.magFilter = THREE.LinearFilter; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.anisotropy = 4; }
+      m.roughness = 0.62; m.metalness = 0.08;
+      if ('envMapIntensity' in m) m.envMapIntensity = 0.7;
       m.needsUpdate = true;
     }
+    o.castShadow = true; o.receiveShadow = true;
   });
   return group;
 }
@@ -177,7 +181,7 @@ function pixelate8bit(group) {
 // Personajes con estilo de las imagenes de Yumi, construidos en 3D con cajas low-poly
 function createStyledSurvivor(kind) {
   const group = new THREE.Group();
-  const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, metalness: 0.02, flatShading: true });
+  const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0.08, flatShading: false });
   const box = (parent, w, h, d, c, x, y, z, rz = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c));
     m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true;
