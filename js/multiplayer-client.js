@@ -253,6 +253,7 @@ export class MultiplayerClient {
         return rp.lastMove && Date.now() - rp.lastMove < 6000 ? 'playing' : 'online';
       }
     }
+    if (this._presence && this._presence.has(n)) return this._presence.get(n);
     return 'offline';
   }
 
@@ -271,6 +272,19 @@ export class MultiplayerClient {
   }
 
   handleMessage(msg) {
+    if (msg.type === 'friends_presence') {
+      this._presence = new Map();
+      for (const f of msg.online || []) this._presence.set(String(f.nick || '').toLowerCase(), f.inRoom ? 'playing' : 'online');
+      return;
+    }
+    if (msg.type === 'presence_update') {
+      if (!this._presence) this._presence = new Map();
+      const key = String(msg.nick || '').toLowerCase();
+      if (msg.online) this._presence.set(key, msg.inRoom ? 'playing' : 'online');
+      else this._presence.delete(key);
+      this.emit('presence', msg);
+      return;
+    }
     if (msg.type === 'pong') {
       const sentAt = Number(msg.t);
       if (Number.isSafeInteger(sentAt) && sentAt > 0) {

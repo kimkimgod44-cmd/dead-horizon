@@ -1423,7 +1423,10 @@ export class LobbySystem {
       }
       if (token !== this._token() || scope !== accountScope()) return;
       this.friends = state.friends; this.outgoingRequests = state.outgoing; this.incomingRequests = state.incoming;
-      try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
+      try {
+        localStorage.setItem(K_FRIENDS, JSON.stringify((state.friends || []).map((f) => ({ nick: f.nick || f.name || f, status: 'aceptada' }))));
+      } catch (_) {}
+      try { this.game?.multiplayer?.syncFriends?.(); } catch (_) {}
       this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
     } catch (e) {
       if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
