@@ -1184,3 +1184,7 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 #screen-shop .wp-card{background:rgba(13,20,40,.92)!important;border:1px solid rgba(245,185,33,.35)!important;color:#fff!important}
 #screen-shop .tab.active{background:#f5b921!important;color:#1a1200!important;font-weight:900}
 #screen-shop .btn.primary{background:linear-gradient(180deg,#ffd83d,#f5a921)!important;color:#1a1200!important;font-weight:900}
+
+/* v62.38: lobby novato + pase */
+#screen-menu .lb-play{animation:ffPulse 1.6s ease-in-out infinite}
+@keyframes ffPulse{0%,100%{box-shadow:0 4px 0 #9a6a00,0 8px 24px rgba(245,185,33,.35)}50%{box-shadow:0 4px 0 #9a6a00,0 8px 38px rgba(245,185,33,.75)}}

@@ -494,3 +494,21 @@ document.addEventListener('click', (e) => {
   }, 700);
   setTimeout(() => clearInterval(iv), 120000);
 })();
+
+// Pase de temporada visual estilo FF en el lobby
+(function ffPass() {
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('ff-pass')) return;
+    clearInterval(iv);
+    let xp = 0;
+    try { xp = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').bonusXp || 0); } catch (e) {}
+    const lvl = Math.min(50, Math.floor(xp / 200) + 1);
+    const el = document.createElement('div');
+    el.id = 'ff-pass';
+    el.style.cssText = 'position:absolute;left:12px;bottom:86px;z-index:6;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:8px 12px;border-radius:4px;font-weight:800;font-size:13px';
+    el.innerHTML = `🎟 PASE DE TEMPORADA<br><span style="color:#ffd83d">Nivel ${lvl}/50</span><div style="height:6px;background:rgba(255,255,255,.2);margin-top:5px"><div style="height:100%;width:${lvl * 2}%;background:#f5b921"></div></div>`;
+    menu.appendChild(el);
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
