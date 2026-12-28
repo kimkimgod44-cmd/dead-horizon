@@ -575,3 +575,18 @@ document.addEventListener('click', (e) => {
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
 })();
+
+// Escuadron: acceso directo a sala cooperativa (hasta 8) desde el lobby
+(function dhSquad() {
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('dh-squad-btn')) return;
+    clearInterval(iv);
+    const btn = document.createElement('button');
+    btn.id = 'dh-squad-btn'; btn.type = 'button'; btn.textContent = '👥 Escuadrón';
+    btn.style.cssText = 'position:absolute;top:92px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    menu.appendChild(btn);
+    btn.onclick = () => { const sala = document.getElementById('btn-lobby'); if (sala) sala.click(); };
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
