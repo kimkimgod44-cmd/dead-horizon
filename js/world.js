@@ -771,7 +771,9 @@ export function buildWorld(scene) {
       scene.add(sea);
     }
 
-    const roadMat = new THREE.MeshStandardMaterial({ map: getAsphaltTexture(), roughness: 0.95, metalness: 0.04 });
+    const roadNor = new THREE.TextureLoader().load('assets/textures/asphalt-nor.jpg');
+    roadNor.wrapS = roadNor.wrapT = THREE.RepeatWrapping; roadNor.repeat.set(2, 16);
+    const roadMat = new THREE.MeshStandardMaterial({ map: getAsphaltTexture(), normalMap: roadNor, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.9, metalness: 0.04 });
     const roads = new THREE.Group();
     for (let i = 0; i <= CHUNK_GRID; i++) {
       const offset = -WORLD_HALF + i * CHUNK_SIZE;
