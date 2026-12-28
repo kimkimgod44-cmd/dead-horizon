@@ -47,7 +47,7 @@ function getDirtTexture() {
   if (!textureCache.has('dirt')) {
     const tex = new THREE.TextureLoader().load('assets/textures/ground-polyhaven.webp');
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(80, 80);
+    tex.repeat.set(220, 220);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     textureCache.set('dirt', tex);
@@ -695,7 +695,7 @@ export function buildWorld(scene) {
     bump.anisotropy = 4;
     const ground = new THREE.Mesh(
       groundGeo,
-      new THREE.MeshStandardMaterial({ map: getDirtTexture(), roughness: 1, metalness: 0, vertexColors: true, bumpMap: bump, bumpScale: 1.6 })
+      new THREE.MeshStandardMaterial({ map: getDirtTexture(), color: '#8a8f7a', roughness: 1, metalness: 0, vertexColors: true, bumpMap: bump, bumpScale: 0.35 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
