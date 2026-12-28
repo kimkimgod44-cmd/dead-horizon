@@ -276,7 +276,7 @@ function getFacadeMaterial(tone) {
     const t = makeFacadeTextures(tone);
     const m = new THREE.MeshStandardMaterial({
       map: t.map, emissiveMap: t.emissiveMap, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.05,
-      bumpMap: t.bumpMap, bumpScale: 1.6, roughness: 0.9, metalness: 0.04
+      bumpMap: t.bumpMap, bumpScale: 0.35, roughness: 0.9, metalness: 0.04
     });
     FACADE_MATS.add(m);
     return m;
@@ -670,6 +670,7 @@ export function buildWorld(scene) {
   moon.shadow.camera.near = 10;
   moon.shadow.camera.far = 180;
   moon.shadow.bias = -0.0005;
+    moon.shadow.normalBias = 0.6;
   scene.add(moon);
 
   const groundSize = WORLD_HALF * 2 + 400;
@@ -704,7 +705,7 @@ export function buildWorld(scene) {
     const groundTex = noiseCanvases(128, 4, 9, 11);
     const bump = new THREE.CanvasTexture(groundTex.bump);
     bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-    bump.repeat.set(620, 620);
+    bump.repeat.set(220, 220);
     bump.anisotropy = 4;
     const ground = new THREE.Mesh(
       groundGeo,

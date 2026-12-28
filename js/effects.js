@@ -62,8 +62,8 @@ export class EffectsSystem {
     const mistGeo = new THREE.BufferGeometry();
     mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
     const mistMat = new THREE.PointsMaterial({
-      color: '#a01414', size: critical ? 0.45 : 0.32, transparent: true,
-      opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending
+      color: '#7a1010', size: critical ? 0.45 : 0.32, transparent: true,
+      opacity: 0.22, depthWrite: false
     });
     const mist = new THREE.Points(mistGeo, mistMat);
     mist.position.copy(position);

@@ -43,10 +43,10 @@ const DUO_LEVELS = [0, 100, 250, 500, 900, 1500]; // puntos para cada nivel (6 e
 const BANNERS = [
   { id: 'default', name: 'Ceniza', css: 'linear-gradient(120deg,#2b3330,#4d5a4f)' },
   { id: 'blood', name: 'Sangre', css: 'linear-gradient(120deg,#3a0f0f,#8a2b1e)' },
-  { id: 'toxic', name: 'Tóxico', css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)' },
+  { id: 'toxic', name: 'Tóxico', css: 'url(assets/banners/img05.jpg) center/cover no-repeat' },
   { id: 'night', name: 'Noche', css: 'linear-gradient(120deg,#0d1622,#24405e)' },
   { id: 'rust', name: 'Óxido', css: 'linear-gradient(120deg,#2a1b12,#a05a2c)' },
-  { id: 'ice', name: 'Escarcha', css: 'linear-gradient(120deg,#122430,#5f8fa8)' },
+  { id: 'ice', name: 'Escarcha', css: 'url(assets/banners/img08.jpg) center/cover no-repeat' },
   { id: 'img01', name: 'Pulso Animado', css: 'linear-gradient(120deg,#071a1b,#146b70,#a0d7c8)', img: 'assets/banners/img01.webp' },
   { id: 'img02', name: 'Horizonte 02', css: 'linear-gradient(120deg,#10233b,#3b6b9c,#b8d8e8)', img: 'assets/banners/img02.jpg' },
   { id: 'img03', name: 'Horizonte 03', css: 'linear-gradient(120deg,#26100e,#9b3e27,#e6a16d)', img: 'assets/banners/img03.jpg' },
@@ -2213,16 +2213,16 @@ export class LobbySystem {
   _renderShopLegacy() {
     this._renderGear();
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = `${this.coins} MONEDAS LOCALES · COFRES`;
+    if (el) el.textContent = `🪙 ${this.coins} · COFRES Y ARMAS`;
 
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
     const fallbackCatalog = [
-      { id: 'neon', name: 'Cyberpunk Neón', price: 200, category: 'banner', css: 'linear-gradient(120deg,#0f2027,#203a43,#2c5364)', description: 'Estilo nocturno de alta tecnología para tu perfil.' },
-      { id: 'gold', name: 'Oro de Élite', price: 350, category: 'banner', css: 'linear-gradient(120deg,#5a3f11,#c59b27,#f6d365)', description: 'Brillo metálico dorado para supervivientes legendarios.' },
-      { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, category: 'banner', css: 'linear-gradient(120deg,#430d0d,#8f1d1d,#e52d27)', description: 'Rojo vivo con textura de advertencia biológica.' },
-      { id: 'toxic', name: 'Zona Biohazard', price: 180, category: 'banner', css: 'linear-gradient(120deg,#1d2b12,#6f9c2a)', description: 'Verde militar con residuos tóxicos.' },
-      { id: 'void', name: 'Vacío Cósmico', price: 400, category: 'banner', css: 'linear-gradient(120deg,#090a0f,#1b1f3a,#4c2b64)', description: 'Fondo oscuro con gradiente nebulosa profunda.' },
-      { id: 'ice', name: 'Escarcha Polar', price: 180, category: 'banner', css: 'linear-gradient(120deg,#122430,#5f8fa8)', description: 'Hielo glacial para un perfil gélido y táctico.' },
+      { id: 'neon', name: 'Cyberpunk Neón', price: 200, category: 'banner', css: 'url(assets/banners/img02.jpg) center/cover no-repeat', description: 'Estilo nocturno de alta tecnología para tu perfil.' },
+      { id: 'gold', name: 'Oro de Élite', price: 350, category: 'banner', css: 'url(assets/banners/img03.jpg) center/cover no-repeat', description: 'Brillo metálico dorado para supervivientes legendarios.' },
+      { id: 'crimson', name: 'Carmesí Radioactivo', price: 250, category: 'banner', css: 'url(assets/banners/img04.jpg) center/cover no-repeat', description: 'Rojo vivo con textura de advertencia biológica.' },
+      { id: 'toxic', name: 'Zona Biohazard', price: 180, category: 'banner', css: 'url(assets/banners/img05.jpg) center/cover no-repeat', description: 'Verde militar con residuos tóxicos.' },
+      { id: 'void', name: 'Vacío Cósmico', price: 400, category: 'banner', css: 'url(assets/banners/img07.jpg) center/cover no-repeat', description: 'Fondo oscuro con gradiente nebulosa profunda.' },
+      { id: 'ice', name: 'Escarcha Polar', price: 180, category: 'banner', css: 'url(assets/banners/img08.jpg) center/cover no-repeat', description: 'Hielo glacial para un perfil gélido y táctico.' },
       { id: 'pin01', name: 'Pin 01', price: 150, category: 'banner', css: 'url(assets/pins/04186fe77ac17ee679e4408b4db207ef.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (01).' },
       { id: 'pin02', name: 'Pin 02', price: 180, category: 'banner', css: 'url(assets/pins/0e24347a50e8f89a1b9a165b867edc72.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (02).' },
       { id: 'pin03', name: 'Pin 03', price: 200, category: 'banner', css: 'url(assets/pins/15ce58fe2936da9697804865893b75f5.webp) center/cover no-repeat', description: 'Diseño exclusivo pin para tu perfil (03).' },

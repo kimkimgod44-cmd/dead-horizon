@@ -83,3 +83,8 @@ body.is-aiming #mobile-controls #joystick{opacity:.35}
 /* FPS y menú rápido nunca sobre menús/pantallas */
 body:has(> .screen.active) :is(#fps-counter,#perf-live,#fps-alert,#ux-quick){display:none !important}
 body:not(.dh-playing) #ux-quick{display:none !important}
+
+/* v62.28: ningun panel de partida sobre interfaces ni modales */
+body:has(> .screen.active, .modal-backdrop.open, #dh-papermap.show) :is(#ux-radar,#ux-feed,#ux-rangefinder,#ux-eye,#ux-arrows,#ux-hitm,#ux-lowhp,#ux-blood-vignette,#depth-hud,#med-hud,#base-hud,#phone-hud,#world-hud,#ammo-low-flag,#takedown-prompt,#sound-cues,#dmg-arcs,#lens-drops,#mp-player-list,#duo-distance,#few-players,#mp-compass,#hud,#mobile-controls,#quick-use){
+  display:none !important; pointer-events:none !important;
+}

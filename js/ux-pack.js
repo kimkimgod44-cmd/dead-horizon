@@ -79,7 +79,7 @@ function fixChat(g) {
 
 // ---------------------------------------------------------------- 2. HUD SIN CHOQUES
 function hudLayout(g) {
-  const MOV = ['#btn-view-toggle', '#btn-flashlight', '#btn-crouch', '#btn-firemode', '#btn-suppress', '#sight-controls', '#btn-radio-hud', '#hud .icon-btn', '.btn-mp-quick', '.btn-mp-emote', '#build-bar', '#ux-garage', '#ux-quick', '#ux-pills', '#ux-radar', '#ux-feed'];
+  const MOV = ['#btn-view-toggle', '#btn-flashlight', '#btn-crouch', '#btn-firemode', '#btn-suppress', '#sight-controls', '.btn-mp-quick', '.btn-mp-emote', '#build-bar', '#ux-garage', '#ux-quick', '#ux-pills', '#ux-radar', '#ux-feed'];
   const TEMP = ['#toast', '#dh-toast', '#match-chat-peek', '#combo-pill', '#scope-exit', '#boss-bar'];
   const vis = (el) => { if (!el || el.hidden) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.05; };
   let busy = false, last = 0, timer = 0;
