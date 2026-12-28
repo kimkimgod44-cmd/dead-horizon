@@ -1240,3 +1240,6 @@ body:has(> .screen.active, .modal-backdrop.open) :is(#hud,#mobile-controls,#quic
 #dh-wheel-btn{top:134px!important}
 #dh-pass-btn{top:174px!important}
 #screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.35),rgba(5,8,20,.75)),url('../assets/lobby-bg.webp')!important;background-size:cover!important;background-position:center!important}
+/* v62.68 efectos visuales */
+#dh-vignette{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)!important}
+canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
