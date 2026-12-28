@@ -138,6 +138,42 @@ function createApocalypseSurvivor(kind, gender) {
 }
 
 
+
+// Estilo 8 bits: caras planas, colores por bloques y textura pixelada
+let _pixTex = null;
+function pixelTexture() {
+  if (_pixTex) return _pixTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+  const ctx = cv.getContext('2d');
+  const shades = ['#ffffff', '#e8e8e8', '#d4d4d4', '#f4f4f4'];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    ctx.fillStyle = shades[(x * 7 + y * 13) % shades.length];
+    ctx.fillRect(x, y, 1, 1);
+  }
+  _pixTex = new THREE.CanvasTexture(cv);
+  _pixTex.magFilter = THREE.NearestFilter;
+  _pixTex.minFilter = THREE.NearestFilter;
+  _pixTex.wrapS = _pixTex.wrapT = THREE.RepeatWrapping;
+  _pixTex.repeat.set(3, 3);
+  return _pixTex;
+}
+function pixelate8bit(group) {
+  const tex = pixelTexture();
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m || m.isMeshBasicMaterial) continue;
+      m.flatShading = true;
+      if (!m.map && !m.vertexColors) m.map = tex;
+      if (m.map) { m.map.magFilter = THREE.NearestFilter; }
+      m.roughness = 1; m.metalness = 0;
+      m.needsUpdate = true;
+    }
+  });
+  return group;
+}
+
 // Personajes con estilo de las imagenes de Yumi, construidos en 3D con cajas low-poly
 function createStyledSurvivor(kind) {
   const group = new THREE.Group();
@@ -232,9 +268,9 @@ function createStyledSurvivor(kind) {
 
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
-  if (gender === 'oficinista' || gender === 'demonia' || gender === 'urbano') return createStyledSurvivor(gender);
+  if (gender === 'oficinista' || gender === 'demonia' || gender === 'urbano') return pixelate8bit(createStyledSurvivor(gender));
   const apoc = SURV_KIND[gender];
-  if (apoc && SURVIVORS[apoc]) return createApocalypseSurvivor(apoc, gender);
+  if (apoc && SURVIVORS[apoc]) return pixelate8bit(createApocalypseSurvivor(apoc, gender));
   const group = new THREE.Group();
 
   const skinColor = colors.skin || '#e0a986';
@@ -746,5 +782,5 @@ export function createZombie(type = 'walker') {
   group.userData.parts = { torso, head, arms, legs };
   group.userData.eyeMat = infectedEyeMat;
   group.userData.eyeBase = infectedEyeMat.color.clone();
-  return group;
+  return pixelate8bit(group);
 }
