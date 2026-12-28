@@ -582,6 +582,16 @@ export class LobbySystem {
       this.addFriend();
     });
     document.getElementById('fr-list')?.addEventListener('click', (e) => {
+      const invite = e.target.closest('[data-invite]');
+      if (invite) {
+        const mp = this.game?.multiplayer;
+        if (!mp || !mp.isConnected) { this.toast('Conectando con el servidor… inténtalo en unos segundos.'); return; }
+        const st = mp.presenceOf ? mp.presenceOf(invite.dataset.invite) : 'offline';
+        if (st === 'offline') { this.toast(invite.dataset.invite + ' no está conectado ahora.'); return; }
+        mp.inviteFriend(invite.dataset.invite);
+        this.toast('✉️ Invitación enviada a ' + invite.dataset.invite);
+        return;
+      }
       const watch = e.target.closest('[data-watch]');
       if (watch) { this.game.spectator?.watchFriend(watch.dataset.watch); return; }
       const btn = e.target.closest('[data-remove]');
@@ -1608,6 +1618,7 @@ export class LobbySystem {
       <div class="fr-row"><div style="position:relative;display:inline-block;">${avatarChip(f.nick || f.id, 'md')}<span class="status-dot" data-presence-nick="${esc(f.nick || '')}"></span></div>
       <div class="fr-info"><b>${esc(f.nick || 'Jugador')}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
       <span class="fr-status st-aceptada">Amigos</span>
+      <button class="btn" data-invite="${esc(f.nick)}" type="button">INVITAR</button>
       <button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>
       <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button></div>`;
     list.innerHTML = accepted.length ? accepted.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados. Comparte tu ID o añade el de un compañero.</p>';

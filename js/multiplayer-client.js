@@ -224,6 +224,17 @@ export class MultiplayerClient {
   kickPlayer(name) { this.send({ type: 'room_kick', name: String(name || '') }); }
   setRoomMap(map) { this.send({ type: 'room_map', map }); }
   joinRoom(code) { this.send({ type: 'room_join', code: String(code || '').trim().toUpperCase() }); }
+  inviteFriend(nick) {
+    const target = String(nick || '').trim();
+    if (!target) return false;
+    if (this.currentRoom) {
+      this.send({ type: 'room_invite', target, code: this.currentRoom });
+    } else {
+      this._pendingInvite = target;
+      this.createRoom();
+    }
+    return true;
+  }
   leaveRoom() {
     clearTimeout(this._savedRoomRejoinTimer);
     this._savedRoomRejoinTimer = null;
@@ -257,6 +268,29 @@ export class MultiplayerClient {
     return 'offline';
   }
 
+  _showInvite(from, code) {
+    document.getElementById('dh-room-invite')?.remove();
+    const box = document.createElement('div');
+    box.id = 'dh-room-invite';
+    box.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:9999;background:rgba(10,16,13,.94);border:1px solid rgba(199,255,61,.6);border-radius:12px;padding:14px 16px;color:#fff;font:600 15px system-ui,sans-serif;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.5);max-width:88vw';
+    const text = document.createElement('div');
+    text.textContent = '✉️ ' + String(from || 'Un amigo') + ' te invita a su sala';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;justify-content:center;margin-top:12px';
+    const accept = document.createElement('button');
+    accept.textContent = 'ACEPTAR';
+    accept.style.cssText = 'background:#c7ff3d;color:#10200a;border:0;border-radius:9px;padding:10px 18px;font:700 14px system-ui,sans-serif';
+    accept.onclick = () => { box.remove(); this.joinRoom(code); this.emit('invite_accepted', { from, code }); };
+    const ignore = document.createElement('button');
+    ignore.textContent = 'IGNORAR';
+    ignore.style.cssText = 'background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:9px;padding:10px 18px;font:700 14px system-ui,sans-serif';
+    ignore.onclick = () => box.remove();
+    row.append(accept, ignore);
+    box.append(text, row);
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 30000);
+  }
+
   spectateFriend(name) { this.send({ type: 'spectate_friend', target: String(name || '').trim() }); }
   stopSpectate() { this.send({ type: 'spectate_stop' }); }
   watchZombies(on) { this.send({ type: 'spec_watch', on: !!on }); }
@@ -272,6 +306,14 @@ export class MultiplayerClient {
   }
 
   handleMessage(msg) {
+    if (msg.type === 'room_invite') {
+      this._showInvite(msg.from, msg.code);
+      return;
+    }
+    if (msg.type === 'invite_sent' || msg.type === 'invite_error') {
+      this.emit(msg.type, msg);
+      return;
+    }
     if (msg.type === 'friends_presence') {
       this._presence = new Map();
       for (const f of msg.online || []) this._presence.set(String(f.nick || '').toLowerCase(), f.inRoom ? 'playing' : 'online');
@@ -310,6 +352,11 @@ export class MultiplayerClient {
         localStorage.setItem('cloneXit.savedRoomAt.v1', String(Date.now()));
       } catch (e) { /* sin almacenamiento */ }
       this.emit('room_joined', msg);
+      if (this._pendingInvite) {
+        const target = this._pendingInvite;
+        this._pendingInvite = null;
+        this.send({ type: 'room_invite', target, code: msg.code });
+      }
       return;
     }
     if (msg.type === 'room_left') {
