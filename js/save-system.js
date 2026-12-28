@@ -1,7 +1,7 @@
 import { SerialTaskQueue } from './serial-task-queue.mjs';
 import { accountScope } from './account-scope.js';
 import { getApiBase } from './api-config.js';
-import { compareSaveProgress, normalizeCloudSave } from './save-conflict.mjs';
+import { compareSaveProgress, normalizeCloudSave } from './save-conflict.mjs?v=20261228-0421';
 import { trackTelemetry } from './telemetry.js';
 import { createScopedLock } from './scoped-lock.mjs';
 import { createCheckpointGate } from './checkpoint-gate.mjs';
