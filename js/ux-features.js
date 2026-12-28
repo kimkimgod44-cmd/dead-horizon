@@ -186,6 +186,8 @@ export function initFeatures(g) {
   const pn = document.createElement('div'); pn.id = 'ux-feat'; pn.hidden = true;
   pn.innerHTML = `<div class="ux-an-card"><div class="ux-an-head"><b>⚙ FUNCIONES DEL JUEGO</b><button type="button" id="ux-ft-x">✕</button></div>
     <div class="ux-an-pre"><button type="button" data-all="1">ACTIVAR TODAS</button><button type="button" data-all="0">DESACTIVAR TODAS</button></div><div class="ux-an-list" id="ux-ft-list"></div>
+    <div class="ux-an-sec">MÁS OPCIONES DEL LOBBY</div>
+    <div id="ux-ft-lobby"></div>
     <div class="ux-an-sec">CONTROLES TÁCTILES Y SENSIBILIDAD</div>
     <label class="ux-sl">Sensibilidad de cámara <input type="range" id="ux-t-sens" min="40" max="250" step="5"><b id="ux-t-sens-v"></b></label>
     <label class="ux-sl">Suavizado de giro <input type="range" id="ux-t-smooth" min="0" max="80" step="5"><b id="ux-t-smooth-v"></b></label>
@@ -290,8 +292,13 @@ export function initFeatures(g) {
   });
   const open = () => { render(); pn.hidden = false; }, close = () => { pn.hidden = true; };
   $('ux-ft-x').onclick = close; pn.addEventListener('click', (e) => { if (e.target === pn) close(); }); $('ux-ft-stats').onclick = () => { close(); showStats(); };
+  const LOBBY_EXTRA = ['btn-dhx-tex','btn-dhx-alarma','btn-dhx-clima','btn-dhx-detail','btn-dhx-vibe','btn-dhx-radar','btn-dhx-rays','btn-dhx-hudmin','btn-dhx-mapa','btn-dhx-orient','btn-auto-perf','btn-dhx-save','btn-anim-open','btn-saves','btn-leaderboard','btn-radio-menu','btn-show-tutorial','btn-open-daily','btn-training','btn-copy-id','btn-quick-mute','btn-quick-theme','btn-install'];
   const place = () => {
     const chips = document.querySelector('#screen-menu .lb-secondary'); if (chips && !$('btn-feat-open')) { const b = document.createElement('button'); b.id = 'btn-feat-open'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '⚙ Funciones'; b.onclick = open; chips.appendChild(b); }
+    // La barra inferior queda corta: interruptores y duplicados se mudan aquí,
+    // conservando su botón y su función (solo cambia de sitio).
+    const host = $('ux-ft-lobby');
+    if (host) for (const id of LOBBY_EXTRA) { const el = $(id); if (el && el.parentNode !== host) host.appendChild(el); }
     const q = $('ux-q-body'); if (q && !$('ux-q-feat')) { const b = document.createElement('button'); b.id = 'ux-q-feat'; b.type = 'button'; b.textContent = '⚙ Funciones'; b.onclick = open; q.appendChild(b); const s2 = document.createElement('button'); s2.id = 'ux-q-stats'; s2.type = 'button'; s2.textContent = '📊 Estadísticas'; s2.onclick = showStats; q.appendChild(s2); }
     const stg = $('screen-settings'); if (stg && !$('btn-feat-settings')) { const b = document.createElement('button'); b.id = 'btn-feat-settings'; b.type = 'button'; b.className = 'btn'; b.textContent = '⚙ FUNCIONES DEL JUEGO'; b.style.margin = '10px 0'; b.onclick = open; stg.appendChild(b); }
   };

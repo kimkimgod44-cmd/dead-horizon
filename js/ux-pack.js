@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { AVATARS, getAvatarId, setAvatarId, paintAvatar, isVerified, avatarIdFor } from './avatars.js';
 import { PROFILE_BANNERS } from './lobby-system.js';
+import { xpFromStats, levelFromXp } from './xp-table.mjs';
 import { CHARACTERS, WEAPONS } from './config.js';
 import { PROFESSIONS } from './professions.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -158,12 +159,32 @@ function profile(g) {
       kills: s.kills, matches: s.matches, wins: s.victories, days: s.maxDays, time: s.timeTotal, bestKills: s.bestKills, ch, weapon: w && w.name,
       ability: prof ? `${prof.icon} ${prof.name}` : 'Sin oficio', bio: ex.bio || '', banner: ex.banner || 'default', avatar: getAvatarId(), verified: isVerified(lobby.identity) };
   }
-  function dataOther(nick) {
-    // Solo datos verificables: de otros jugadores no se inventa ninguna estadística
+  function dataOther(nick, prof) {
+    // Datos reales del servidor (ID, estadísticas sincronizadas, bio y banner).
+    // Mientras carga o si ese jugador aún no sincroniza, se muestra lo que haya.
     const key = nick.toLowerCase(); const peer = (lobby.peerAchievements || {})[key];
-    return { self: false, nick, name: nick, id: '—', level: '—', pct: 0, rank: { icon: '🎖️', name: 'Sin datos', next: null }, unknown: true,
-      streak: peer && peer.best ? peer.best : '—', kills: '—', matches: '—', wins: '—', days: '—', time: '—', bestKills: '—',
-      ch: { name: '—', role: 'JUGADOR' }, weapon: null, ability: '—', bio: '', banner: 'default', avatar: avatarIdFor ? avatarIdFor(nick) : null, verified: false };
+    const s = prof && prof.stats ? prof.stats : null;
+    const li = s ? levelFromXp(xpFromStats(s)) : null;
+    return { self: false, nick: (prof && prof.nick) || nick, name: nick,
+      id: (prof && prof.id) || '…', level: li ? li.level : '—', pct: li ? li.pct : 0,
+      rank: { icon: '🎖️', name: li ? `Superviviente Nv. ${li.level}` : (prof ? 'Sin partidas sincronizadas' : 'Cargando…'), next: null },
+      unknown: !s, loading: !prof,
+      streak: s ? (s.bestStreak || 0) : (peer && peer.best ? peer.best : '—'),
+      kills: s ? s.kills : '—', matches: s ? s.matches : '—', wins: s ? s.victories : '—',
+      days: s ? s.maxDays : '—', time: s ? s.timeTotal : '—', bestKills: s ? s.bestKills : '—',
+      createdAt: prof && prof.createdAt ? prof.createdAt : null,
+      ch: { name: 'Superviviente', role: 'JUGADOR' }, weapon: null, ability: '—',
+      bio: (prof && prof.bio) || '', banner: (prof && prof.banner) || 'default',
+      avatar: avatarIdFor ? avatarIdFor(nick) : null, verified: !!prof };
+  }
+  async function fetchOther(nick) {
+    try {
+      const t = lobby._token ? lobby._token() : null;
+      if (!t || !lobby.apiBase) return null;
+      const r = await fetch(`${lobby.apiBase}/api/users/profile?nick=${encodeURIComponent(nick)}`, { headers: { Authorization: `Bearer ${t}` } });
+      if (!r.ok) return null;
+      return (await r.json()).profile || null;
+    } catch (e) { return null; }
   }
   const bannerCss = (id) => (PROFILE_BANNERS.find((b) => b.id === id) || PROFILE_BANNERS[0]).css;
   const stat = (l, v) => `<div class="p2-stat"><small>${l}</small><b>${v}</b></div>`;
@@ -187,11 +208,15 @@ function profile(g) {
     } else if (tab === 'insignias') {
       if (d.self) lobby.renderProfileExtra && lobby.renderProfileExtra();
       const u = $('pf-ach-unlocked'), p = $('pf-ach-pending');
-      body = `<div class="p2-sec">INSIGNIAS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Las estadísticas de otros jugadores aún no están disponibles</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
+      body = `<div class="p2-sec">INSIGNIAS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Este jugador aún no comparte sus insignias. Sus números están en RESUMEN e HISTORIAL.</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
     } else if (tab === 'marcos') {
-      body = `<div class="p2-sec">MARCOS Y FOTOS</div><div class="p2-avs">${AVATARS.map((a) => `<button type="button" class="av-opt${a.id === d.avatar ? ' sel' : ''}" data-av="${a.id}" ${d.self ? '' : 'disabled'}><span class="av-slot av-md"></span></button>`).join('')}</div>`;
+      body = d.self
+        ? `<div class="p2-sec">MARCOS Y FOTOS</div><div class="p2-avs">${AVATARS.map((a) => `<button type="button" class="av-opt${a.id === d.avatar ? ' sel' : ''}" data-av="${a.id}"><span class="av-slot av-md"></span></button>`).join('')}</div>`
+        : `<div class="p2-sec">SU MARCO Y FOTO</div><div class="p2-avs"><button type="button" class="av-opt sel" data-av="${esc(d.avatar || 'icono-1')}" disabled><span class="av-slot av-md"></span></button></div>`;
     } else if (tab === 'sellos') {
-      body = `<div class="p2-sec">SELLOS (BANNERS)</div><div class="p2-bans">${PROFILE_BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === d.banner ? ' sel' : ''}" data-ban="${b.id}" style="background:${b.css}" title="${esc(b.name)}" ${d.self ? '' : 'disabled'}></button>`).join('')}</div>`;
+      body = d.self
+        ? `<div class="p2-sec">SELLOS (BANNERS)</div><div class="p2-bans">${PROFILE_BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === d.banner ? ' sel' : ''}" data-ban="${b.id}" style="background:${b.css}" title="${esc(b.name)}"></button>`).join('')}</div>`
+        : `<div class="p2-sec">SU SELLO (BANNER)</div><div class="p2-bans"><button type="button" class="banner-opt sel" style="background:${bannerCss(d.banner)}" disabled></button></div>`;
     }
     card.innerHTML = head + `<div class="p2-cbody">${body}</div>`;
     paintAvatar($('p2-av'), d.avatar || 'icono-1', { verified: d.verified });
@@ -219,7 +244,14 @@ function profile(g) {
   $('p2-close').onclick = () => g.showScreen('menu');
   const btn = $('btn-profile');
   if (btn) btn.addEventListener('click', (e) => { e.stopImmediatePropagation(); e.preventDefault(); lobby.renderProfile && lobby.renderProfile(); tab = 'galeria'; open(dataSelf(), 'galeria'); }, true);
-  lobby.inspectPlayer = (nick) => { if (nick) { tab = 'galeria'; open(dataOther(String(nick)), 'galeria'); } };
+  lobby.inspectPlayer = (nick) => {
+    if (!nick) return;
+    const name = String(nick); tab = 'galeria';
+    open(dataOther(name), 'galeria');
+    fetchOther(name).then((prof) => {
+      if (prof && ctx && !ctx.self && ctx.nick.toLowerCase() === name.toLowerCase()) open(dataOther(name, prof));
+    });
+  };
 }
 
 // ---------------------------------------------------------------- 4. LOBBY INTERACTIVO

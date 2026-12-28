@@ -1060,3 +1060,17 @@ body #horde-hud{top:52px !important;right:70px !important;bottom:auto !important
 
 /* FASE 9: acceso obligatorio */
 body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;background:rgba(2,6,5,.96) !important}
+
+/* v62.2: perfil legible (antes el menú izquierdo se perdía en lo oscuro) */
+.p2-screen{color:#eef4ea}
+.p2-me b{font-size:14px;color:#ffffff}
+.p2-me em{font-size:11px}
+.p2-tabs button{background:#1a2c3d;color:#ffffff;font-size:12.5px;border:1px solid rgba(255,255,255,.14);border-left:3px solid transparent}
+.p2-tabs button:not(.on):hover{background:#23405a}
+/* v62.2: barra inferior corta. Los interruptores y duplicados viven en FUNCIONES. */
+.lb-secondary :is(#btn-dhx-tex,#btn-dhx-alarma,#btn-dhx-clima,#btn-dhx-detail,#btn-dhx-vibe,#btn-dhx-radar,#btn-dhx-rays,
+  #btn-dhx-hudmin,#btn-dhx-mapa,#btn-dhx-orient,#btn-auto-perf,#btn-dhx-save,#btn-anim-open,
+  #btn-saves,#btn-leaderboard,#btn-radio-menu,#btn-show-tutorial,#btn-open-daily,#btn-training,
+  #btn-copy-id,#btn-quick-mute,#btn-quick-theme,#btn-install){display:none !important}
+#ux-ft-lobby{display:flex;flex-wrap:wrap;gap:6px;padding:8px 2px}
+#ux-ft-lobby .lb-chip{position:static !important}
