@@ -634,3 +634,13 @@ document.addEventListener('click', (e) => {
     } catch (e) {}
   }, 4000);
 })();
+
+// Vineta cinematografica durante la partida
+(function dhVignette() {
+  const iv = setInterval(() => {
+    if (document.getElementById('dh-vignette')) { clearInterval(iv); return; }
+    const v = document.createElement('div'); v.id = 'dh-vignette';
+    document.body.appendChild(v); clearInterval(iv);
+  }, 1000);
+  setTimeout(() => clearInterval(iv), 60000);
+})();

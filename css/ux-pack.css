@@ -1207,3 +1207,7 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 #screen-friends .fr-row{background:rgba(13,20,40,.9)!important;border:1px solid rgba(255,255,255,.15)!important;border-left:4px solid #f5b921!important;color:#fff!important}
 #screen-inventory .inv-grid,#screen-inventory .inventory-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(86px,1fr))!important;gap:8px!important}
 #screen-menu .lb-left .lb-btn{border-radius:0 18px 18px 0!important}
+
+/* v62.48: mejora grafica - vineta cinematografica y grado de color */
+#dh-vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 58%,rgba(5,8,16,.42) 100%)}
+canvas#game-canvas{filter:saturate(.82) contrast(1.06) brightness(1.02)}
