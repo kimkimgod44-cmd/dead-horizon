@@ -13,8 +13,7 @@ const main = fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8');
 
 test('public landing exposes login shortcut and keeps the deferred game boot flow', () => {
   assert.ok(html.includes('id="btn-login-web"'));
-  assert.ok(html.includes("document.getElementById('btn-login-web').addEventListener('click'"));
-  assert.ok(html.includes("window.location.href='game.html?login=1'"));
+  assert.ok(html.includes("sessionStorage.setItem('deadHorizon.openAuthOnLaunch', '1')"));
   assert.ok(html.includes("document.getElementById('btn-login-web').addEventListener('click'"));
   assert.ok(html.includes("document.getElementById('btn-web').click()"));
   assert.ok(html.includes("dispatchEvent(new Event('dh:game-launch'))"));
