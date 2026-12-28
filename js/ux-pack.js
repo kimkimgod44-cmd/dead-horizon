@@ -131,7 +131,7 @@ function profile(g) {
   sec.innerHTML = `
   <header class="p2-top">
     <div class="p2-me"><span class="av-slot av-sm" id="p2-top-av"></span><div><b id="p2-top-nick">USER</b><div class="p2-xp"><i id="p2-top-xp"></i></div></div><em id="p2-top-lv">Nv. 1</em></div>
-    <div class="p2-coins"><span>🪙 <b id="p2-coins">0</b></span></div>
+    <div class="p2-coins"><span>● <b id="p2-coins">0</b></span></div>
     <h2>PERFIL</h2><button class="p2-x" id="p2-close" type="button" aria-label="Cerrar">✕</button>
   </header>
   <div class="p2-body">
@@ -475,7 +475,7 @@ document.addEventListener('click', (e) => {
     const el = document.createElement('div');
     el.id = 'ff-daily';
     el.innerHTML = `<div class="box"><h2>RECOMPENSA DIARIA</h2><small>Entra cada día y gana más monedas</small>
-      <div class="days">${REWARDS.map((r, i) => `<div class="day ${i < day ? 'done' : i === day ? 'today' : ''}"><b>🪙</b>Día ${i + 1}<br>${r}</div>`).join('')}</div>
+      <div class="days">${REWARDS.map((r, i) => `<div class="day ${i < day ? 'done' : i === day ? 'today' : ''}"><b>●</b>Día ${i + 1}<br>${r}</div>`).join('')}</div>
       <button type="button">RECLAMAR</button></div>`;
     document.body.appendChild(el);
     el.querySelector('button').onclick = () => {
@@ -484,7 +484,7 @@ document.addEventListener('click', (e) => {
         if (w && Number.isSafeInteger(w.coins)) { w.coins += REWARDS[day]; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); }
         localStorage.setItem('dh.daily7', JSON.stringify({ day: st.day + 1, last: today() }));
       } catch (e) {}
-      el.querySelector('.box').innerHTML = `<h2>🎉 FELICIDADES</h2><p>Ganaste <b>🪙 ${REWARDS[day]} monedas</b></p><button type="button">OK</button>`;
+      el.querySelector('.box').innerHTML = `<h2>★ FELICIDADES</h2><p>Ganaste <b>● ${REWARDS[day]} monedas</b></p><button type="button">OK</button>`;
       el.querySelector('button').onclick = () => el.remove();
     };
   };
@@ -527,7 +527,7 @@ document.addEventListener('click', (e) => {
       el.style.cssText = 'position:absolute;top:10px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#ffd83d;padding:6px 14px;border-radius:20px;font-weight:900';
       menu.appendChild(el);
     }
-    el.textContent = `🪙 ${coins}`;
+    el.textContent = `● ${coins}`;
   }, 1500);
 })();
 
@@ -538,7 +538,7 @@ document.addEventListener('click', (e) => {
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-hub-btn')) return;
     clearInterval(iv);
     const btn = document.createElement('button');
-    btn.id = 'dh-hub-btn'; btn.type = 'button'; btn.textContent = '🔔 Centro';
+    btn.id = 'dh-hub-btn'; btn.type = 'button'; btn.textContent = '✉ Centro';
     btn.style.cssText = 'position:absolute;top:52px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
     menu.appendChild(btn);
     btn.onclick = () => {
@@ -567,7 +567,7 @@ document.addEventListener('click', (e) => {
         .then((d) => {
           const box = el.querySelector('#dh-hub-mail'); if (!box) return;
           const items = (d && (d.mail || d.items)) || [];
-          box.innerHTML = items.length ? items.map((m) => `<div style="border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:10px;margin:8px 0"><b>${m.subject || 'Correo'}</b><br><small>${m.claimed ? 'Reclamado' : 'Sin reclamar'}${m.gold ? ' · 🪙 ' + m.gold : ''}</small></div>`).join('')
+          box.innerHTML = items.length ? items.map((m) => `<div style="border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:10px;margin:8px 0"><b>${m.subject || 'Correo'}</b><br><small>${m.claimed ? 'Reclamado' : 'Sin reclamar'}${m.gold ? ' · ● ' + m.gold : ''}</small></div>`).join('')
             : '<p>Sin notificaciones nuevas.</p>';
         })
         .catch(() => { const box = el.querySelector('#dh-hub-mail'); if (box) box.innerHTML = '<p>Sin conexión con el servidor de correo.</p>'; });
@@ -583,7 +583,7 @@ document.addEventListener('click', (e) => {
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-squad-btn')) return;
     clearInterval(iv);
     const btn = document.createElement('button');
-    btn.id = 'dh-squad-btn'; btn.type = 'button'; btn.textContent = '👥 Escuadrón';
+    btn.id = 'dh-squad-btn'; btn.type = 'button'; btn.textContent = '⚔ Escuadrón';
     btn.style.cssText = 'position:absolute;top:92px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
     menu.appendChild(btn);
     btn.onclick = () => { const sala = document.getElementById('btn-lobby'); if (sala) sala.click(); };
@@ -652,7 +652,7 @@ document.addEventListener('click', (e) => {
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-extras-btn')) return;
     clearInterval(iv);
     const btn = document.createElement('button');
-    btn.id = 'dh-extras-btn'; btn.type = 'button'; btn.textContent = '🎡 Ruleta';
+    btn.id = 'dh-extras-btn'; btn.type = 'button'; btn.textContent = '◎ Ruleta';
     btn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
     menu.appendChild(btn);
     btn.onclick = () => {
@@ -661,7 +661,7 @@ document.addEventListener('click', (e) => {
       el.id = 'dh-extras';
       el.style.cssText = 'position:fixed;inset:0;z-index:86;background:linear-gradient(180deg,#1a2440,#0d1428);color:#fff;padding:18px;overflow:auto;text-align:center';
       el.innerHTML = `<button id="dh-ex-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer;float:left">← VOLVER</button>
-        <h2 style="color:#ffd83d">🎡 RULETA DE LA SUERTE</h2>
+        <h2 style="color:#ffd83d">◎ RULETA DE LA SUERTE</h2>
         <div id="dh-wheel" style="font-size:90px;margin:18px">🎡</div>
         <button id="dh-spin" style="background:#f5b921;border:0;font-weight:900;padding:14px 34px;border-radius:6px;cursor:pointer;font-size:18px">GIRAR GRATIS</button>
         <p id="dh-spin-msg"></p>
@@ -717,7 +717,7 @@ document.addEventListener('click', (e) => {
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-pass-btn')) return;
     clearInterval(iv);
     const btn = document.createElement('button');
-    btn.id = 'dh-pass-btn'; btn.type = 'button'; btn.textContent = '🎟 Pase';
+    btn.id = 'dh-pass-btn'; btn.type = 'button'; btn.textContent = '★ Pase';
     btn.style.cssText = 'position:absolute;top:172px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
     menu.appendChild(btn);
     btn.onclick = () => {
@@ -733,7 +733,7 @@ document.addEventListener('click', (e) => {
       for (let i = 1; i <= 10; i++) {
         const reward = i * 50;
         const can = level >= i && !claimed.includes(i);
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(245,185,33,.4);border-radius:6px;padding:12px;margin:8px 0;background:rgba(13,20,40,.9)"><span><b>Nivel ${i}</b> · 🪙 ${reward}</span><button data-lv="${i}" ${can ? '' : 'disabled'} style="background:${can ? '#f5b921' : '#555'};border:0;font-weight:900;padding:10px 18px;border-radius:6px;cursor:pointer">${claimed.includes(i) ? 'RECLAMADO' : can ? 'RECLAMAR' : '🔒'}</button></div>`;
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(245,185,33,.4);border-radius:6px;padding:12px;margin:8px 0;background:rgba(13,20,40,.9)"><span><b>Nivel ${i}</b> · ● ${reward}</span><button data-lv="${i}" ${can ? '' : 'disabled'} style="background:${can ? '#f5b921' : '#555'};border:0;font-weight:900;padding:10px 18px;border-radius:6px;cursor:pointer">${claimed.includes(i) ? 'RECLAMADO' : can ? 'RECLAMAR' : '🔒'}</button></div>`;
       }
       el.innerHTML = `<button id="dh-pass-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer">← VOLVER</button>
         <h2 style="color:#ffd83d;text-align:center">🎟 PASE DE TEMPORADA</h2>
