@@ -1197,3 +1197,13 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 /* v62.41: amigos/clanes/rango FF */
 #screen-friends,#screen-clans,#screen-rank,#screen-leaderboard,#screen-achievements,#screen-skills,#screen-stats,#screen-weapons,#screen-character,#screen-inventory,#screen-missions,#screen-saves,#screen-lobby{background:linear-gradient(180deg,#1a2440,#0d1428)!important}
 .panel-screen .btn.primary{background:linear-gradient(180deg,#ffd83d,#f5a921)!important;color:#1a1200!important;font-weight:900}
+
+/* v62.45: referencias FF - amigos, modos con imagen, inventario */
+.ff-mode{min-height:120px;background-size:cover!important;background-position:center!important;position:relative}
+.ff-mode:nth-child(1){background-image:linear-gradient(rgba(10,16,34,.55),rgba(10,16,34,.85)),url('../assets/bg-grunge.jpg')!important}
+.ff-mode:nth-child(2){background-image:linear-gradient(rgba(10,16,34,.55),rgba(10,16,34,.85)),url('../assets/bg-biohazard.jpg')!important}
+.ff-mode:nth-child(3){background-image:linear-gradient(rgba(10,16,34,.55),rgba(10,16,34,.85)),url('../assets/bg-periodicos.jpg')!important}
+.ff-mode:nth-child(4){background-image:linear-gradient(rgba(10,16,34,.55),rgba(10,16,34,.85)),url('../assets/banners/img03.jpg')!important}
+#screen-friends .fr-row{background:rgba(13,20,40,.9)!important;border:1px solid rgba(255,255,255,.15)!important;border-left:4px solid #f5b921!important;color:#fff!important}
+#screen-inventory .inv-grid,#screen-inventory .inventory-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(86px,1fr))!important;gap:8px!important}
+#screen-menu .lb-left .lb-btn{border-radius:0 18px 18px 0!important}
