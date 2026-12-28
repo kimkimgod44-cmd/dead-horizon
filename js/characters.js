@@ -179,6 +179,27 @@ function createStyledSurvivor(kind) {
       box(leg, 0.18, 0.78, 0.2, '#2b2f36', 0, -0.4, 0);
       box(leg, 0.17, 0.1, 0.3, '#6b4630', 0, -0.83, 0.05);
     }
+  } else if (kind === 'urbano') {
+    // Chico pixel: pelo rizado cafe, playera negra, pantalon gris ancho, tenis blanco y negro
+    box(torso, 0.5, 0.6, 0.28, '#1b1c1e', 0, 1.18, 0);
+    box(torso, 0.46, 0.16, 0.27, '#6e7278', 0, 0.86, 0);
+    box(head, 0.3, 0.36, 0.3, '#e8b48c', 0, 0.16, 0);
+    hair = box(head, 0.38, 0.22, 0.38, '#3a2417', 0, 0.4, -0.01);
+    for (const [hx, hz] of [[-0.14, 0.1], [0, 0.14], [0.14, 0.1], [-0.16, -0.08], [0.16, -0.08]]) {
+      box(head, 0.14, 0.14, 0.14, '#45301f', hx, 0.48, hz);
+    }
+    for (const side of [-1, 1]) {
+      box(head, 0.06, 0.08, 0.02, '#2e2a24', side * 0.08, 0.18, 0.16);
+      const arm = arms[side < 0 ? 0 : 1];
+      box(arm, 0.19, 0.26, 0.2, '#1b1c1e', side * 0.04, -0.14, 0);
+      box(arm, 0.17, 0.42, 0.18, '#e8b48c', side * 0.05, -0.46, 0);
+      if (side > 0) box(arm, 0.18, 0.07, 0.19, '#101114', side * 0.05, -0.62, 0);
+      box(arm, 0.14, 0.15, 0.15, '#e8b48c', side * 0.05, -0.72, 0);
+      const leg = legs[side < 0 ? 0 : 1];
+      box(leg, 0.24, 0.8, 0.26, '#767b82', 0, -0.4, 0);
+      box(leg, 0.2, 0.1, 0.34, '#17181d', 0, -0.84, 0.05);
+      box(leg, 0.21, 0.05, 0.35, '#f2f2f2', 0, -0.9, 0.05);
+    }
   } else {
     // Chica anime: pelo rubio largo, cuernitos, orejas puntiagudas, sueter salvia, abrigo negro, medias
     box(torso, 0.42, 0.66, 0.25, '#93a583', 0, 1.16, 0);
@@ -211,7 +232,7 @@ function createStyledSurvivor(kind) {
 
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
-  if (gender === 'oficinista' || gender === 'demonia') return createStyledSurvivor(gender);
+  if (gender === 'oficinista' || gender === 'demonia' || gender === 'urbano') return createStyledSurvivor(gender);
   const apoc = SURV_KIND[gender];
   if (apoc && SURVIVORS[apoc]) return createApocalypseSurvivor(apoc, gender);
   const group = new THREE.Group();
