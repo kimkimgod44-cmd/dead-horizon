@@ -4209,7 +4209,10 @@ class DeadHorizon {
     const dy = target.y - o.y;
     const dz = target.z - o.z;
     const len = Math.hypot(dx, dy, dz);
-    if (len < 2) return open;
+    if (len < 2 || len > 45) return open;
+    const occKey = Math.round(target.x) + ',' + Math.round(target.z) + ',' + Math.round(o.x) + ',' + Math.round(o.z);
+    const nowOcc = performance.now();
+    if (this._occCache && this._occCache.key === occKey && nowOcc - this._occCache.at < 150) return this._occCache.value;
     const minX = Math.min(o.x, target.x) - 1, maxX = Math.max(o.x, target.x) + 1;
     const minZ = Math.min(o.z, target.z) - 1, maxZ = Math.max(o.z, target.z) + 1;
     let mass = 0;
@@ -4244,14 +4247,16 @@ class DeadHorizon {
       else if (h < 5) { mass += 0.5; thickness += inside * 0.5; }
       else { mass += 0.18; }
     }
-    if (mass <= 0) return open;
-    return {
+    if (mass <= 0) { this._occCache = { key: occKey, at: nowOcc, value: open }; return open; }
+    const occResult = {
       blocked: true,
       mass,
       thickness,
       cutoff: Math.max(450, Math.min(12000, 12000 * Math.exp(-mass * 0.9 - thickness * 0.03))),
       vol: Math.max(0.3, Math.min(1, 1 - mass * 0.28 - thickness * 0.008))
     };
+    this._occCache = { key: occKey, at: nowOcc, value: occResult };
+    return occResult;
   }
 
   updateWater(dt) {
