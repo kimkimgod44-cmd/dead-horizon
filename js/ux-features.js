@@ -155,6 +155,7 @@ export function initFeatures(g) {
   // ---- radar
   const rc = radar.getContext('2d'); const dir2 = new THREE.Vector3();
   setInterval(() => {
+    if (document.hidden) return;
     radar.style.display = playing() && on('radar') ? 'block' : 'none'; if (!playing() || !on('radar')) return;
     const W = 120, R = 60, range = 32, p = g.player.position; g.camera.getWorldDirection(dir2); const yaw = Math.atan2(dir2.x, dir2.z);
     rc.clearRect(0, 0, W, W); rc.save(); rc.beginPath(); rc.arc(R, R, R - 2, 0, 6.3); rc.fillStyle = 'rgba(6,14,12,.62)'; rc.fill(); rc.strokeStyle = 'rgba(199,255,61,.5)'; rc.lineWidth = 2; rc.stroke(); rc.clip();
@@ -164,7 +165,7 @@ export function initFeatures(g) {
     for (const v of g.vehicles.vehicles) if (!v.exploded) dot(v.group.position.x, v.group.position.z, '#4fd1ff', 2.6);
     const sh = g.bases.shelters[0]; if (sh) dot(sh.x, sh.z, '#c7ff3d', 3.4); markers.forEach((m) => dot(m.pos.x, m.pos.z, '#ffd453', 3));
     rc.restore(); rc.fillStyle = '#fff'; rc.beginPath(); rc.moveTo(R, R - 6); rc.lineTo(R - 4, R + 4); rc.lineTo(R + 4, R + 4); rc.closePath(); rc.fill();
-  }, 120);
+  }, 250);
 
   // ---- vigilancia: pausa al salir y pantalla encendida
   let lock = null;
@@ -302,7 +303,7 @@ export function initFeatures(g) {
     const q = $('ux-q-body'); if (q && !$('ux-q-feat')) { const b = document.createElement('button'); b.id = 'ux-q-feat'; b.type = 'button'; b.textContent = '⚙ Funciones'; b.onclick = open; q.appendChild(b); const s2 = document.createElement('button'); s2.id = 'ux-q-stats'; s2.type = 'button'; s2.textContent = '📊 Estadísticas'; s2.onclick = showStats; q.appendChild(s2); }
     const stg = $('screen-settings'); if (stg && !$('btn-feat-settings')) { const b = document.createElement('button'); b.id = 'btn-feat-settings'; b.type = 'button'; b.className = 'btn'; b.textContent = '⚙ FUNCIONES DEL JUEGO'; b.style.margin = '10px 0'; b.onclick = open; stg.appendChild(b); }
   };
-  place(); setInterval(place, 1500);
+  place(); setInterval(() => { if (!document.hidden) place(); }, 1500);
   addEventListener('keydown', (e) => {
     if (typing(e) || e.repeat) return;
     if (e.code === 'Comma') pn.hidden ? open() : close();

@@ -8,6 +8,7 @@ export class EffectsSystem {
     this.bursts = [];
     this.decals = [];
     this.labels = [];
+    this._labelPool = [];
     this.maxBursts = 160;
     this.maxDecals = 40;
   }
@@ -117,7 +118,7 @@ export class EffectsSystem {
 
   damageNumber(position, damage, critical = false, zone = 'torso') {
     if (!this.layer) return;
-    const el = document.createElement('div');
+    const el = this._labelPool.pop() || document.createElement('div');
     el.className = 'damage-number' + (critical ? ' critical' : '');
     el.textContent = `${critical ? 'CRÍTICO ' : ''}-${Math.round(damage)}`;
     if (zone === 'limb_arm' || zone === 'limb_leg') el.classList.add('limb');
@@ -180,6 +181,7 @@ export class EffectsSystem {
       label.el.style.opacity = Math.min(1, label.life * 4);
       if (label.life <= 0) {
         label.el.remove();
+        if (this._labelPool.length < 24) this._labelPool.push(label.el);
         this.labels.splice(i, 1);
       }
     }

@@ -5470,6 +5470,11 @@ class DeadHorizon {
       return;
     }
     this._menuBlank = false;
+    if (this.state === 'menu') {
+      const nowMenu = performance.now();
+      if (nowMenu - (this._menuRenderAt || 0) < 33) { this.updateFps(dt); return; }
+      this._menuRenderAt = nowMenu;
+    }
     try {
       if (!(this.reflections && this.reflections.render())) this.renderer.render(this.scene, this.camera);
     } catch (error) {
@@ -5486,6 +5491,9 @@ class DeadHorizon {
     const n = (this._errorCounts.get(key) || 0) + 1;
     this._errorCounts.set(key, n);
     if (n === 1) console.error('[CLONE XIT] Error en el bucle de juego:', error);
+    const nowErr = performance.now();
+    if (n > 1 && nowErr - (this._errPaintAt || 0) < 1000) return;
+    this._errPaintAt = nowErr;
     let box = document.getElementById('runtime-error');
     if (!box) {
       box = document.createElement('div');

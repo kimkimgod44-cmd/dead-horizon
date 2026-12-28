@@ -28,7 +28,7 @@ export class NetUI {
     this._bindStatic();
     this.renderStatus();
     this.renderRoom();
-    setInterval(() => this._poll(), 500);
+    setInterval(() => { if (!document.hidden) this._poll(); }, 500);
     setInterval(() => this._autoRefresh(), 5000);
   }
 
