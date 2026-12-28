@@ -1159,3 +1159,12 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 #ff-daily .day.today{border-color:#f5b921;background:rgba(245,185,33,.22)}
 #ff-daily .day.done{opacity:.45}
 #ff-daily button{background:linear-gradient(180deg,#ffd83d,#f5a921);color:#1a1200;font-weight:900;letter-spacing:2px;border:0;border-radius:4px;padding:12px 40px;font-size:17px;cursor:pointer}
+
+/* v62.33: ajustes con categorias laterales estilo FF */
+#screen-settings{background:linear-gradient(180deg,#1a2440,#0d1428)!important}
+#settings-tabs{position:sticky;top:0;float:left;width:150px;display:flex;flex-direction:column;gap:6px;margin-right:16px}
+#settings-tabs .tab{background:rgba(13,20,40,.92)!important;border:1px solid rgba(255,255,255,.2)!important;border-left:4px solid transparent!important;color:#fff!important;text-align:left;text-transform:uppercase;font-weight:800;padding:13px 12px;border-radius:4px}
+#settings-tabs .tab.active{background:#f5b921!important;color:#1a1200!important;border-left-color:#fff!important}
+#screen-settings .settings-list{overflow:hidden}
+#screen-settings .setting{background:rgba(13,20,40,.75)!important;border:1px solid rgba(255,255,255,.12)!important;color:#fff!important}
+@media (max-width:700px){#settings-tabs{width:104px}#settings-tabs .tab{font-size:11px;padding:11px 8px}}
