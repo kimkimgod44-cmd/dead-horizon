@@ -28,7 +28,7 @@ import { VoiceChat } from './voice-chat.js';
 import { QuickChat } from './quickchat.js';
 import { MultiplayerExpansion } from './multiplayer-expansion.js';
 import { FireSystem } from './fx-fire.js';
-import { startTutorial, isTutorialDone } from './tutorial.js';
+import { startTutorial, isTutorialDone, startPlayableTutorial } from './tutorial.js';
 import { initNature } from './ux-nature.js';
 import { fillChatLine, avatarChip } from './avatars.js';
 import { initUiAnimations } from './ui-anim.js';
@@ -2257,7 +2257,7 @@ class DeadHorizon {
             trackTelemetry('first_match_started', { durationMs: this.matchStartedAt - this.appStartedAt });
           }
           this.startCinematic();
-          setTimeout(() => startTutorial(), 1500);
+          setTimeout(() => startPlayableTutorial(this), 1500);
           await nf();
           this.audio.init();
           this.music.start();
@@ -3019,6 +3019,7 @@ class DeadHorizon {
   }
 
   shoot() {
+    this._tutFired = true;
     if (!this.player.alive) return;
     if (this.input.actions.reload) {
       this.reload();
@@ -3421,9 +3422,27 @@ class DeadHorizon {
     const distanceEl = document.getElementById('objective-distance');
     const rewardEl = document.getElementById('objective-reward');
     if (distanceEl) {
-      const target = mission?.type === 'reach' ? this.bases?.shelters?.find((s) => s.id === 'alpha') : null;
-      const distance = target ? Math.round(Math.hypot(this.player.position.x - target.x, this.player.position.z - target.z)) : null;
-      distanceEl.textContent = distance === null ? 'DISTANCIA —' : `DISTANCIA ${distance} m`;
+      let target = mission?.type === 'reach' ? this.bases?.shelters?.find((s) => s.id === 'alpha') : null;
+      if (!target && (mission?.type === 'build' || mission?.type === 'horde')) target = { x: 0, z: 16 };
+      if (!target && mission?.type === 'kill') {
+        let best = null, bd = 1e9;
+        for (const z of (this.zombies?.zombies || [])) {
+          if (z.state === 'dead') continue;
+          const d = Math.hypot(z.model.position.x - this.player.position.x, z.model.position.z - this.player.position.z);
+          if (d < bd) { bd = d; best = z.model.position; }
+        }
+        target = best;
+      }
+      if (target) {
+        const dx = target.x - this.player.position.x, dz = target.z - this.player.position.z;
+        const distance = Math.round(Math.hypot(dx, dz));
+        const dir = new THREE.Vector3(); this.camera.getWorldDirection(dir);
+        const ang = Math.atan2(dx, dz) - Math.atan2(dir.x, dir.z);
+        const arrow = '↑↗→↘↓↙←↖'[((Math.round(((ang % 6.2832) + 6.2832) % 6.2832 / 0.7854)) % 8)];
+        distanceEl.textContent = `DISTANCIA ${distance} m ${arrow}`;
+      } else {
+        distanceEl.textContent = 'DISTANCIA —';
+      }
     }
     if (rewardEl) {
       const rewards = mission?.rewards?.map((item) => `${ITEMS[item.id]?.icon || ''}${item.qty}`).join(' ') || '—';

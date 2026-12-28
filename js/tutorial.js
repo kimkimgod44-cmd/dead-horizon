@@ -100,3 +100,42 @@ export function startTutorial(force = false) {
   render();
   requestAnimationFrame(() => overlay.classList.add('open'));
 }
+
+// Tutorial jugable: pastilla pequeña, avanza al hacer la accion
+export function startPlayableTutorial(game) {
+  if (!shouldShowTutorial() || document.getElementById('tut-pill')) return;
+  const steps = [
+    '🕹 Muévete con el joystick',
+    '👀 Desliza para mirar alrededor',
+    '🔥 Toca FUEGO para disparar',
+    '🏠 Llega al Refugio Alpha'
+  ];
+  let step = 0;
+  const startPos = game.player.position.clone();
+  let startYaw = game.yaw || 0;
+  const pill = document.createElement('div');
+  pill.id = 'tut-pill';
+  pill.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:70;background:rgba(13,20,40,.92);border:2px solid #f5b921;color:#fff;padding:10px 18px;border-radius:6px;font-weight:800;text-align:center;pointer-events:none';
+  document.body.appendChild(pill);
+  const paint = () => { pill.textContent = `TUTORIAL ${step + 1}/4 · ${steps[step]}`; };
+  paint();
+  const iv = setInterval(() => {
+    if (game.state !== 'playing' || game.isCinematic) return;
+    const p = game.player.position;
+    let done = false;
+    if (step === 0) done = Math.hypot(p.x - startPos.x, p.z - startPos.z) >= 3;
+    else if (step === 1) done = Math.abs((game.yaw || 0) - startYaw) >= 0.6;
+    else if (step === 2) done = !!game._tutFired;
+    else if (step === 3) done = Math.hypot(p.x - 24, p.z - 24) <= 7;
+    if (!done) return;
+    step++;
+    startYaw = game.yaw || 0;
+    if (step >= steps.length) {
+      clearInterval(iv);
+      pill.textContent = '🎉 ¡Tutorial completado!';
+      markTutorialDone();
+      setTimeout(() => pill.remove(), 2600);
+    } else paint();
+  }, 250);
+  setTimeout(() => { clearInterval(iv); pill.remove(); }, 600000);
+}
