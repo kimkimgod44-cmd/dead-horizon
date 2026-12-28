@@ -289,7 +289,7 @@ export function hudExtras(g, baseXZ) {
     let h = pill('b', `🏠 BASE ${Number.isFinite(d) ? Math.round(d) : 0} m ${arrow || '↑'}`); if (Z) h += pill('z', `⚠ ${Z} cerca`);
     const v = g.vehicles.active; if (v) { if (v.fuel < 15 && !lowFuel) { lowFuel = true; toast(g, '⛽ Combustible bajo. Repostar en el garaje.'); } if (v.fuel > 30) lowFuel = false; h += pill(v.fuel < 15 ? 'z' : 'b', `⛽ ${Math.round(v.fuel)}%`); }
     try { if (window.__uxPillExtra) h += window.__uxPillExtra(); } catch (e) { /* */ }
-    wrap.innerHTML = h;
+    if (wrap._lastH !== h) { wrap._lastH = h; wrap.innerHTML = h; }
     const hp = g.player.health; if (g.player.alive && hp < 35) low.style.opacity = String(Math.min(0.9, (35 - hp) / 35 + 0.15 + (animOn('hud') ? 0.15 * Math.sin(performance.now() / 260) : 0)));
   }, 250);
 }

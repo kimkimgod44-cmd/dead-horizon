@@ -3327,6 +3327,9 @@ class DeadHorizon {
   }
 
   updateHUD() {
+    const nowHud = performance.now();
+    if (nowHud - (this._hudAt || 0) < 100) return;
+    this._hudAt = nowHud;
     const health = Math.round(this.player.health);
     const stamina = Math.round(this.player.stamina);
     const dayBadge = document.getElementById('day-badge');

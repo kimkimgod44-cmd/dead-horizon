@@ -34,10 +34,18 @@
     var msg = describe(x), key = source + '|' + msg, stamp = Date.now();
     if (key === lastKey && stamp - lastAt < 1500) return;
     lastKey = key; lastAt = stamp;
+    var existing = null;
+    for (var i = errs.length - 1; i >= 0; i--) { if (errs[i].key === key) { existing = errs[i]; break; } }
+    if (existing) {
+      existing.n = (existing.n || 1) + 1;
+      existing.t = new Date().toISOString();
+      saveErrs(); updateBadge();
+      return;
+    }
     var st = (x && x.stack) ? String(x.stack).split('\n').slice(0, 5).join(' | ').slice(0, 500) : '';
     var scr = '', ver = '';
     try { var a = document.querySelector('.screen.active'); scr = a ? a.id : ''; var bt = document.getElementById('build-tag'); ver = bt ? bt.textContent : ''; } catch (e) { /* sin DOM */ }
-    errs.push({ t: new Date().toISOString(), src: source, msg: msg.slice(0, 300), st: st, scr: scr, ver: ver, ua: navigator.userAgent.slice(0, 120) });
+    errs.push({ t: new Date().toISOString(), src: source, msg: msg.slice(0, 300), st: st, scr: scr, ver: ver, ua: navigator.userAgent.slice(0, 120), key: key, n: 1 });
     saveErrs();
     showOnBoot(msg);
     updateBadge();
@@ -84,7 +92,7 @@
     var g = window.__cloneXit; cur.state = g ? g.state : '';
     cur.heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0;
     save();
-  }, 500);
+  }, 5000);
   save();
 
   // El juego solo arranca cuando el usuario pulsa Jugar o Iniciar sesión en la landing.
@@ -123,7 +131,7 @@
   function errorsReport() {
     if (!errs.length) return 'ERRORES\nNo hay errores registrados en este teléfono.';
     return ['ERRORES (' + errs.length + ', del más nuevo al más antiguo)'].concat(errs.slice().reverse().map(function (e) {
-      return '[' + e.t + '] ' + e.src + ': ' + e.msg + '\n   pantalla: ' + e.scr + ' · ' + e.ver + '\n   ' + e.st;
+      return '[' + e.t + '] ' + e.src + ': ' + e.msg + ((e.n || 1) > 1 ? ' (×' + e.n + ')' : '') + '\n   pantalla: ' + e.scr + ' · ' + e.ver + '\n   ' + e.st;
     })).join('\n\n');
   }
   var btn = null, badge = null, errBtn = null, viewBtn = null, box = null, ta = null, view = 'cur';

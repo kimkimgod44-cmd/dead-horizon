@@ -414,8 +414,25 @@ export class ZombieManager {
     return best;
   }
 
-  canStand(x, z) {
+  _colliderGrid() {
+    if (this._grid && this._gridRef === this.colliders && this._gridN === this.colliders.length) return this._grid;
+    const cell = 16, grid = new Map();
     for (const box of this.colliders) {
+      const x0 = Math.floor(box.min.x / cell), x1 = Math.floor(box.max.x / cell);
+      const z0 = Math.floor(box.min.z / cell), z1 = Math.floor(box.max.z / cell);
+      for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+        const k = gx + ',' + gz;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(box);
+      }
+    }
+    this._grid = grid; this._gridRef = this.colliders; this._gridN = this.colliders.length;
+    return grid;
+  }
+
+  canStand(x, z) {
+    const near = this._colliderGrid().get(Math.floor(x / 16) + ',' + Math.floor(z / 16)) || [];
+    for (const box of near) {
       if (box.min.y >= 1.2) continue;
       if (x + 0.35 > box.min.x && x - 0.35 < box.max.x && z + 0.35 > box.min.z && z - 0.35 < box.max.z) return false;
     }
@@ -599,6 +616,15 @@ export class ZombieManager {
   }
 
   segmentBlocked(zombie, distance) {
+    const nowSeg = performance.now();
+    if (zombie._segAt && nowSeg - zombie._segAt < 150) return zombie._segBlocked;
+    zombie._segAt = nowSeg;
+    const result = this._segmentBlockedNow(zombie, distance);
+    zombie._segBlocked = result;
+    return result;
+  }
+
+  _segmentBlockedNow(zombie, distance) {
     const o = zombie.model.position;
     const p = this.player.position;
     const from = new THREE.Vector3(o.x, o.y + 1.4, o.z);
