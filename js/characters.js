@@ -92,7 +92,7 @@ function survivorGeo(kind, name) {
   const d = SURVIVORS[kind][name];
   const p16 = _dec(d.p, Int16Array), n8 = _dec(d.n, Int8Array), c8 = _dec(d.c, Uint8Array), idx = _dec(d.i, Uint16Array);
   const P = new Float32Array(p16.length), N = new Float32Array(n8.length), C = new Float32Array(c8.length);
-  for (let k = 0; k < P.length; k++) P[k] = p16[k] / 10000;
+  for (let k = 0; k < P.length; k++) { const v = p16[k] / 10000; P[k] = Number.isFinite(v) ? v : 0; }
   for (let k = 0; k < N.length; k++) N[k] = n8[k] / 127;
   for (let k = 0; k < C.length; k++) C[k] = c8[k] / 255;
   const geo = new THREE.BufferGeometry();

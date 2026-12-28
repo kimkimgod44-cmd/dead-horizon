@@ -243,10 +243,10 @@ export function initFeatures(g) {
           sw.appendChild(b);
         });
       }
-      if (sw) sw.querySelectorAll('.xh-swatch').forEach(x => x.classList.toggle('sel', x.dataset.col === a.cfg.xhColor));
-      const colIn = $('ux-xh-color'); if (colIn) colIn.value = a.cfg.xhColor || '#eaf2df';
-      const stSel = $('ux-xh-style'); if (stSel) stSel.value = a.cfg.xhStyle || 'cross';
-      $('ux-xh-size').value = a.cfg.xhSize || 100; $('ux-xh-size-v').textContent = (a.cfg.xhSize || 100) + '%';
+      if (sw) sw.querySelectorAll('.xh-swatch').forEach(x => x.classList.toggle('sel', x.dataset.col === (a.cfg && a.cfg.xhColor)));
+      const colIn = $('ux-xh-color'); if (colIn) colIn.value = (a.cfg && a.cfg.xhColor) || '#eaf2df';
+      const stSel = $('ux-xh-style'); if (stSel) stSel.value = (a.cfg && a.cfg.xhStyle) || 'cross';
+      $('ux-xh-size').value = (a.cfg && a.cfg.xhSize) || 100; $('ux-xh-size-v').textContent = ((a.cfg && a.cfg.xhSize) || 100) + '%';
       if (window.DHMapSize) { $('ux-map-size').value = window.DHMapSize.cfg.size; $('ux-map-size-v').textContent = window.DHMapSize.cfg.size + 'px'; }
       if (window.DHVitals) { $('ux-vit-on').checked = !!window.DHVitals.cfg.enabled; $('ux-vit-compact').checked = !!window.DHVitals.cfg.compact; }
       if (window.DHKills) { $('ux-kc-on').checked = !!window.DHKills.cfg.enabled; }
