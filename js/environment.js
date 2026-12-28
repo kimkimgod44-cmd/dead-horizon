@@ -186,7 +186,7 @@ export class EnvironmentSystem {
     this.scene.background.copy(this.colorA).multiplyScalar(1 - 0.985 * nightK);
 
     const stormDarken = 1 - this.cloudAmount * 0.34;
-    const sunIntensity = (0.006 + daylight * 1.85) * stormDarken;
+    const sunIntensity = (0.006 + daylight * 2.15) * stormDarken;
     const lightColor = new THREE.Color('#cfd6d2');
     lightColor.lerp(new THREE.Color('#c9a58a'), dusk * 0.85);
     lightColor.lerp(new THREE.Color('#8ea5b8'), 1 - daylight);
@@ -199,7 +199,7 @@ export class EnvironmentSystem {
       playerPosition.z + 28
     );
     this.world.moon.target.position.set(playerPosition.x, 0, playerPosition.z);
-    this.world.hemi.intensity = Math.max(0.003, (0.16 + daylight * 1.17) * (1 - this.cloudAmount * 0.3) * (1 - 0.985 * nightK));
+    this.world.hemi.intensity = Math.max(0.003, (0.2 + daylight * 1.35) * (1 - this.cloudAmount * 0.3) * (1 - 0.985 * nightK));
 
     const fogDensity = 0.0048 + (1 - daylight) * 0.0018 + this.fogAmount * 0.04 + this.rainAmount * 0.0035;
     this.scene.fog.density = fogDensity * (this.perfFogMul ?? 1);
