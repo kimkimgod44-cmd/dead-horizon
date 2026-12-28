@@ -101,22 +101,13 @@ function getWaterTexture() {
 
 function getAsphaltTexture() {
   if (!textureCache.has('asphalt')) {
-    textureCache.set('asphalt', canvasTexture(256, (ctx, s) => {
-      ctx.fillStyle = '#242827';
-      ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 2600; i++) {
-        const c = 30 + Math.random() * 30;
-        ctx.fillStyle = `rgba(${c},${c + 1},${c},.4)`;
-        ctx.fillRect(Math.random() * s, Math.random() * s, 1.2, 1.2);
-      }
-      ctx.strokeStyle = 'rgba(195,185,145,.55)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([18, 20]);
-      ctx.beginPath();
-      ctx.moveTo(s / 2, 0);
-      ctx.lineTo(s / 2, s);
-      ctx.stroke();
-    }, 2, 16));
+    // Textura real Poly Haven (CC0), optimizada a 512px WebP
+    const tex = new THREE.TextureLoader().load('assets/textures/asphalt-polyhaven.webp');
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 16);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    textureCache.set('asphalt', tex);
   }
   return textureCache.get('asphalt');
 }
