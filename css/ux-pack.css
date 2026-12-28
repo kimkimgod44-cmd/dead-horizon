@@ -1217,3 +1217,10 @@ canvas#game-canvas{filter:saturate(.82) contrast(1.06) brightness(1.02)}
 @keyframes dhIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 .lb-chip,.ff-mode,.btn{transition:transform .15s ease,filter .15s ease}
 .lb-chip:active,.ff-mode:active,.btn:active{transform:scale(.96)}
+/* v62.61 interfaces pulidas estilo FF */
+.panel-screen h1,.panel-screen h2{letter-spacing:.06em;text-transform:uppercase}
+.panel-screen .btn,.panel-screen button{border-radius:10px}
+.lb-chip{border-radius:12px!important}
+#btn-play{border-radius:14px!important;box-shadow:0 6px 24px rgba(245,185,33,.35)}
+.screen .card,.ff-mode{border-radius:16px;overflow:hidden}
+input,select{border-radius:10px!important}
