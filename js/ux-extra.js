@@ -144,15 +144,23 @@ export function garage(g) {
     if (gcar && !gcar.active && g.vehicles.vehicles.includes(gcar)) g.vehicles._remove(gcar);
     const spec = CAR_SPECS[id]; const v = g.vehicles._create(id, cx - 0.2, cz, Math.PI / 2, spec.colors[0], { name: spec.name, type: spec.type, persistent: true });
     v.fuel = 100; v.sound = g.spatial.attachVehicleEngine(v.group); gcar = v;
-    g.vehicles.nearest = v; g.vehicles.enterNearest(); toast(g, `${spec.name} listo. ¡Sal por los portones este u oeste!`, 3600);
+    g.vehicles.nearest = v; if (g.enterVehicle) g.enterVehicle(); else g.vehicles.enterNearest(); toast(g, `${spec.name} listo. ¡Sal por los portones este u oeste!`, 3600);
   }
   panel.addEventListener('click', (e) => { const b = e.target.closest('[data-car]'); if (b) spawn(b.dataset.car); if (e.target.closest('#ux-g-service')) service(); });
   function service() {
     const v = g.vehicles.active; if (!v || Math.hypot(v.group.position.x - cx, v.group.position.z - cz) > 9) return toast(g, 'Entra al garaje con el auto para repararlo.');
     v.fuel = 100; v.health = v.maxHealth; v.burning = false; toast(g, '🔧 Auto reparado y con el tanque lleno.');
   }
-  addEventListener('keydown', (e) => { if (e.code === 'Digit8' && !e.repeat && !typing(e) && g.state === 'playing' && near()) { e.preventDefault(); spawn(last); } });
-  setInterval(() => { panel.hidden = !(g.state === 'playing' && (near() || (g.vehicles.active && Math.hypot(g.vehicles.active.group.position.x - cx, g.vehicles.active.group.position.z - cz) < 9))); }, 400);
+  addEventListener('keydown', (e) => { if (e.code === 'Digit8' && !e.repeat && !typing(e) && g.state === 'playing' && near() && !g.player.inVehicle) { e.preventDefault(); spawn(last); } });
+  setInterval(() => {
+    const show = g.state === 'playing' && (near() || (g.vehicles.active && Math.hypot(g.vehicles.active.group.position.x - cx, g.vehicles.active.group.position.z - cz) < 9));
+    panel.hidden = !show;
+    if (show) {
+      // En el auto solo tiene sentido reparar; a pie solo sacar un auto.
+      const cars = panel.querySelector('.ux-g-cars'); if (cars) cars.style.display = g.player.inVehicle ? 'none' : '';
+      const svc = panel.querySelector('#ux-g-service'); if (svc) svc.style.display = g.player.inVehicle ? '' : 'none';
+    }
+  }, 400);
   return { cx, cz };
 }
 

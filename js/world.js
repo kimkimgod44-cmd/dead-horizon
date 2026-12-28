@@ -47,16 +47,16 @@ function getDirtTexture() {
   if (!textureCache.has('dirt')) {
     textureCache.set('dirt', canvasTexture(256, (ctx, s) => {
       // pasto verde suave con manchas más claras, tierra clara y florecillas de color
-      ctx.fillStyle = '#76a85a';
+      ctx.fillStyle = '#6d7a52';
       ctx.fillRect(0, 0, s, s);
       for (let i = 0; i < 3600; i++) {
         const k = Math.random();
         const r = 0.5 + Math.random() * 3;
-        if (k < 0.55) ctx.fillStyle = `rgba(${100 + Math.random() * 40},${150 + Math.random() * 50},${70 + Math.random() * 30},${0.2 + Math.random() * 0.35})`;
-        else if (k < 0.85) ctx.fillStyle = `rgba(${150 + Math.random() * 40},${180 + Math.random() * 30},${90 + Math.random() * 30},${0.15 + Math.random() * 0.3})`;
-        else if (k < 0.96) ctx.fillStyle = `rgba(${150 + Math.random() * 30},${125 + Math.random() * 30},${85 + Math.random() * 20},${0.12 + Math.random() * 0.2})`;
+        if (k < 0.55) ctx.fillStyle = `rgba(${95 + Math.random() * 30},${115 + Math.random() * 35},${70 + Math.random() * 25},${0.2 + Math.random() * 0.35})`;
+        else if (k < 0.85) ctx.fillStyle = `rgba(${130 + Math.random() * 30},${140 + Math.random() * 25},${95 + Math.random() * 25},${0.15 + Math.random() * 0.3})`;
+        else if (k < 0.985) ctx.fillStyle = `rgba(${150 + Math.random() * 30},${125 + Math.random() * 30},${85 + Math.random() * 20},${0.12 + Math.random() * 0.2})`;
         else ctx.fillStyle = ['rgba(255,236,120,0.75)', 'rgba(255,255,255,0.7)', 'rgba(255,170,190,0.7)', 'rgba(190,170,255,0.65)'][Math.floor(Math.random() * 4)];
-        ctx.fillRect(Math.random() * s, Math.random() * s, k > 0.96 ? 1.5 : r, k > 0.96 ? 1.5 : r);
+        ctx.fillRect(Math.random() * s, Math.random() * s, k > 0.985 ? 1.5 : r, k > 0.985 ? 1.5 : r);
       }
     }, 80, 80));
   }
@@ -439,7 +439,7 @@ function makeTreeInstances(rng, count, chunkGroup, center, onTree, avoid) {
     dummy.position.set(px, ty + 5.1 * scale, pz);
     dummy.updateMatrix();
     crowns.setMatrixAt(placed, dummy.matrix);
-    tint.setHSL(0.25 + rng() * 0.08, 0.42 + rng() * 0.18, 0.27 + rng() * 0.12);
+    tint.setHSL(0.21 + rng() * 0.07, 0.24 + rng() * 0.12, 0.30 + rng() * 0.10);
     crowns.setColorAt(placed, tint);
     if (onTree) onTree(center.x + px, center.z + pz, scale);
     placed++;
@@ -656,7 +656,7 @@ export function buildWorld(scene) {
   scene.background = new THREE.Color('#151c1b');
   scene.fog = new THREE.FogExp2('#151c1b', 0.0072);
 
-  const hemi = new THREE.HemisphereLight('#b9d8cc', '#556f3d', 1.3);
+  const hemi = new THREE.HemisphereLight('#b9d8cc', '#6a6a52', 1.3);
   scene.add(hemi);
 
   const moon = new THREE.DirectionalLight('#d9e4d6', 2.0);
@@ -715,7 +715,7 @@ export function buildWorld(scene) {
     scene.add(ground);
     if (IMG_MAP) {
       const key = activeMap();
-      new THREE.TextureLoader().load(`assets/maps/${key}_ground.jpg`, (tex) => {
+      new THREE.TextureLoader().load(`assets/maps/${key}_ground.webp`, (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
         const rep = (WORLD_HALF * 2) / groundSize;

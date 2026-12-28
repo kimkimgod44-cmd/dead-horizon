@@ -118,7 +118,7 @@ function texturePair(kind) {
   cx.putImageData(img, 0, 0); bx.putImageData(bimg, 0, 0);
   const map = new THREE.CanvasTexture(col);
   const bmp = new THREE.CanvasTexture(bump);
-  for (const t of [map, bmp]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); }
+  for (const t of [map, bmp]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4; }
   map.colorSpace = THREE.SRGBColorSpace;
   const pair = { map, bump: bmp };
   cache.set(kind, pair);
@@ -176,13 +176,16 @@ function textureMaterial(mat) {
   const kind = classify(mat.color, mat.name || mat.userData?.kind);
   if (!kind) return;
   const pair = texturePair(kind);
+  // La textura ya trae su color: si el material queda oscuro, Three multiplica
+  // color x textura y todo se ve negro. Se acerca el color a blanco.
+  if (mat.color) mat.color.lerp(new THREE.Color('#ffffff'), 0.82);
   mat.map = pair.map;
   mat.bumpMap = pair.bump;
   mat.bumpScale = kind === 'fabric' ? 0.06 : kind === 'metal' ? 0.05 : 0.09;
   mat.roughnessMap = pair.bump;
-  if (kind === 'metal' || kind === 'rust') { mat.metalness = Math.max(mat.metalness || 0, 0.55); mat.roughness = Math.min(mat.roughness ?? 0.7, 0.65); }
+  if (kind === 'metal' || kind === 'rust') { mat.metalness = Math.min(mat.metalness || 0, 0.25); mat.roughness = Math.min(mat.roughness ?? 0.7, 0.65); }
   if (kind === 'concrete' || kind === 'asphalt' || kind === 'dirt' || kind === 'brick' || kind === 'tile' || kind === 'plaster' || kind === 'gravel' || kind === 'sand') { mat.roughness = Math.max(mat.roughness ?? 0.8, 0.85); }
-  if (kind === 'corrugated') { mat.metalness = Math.max(mat.metalness || 0, 0.5); mat.roughness = Math.min(mat.roughness ?? 0.7, 0.6); }
+  if (kind === 'corrugated') { mat.metalness = Math.min(mat.metalness || 0, 0.25); mat.roughness = Math.min(mat.roughness ?? 0.7, 0.6); }
   mat.needsUpdate = true;
   done.add(mat); applied++;
 }

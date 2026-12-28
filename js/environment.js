@@ -199,7 +199,7 @@ export class EnvironmentSystem {
       playerPosition.z + 28
     );
     this.world.moon.target.position.set(playerPosition.x, 0, playerPosition.z);
-    this.world.hemi.intensity = Math.max(0.003, (0.12 + daylight * 0.85) * (1 - this.cloudAmount * 0.3) * (1 - 0.985 * nightK));
+    this.world.hemi.intensity = Math.max(0.003, (0.16 + daylight * 1.17) * (1 - this.cloudAmount * 0.3) * (1 - 0.985 * nightK));
 
     const fogDensity = 0.0048 + (1 - daylight) * 0.0018 + this.fogAmount * 0.04 + this.rainAmount * 0.0035;
     this.scene.fog.density = fogDensity * (this.perfFogMul ?? 1);

@@ -812,9 +812,9 @@ export class BaseManager {
 
   // Base grande del punto de aparición: perímetro, torres, contenedores, helipuerto y luces
   buildBigBase(shelter, group) {
-    const concrete = new THREE.MeshStandardMaterial({ color: '#5b6058', roughness: 0.95 });
-    const dark = new THREE.MeshStandardMaterial({ color: '#3a403c', roughness: 0.7, metalness: 0.35 });
-    const rust = new THREE.MeshStandardMaterial({ color: '#7a4c33', roughness: 0.9 });
+    const concrete = new THREE.MeshStandardMaterial({ color: '#7d8378', roughness: 0.95 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#565e55', roughness: 0.7, metalness: 0.2 });
+    const rust = new THREE.MeshStandardMaterial({ color: '#96684a', roughness: 0.9 });
     const sand = new THREE.MeshStandardMaterial({ color: '#8a7f63', roughness: 0.95 });
     const wood = () => new THREE.MeshStandardMaterial({ color: '#6f5334', roughness: 0.92 });
     const box = (mat, sx, sy, sz, x, y, z, ry = 0, parent = group) => {

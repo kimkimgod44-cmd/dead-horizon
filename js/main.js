@@ -82,21 +82,21 @@ import { isTypingTarget } from './chat-ui.js';
 
 // Ajustes de fábrica (v177): todos los gráficos apagados y opciones bajas. Una sola vez se borran los gráficos guardados de versiones anteriores
 try {
-  if (localStorage.getItem('dh.defaults.v177') !== '1') {
-    ['deadHorizon.resScale', 'deadHorizon.graphicsQuality', 'deadHorizon.visualTuning', 'deadHorizon.reflectMode', 'deadHorizon.reflectIntensities', 'deadHorizon.reflectIntensity',
-      'deadHorizon.brightness', 'deadHorizon.gamma', 'cloneXit.perfLite.v1', 'cloneXit.perfAdvanced.v1', 'cloneXit.perfAuto.v1', 'cloneXit.perfLevel.v1', 'cloneXit.worldGen', 'cloneXit.gfxChoice']
+  if (localStorage.getItem('dh.defaults.v178') !== '1') {
+    // v62.1: la resolución al 55% y el filtro apagado dejaban el juego pixelado y saturado
+    ['deadHorizon.resScale', 'cloneXit.perfLite.v1', 'cloneXit.perfLite.v2']
       .forEach((k) => localStorage.removeItem(k));
-    localStorage.setItem('dh.defaults.v177', '1');
+    localStorage.setItem('dh.defaults.v178', '1');
   }
 } catch (e) { /* sin almacenamiento */ }
 
 const GRAPHICS_PRESETS = {
-  low: { label: 'Bajo', targetH: 360, dprCap: 1, maxPixels: 640 * 360, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'Desactivado', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 50, exposure: 1.0, ambient: 0.9, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
-  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 54, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
-  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 57, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
-  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 350, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 59, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
-  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 62, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
-  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 65, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
+  low: { label: 'Bajo', targetH: 480, dprCap: 1.15, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'FXAA', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 74, exposure: 1.08, ambient: 1.05, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
+  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 76, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
+  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 78, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
+  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 350, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 80, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
+  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 82, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
+  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 84, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
   ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 105, exposure: 1.18, ambient: 1.4, hdr: true },
   custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 80, exposure: 1.06, ambient: 1.1 }
 };
@@ -123,19 +123,19 @@ class DeadHorizon {
     const initialPreset = GRAPHICS_PRESETS[initialQuality] || GRAPHICS_PRESETS.low;
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: initialPreset.aa !== 'Desactivado',
+      antialias: true,
       powerPreference: 'high-performance'
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialPreset.dprCap || 1));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.graphics = initialPreset;
-    this.resolutionScale = 55;
+    this.resolutionScale = 100;
     try { const rs = parseInt(localStorage.getItem('deadHorizon.resScale'), 10); if (rs >= 35 && rs <= 100) this.resolutionScale = rs; } catch (e) { /* sin almacenamiento */ }
     this.graphicsRatio = 1;
     this.quality = initialQuality;
     this.displayBrightness = 1;
     this.displayGamma = 1;
-    this.colorIntensity = 55;
+    this.colorIntensity = 74;
     this.lightIntensity = 1.16;
     this.ambientIntensity = 1.1;
     this.shaderIntensity = 1;
@@ -1902,7 +1902,7 @@ class DeadHorizon {
       ratio = Math.sqrt(this.graphics.maxPixels / (width * height));
     }
     ratio = Math.max(0.45, Math.min(ratio, 2.5)) * ((this.resolutionScale ?? 100) / 100);
-    ratio = Math.max(0.2, ratio);
+    ratio = Math.max(Math.min(1, 420 / height), ratio);
     this.graphicsRatio = ratio;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height);
@@ -1960,7 +1960,7 @@ class DeadHorizon {
       const func = document.getElementById(id);
       if (func) func.setAttribute('exponent', exponent.toFixed(3));
     }
-    this.canvas.style.filter = this.perfNoFilter ? 'none' : `url(#gamma-adjust) brightness(${this.displayBrightness.toFixed(2)}) saturate(${((this.colorIntensity ?? 100) / 100).toFixed(2)})`;
+    this.canvas.style.filter = this.perfNoFilter ? 'none' : `url(#gamma-adjust) brightness(${this.displayBrightness.toFixed(2)}) saturate(${((this.colorIntensity ?? 74) / 100).toFixed(2)}) sepia(0.08) contrast(1.03)`;
     const brightnessSlider = document.getElementById('opt-brightness');
     const gammaSlider = document.getElementById('opt-gamma');
     if (brightnessSlider) brightnessSlider.value = this.displayBrightness.toFixed(2);

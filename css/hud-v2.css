@@ -48,3 +48,20 @@
   html body #hud .hud-left{top:148px !important}
   html body #hud .minimap-wrap{transform:scale(.52) !important}
 }
+
+/* ===== v62.1: HUD limpio =====
+   Con cualquier pantalla/interfaz abierta (pausa, inventario, mapa, lobby...)
+   el HUD de juego y sus paneles inyectados se ocultan por completo. */
+body:has(> .screen.active) :is(#hud,#mobile-controls,#quick-use,#combo-pill,#kill-marker,
+  #interact-prompt,#vitals-panel,#kill-counter,#tension-meter,#weather-chip,#stealth-hud,
+  #ux-stealth,#ux-pills,#ux-quick,#ux-garage,#dh-watch,#dh-alarm,#aim-assist-ring,
+  #status-hud,#ux-fx-root,#dhx-root,#eco-bar,#players-online,#distraction-hud,
+  #dhx-shelter,#btn-firemode,#sight-controls){
+  display:none !important; pointer-events:none !important;
+}
+/* Celular horizontal: fuera los duplicados (ya están en el HUD principal) */
+@media (orientation:landscape) and (max-height:520px){
+  #vitals-panel,#kill-counter,#weather-chip,#dh-watch,#ux-compass-strip{display:none !important}
+  /* las pills del centro solo conservan BASE / infectados; hora, zona segura y munición ya se ven */
+  #ux-pills .b:not(:first-child){display:none !important}
+}

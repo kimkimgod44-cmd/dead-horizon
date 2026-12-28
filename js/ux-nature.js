@@ -23,7 +23,7 @@ function tuftGeometry() {
       const lean = off * 1.6;
       const x0 = ca * (off - 0.05), z0 = sa * (off - 0.05), x1 = ca * (off + 0.05), z1 = sa * (off + 0.05);
       pos.push(x0, 0, z0, x1, 0, z1, ca * lean, 0.62 + Math.abs(off) * 1.2, sa * lean);
-      col.push(0.22, 0.4, 0.12, 0.22, 0.4, 0.12, 0.58, 0.9, 0.34);
+      col.push(0.20, 0.28, 0.14, 0.20, 0.28, 0.14, 0.34, 0.44, 0.22);
     }
   }
   const g = new THREE.BufferGeometry();

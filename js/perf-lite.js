@@ -1,5 +1,5 @@
 // CLONE XIT - Modo juego simple: interruptores para apagar, uno por uno o todos, lo que más pesa
-const KEY = 'cloneXit.perfLite.v1';
+const KEY = 'cloneXit.perfLite.v2';
 const $ = (id) => document.getElementById(id);
 
 // Cada interruptor: on = efecto activo (normal). off = apagado para ganar FPS.
@@ -49,7 +49,7 @@ export class PerfLite {
     this.game = game;
     this.state = {};
     // De fábrica: los efectos de rendimiento arrancan APAGADOS (el jugador los enciende al elegir sus gráficos); autos y objetos del mapa se quedan en lo normal
-    for (const k of Object.keys(ITEMS)) this.state[k] = (k === 'world');
+    for (const k of Object.keys(ITEMS)) this.state[k] = ['world', 'filter', 'res'].includes(k);
     try { Object.assign(this.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin datos */ }
     this.bind();
     // Reaplicar lo guardado cuando el juego ya montó sus sistemas
