@@ -613,3 +613,24 @@ document.addEventListener('click', (e) => {
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
 })();
+
+// Moneda unica: migra el saldo del telefono a la cuenta una sola vez
+(function dhCoinsUnify() {
+  setTimeout(async () => {
+    try {
+      const tok = localStorage.getItem('deadHorizon.authToken');
+      if (!tok || localStorage.getItem('dh.coinsMigrated')) return;
+      const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}');
+      const amount = Math.max(0, Math.floor(Number(w.coins) || 0));
+      const r = await fetch('https://zombi-servidor.onrender.com/api/coins/migrate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ amount }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        localStorage.setItem('dh.coinsMigrated', '1');
+        if (w && typeof w === 'object') { w.coins = d.coins; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); }
+      }
+    } catch (e) {}
+  }, 4000);
+})();
