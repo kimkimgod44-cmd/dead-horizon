@@ -108,7 +108,7 @@ class DeadHorizon {
     this._telemetryFirstMatch = false;
     this.matchStartedAt = 0;
     this.canvas = document.getElementById('game-canvas');
-    let initialQuality = 'low';
+    let initialQuality = 'standard';
     try {
       const savedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
       if (savedQuality === 'auto') {
@@ -472,7 +472,7 @@ class DeadHorizon {
     this.setupFpsPanel();
     try {
       const storedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
-      this.applyGraphicsQuality(storedQuality || 'low');
+      this.applyGraphicsQuality(storedQuality || 'standard');
     } catch (error) {
       this.applyGraphicsQuality('low');
     }
@@ -586,7 +586,7 @@ class DeadHorizon {
       const mod = localStorage.getItem('dh.mod') || 'none';
       const heavy = map === 'nexterra' || map === 'isla' || mode === 'endless' || mode === 'siege' || mod === 'horde';
       if (!heavy) return false;
-      const quality = localStorage.getItem('deadHorizon.graphicsQuality') || 'low';
+      const quality = localStorage.getItem('deadHorizon.graphicsQuality') || 'standard';
       if (!['standard', 'high', 'max', 'ultra4k', 'custom'].includes(quality)) return false;
       const seen = JSON.parse(localStorage.getItem('cloneXit.gfxChoiceFor') || '{}');
       return !seen[`${map}|${mode}|${mod}`];
