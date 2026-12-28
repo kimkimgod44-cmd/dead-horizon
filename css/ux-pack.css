@@ -1168,3 +1168,13 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 #screen-settings .settings-list{overflow:hidden}
 #screen-settings .setting{background:rgba(13,20,40,.75)!important;border:1px solid rgba(255,255,255,.12)!important;color:#fff!important}
 @media (max-width:700px){#settings-tabs{width:104px}#settings-tabs .tab{font-size:11px;padding:11px 8px}}
+
+/* v62.34: perfil tipo galeria FF */
+#screen-profile{background:linear-gradient(180deg,#1a2440,#0d1428)!important}
+#screen-profile .pf-card{background:rgba(13,20,40,.92)!important;border:1px solid rgba(245,185,33,.45)!important;color:#fff!important}
+#screen-profile #pf-banner{height:150px!important;border-radius:4px;border:2px solid #f5b921;background-size:cover;background-position:center}
+#screen-profile .av-lg{border:3px solid #f5b921!important;border-radius:4px!important}
+#screen-profile #pf-nick{color:#ffd83d!important;letter-spacing:1px;text-transform:uppercase}
+#screen-profile .profile-badge{background:#f5b921!important;color:#1a1200!important;font-weight:900}
+#screen-profile .btn.primary{background:linear-gradient(180deg,#ffd83d,#f5a921)!important;color:#1a1200!important;font-weight:900}
+#screen-profile input,#screen-profile textarea{background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important}
