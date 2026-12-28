@@ -15,10 +15,10 @@ export const CONFIG = {
 export const CHARACTERS = [
   {
     id: 'fighter_male',
-    name: 'Ren (Luchador)',
-    role: 'Atleta Marcial',
-    desc: 'Superviviente corpulento con chaleco táctico, mochila y botas reforzadas. Experto en combate cuerpo a cuerpo.',
-    gender: 'male_athletic',
+    name: 'Ren (Oficinista)',
+    role: 'Sobreviviente de oficina',
+    desc: 'Camisa arremangada y corbata verde. Nadie esperaba que durara tanto en el apocalipsis.',
+    gender: 'oficinista',
     hairColor: '#2b211a',
     shirt: '#c42b2b',
     pants: '#b82424',
@@ -27,10 +27,10 @@ export const CHARACTERS = [
   },
   {
     id: 'student_female',
-    name: 'Aoi (Superviviente)',
+    name: 'Aoi (Demonia)',
     role: 'Superviviente Ágil',
-    desc: 'Superviviente ágil con chaleco, mochila, guantes y cabello largo. Gran velocidad y reflejos.',
-    gender: 'female_student',
+    desc: 'Pelo rubio, cuernitos y abrigo negro. Ágil, silenciosa y con gran velocidad.',
+    gender: 'demonia',
     hairColor: '#36241b',
     shirt: '#f2cf41',
     pants: '#4b5a3a',

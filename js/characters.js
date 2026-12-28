@@ -137,8 +137,81 @@ function createApocalypseSurvivor(kind, gender) {
   return group;
 }
 
+
+// Personajes con estilo de las imagenes de Yumi, construidos en 3D con cajas low-poly
+function createStyledSurvivor(kind) {
+  const group = new THREE.Group();
+  const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, metalness: 0.02, flatShading: true });
+  const box = (parent, w, h, d, c, x, y, z, rz = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c));
+    m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true;
+    parent.add(m); return m;
+  };
+  const cone = (parent, r, h, c, x, y, z, rz = 0) => {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), M(c));
+    m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true;
+    parent.add(m); return m;
+  };
+  const torso = new THREE.Group(); group.add(torso);
+  const head = new THREE.Group(); head.position.y = 1.52; group.add(head);
+  const arms = [], legs = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(side * 0.29, 1.4, 0); group.add(arm); arms.push(arm);
+    const leg = new THREE.Group(); leg.position.set(side * 0.11, 0.88, 0); group.add(leg); legs.push(leg);
+  }
+  let hair = null;
+  if (kind === 'oficinista') {
+    // Camisa clara arremangada, corbata verde, pantalon oscuro, zapatos cafés
+    box(torso, 0.46, 0.62, 0.26, '#d8d5c4', 0, 1.18, 0);
+    box(torso, 0.48, 0.1, 0.28, '#c9c6b4', 0, 1.46, 0);
+    box(torso, 0.09, 0.52, 0.03, '#23402e', 0, 1.2, 0.145);
+    box(torso, 0.42, 0.16, 0.25, '#2b2f36', 0, 0.86, 0);
+    box(head, 0.3, 0.36, 0.3, '#d99a6c', 0, 0.16, 0);
+    hair = box(head, 0.34, 0.14, 0.34, '#2a1c14', 0, 0.38, -0.01);
+    box(head, 0.34, 0.1, 0.06, '#2a1c14', 0.03, 0.3, 0.16);
+    for (const side of [-1, 1]) {
+      box(head, 0.05, 0.07, 0.02, '#16110e', side * 0.08, 0.18, 0.16);
+      const arm = arms[side < 0 ? 0 : 1];
+      box(arm, 0.15, 0.3, 0.17, '#d8d5c4', side * 0.03, -0.16, 0);
+      box(arm, 0.12, 0.34, 0.13, '#d99a6c', side * 0.04, -0.46, 0);
+      box(arm, 0.12, 0.14, 0.13, '#d99a6c', side * 0.04, -0.68, 0);
+      const leg = legs[side < 0 ? 0 : 1];
+      box(leg, 0.18, 0.78, 0.2, '#2b2f36', 0, -0.4, 0);
+      box(leg, 0.17, 0.1, 0.3, '#6b4630', 0, -0.83, 0.05);
+    }
+  } else {
+    // Chica anime: pelo rubio largo, cuernitos, orejas puntiagudas, sueter salvia, abrigo negro, medias
+    box(torso, 0.42, 0.66, 0.25, '#93a583', 0, 1.16, 0);
+    box(torso, 0.46, 0.14, 0.27, '#7d8f70', 0, 0.86, 0);
+    for (const side of [-1, 1]) {
+      box(torso, 0.1, 0.95, 0.3, '#1c1f26', side * 0.27, 1.02, -0.02);
+      const arm = arms[side < 0 ? 0 : 1];
+      box(arm, 0.16, 0.42, 0.18, '#1c1f26', side * 0.05, -0.22, 0);
+      box(arm, 0.11, 0.3, 0.12, '#f5cbaf', side * 0.06, -0.56, 0);
+      const leg = legs[side < 0 ? 0 : 1];
+      box(leg, 0.15, 0.3, 0.17, '#f5cbaf', 0, -0.16, 0);
+      box(leg, 0.16, 0.52, 0.18, '#17181d', 0, -0.56, 0);
+      box(leg, 0.16, 0.1, 0.28, '#101114', 0, -0.84, 0.04);
+    }
+    box(torso, 0.5, 0.7, 0.06, '#1c1f26', 0, 1.05, -0.17);
+    box(head, 0.3, 0.34, 0.29, '#f7d7bd', 0, 0.16, 0);
+    hair = box(head, 0.38, 0.2, 0.36, '#f2b84b', 0, 0.38, -0.02);
+    box(head, 0.4, 0.75, 0.08, '#f2b84b', 0, -0.05, -0.18);
+    for (const side of [-1, 1]) {
+      box(head, 0.09, 0.55, 0.09, '#f2b84b', side * 0.2, 0.02, 0.05);
+      cone(head, 0.055, 0.18, '#1c1f26', side * 0.13, 0.55, 0, side * -0.25);
+      cone(head, 0.05, 0.2, '#f7d7bd', side * 0.22, 0.2, 0, side * -1.25);
+      box(head, 0.06, 0.1, 0.02, '#2a2030', side * 0.08, 0.18, 0.155);
+    }
+  }
+  group.userData.parts = { torso, head, hair, arms, legs, pack: null, pecs: null, gender: kind };
+  group.userData.noRecolor = true;
+  return group;
+}
+
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
+  if (gender === 'oficinista' || gender === 'demonia') return createStyledSurvivor(gender);
   const apoc = SURV_KIND[gender];
   if (apoc && SURVIVORS[apoc]) return createApocalypseSurvivor(apoc, gender);
   const group = new THREE.Group();
