@@ -161,7 +161,7 @@ export function garage(g) {
       const svc = panel.querySelector('#ux-g-service'); if (svc) svc.style.display = g.player.inVehicle ? '' : 'none';
     }
   }, 400);
-  return { cx, cz };
+  return { cx, cz, spawnLast: () => spawn(last) };
 }
 
 // ------------------------------------------------------------------ base mas fuerte
@@ -258,7 +258,7 @@ export function hudExtras(g, baseXZ) {
   const wrap = document.createElement('div'); wrap.id = 'ux-pills'; document.body.appendChild(wrap);
   const low = document.createElement('div'); low.id = 'ux-lowhp'; document.body.appendChild(low);
   const q = document.createElement('div'); q.id = 'ux-quick';
-  q.innerHTML = '<button id="ux-q-toggle" type="button" aria-label="Más">⋯</button><div id="ux-q-body" hidden><button id="ux-q-photo" type="button">📸 Foto</button><button id="ux-q-base" type="button">🏠 Base</button><button id="ux-q-help" type="button">❔ Atajos</button></div>';
+  q.innerHTML = '<button id="ux-q-toggle" type="button" aria-label="Más">⋯</button><div id="ux-q-body" hidden><button id="ux-q-car" type="button">🚗 Sacar auto</button><button id="ux-q-photo" type="button">📸 Foto</button><button id="ux-q-base" type="button">🏠 Base</button><button id="ux-q-help" type="button">❔ Atajos</button></div>';
   document.body.appendChild(q);
   const help = document.createElement('div'); help.id = 'ux-help'; help.hidden = true;
   help.innerHTML = '<div><b>ATAJOS</b><p>8 · Sacar auto (cerca del garaje)</p><p>9 · Volver a la base (cada 2 min)</p><p>0 · Estadísticas de la sesión</p><p>] · Poner marcador (Shift+] borra)</p><p>P · Foto de la partida</p><p>, · Funciones del juego</p><p>. · Animaciones e imagen</p><p>/ · Esta ayuda</p><button type="button" id="ux-help-x">CERRAR</button></div>'; document.body.appendChild(help);
@@ -277,7 +277,7 @@ export function hudExtras(g, baseXZ) {
     const Z = g.zombies.zombies; if (Z.some((z) => z.state !== 'dead' && Math.hypot(z.model.position.x - g.player.position.x, z.model.position.z - g.player.position.z) < 25)) return toast(g, 'Hay infectados cerca. Aléjate primero.');
     baseCd = performance.now() + 120000; const x = baseXZ.cx - 6, z = baseXZ.cz - 10; g.player.position.set(x, terrainH(x, z), z); g.player.group.position.copy(g.player.position); toast(g, '🏠 Estás en la base.');
   };
-  $('ux-q-photo').onclick = photo; $('ux-q-base').onclick = goBase; $('ux-q-help').onclick = () => { help.hidden = false; };
+  $('ux-q-car').onclick = () => { if (baseXZ.spawnLast) baseXZ.spawnLast(); else toast(g, 'El garaje está en la base.'); }; $('ux-q-photo').onclick = photo; $('ux-q-base').onclick = goBase; $('ux-q-help').onclick = () => { help.hidden = false; };
   $('ux-q-toggle').onclick = () => { const b = $('ux-q-body'); b.hidden = !b.hidden; }; $('ux-help-x').onclick = () => { help.hidden = true; };
   addEventListener('keydown', (e) => { if (typing(e) || e.repeat) return; if (e.code === 'KeyP' && inGame()) photo(); else if (e.code === 'Digit9' && inGame()) goBase(); else if (e.code === 'Slash') help.hidden = !help.hidden; });
   let lowFuel = false; const pill = (c, t) => `<span class="${c}">${t}</span>`;

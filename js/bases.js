@@ -846,6 +846,20 @@ export class BaseManager {
       }
       wall.material = i % 3 === 0 ? rust : dark;
       if (i % 2 === 0) box(concrete, 0.55, 3.4, 0.55, x, 1.7, z);
+      // Malla metalica sobre el muro: oculta la base de los zombies
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.7),
+        new THREE.MeshStandardMaterial({ color: '#3d4a42', transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.9 }));
+      mesh.position.set(x, 3.45, z); mesh.rotation.y = -a + Math.PI / 2;
+      group.add(mesh);
+    }
+    // Techo de red de camuflaje sobre la zona central
+    const roof = new THREE.Mesh(new THREE.CircleGeometry(15, 24),
+      new THREE.MeshStandardMaterial({ color: '#46523e', transparent: true, opacity: 0.5, side: THREE.DoubleSide, roughness: 1 }));
+    roof.rotation.x = -Math.PI / 2; roof.position.y = 6.4;
+    group.add(roof);
+    for (const [mx, mz] of [[-13, -13], [13, -13], [-13, 13], [13, 13]]) {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 6.4, 6), dark);
+      mast.position.set(mx, 3.2, mz); group.add(mast);
     }
     // Marco de los portones
     for (const side of [-1, 1]) {
@@ -941,8 +955,17 @@ export class BaseManager {
         new THREE.Vector3(shelter.x + x + sx / 2, h, shelter.z + z + sz / 2)
       ));
     };
-    solid(-13, -13, 4.4, 4.4, 8.5);
-    solid(13, -13, 4.4, 4.4, 8.5);
+    solid(-20, -20, 4.4, 4.4, 8.5);
+    solid(20, -20, 4.4, 4.4, 8.5);
+    solid(-20, 20, 4.4, 4.4, 8.5);
+    solid(20, 20, 4.4, 4.4, 8.5);
+    solid(-9, -2, 4.8, 1.7, 1.4);
+    solid(9, -2, 4.8, 1.7, 1.4);
+    solid(0, 8, 6, 3, 2.2);
+    solid(-14, 10, 4, 4, 2.4);
+    solid(14, 10, 4, 4, 2.4);
+    solid(-14, -10, 4, 4, 2.4);
+    solid(14, -10, 4, 4, 2.4);
     solid(-11, 6, 6.4, 2.7);
     solid(11, 6, 6.4, 2.7);
     solid(0, -12.5, 5.6, 2.6);

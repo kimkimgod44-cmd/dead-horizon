@@ -612,7 +612,9 @@ export class ZombieManager {
     const fz = Math.cos(zombie.model.rotation.y);
     const dx = (this.player.position.x - zombie.model.position.x) / (distance || 1);
     const dz = (this.player.position.z - zombie.model.position.z) / (distance || 1);
-    return fx * dx + fz * dz > 0.15;
+    if (fx * dx + fz * dz <= 0.15) return false;
+    // Muros y mallas esconden de verdad: sin linea de vista no te detectan
+    return !this.segmentBlocked(zombie, distance);
   }
 
   segmentBlocked(zombie, distance) {
