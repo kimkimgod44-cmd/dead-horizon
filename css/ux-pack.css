@@ -1211,3 +1211,9 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 /* v62.48: mejora grafica - vineta cinematografica y grado de color */
 #dh-vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 58%,rgba(5,8,16,.42) 100%)}
 canvas#game-canvas{filter:saturate(.82) contrast(1.06) brightness(1.02)}
+/* v62.60 transiciones + sin blur pesado */
+.panel-screen{backdrop-filter:none!important}
+.screen{animation:dhIn .28s ease both}
+@keyframes dhIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.lb-chip,.ff-mode,.btn{transition:transform .15s ease,filter .15s ease}
+.lb-chip:active,.ff-mode:active,.btn:active{transform:scale(.96)}
