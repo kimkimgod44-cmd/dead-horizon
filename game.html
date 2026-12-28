@@ -2735,5 +2735,13 @@
   <small>Dead Horizon se juega en horizontal</small>
 </div>
 
+<script>
+if (new URLSearchParams(window.location.search).get('login') === '1') {
+  window.addEventListener('load', function () {
+    const loginButton = document.getElementById('btn-login-web');
+    if (loginButton) loginButton.click();
+  }, { once: true });
+}
+</script>
 </body>
 </html>
