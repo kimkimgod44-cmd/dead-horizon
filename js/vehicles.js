@@ -216,6 +216,11 @@ export class VehicleManager {
   // -------------------------------------------------------------------- entorno cercano
   _gather(v, margin = 2.5) {
     const px = v.group.position.x, pz = v.group.position.z;
+    const now = performance.now();
+    const cache = v._gatherCache;
+    if (cache && now - cache.at < 120 && Math.hypot(px - cache.x, pz - cache.z) < 1.5 && cache.n === this.colliders.length) {
+      return cache.result;
+    }
     const R = v.spec.L / 2 + margin;
     const walls = [], bumps = [], plats = [];
     for (const b of this.colliders) {
@@ -227,7 +232,9 @@ export class VehicleManager {
       if (p.maxX < px - R || p.minX > px + R || p.maxZ < pz - R || p.minZ > pz + R) continue;
       plats.push(p);
     }
-    return { walls, bumps, plats };
+    const result = { walls, bumps, plats };
+    v._gatherCache = { at: now, x: px, z: pz, n: this.colliders.length, result };
+    return result;
   }
 
   _groundFn(v, near) {
@@ -606,7 +613,7 @@ export class VehicleManager {
       if (doVis && v.group.userData.interior) v.group.userData.interior.visible = v.active || dist < 24;
       if (v.active) continue;
       if (v.exploded) {
-        if (v.awake && dist < 150) {
+        if (v.awake && dist < 80) {
           const near = this._gather(v);
           v.dyn.step(dt, 0, 0, true, false, 1);
           v.group.position.x += v.dyn.vx * dt; v.group.position.z += v.dyn.vz * dt;
@@ -617,7 +624,7 @@ export class VehicleManager {
         continue;
       }
       if (v.smoke || v.flame || v.burning) this._damageFx(v, dt);
-      if (!v.awake || dist > 140) continue;
+      if (!v.awake || dist > 80) continue;
       v.impactCd = Math.max(0, v.impactCd - dt);
       const near = this._gather(v);
       v.dyn.step(dt, 0, 0, false, false, 1);

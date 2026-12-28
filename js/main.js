@@ -553,6 +553,7 @@ class DeadHorizon {
   }
 
   bootSequence() {
+    try { this._getMuzzleLight(); } catch (e) { /* sin escena aún */ }
     const fill = document.getElementById('boot-fill');
     const label = document.getElementById('boot-label');
     let progress = 0;
@@ -3183,6 +3184,12 @@ class DeadHorizon {
     const point = new THREE.Vector3();
     let best = null;
     for (const box of this.world.colliders) {
+      // Prefiltro barato: fuera de alcance o más lejos que el mejor impacto
+      const limit = best ? best.distance : maxDist;
+      const dx = origin.x < box.min.x ? box.min.x - origin.x : origin.x > box.max.x ? origin.x - box.max.x : 0;
+      if (dx > limit) continue;
+      const dz = origin.z < box.min.z ? box.min.z - origin.z : origin.z > box.max.z ? origin.z - box.max.z : 0;
+      if (dz > limit || dx * dx + dz * dz > limit * limit) continue;
       if (box.containsPoint(origin)) continue;
       if (ray.intersectBox(box, point)) {
         const dist = origin.distanceTo(point);
@@ -3213,18 +3220,29 @@ class DeadHorizon {
     start.y += 1.42;
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     start.addScaledVector(right, 0.25);
-    const geometry = new THREE.BufferGeometry().setFromPoints([start, end]);
-    const material = new THREE.LineBasicMaterial({ color: '#ffd18a', transparent: true, opacity: 0.82 });
-    const line = new THREE.Line(geometry, material);
-    this.scene.add(line);
+    if (!this._tracerPool) {
+      this._tracerPool = [];
+      this._tracerMat = new THREE.LineBasicMaterial({ color: '#ffd18a', transparent: true, opacity: 0.82 });
+      for (let i = 0; i < 16; i++) {
+        const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        const l = new THREE.Line(geo, this._tracerMat);
+        l.visible = false; l.frustumCulled = false;
+        this.scene.add(l);
+        this._tracerPool.push(l);
+      }
+      this._tracerIdx = 0;
+    }
+    const line = this._tracerPool[this._tracerIdx++ % this._tracerPool.length];
+    const pos = line.geometry.attributes.position;
+    pos.setXYZ(0, start.x, start.y, start.z);
+    pos.setXYZ(1, end.x, end.y, end.z);
+    pos.needsUpdate = true;
+    line.visible = true;
     const light = this._getMuzzleLight();
     light.intensity = this.fireModes && this.fireModes.on ? 0.3 : 1.6;
     light.position.copy(start);
-    setTimeout(() => {
-      this.scene.remove(line);
-      geometry.dispose();
-      material.dispose();
-    }, 55);
+    clearTimeout(line._hideT);
+    line._hideT = setTimeout(() => { line.visible = false; }, 55);
     clearTimeout(this._muzzleT);
     this._muzzleT = setTimeout(() => { light.intensity = 0; }, 55);
   }

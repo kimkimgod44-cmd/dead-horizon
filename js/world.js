@@ -1277,10 +1277,15 @@ export function buildWorld(scene) {
         }
       }
 
-      if (this.queue.length > 0 && this.timer > 0.08) {
+      if (this.queue.length > 0 && this.timer > (this._buildCooldown || 0.08)) {
         this.timer = 0;
         const next = this.queue.shift();
+        const t0 = performance.now();
         this.buildChunk(next.cx, next.cz);
+        // Si construir un sector tardó mucho, esperar más antes del siguiente
+        // para no encadenar congelamientos conduciendo.
+        const took = (performance.now() - t0) / 1000;
+        this._buildCooldown = Math.max(0.08, Math.min(0.6, took * 2.5));
       }
     }
 

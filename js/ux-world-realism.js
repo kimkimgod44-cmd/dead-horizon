@@ -304,23 +304,9 @@ export class WorldRealism {
       this.impactPool.push({ sp, life: 0, scale: 0.15 });
     }
 
-    // Gancho en disparo para crear chispas/polvo en superficies
-    const origShoot = this.game.weapons?.fire?.bind(this.game.weapons);
-    if (origShoot) {
-      this.game.weapons.fire = () => {
-        const w = origShoot();
-        if (w && this.game.camera) {
-          const ray = new THREE.Raycaster();
-          ray.setFromCamera(new THREE.Vector2(0, 0), this.game.camera);
-          const hits = ray.intersectObjects(this.scene.children, true);
-          const valid = hits.find(h => h.object && !h.object.userData.isZombie && h.distance < 80);
-          if (valid) {
-            this._spawnImpact(valid.point);
-          }
-        }
-        return w;
-      };
-    }
+    // Sin gancho de disparo: el impacto en superficies ya lo pinta shoot()
+    // con su wallHit. Un raycast recursivo a toda la escena por disparo
+    // congelaba el teléfono, sobre todo en automático.
   }
 
   _spawnImpact(pt) {

@@ -25,8 +25,10 @@ export class BulletHoles {
 
   targets() {
     const g = G(); const list = [];
-    if (g.bases && g.bases.shelters) for (const s of g.bases.shelters) if (s.group) list.push(s.group);
-    if (g.bases && g.bases.structures) for (const st of g.bases.structures) if (st.group) list.push(st.group);
+    const p = g.camera ? g.camera.position : null;
+    const near = (x, z) => !p || Math.hypot(x - p.x, z - p.z) < 75;
+    if (g.bases && g.bases.shelters) for (const s of g.bases.shelters) if (s.group && near(s.x || 0, s.z || 0)) list.push(s.group);
+    if (g.bases && g.bases.structures) for (const st of g.bases.structures) if (st.group && near(st.x || 0, st.z || 0)) list.push(st.group);
     return list;
   }
 
@@ -44,6 +46,9 @@ export class BulletHoles {
   }
 
   place() {
+    const now = performance.now();
+    if (now - (this._lastPlace || 0) < 90) return;
+    this._lastPlace = now;
     const g = G(); if (!g || !g.camera) return;
     try {
       const dir = new THREE.Vector3(); g.camera.getWorldDirection(dir);

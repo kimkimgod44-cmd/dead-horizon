@@ -173,7 +173,7 @@ export function initCombatExpansion(game) {
   if (origFire) {
     game.weapons.fire = () => {
       const w = origFire();
-      if (w && navigator.vibrate) navigator.vibrate(22);
+      if (w && navigator.vibrate && performance.now() - (window.__dhVibeAt || 0) > 110) { window.__dhVibeAt = performance.now(); navigator.vibrate(18); }
       return w;
     };
   }

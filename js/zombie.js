@@ -246,10 +246,15 @@ export class ZombieManager {
   }
 
   get hitMeshes() {
+    // Caché corta: recorrer el modelo de cada zombie por perdigón congelaba.
+    const now = performance.now();
+    const alive = this.zombies.reduce((n, z) => n + (z.state !== 'dead' ? 1 : 0), 0);
+    if (this._hitCache && now - this._hitCacheAt < 250 && this._hitCacheAlive === alive && this._hitCacheTotal === this.zombies.length) {
+      return this._hitCache;
+    }
     const meshes = [];
     for (const z of this.zombies) {
       if (z.state === 'dead') continue;
-      if (z.slowTimer > 0) { z.slowTimer -= dt; if (z.state !== 'dead') z.speed = Math.min(z.speed, (z.baseSpeed || z.speed) * 0.45); } else if (z.state !== 'dead' && z.speed < (z.baseSpeed || z.speed)) { z.speed = z.baseSpeed; }
       z.model.traverse((child) => {
         if (child.isMesh) {
           child.userData.entity = z;
@@ -257,6 +262,10 @@ export class ZombieManager {
         }
       });
     }
+    this._hitCache = meshes;
+    this._hitCacheAt = now;
+    this._hitCacheAlive = alive;
+    this._hitCacheTotal = this.zombies.length;
     return meshes;
   }
 

@@ -277,19 +277,25 @@ export class AudioSystem {
   noiseBurst(duration = 0.2, frequency = 900, q = 0.7, volume = 0.25) {
     if (!this.ctx) return;
     const ctx = this.ctx;
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    if (!this._noiseBuffer || this._noiseBuffer.sampleRate !== ctx.sampleRate) {
+      this._noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = this._noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
     const src = ctx.createBufferSource();
-    src.buffer = buffer;
+    src.buffer = this._noiseBuffer;
+    src.loop = true;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = frequency;
     filter.Q.value = q;
     const gain = ctx.createGain();
-    gain.gain.value = volume;
+    const t = ctx.currentTime;
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.0003, t + Math.max(0.03, duration));
     src.connect(filter).connect(gain).connect(this.master);
-    src.start();
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + Math.max(0.03, duration) + 0.02);
   }
 
   meleeSwing(heavy = false) {
