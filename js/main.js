@@ -5079,7 +5079,7 @@ class DeadHorizon {
       this.updateHUD();
       this.mapTimer -= dt;
       if (this.mapTimer <= 0) {
-        this.mapTimer = 0.18;
+        this.mapTimer = 0.25;
         this.updateMinimap();
       }
       return;
@@ -5093,7 +5093,7 @@ class DeadHorizon {
       this.updateHUD();
       this.mapTimer -= dt;
       if (this.mapTimer <= 0) {
-        this.mapTimer = 0.18;
+        this.mapTimer = 0.25;
         this.updateMinimap();
       }
       return;
@@ -5195,7 +5195,7 @@ class DeadHorizon {
     this.updateHUD();
     this.mapTimer -= dt;
     if (this.mapTimer <= 0) {
-      this.mapTimer = 0.18;
+      this.mapTimer = 0.25;
       this.updateMinimap();
     }
     if (!this.player.alive && this.state === 'playing') {
