@@ -45,20 +45,12 @@ function canvasTexture(size, draw, repeatX = 1, repeatY = 1) {
 
 function getDirtTexture() {
   if (!textureCache.has('dirt')) {
-    textureCache.set('dirt', canvasTexture(256, (ctx, s) => {
-      // pasto verde suave con manchas más claras, tierra clara y florecillas de color
-      ctx.fillStyle = '#6d7a52';
-      ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 3600; i++) {
-        const k = Math.random();
-        const r = 0.5 + Math.random() * 3;
-        if (k < 0.55) ctx.fillStyle = `rgba(${95 + Math.random() * 30},${115 + Math.random() * 35},${70 + Math.random() * 25},${0.2 + Math.random() * 0.35})`;
-        else if (k < 0.85) ctx.fillStyle = `rgba(${130 + Math.random() * 30},${140 + Math.random() * 25},${95 + Math.random() * 25},${0.15 + Math.random() * 0.3})`;
-        else if (k < 0.985) ctx.fillStyle = `rgba(${150 + Math.random() * 30},${125 + Math.random() * 30},${85 + Math.random() * 20},${0.12 + Math.random() * 0.2})`;
-        else ctx.fillStyle = ['rgba(255,236,120,0.75)', 'rgba(255,255,255,0.7)', 'rgba(255,170,190,0.7)', 'rgba(190,170,255,0.65)'][Math.floor(Math.random() * 4)];
-        ctx.fillRect(Math.random() * s, Math.random() * s, k > 0.985 ? 1.5 : r, k > 0.985 ? 1.5 : r);
-      }
-    }, 80, 80));
+    const tex = new THREE.TextureLoader().load('assets/textures/ground-polyhaven.webp');
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(80, 80);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    textureCache.set('dirt', tex);
   }
   return textureCache.get('dirt');
 }
