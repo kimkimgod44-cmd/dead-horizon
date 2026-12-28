@@ -530,3 +530,48 @@ document.addEventListener('click', (e) => {
     el.textContent = `🪙 ${coins}`;
   }, 1500);
 })();
+
+// Centro DH: Historial, Eventos y Notificaciones con datos reales
+(function dhHub() {
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('dh-hub-btn')) return;
+    clearInterval(iv);
+    const btn = document.createElement('button');
+    btn.id = 'dh-hub-btn'; btn.type = 'button'; btn.textContent = '🔔 Centro';
+    btn.style.cssText = 'position:absolute;top:52px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    menu.appendChild(btn);
+    btn.onclick = () => {
+      document.getElementById('dh-hub')?.remove();
+      const el = document.createElement('div');
+      el.id = 'dh-hub';
+      el.style.cssText = 'position:fixed;inset:0;z-index:85;background:linear-gradient(180deg,#1a2440,#0d1428);color:#fff;padding:18px;overflow:auto';
+      let log = [];
+      try { log = JSON.parse(localStorage.getItem('cloneXit.matchLog.v1') || '[]'); } catch (e) {}
+      const rows = log.slice(-30).reverse().map((e) => {
+        const fecha = e.endedAt || e.updatedAt ? new Date(e.endedAt || e.updatedAt).toLocaleString('es-MX') : '—';
+        return `<div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>${e.status || 'partida'}</b> · ${fecha}<br><small>⏱ ${Math.round((e.time || 0) / 60)} min · 🧟 ${e.kills || 0} eliminados · 📅 Día ${e.days || 1} · 🏅 ${e.rpDelta > 0 ? '+' : ''}${e.rpDelta || 0} PR</small></div>`;
+      }).join('') || '<p>Aún no tienes partidas registradas. ¡Juega tu primera!</p>';
+      el.innerHTML = `<button id="dh-hub-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer">← VOLVER</button>
+        <h2 style="color:#ffd83d;letter-spacing:2px">CENTRO DEAD HORIZON</h2>
+        <h3 style="color:#ffd83d">📜 HISTORIAL DE PARTIDAS</h3>${rows}
+        <h3 style="color:#ffd83d">🎉 EVENTOS ACTIVOS</h3>
+        <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>🎁 Recompensa diaria de 7 días</b><br><small>Entra cada día al lobby y reclama tus monedas.</small></div>
+        <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>📅 Misiones diarias</b><br><small>Completa las misiones del día desde el botón Diarias.</small></div>
+        <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>🏆 Desafío semanal</b><br><small>Modificador rotativo en la selección de modos.</small></div>
+        <h3 style="color:#ffd83d">🔔 NOTIFICACIONES</h3><div id="dh-hub-mail"><p>Cargando correo…</p></div>`;
+      document.body.appendChild(el);
+      el.querySelector('#dh-hub-x').onclick = () => el.remove();
+      fetch('https://zombi-servidor.onrender.com/api/mail', { credentials: 'include' })
+        .then((r) => r.ok ? r.json() : null)
+        .then((d) => {
+          const box = el.querySelector('#dh-hub-mail'); if (!box) return;
+          const items = (d && (d.mail || d.items)) || [];
+          box.innerHTML = items.length ? items.map((m) => `<div style="border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:10px;margin:8px 0"><b>${m.subject || 'Correo'}</b><br><small>${m.claimed ? 'Reclamado' : 'Sin reclamar'}${m.gold ? ' · 🪙 ' + m.gold : ''}</small></div>`).join('')
+            : '<p>Sin notificaciones nuevas.</p>';
+        })
+        .catch(() => { const box = el.querySelector('#dh-hub-mail'); if (box) box.innerHTML = '<p>Sin conexión con el servidor de correo.</p>'; });
+    };
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
