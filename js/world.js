@@ -257,9 +257,12 @@ function makeFacadeTextures(tone) {
 function getFacadeMaterial(tone) {
   return getMaterial('facade-' + tone, () => {
     const t = makeFacadeTextures(tone);
+    const concrete = new THREE.TextureLoader().load('assets/textures/concrete-polyhaven.webp');
+    concrete.wrapS = concrete.wrapT = THREE.RepeatWrapping;
+    concrete.repeat.set(2, 3);
     const m = new THREE.MeshStandardMaterial({
       map: t.map, emissiveMap: t.emissiveMap, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.05,
-      bumpMap: t.bumpMap, bumpScale: 0.35, roughness: 0.9, metalness: 0.04
+      bumpMap: concrete, bumpScale: 0.6, roughness: 0.82, metalness: 0.04
     });
     FACADE_MATS.add(m);
     return m;
