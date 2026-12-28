@@ -1140,3 +1140,11 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 #lb-friends .lbf-head button{background:#f5b921!important;color:#111!important}
 /* Ajustes con categorias laterales estilo FF */
 .panel-screen .panel-head h2,.panel-screen h2{color:#ffd83d!important;text-transform:uppercase;letter-spacing:1px}
+
+/* v62.31: tarjetas de modo estilo FF */
+.ff-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.ff-mode{background:linear-gradient(135deg,#1a2440,#0d1428);border:1px solid rgba(245,185,33,.4);border-left:5px solid #f5b921;color:#fff;text-align:left;padding:16px 14px;border-radius:4px;cursor:pointer}
+.ff-mode b{display:block;font-size:17px;letter-spacing:1px}
+.ff-mode small{color:#c8d2e8}
+.ff-mode.sel{background:linear-gradient(135deg,#f5b921,#f5a921);color:#1a1200}
+.ff-mode.sel small{color:#4a3800}

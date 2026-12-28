@@ -443,3 +443,21 @@ window.__dhLobbyPrep = (go) => {
     stepsDone = true;
   });
 };
+
+// Tarjetas de modo estilo FF: guardan el modo y arrancan
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.ff-mode');
+  if (!b) return;
+  document.querySelectorAll('.ff-mode').forEach((x) => x.classList.toggle('sel', x === b));
+  const mode = b.dataset.ffmode;
+  if (mode === 'multi') {
+    const mp = document.querySelector('.btn-mode-select[data-mode="multiplayer"]');
+    if (mp) mp.click();
+    return;
+  }
+  try { localStorage.setItem('dh.mode', mode); } catch (err) {}
+  const solo = document.querySelector('.btn-mode-select[data-mode="solo"]');
+  if (solo) solo.click();
+  const play = document.getElementById('btn-play');
+  if (play) play.click();
+});
