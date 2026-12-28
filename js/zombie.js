@@ -784,6 +784,15 @@ export class ZombieManager {
         if (model.userData.uxEyes) model.userData.uxEyes.color.setRGB(0.02, 0, 0);
         continue;
       }
+      // Zombies lejos y sin perseguir: piensan 1 de cada 4 fotogramas
+      if (z.state !== 'chase' && z.state !== 'attack') {
+        const fdx = this.player.position.x - model.position.x;
+        const fdz = this.player.position.z - model.position.z;
+        if (fdx * fdx + fdz * fdz > 2025) {
+          z._farTick = (z._farTick || 0) + 1;
+          if (z._farTick % 4 !== 0) continue;
+        }
+      }
       if (z.bleedTime > 0) {
         const frameTime = Number.isFinite(dt) && dt > 0 ? dt : 0;
         const bleedDps = Number.isFinite(z.bleedDps) && z.bleedDps > 0 ? z.bleedDps : 0;
