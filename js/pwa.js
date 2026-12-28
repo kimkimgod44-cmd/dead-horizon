@@ -1,5 +1,10 @@
 let deferredPrompt = null;
 
+// Pedir almacenamiento permanente: que el navegador no borre el juego guardado.
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted().then((ok) => { if (!ok) navigator.storage.persist().catch(() => {}); }).catch(() => {});
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./service-worker.js').then((reg) => {
