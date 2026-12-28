@@ -1239,3 +1239,4 @@ body:has(> .screen.active, .modal-backdrop.open) :is(#hud,#mobile-controls,#quic
 #screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.55),rgba(5,8,20,.88)),url('../assets/bg-grunge.jpg')!important;background-size:cover!important;background-position:center!important}
 #dh-wheel-btn{top:134px!important}
 #dh-pass-btn{top:174px!important}
+#screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.35),rgba(5,8,20,.75)),url('../assets/lobby-bg.webp')!important;background-size:cover!important;background-position:center!important}
