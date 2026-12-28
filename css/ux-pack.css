@@ -1243,3 +1243,8 @@ body:has(> .screen.active, .modal-backdrop.open) :is(#hud,#mobile-controls,#quic
 /* v62.68 efectos visuales */
 #dh-vignette{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)!important}
 canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
+/* v62.69 todas las interfaces */
+.panel-screen{padding:18px!important}
+.panel-screen>*{max-width:1100px;margin-left:auto;margin-right:auto;width:100%}
+#hud{z-index:20}
+.screen.active{z-index:40}
