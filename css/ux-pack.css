@@ -1274,3 +1274,5 @@ button:active{transform:scale(.96)}
 .wp-info b{white-space:normal!important}
 /* v62.83 */
 #lb-pass{left:90px!important}
+/* v62.84 */
+img[src*="items"]{image-rendering:pixelated}
