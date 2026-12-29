@@ -711,7 +711,7 @@ document.addEventListener('click', (e) => {
       };
       fetch(getApiBase() + '/api/events').then((r) => r.json()).then((d) => {
         const box = el.querySelector('#dh-events'); if (!box) return;
-        box.innerHTML = (d.events || []).length ? d.events.map((e) => `<p>🎉 <b>${e.title}</b> — ${e.description || ''} ⭐${e.gold || 0}</p>`).join('') : '<p>Sin eventos activos. Créarlos desde tu app Admin.</p>';
+        box.textContent=''; if ((d.events||[]).length) { for (const e of d.events) { const p=document.createElement('p'); const b=document.createElement('b'); b.textContent=e.title||''; p.append(b, document.createTextNode(' — '+(e.description||'')+' ★'+(Number(e.gold)||0))); box.appendChild(p); } } else box.textContent='Sin eventos activos. Créarlos desde tu app Admin.';
       }).catch(() => {});
     };
   }, 800);
