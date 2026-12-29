@@ -162,7 +162,10 @@ function pixelate8bit(group) {
   group.traverse((o) => {
     if (!o.isMesh) return;
     if (o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
-      try { o.geometry.computeVertexNormals(); } catch (e) {}
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count * 3; i++) if (!Number.isFinite(pos.array[i])) pos.array[i] = 0;
+      pos.needsUpdate = true;
+      try { o.geometry.computeVertexNormals(); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } catch (e) {}
     }
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) {
