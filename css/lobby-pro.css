@@ -367,3 +367,5 @@ body:has(.modal-backdrop.show) #build-tag{display:none!important}
 .p2-tabs button.on{color:#0b1020!important;background:#8ee63a!important}
 .p2-top-nick,.p2-me b{color:#fff!important}
 .p2-bans .banner-opt{min-width:180px;min-height:90px;background-size:cover!important;background-position:center!important}
+body.lefty-mode #joystick{left:auto!important;right:18px!important}
+body.lefty-mode .touch-actions{right:auto!important;left:18px!important}

@@ -183,3 +183,25 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 })();
+
+// Ajustes que eran adorno: conectar y guardar
+(function(){
+  var ids=['ex-vibrate','ex-lefty','ex-dynres','ex-battery','opt-sfx-volume','opt-zoom-scope4','opt-zoom-scope8'];
+  function apply(){
+    var lefty=document.getElementById('ex-lefty');
+    document.body.classList.toggle('lefty-mode', !!(lefty&&lefty.checked));
+    window.__dhSettings={};
+    ids.forEach(function(id){var el=document.getElementById(id); if(el) window.__dhSettings[id]=el.type==='checkbox'?el.checked:el.value;});
+    var z4=document.getElementById('opt-zoom-scope4'),z4v=document.getElementById('opt-zoom-scope4-v');
+    if(z4&&z4v)z4v.textContent=z4.value+'×';
+    var z8=document.getElementById('opt-zoom-scope8'),z8v=document.getElementById('opt-zoom-scope8-v');
+    if(z8&&z8v)z8v.textContent=z8.value+'×';
+  }
+  ids.forEach(function(id){
+    var el=document.getElementById(id); if(!el)return;
+    try{var saved=localStorage.getItem('dh-set-'+id); if(saved!==null){ if(el.type==='checkbox')el.checked=saved==='1'; else el.value=saved; }}catch(e){}
+    el.addEventListener('change',function(){ try{localStorage.setItem('dh-set-'+id, el.type==='checkbox'?(el.checked?'1':'0'):el.value);}catch(e){} apply(); });
+    el.addEventListener('input',apply);
+  });
+  apply();
+})();
