@@ -1259,3 +1259,7 @@ canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
 #panel-friends,.friends-panel{background:linear-gradient(rgba(8,10,14,.92),rgba(8,10,14,.96)),url(../assets/lobby-bg.webp) center/cover!important;border:1px solid #f5b92155!important;border-radius:18px!important}
 .friend-row,.friend-card{background:linear-gradient(135deg,#1c2228,#10141a)!important;border:1px solid #ffffff22!important;border-radius:14px!important;padding:12px!important;margin:8px 0!important;box-shadow:0 8px 24px #0008}
 .friend-row img,.friend-avatar{image-rendering:pixelated;border-radius:10px!important;border:2px solid #f5b921}
+/* v62.77 todo */
+.screen,.panel{animation:dhIn .25s ease}
+@keyframes dhIn{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+button:active{transform:scale(.96)}
