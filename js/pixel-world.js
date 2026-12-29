@@ -59,6 +59,14 @@
       });
     });
   }
-  setInterval(function () { apply(); stripEmoji(); }, 2500);
+  var zModal = 9000;
+  function stackModals() {
+    document.querySelectorAll('.modal-backdrop.show').forEach(function (el) {
+      if (!el.dataset.zStack) el.dataset.zStack = String(++zModal);
+      el.style.setProperty('--z-modal', el.dataset.zStack);
+    });
+    document.querySelectorAll('.modal-backdrop:not(.show)').forEach(function (el) { delete el.dataset.zStack; });
+  }
+  setInterval(function () { apply(); stripEmoji(); stackModals(); }, 1200);
   setTimeout(apply, 1200);
 })();

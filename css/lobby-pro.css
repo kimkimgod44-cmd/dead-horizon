@@ -328,3 +328,24 @@ body.scope-on .crosshair,body.scope-on #crosshair{display:none!important}
 #mission-hud,#mp-player-list,#death-hud,#horde-hud,#shelter-tag,#vitals-panel,.weapon-panel{
   border-radius:4px!important;border:2px solid rgba(20,30,12,.9)!important;
   box-shadow:4px 4px 0 rgba(0,0,0,.45)!important;font-family:"Courier New",monospace!important}
+
+/* ===== Correcciones revisión Perplexity 2026-12-29 ===== */
+@media (orientation:landscape) and (max-height:520px){
+  body #btn-stealth,body #btn-stealt,body #btn-throw,body #btn-act-t{
+    position:fixed!important;top:auto!important;left:auto!important;
+    right:max(12px,env(safe-area-inset-right))!important}
+  body #btn-stealth,body #btn-stealt{bottom:196px!important}
+  body #btn-throw{bottom:152px!important}
+  body #btn-act-t{bottom:108px!important}
+  #weather-chip,#tension-meter,#mp-player-list{display:none!important}
+}
+.modal-backdrop{z-index:var(--z-modal,9000)!important}
+#screen-settings .settings-list{overflow-y:auto!important;max-height:calc(100dvh - 105px);overscroll-behavior:contain}
+@media (max-width:700px){
+  #screen-friends .fr-wrap.fr-split{grid-template-columns:1fr!important}
+  #screen-friends .fr-side .fr-list{max-height:30dvh}
+  #screen-friends .fr-main .fr-list{max-height:calc(100dvh - 230px)}
+}
+#screen-profile #pf-banner{height:clamp(72px,22dvh,150px)!important}
+#build-tag{z-index:20!important}
+body:has(.modal-backdrop.show) #build-tag{display:none!important}
