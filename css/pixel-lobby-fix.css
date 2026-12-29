@@ -33,3 +33,5 @@
 #screen-menu #lobby-preview{max-height:100%!important}
 @media(max-height:540px){#screen-menu .lb-stage{padding-bottom:54px!important}}
 #screen-menu .lb-center .lb-plate{top:auto!important;bottom:2px!important;height:auto!important;display:block!important}
+/* v62.96 */
+#dh-team{right:170px!important;z-index:60!important}
