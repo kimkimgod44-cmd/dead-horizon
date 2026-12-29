@@ -391,3 +391,7 @@ body.lefty-mode .touch-actions{right:auto!important;left:18px!important}
 
 /* Cinemática limpia: solo saltar */
 body:has(#cinematic-overlay.active) #hud,body:has(#cinematic-overlay.active) .touch-actions,body:has(#cinematic-overlay.active) #mission-hud,body:has(#cinematic-overlay.active) #horde-hud{display:none!important}
+
+/* HUD limpio captura Yumi */
+#mission-hud,#horde-hud{transform:scale(.85);transform-origin:top left}
+#dh-realismo-chip{max-width:52vw!important;font-size:11px!important}
