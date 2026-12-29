@@ -1,4 +1,4 @@
-const VERSION='dh-v62-149-hud-isla-2026-12-29';
+const VERSION='dh-v62-150-ui-realista-2026-12-29';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
