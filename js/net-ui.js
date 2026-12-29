@@ -5,9 +5,9 @@ import { avatarChip } from './avatars.js';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const ROOM_MAPS = {
-  original: { name: 'Mundo original', img: '' },
-  nexterra: { name: 'Nexterra', img: 'assets/maps/nexterra_thumb.webp' },
-  isla: { name: 'Isla Delta', img: 'assets/maps/isla_thumb.webp' }
+  original: { name: 'Mundo original', img: 'assets/map-original.webp' },
+  nexterra: { name: 'Nexterra', img: 'assets/map-nexterra.webp' },
+  isla: { name: 'Isla Delta', img: 'assets/map-isla.webp' }
 };
 
 export class NetUI {

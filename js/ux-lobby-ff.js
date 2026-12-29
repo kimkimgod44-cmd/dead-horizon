@@ -2,9 +2,9 @@
 import { activeMap, setActiveMap, mapInfo, terrainH } from './terrain.js';
 
 const MAPS = [
-  { id: 'original', name: 'Mundo original', desc: 'La ciudad que construimos' },
-  { id: 'nexterra', name: 'Nexterra', desc: 'Isla grande con ciudades y ríos', img: 'assets/maps/nexterra_thumb.webp' },
-  { id: 'isla', name: 'Isla Delta', desc: 'Costa con colinas y bosques', img: 'assets/maps/isla_thumb.webp' }
+  { id: 'original', name: 'Mundo original', desc: 'La ciudad que construimos', img: 'assets/map-original.webp' },
+  { id: 'nexterra', name: 'Nexterra', desc: 'Isla grande con ciudades y ríos', img: 'assets/map-nexterra.webp' },
+  { id: 'isla', name: 'Isla Delta', desc: 'Costa con colinas y bosques', img: 'assets/map-isla.webp' }
 ];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

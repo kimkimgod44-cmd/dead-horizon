@@ -49,7 +49,7 @@
 
 
   // ---------- Panel de partida: mapa + modo en una sola tarjeta ----------
-  const MAP_IMG = { 'Nexterra': 'assets/maps/nexterra_thumb.webp', 'Isla Delta': 'assets/maps/isla_thumb.webp' };
+  const MAP_IMG = { 'Mundo original': 'assets/map-original.webp', 'Nexterra': 'assets/map-nexterra.webp', 'Isla Delta': 'assets/map-isla.webp' };
   const MODES = ['SOLO', 'DÚO', 'ESCUADRÓN'];
   const SIZES = ['1 jugador', '2 jugadores', '4 jugadores'];
 
