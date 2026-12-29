@@ -1,4 +1,4 @@
-const VERSION='dh-v62-99-lobby-2026-12-28';
+const VERSION='dh-v62-100-tienda-2026-12-28';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
