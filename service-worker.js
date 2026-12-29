@@ -1,4 +1,4 @@
-const VERSION='dh-v62-139-ajustes-vivos-2026-12-29';
+const VERSION='dh-v62-140-pase-ruleta-2026-12-29';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

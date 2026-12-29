@@ -522,7 +522,7 @@ async function claimRewardServer(payload) {
     const el = document.createElement('div');
     el.id = 'ff-pass';
     el.style.cssText = 'position:absolute;left:12px;bottom:86px;z-index:6;background:rgba(13,20,40,.92);border:1px solid #f5b921;color:#fff;padding:8px 12px;border-radius:4px;font-weight:800;font-size:13px';
-    el.innerHTML = `🎟 PASE DE TEMPORADA<br><span style="color:#ffd83d">Nivel ${lvl}/50</span><div style="height:6px;background:rgba(255,255,255,.2);margin-top:5px"><div style="height:100%;width:${lvl * 2}%;background:#f5b921"></div></div>`;
+    el.innerHTML = `★ PASE DE TEMPORADA<br><span style="color:#ffd83d">Nivel ${lvl}/50</span><div style="height:6px;background:rgba(255,255,255,.2);margin-top:5px"><div style="height:100%;width:${lvl * 2}%;background:#f5b921"></div></div>`;
     menu.appendChild(el);
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
@@ -570,7 +570,7 @@ async function claimRewardServer(payload) {
       el.innerHTML = `<button id="dh-hub-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer">← VOLVER</button>
         <h2 style="color:#ffd83d;letter-spacing:2px">CENTRO DEAD HORIZON</h2>
         <h3 style="color:#ffd83d">📜 HISTORIAL DE PARTIDAS</h3>${rows}
-        <h3 style="color:#ffd83d">🎉 EVENTOS ACTIVOS</h3>
+        <h3 style="color:#ffd83d">★ EVENTOS ACTIVOS</h3>
         <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>🎁 Recompensa diaria de 7 días</b><br><small>Entra cada día al lobby y reclama tus monedas.</small></div>
         <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>📅 Misiones diarias</b><br><small>Completa las misiones del día desde el botón Diarias.</small></div>
         <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>🏆 Desafío semanal</b><br><small>Modificador rotativo en la selección de modos.</small></div>
@@ -674,22 +674,22 @@ async function claimRewardServer(payload) {
       document.getElementById('dh-extras')?.remove();
       const el = document.createElement('div');
       el.id = 'dh-extras';
-      el.style.cssText = 'position:fixed;inset:0;z-index:86;background:linear-gradient(180deg,#1a2440,#0d1428);color:#fff;padding:18px;overflow:auto;text-align:center';
+      el.style.cssText = 'position:fixed;inset:0;z-index:86;background:url(assets/lobby-official.jpg) center/cover;color:#fff;padding:18px;overflow:auto;text-align:center';
       el.innerHTML = `<button id="dh-ex-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer;float:left">← VOLVER</button>
         <h2 style="color:#ffd83d">◎ RULETA DE LA SUERTE</h2>
-        <div id="dh-wheel" style="font-size:90px;margin:18px">🎡</div>
+        <div id="dh-wheel" style="width:190px;height:190px;margin:18px auto;border-radius:50%;border:8px solid #ffd453;background:conic-gradient(#8ee63a 0 45deg,#ffd453 45deg 90deg,#3dd6ff 90deg 135deg,#ff4d5e 135deg 180deg,#b06bff 180deg 225deg,#ffb020 225deg 270deg,#2ee6a8 270deg 315deg,#f2f5fb 315deg 360deg);display:flex;align-items:center;justify-content:center;color:#0b1020;font-weight:900;font-size:28px;box-shadow:0 0 34px rgba(255,212,83,.55)">◎</div>
         <button id="dh-spin" style="background:#f5b921;border:0;font-weight:900;padding:14px 34px;border-radius:6px;cursor:pointer;font-size:18px">GIRAR GRATIS</button>
         <p id="dh-spin-msg"></p>
-        <h3 style="color:#ffd83d">🐾 MASCOTA</h3><p id="dh-pet"></p>
+        <h3 style="color:#ffd83d">★ MASCOTA</h3><p id="dh-pet"></p>
         <button id="dh-pet-btn" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid #f5b921;font-weight:900;padding:10px 20px;border-radius:6px;cursor:pointer">CAMBIAR MASCOTA</button>
-        <h3 style="color:#ffd83d">🎟 CANJEAR CÓDIGO</h3>
+        <h3 style="color:#ffd83d">✉ CANJEAR CÓDIGO</h3>
         <input id="dh-code" placeholder="Código" style="padding:12px;border-radius:6px;border:1px solid #f5b921;background:#0d1428;color:#fff;text-align:center">
         <button id="dh-code-btn" style="background:#f5b921;border:0;font-weight:900;padding:12px 20px;border-radius:6px;cursor:pointer">CANJEAR</button>
         <p id="dh-code-msg"></p>
-        <h3 style="color:#ffd83d">🎉 EVENTOS</h3><div id="dh-events"><p>Cargando…</p></div>`;
+        <h3 style="color:#ffd83d">★ EVENTOS</h3><div id="dh-events"><p>Cargando…</p></div>`;
       document.body.appendChild(el);
       el.querySelector('#dh-ex-x').onclick = () => el.remove();
-      const pets = ['🐕 Perro callejero', '🐦‍⬛ Cuervo', '🐺 Lobo', '🦉 Búho'];
+      const pets = ['Perro callejero', 'Cuervo', 'Lobo', 'Búho'];
       let pet = Number(localStorage.getItem('dh.pet') || 0);
       const showPet = () => { el.querySelector('#dh-pet').textContent = pets[pet % pets.length] + ' te acompaña en el lobby.'; };
       showPet();
@@ -732,18 +732,18 @@ async function claimRewardServer(payload) {
       const claimed = JSON.parse(localStorage.getItem('dh.passClaimed') || '[]');
       const el = document.createElement('div');
       el.id = 'dh-pass';
-      el.style.cssText = 'position:fixed;inset:0;z-index:86;background:linear-gradient(180deg,#1a2440,#0d1428);color:#fff;padding:18px;overflow:auto';
+      el.style.cssText = 'position:fixed;inset:0;z-index:86;background:url(assets/lobby-official.jpg) center/cover;color:#fff;padding:18px;overflow:auto';
       let rows = '';
       for (let i = 1; i <= 10; i++) {
         const reward = i * 50;
         const can = level >= i && !claimed.includes(i);
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(245,185,33,.4);border-radius:6px;padding:12px;margin:8px 0;background:rgba(13,20,40,.9)"><span><b>Nivel ${i}</b> · ● ${reward}</span><button data-lv="${i}" ${can ? '' : 'disabled'} style="background:${can ? '#f5b921' : '#555'};border:0;font-weight:900;padding:10px 18px;border-radius:6px;cursor:pointer">${claimed.includes(i) ? 'RECLAMADO' : can ? 'RECLAMAR' : '🔒'}</button></div>`;
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(245,185,33,.4);border-radius:6px;padding:12px;margin:8px 0;background:rgba(13,20,40,.9)"><span><b>Nivel ${i}</b> · ● ${reward}</span><button data-lv="${i}" ${can ? '' : 'disabled'} style="background:${can ? '#f5b921' : '#555'};border:0;font-weight:900;padding:10px 18px;border-radius:6px;cursor:pointer">${claimed.includes(i) ? 'RECLAMADO' : can ? 'RECLAMAR' : 'BLOQUEADO'}</button></div>`;
       }
       el.innerHTML = `<button id="dh-pass-x" style="background:#f5b921;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer">← VOLVER</button>
-        <h2 style="color:#ffd83d;text-align:center">🎟 PASE DE TEMPORADA</h2>
+        <h2 style="color:#ffd83d;text-align:center">★ PASE DE TEMPORADA</h2>
         <p style="text-align:center">Tu nivel: <b style="color:#ffd83d">${level}</b> · XP ${xp}</p>${rows}
-        <h3 style="color:#ffd83d">🕺 EMOTES</h3><p style="font-size:34px;text-align:center">👋 😎 💃 🕺 🙌 🔥</p>
-        <h3 style="color:#ffd83d">🔬 LABORATORIO</h3><p>Mejora tus armas jugando: cada nivel de pase da monedas para cofres y equipo.</p>`;
+        <h3 style="color:#ffd83d">★ EMOTES</h3><p style="font-size:30px;text-align:center;letter-spacing:14px">★ ◎ ▲ ● ✚ ♪</p>
+        <h3 style="color:#ffd83d">◎ LABORATORIO</h3><p>Mejora tus armas jugando: cada nivel de pase da monedas para cofres y equipo.</p>`;
       document.body.appendChild(el);
       el.querySelector('#dh-pass-x').onclick = () => el.remove();
       el.addEventListener('click', async (e) => {
