@@ -236,15 +236,15 @@ export function initFeatures(g) {
           b.type = 'button'; b.className = 'xh-swatch'; b.dataset.col = col;
           b.style.background = col;
           b.addEventListener('click', () => {
-            a.cfg.xhColor = col; a.applyCrosshair(); a.save();
+            (a.cfg||{}).xhColor = col; a.applyCrosshair(); a.save();
             $('ux-xh-color').value = col;
             sw.querySelectorAll('.xh-swatch').forEach(x => x.classList.toggle('sel', x.dataset.col === col));
           });
           sw.appendChild(b);
         });
       }
-      if (sw) sw.querySelectorAll('.xh-swatch').forEach(x => x.classList.toggle('sel', x.dataset.col === (a.cfg && a.cfg.xhColor)));
-      const colIn = $('ux-xh-color'); if (colIn) colIn.value = (a.cfg && a.cfg.xhColor) || '#eaf2df';
+      if (sw) sw.querySelectorAll('.xh-swatch').forEach(x => x.classList.toggle('sel', x.dataset.col === (a.cfg && (a.cfg||{}).xhColor)));
+      const colIn = $('ux-xh-color'); if (colIn) colIn.value = (a.cfg && (a.cfg||{}).xhColor) || '#eaf2df';
       const stSel = $('ux-xh-style'); if (stSel) stSel.value = (a.cfg && a.cfg.xhStyle) || 'cross';
       $('ux-xh-size').value = (a.cfg && a.cfg.xhSize) || 100; $('ux-xh-size-v').textContent = ((a.cfg && a.cfg.xhSize) || 100) + '%';
       if (window.DHMapSize) { $('ux-map-size').value = window.DHMapSize.cfg.size; $('ux-map-size-v').textContent = window.DHMapSize.cfg.size + 'px'; }
@@ -266,7 +266,7 @@ export function initFeatures(g) {
       if (e.target.id === 'ux-aim-on') { a.cfg.enabled = e.target.checked; a.save(); }
       if (e.target.id === 'ux-aim-str') { a.cfg.strength = +e.target.value; $('ux-aim-str-v').textContent = a.cfg.strength + '%'; a.save(); }
       if (e.target.id === 'ux-aim-rad') { a.cfg.radius = (+e.target.value) / 100; $('ux-aim-rad-v').textContent = (+e.target.value) + '%'; a.save(); }
-      if (e.target.id === 'ux-xh-color') { a.cfg.xhColor = e.target.value; a.applyCrosshair(); a.save(); }
+      if (e.target.id === 'ux-xh-color') { (a.cfg||{}).xhColor = e.target.value; a.applyCrosshair(); a.save(); }
       if (e.target.id === 'ux-xh-style') { a.cfg.xhStyle = e.target.value; a.applyCrosshair(); a.save(); }
       if (e.target.id === 'ux-xh-size') { a.cfg.xhSize = +e.target.value; $('ux-xh-size-v').textContent = a.cfg.xhSize + '%'; a.applyCrosshair(); a.save(); }
       if (window.DHMapSize) {
