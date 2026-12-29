@@ -385,3 +385,6 @@ body.lefty-mode .touch-actions{right:auto!important;left:18px!important}
 /* Misiones ligero */
 #screen-missions{backdrop-filter:none!important}
 #screen-missions .dm-card{box-shadow:none!important}
+
+/* Solo interfaz activa se dibuja */
+.screen:not(.active){display:none!important;visibility:hidden!important;content-visibility:hidden}
