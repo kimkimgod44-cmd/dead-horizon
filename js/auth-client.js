@@ -54,6 +54,11 @@ export class AuthClient {
     this.authed = false;
     this.overlay.classList.remove('hidden');
     document.body.classList.add('auth-locked');
+    if (this.token) {
+      // Sesion guardada: no mostrar el login, solo comprobarla.
+      if (this.form) this.form.style.display = 'none';
+      this.showMessage('Comprobando tu sesion...', false);
+    }
     if (authNotice) this.showMessage(authNotice);
     new MutationObserver(() => {
       if (!this.authed && this.overlay.classList.contains('hidden')) this.overlay.classList.remove('hidden');
@@ -125,7 +130,7 @@ export class AuthClient {
           window.location.reload();
           return;
         } else {
-          this.overlay.classList.remove('hidden');
+          this.overlay.classList.remove('hidden'); if (this.form) this.form.style.display = '';
           this.showMessage(data.error || 'No se pudo comprobar la sesión. Comprueba tu conexión e inténtalo otra vez.');
         }
         return;
@@ -145,7 +150,7 @@ export class AuthClient {
         localStorage.removeItem('deadHorizon.authUser');
         this.token = null;
       }
-      this.overlay.classList.remove('hidden');
+      this.overlay.classList.remove('hidden'); if (this.form) this.form.style.display = '';
       this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
     }
   }
