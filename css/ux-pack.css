@@ -1265,3 +1265,5 @@ canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
 button:active{transform:scale(.96)}
 /* v62.78 */
 #dh-team{right:170px!important}
+/* v62.79 */
+#shop-legacy{display:block!important}
