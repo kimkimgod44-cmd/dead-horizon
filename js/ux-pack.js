@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AVATARS, getAvatarId, setAvatarId, paintAvatar, isVerified, avatarIdFor, isDeveloper, badgeChoice, setBadgeChoice, DEV_BADGE_SRC, VERIFIED_SRC } from './avatars.js';
 import { PROFILE_BANNERS } from './lobby-system.js';
 import { xpFromStats, levelFromXp } from './xp-table.mjs';
+import { getApiBase } from './api-config.js';
 import { CHARACTERS, WEAPONS } from './config.js';
 import { PROFESSIONS } from './professions.js';
 import { LobbyPreview } from './lobby-preview.js';
@@ -708,7 +709,7 @@ document.addEventListener('click', (e) => {
           el.querySelector('#dh-code-msg').textContent = '🎉 +' + codes[code] + ' monedas';
         } else el.querySelector('#dh-code-msg').textContent = 'Código no válido o ya canjeado.';
       };
-      fetch('https://zombi-servidor.onrender.com/api/events').then((r) => r.json()).then((d) => {
+      fetch(getApiBase() + '/api/events').then((r) => r.json()).then((d) => {
         const box = el.querySelector('#dh-events'); if (!box) return;
         box.innerHTML = (d.events || []).length ? d.events.map((e) => `<p>🎉 <b>${e.title}</b> — ${e.description || ''} ⭐${e.gold || 0}</p>`).join('') : '<p>Sin eventos activos. Créarlos desde tu app Admin.</p>';
       }).catch(() => {});

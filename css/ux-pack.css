@@ -1225,12 +1225,12 @@ canvas#game-canvas{filter:saturate(.82) contrast(1.06) brightness(1.02)}
 .screen .card,.ff-mode{border-radius:16px;overflow:hidden}
 input,select{border-radius:10px!important}
 /* v62.62 interfaces realistas con texturas */
-.panel-screen{background-image:linear-gradient(160deg,rgba(7,11,24,.88),rgba(7,11,24,.82)),url('../assets/textures/concrete-polyhaven.webp')!important;background-size:cover,320px!important}
+.panel-screen{background-image:linear-gradient(160deg,rgba(7,11,24,.88),rgba(7,11,24,.82)),url('../assets/lobby-official.jpg')!important;background-size:cover,320px!important}
 .lb-chip,.btn{background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.25))!important}
 #btn-play{background-image:linear-gradient(180deg,#ffd34d,#f5b921 55%,#d99a0b)!important}
 /* v62.63 HUD sin fugas + textura */
 body:has(> .screen.active, .modal-backdrop.open) :is(#hud,#mobile-controls,#quick-use,#death-hud,#env-hud,#flight-hud,#horde-hud,#melee-hud,#mission-hud,#vehicle-hud,#combo-pill,#kill-marker,#fps-counter,#ux-radar,#ux-feed,#depth-hud,#med-hud,#base-hud,#phone-hud,#world-hud,#mp-compass,#mp-player-list){display:none!important}
-.touch-btn,.icon-btn{background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.35)),url('../assets/textures/concrete-polyhaven.webp')!important;background-size:cover,140px!important}
+.touch-btn,.icon-btn{background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.35)),url('../assets/lobby-official.jpg')!important;background-size:cover,140px!important}
 /* v62.64 lobby ordenado */
 #dh-hub-btn{top:54px!important}
 #dh-squad-btn{top:94px!important}
@@ -1239,7 +1239,7 @@ body:has(> .screen.active, .modal-backdrop.open) :is(#hud,#mobile-controls,#quic
 #screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.55),rgba(5,8,20,.88)),url('../assets/bg-grunge.jpg')!important;background-size:cover!important;background-position:center!important}
 #dh-wheel-btn{top:134px!important}
 #dh-pass-btn{top:174px!important}
-#screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.35),rgba(5,8,20,.75)),url('../assets/lobby-bg.webp')!important;background-size:cover!important;background-position:center!important}
+#screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.35),rgba(5,8,20,.75)),url('../assets/lobby-official.jpg')!important;background-size:cover!important;background-position:center!important}
 /* v62.68 efectos visuales */
 #dh-vignette{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)!important}
 canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
@@ -1249,14 +1249,14 @@ canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
 #hud{z-index:20}
 .screen.active{z-index:40}
 /* v62.70 lobby/tienda */
-.panel-screen{background:#0b0f14!important;background-image:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.8)),url('../assets/lobby-bg.webp')!important;background-size:cover!important}
+.panel-screen{background:#0b0f14!important;background-image:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.8)),url('../assets/lobby-official.jpg')!important;background-size:cover!important}
 .wp-info b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 /* v62.75 lobby sin encimes */
 #dh-team{right:150px!important;bottom:120px!important}
 #lb-friends{display:none!important}
 .wp-card img,.wp-thumb{image-rendering:pixelated}
 /* v62.76 amigos */
-#panel-friends,.friends-panel{background:linear-gradient(rgba(8,10,14,.92),rgba(8,10,14,.96)),url(../assets/lobby-bg.webp) center/cover!important;border:1px solid #f5b92155!important;border-radius:18px!important}
+#panel-friends,.friends-panel{background:linear-gradient(rgba(8,10,14,.92),rgba(8,10,14,.96)),url(../assets/lobby-official.jpg) center/cover!important;border:1px solid #f5b92155!important;border-radius:18px!important}
 .friend-row,.friend-card{background:linear-gradient(135deg,#1c2228,#10141a)!important;border:1px solid #ffffff22!important;border-radius:14px!important;padding:12px!important;margin:8px 0!important;box-shadow:0 8px 24px #0008}
 .friend-row img,.friend-avatar{image-rendering:pixelated;border-radius:10px!important;border:2px solid #f5b921}
 /* v62.77 todo */

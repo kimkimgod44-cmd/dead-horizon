@@ -43,7 +43,7 @@ export class Interiors {
       const a = rnd() * Math.PI * 2, r = 40 + rnd() * 150;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 45)) continue;
-      const y = this.game.world && this.game.world.terrainHeightAt ? 0 : 0;
+      const y = this.game.world && this.game.world.terrainHeightAt ? this.game.world.terrainHeightAt(x, z) : 0;
       spots.push({ x, z, y });
     }
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x8a8074, roughness: 0.9 });

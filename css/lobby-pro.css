@@ -349,3 +349,5 @@ body.scope-on .crosshair,body.scope-on #crosshair{display:none!important}
 #screen-profile #pf-banner{height:clamp(72px,22dvh,150px)!important}
 #build-tag{z-index:20!important}
 body:has(.modal-backdrop.show) #build-tag{display:none!important}
+/* HUD sin duplicados también en vertical (ChatGPT) */
+@media (orientation:portrait){#vitals-panel,#kill-counter{display:none!important}}
