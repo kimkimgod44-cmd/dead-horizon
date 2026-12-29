@@ -361,3 +361,9 @@ body:has(.modal-backdrop.show) #build-tag{display:none!important}
 #profile-panel,.profile-panel,#roulette-panel,.gallery-grid{overflow-y:auto!important;max-height:92dvh}
 .profile-panel *,.profile-side *{color:#e8ecf4}
 #profile-panel .side button{color:#dbe4f5!important}
+
+/* Perfil capturas 2026-12-29 */
+.p2-tabs button{color:#f2f5fb!important;background:rgba(30,42,66,.92)!important;opacity:1!important}
+.p2-tabs button.on{color:#0b1020!important;background:#8ee63a!important}
+.p2-top-nick,.p2-me b{color:#fff!important}
+.p2-bans .banner-opt{min-width:180px;min-height:90px;background-size:cover!important;background-position:center!important}
