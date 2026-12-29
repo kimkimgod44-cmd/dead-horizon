@@ -470,6 +470,16 @@ document.addEventListener('click', (e) => {
   if (play) play.click();
 });
 
+
+async function claimRewardServer(payload) {
+  const token = localStorage.getItem('deadHorizon.authToken') || '';
+  const r = await fetch(getApiBase() + '/api/rewards/claim', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'No se pudo reclamar.');
+  try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = d.coins; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (e) {}
+  return d;
+}
+
 // Recompensa diaria de 7 dias estilo FF
 (function ffDaily() {
   const REWARDS = [50, 80, 100, 120, 150, 200, 300];
@@ -486,13 +496,10 @@ document.addEventListener('click', (e) => {
       <div class="days">${REWARDS.map((r, i) => `<div class="day ${i < day ? 'done' : i === day ? 'today' : ''}"><b>●</b>Día ${i + 1}<br>${r}</div>`).join('')}</div>
       <button type="button">RECLAMAR</button></div>`;
     document.body.appendChild(el);
-    el.querySelector('button').onclick = () => {
-      try {
-        const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || 'null');
-        if (w && Number.isSafeInteger(w.coins)) { w.coins += REWARDS[day]; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); }
-        localStorage.setItem('dh.daily7', JSON.stringify({ day: st.day + 1, last: today() }));
-      } catch (e) {}
-      el.querySelector('.box').innerHTML = `<h2>★ FELICIDADES</h2><p>Ganaste <b>● ${REWARDS[day]} monedas</b></p><button type="button">OK</button>`;
+    el.querySelector('button').onclick = async () => {
+      let added = REWARDS[day];
+      try { const d = await claimRewardServer({ type: 'daily7', day }); added = d.added; localStorage.setItem('dh.daily7', JSON.stringify({ day: st.day + 1, last: today() })); } catch (e) { el.querySelector('.box').innerHTML = '<h2>Ya reclamado</h2><button type="button">OK</button>'; el.querySelector('button').onclick = () => el.remove(); return; }
+      el.querySelector('.box').innerHTML = `<h2>★ FELICIDADES</h2><p>Ganaste <b>● ${added} monedas</b></p><button type="button">OK</button>`;
       el.querySelector('button').onclick = () => el.remove();
     };
   };
@@ -687,27 +694,16 @@ document.addEventListener('click', (e) => {
       const showPet = () => { el.querySelector('#dh-pet').textContent = pets[pet % pets.length] + ' te acompaña en el lobby.'; };
       showPet();
       el.querySelector('#dh-pet-btn').onclick = () => { pet++; localStorage.setItem('dh.pet', pet); showPet(); };
-      el.querySelector('#dh-spin').onclick = () => {
-        const today = new Date().toDateString();
-        if (localStorage.getItem('dh.wheelDay') === today) { el.querySelector('#dh-spin-msg').textContent = 'Ya giraste hoy. Vuelve mañana.'; return; }
-        localStorage.setItem('dh.wheelDay', today);
-        const prizes = [20, 50, 80, 100, 150, 200];
-        const prize = prizes[Math.floor(Math.random() * prizes.length)];
+      el.querySelector('#dh-spin').onclick = async () => {
         el.querySelector('#dh-wheel').style.transition = 'transform 1.2s';
         el.querySelector('#dh-wheel').style.transform = 'rotate(' + (720 + Math.random() * 360) + 'deg)';
-        setTimeout(() => {
-          try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = (w.coins || 0) + prize; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (e) {}
-          el.querySelector('#dh-spin-msg').textContent = '🎉 ¡Ganaste ' + prize + ' monedas!';
-        }, 1250);
+        try { const d = await claimRewardServer({ type: 'wheel' }); setTimeout(() => { el.querySelector('#dh-spin-msg').textContent = '¡Ganaste ' + d.added + ' monedas!'; }, 1250); }
+        catch (e) { el.querySelector('#dh-spin-msg').textContent = e.message; }
       };
-      el.querySelector('#dh-code-btn').onclick = () => {
+      el.querySelector('#dh-code-btn').onclick = async () => {
         const code = el.querySelector('#dh-code').value.trim().toUpperCase();
-        const codes = { DEADHORIZON: 200, YUMI: 150, ZOMBIE: 100 };
-        if (codes[code] && !localStorage.getItem('dh.code.' + code)) {
-          localStorage.setItem('dh.code.' + code, '1');
-          try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = (w.coins || 0) + codes[code]; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (e) {}
-          el.querySelector('#dh-code-msg').textContent = '🎉 +' + codes[code] + ' monedas';
-        } else el.querySelector('#dh-code-msg').textContent = 'Código no válido o ya canjeado.';
+        try { const d = await claimRewardServer({ type: 'code', code }); el.querySelector('#dh-code-msg').textContent = '+' + d.added + ' monedas'; }
+        catch (e) { el.querySelector('#dh-code-msg').textContent = e.message; }
       };
       fetch(getApiBase() + '/api/events').then((r) => r.json()).then((d) => {
         const box = el.querySelector('#dh-events'); if (!box) return;
@@ -750,12 +746,11 @@ document.addEventListener('click', (e) => {
         <h3 style="color:#ffd83d">🔬 LABORATORIO</h3><p>Mejora tus armas jugando: cada nivel de pase da monedas para cofres y equipo.</p>`;
       document.body.appendChild(el);
       el.querySelector('#dh-pass-x').onclick = () => el.remove();
-      el.addEventListener('click', (e) => {
+      el.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-lv]'); if (!b || b.disabled) return;
-        const lv = Number(b.dataset.lv);
-        claimed.push(lv); localStorage.setItem('dh.passClaimed', JSON.stringify(claimed));
-        try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = (w.coins || 0) + lv * 50; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (err) {}
-        b.textContent = 'RECLAMADO'; b.disabled = true; b.style.background = '#555';
+        const lv = Number(b.dataset.lv); b.disabled = true;
+        try { await claimRewardServer({ type: 'pass', level: lv }); claimed.push(lv); localStorage.setItem('dh.passClaimed', JSON.stringify(claimed)); b.textContent = 'RECLAMADO'; b.style.background = '#555'; }
+        catch (err) { b.textContent = err.message; }
       });
     };
   }, 800);
