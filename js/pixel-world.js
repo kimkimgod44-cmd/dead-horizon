@@ -1,27 +1,27 @@
-/* Dead Horizon — Mundo 8 bits en 3D (pedido por Yumi, 2026-12-28).
+/* Dead Horizon — Mundo pixel art en 3D (pedido por Yumi, 2026-12-29; antes 8 bits).
    Todo el mundo de la partida: sombreado facetado, texturas sin suavizar,
-   colores en pasos y render en píxeles grandes. No toca lógica ni guardados. */
+   colores vivos en pasos finos y píxeles definidos estilo pixel art. No toca lógica ni guardados. */
 (function () {
   'use strict';
   var seen = new WeakSet();
-  var q = function (v) { return Math.round(v * 15) / 15; };
+  var q = function (v) { return Math.round(v * 31) / 31; };
 
   function pixelMaterial(m) {
     if (!m || seen.has(m)) return;
     seen.add(m);
     try {
       if ('flatShading' in m) m.flatShading = true;
-      if ('roughness' in m) m.roughness = Math.max(m.roughness || 0, 0.85);
+      if ('roughness' in m) m.roughness = Math.max(m.roughness || 0, 0.7);
       if ('metalness' in m) m.metalness = 0;
       ['color', 'emissive'].forEach(function (k) {
         var c = m[k];
-        if (c && typeof c.r === 'number') c.setRGB(q(c.r), q(c.g), q(c.b));
+        if (c && typeof c.r === 'number') { var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b), boost = mx > mn ? 1.18 : 1; c.setRGB(q(Math.min(1, mn + (c.r - mn) * boost)), q(Math.min(1, mn + (c.g - mn) * boost)), q(Math.min(1, mn + (c.b - mn) * boost))); }
       });
       ['map', 'emissiveMap', 'alphaMap', 'lightMap'].forEach(function (k) {
         var t = m[k];
         if (t) { t.magFilter = 1003; t.minFilter = 1003; t.generateMipmaps = false; t.needsUpdate = true; }
       });
-      if (m.normalScale && m.normalScale.set) m.normalScale.set(0.25, 0.25);
+      if (m.normalScale && m.normalScale.set) m.normalScale.set(0.5, 0.5);
       m.needsUpdate = true;
     } catch (e) { /* material especial: se deja como está */ }
   }
@@ -34,8 +34,8 @@
     var inMatch = ['playing', 'paused', 'inventory', 'map', 'dying'].indexOf(g.state) >= 0;
     try {
       if (inMatch) {
-        if (g.renderer.getPixelRatio() > 0.72) {
-          g.renderer.setPixelRatio(0.72);
+        if (Math.abs(g.renderer.getPixelRatio() - 0.9) > 0.01) {
+          g.renderer.setPixelRatio(0.9);
           g.renderer.setSize(window.innerWidth, window.innerHeight);
         }
       } else if (g.graphicsRatio && Math.abs(g.renderer.getPixelRatio() - g.graphicsRatio) > 0.01) {
