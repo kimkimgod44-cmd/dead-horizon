@@ -254,3 +254,6 @@
 @media(prefers-reduced-motion:reduce){#screen-menu.lobby-screen .lb-col>.lb-btn,.lp-dot{animation:none!important}}
 
 .lb-chip .lp-dot{top:2px;right:2px}
+
+/* Fondo oficial del lobby elegido por Yumi (2026-12-28) */
+#screen-menu.lobby-screen{background-image:linear-gradient(180deg,rgba(5,8,24,.18),rgba(3,5,18,.42)),url('../assets/lobby-official.jpg')!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
