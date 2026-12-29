@@ -117,6 +117,12 @@ export class DepthSystems {
     b.fear = Math.max(0, Math.min(100, b.fear + (this._zombiesNear() ? dt * 3 : -dt * 1.5)));
     if (b.thirst > 85) b.headTrauma = Math.min(14, b.headTrauma + dt * 0.6);
     this.weaponState.heat = Math.max(0, this.weaponState.heat - dt * 7);
+    // Fuente unica: realismo-partida manda hambre/sed/temp/pulso
+    const S=window.__dhRealismo,R=window.__dhRealismo2;
+    if(S){b.hunger=Math.max(0,100-S.hambre);b.thirst=Math.max(0,100-S.sed);b.temperature=S.temp;}
+    if(R&&Number.isFinite(R.pulso))b.pulse=R.pulso;
+    const d3=this.game&&this.game.depth3;
+    if(d3){this.environmentState.season=d3._seasonName().toLowerCase();this.environmentState.wind=Math.round(d3.wind);}
     this._syncFx();
     this._paintHud();
   }
@@ -158,6 +164,8 @@ export class DepthSystems {
     set('bh-sleep', b.sleep, b.sleep, Math.round(b.sleep) + '%');
     set('bh-temp', b.temperature, (b.temperature - 34) * 33, b.temperature.toFixed(1) + '°');
     set('bh-fear', b.fear, b.fear, Math.round(b.fear) + '%');
+    const wEl=document.getElementById('depth-wind'); if(wEl)wEl.textContent='Viento '+Math.round(this.environmentState.wind)+' km/h';
+    const sEl=document.getElementById('depth-season'); if(sEl)sEl.textContent=this.environmentState.season.charAt(0).toUpperCase()+this.environmentState.season.slice(1);
     const clock = document.getElementById('depth-clock');
     if (clock) clock.textContent = new Date(this.time * 1000).toISOString().substr(14, 5);
   }

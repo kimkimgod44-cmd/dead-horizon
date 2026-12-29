@@ -116,7 +116,7 @@ export class Depth3Systems {
   }
 
   update(dt) {
-    this.day = 1 + Math.floor(this.game.environment ? this.game.environment.day || 0 : 0);
+    this.day = this.game.environment ? (this.game.environment.day||1) : 1;
     this.weatherTimer -= dt;
     if (this.weatherTimer <= 0) this._pickWeather();
     this.eventTimer -= dt;
@@ -128,6 +128,8 @@ export class Depth3Systems {
     this.humidity = Math.max(20, Math.min(98, this.humidity + dt * 0.02 * (this.weather.id === 'lluvia' ? 1 : -0.4)));
     const targetTemp = 14 + (this.seasonIndex === 2 ? 12 : this.seasonIndex === 0 ? -6 : 4) + (this.weather.id === 'ola_calor' ? 9 : this.weather.id === 'nieve' ? -4 : 0);
     this.temperature += (targetTemp - this.temperature) * Math.min(1, dt * 0.02);
+    const env=this.game.environment;
+    if(env&&Number.isFinite(env.windMag))this.wind=Math.max(1,Math.round(env.windMag*4));
     this._vehicleTick(dt);
     this._paint();
   }

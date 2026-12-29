@@ -148,7 +148,7 @@ function tick() {
   if (S.calorArma > 65) avisos.push('★ ARMA CALIENTE');
   if (S.lunaLlena && noche > 0.5) avisos.push('◎ LUNA LLENA');
   chip.querySelector('#dh-realismo-txt').textContent =
-    `${Math.floor(hora)}:${String(Math.floor((hora % 1) * 60)).padStart(2, '0')} · ${S.temp.toFixed(1)}° · Hambre ${Math.round(S.hambre)} · Sed ${Math.round(S.sed)}${avisos.length ? ' · ' + avisos.join(' ') : ''}`;
+    `${Math.floor(hora)}:${String(Math.floor((hora % 1) * 60)).padStart(2, '0')} · ${S.temp.toFixed(1)}° · Comida ${Math.round(S.hambre)} · Agua ${Math.round(S.sed)}${avisos.length ? ' · ' + avisos.join(' ') : ''}`;
 
   btns.innerHTML = '';
   S.cdLluvia -= dt; S.cdForraje -= dt;

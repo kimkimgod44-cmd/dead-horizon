@@ -395,3 +395,14 @@ body:has(#cinematic-overlay.active) #hud,body:has(#cinematic-overlay.active) .to
 /* HUD limpio captura Yumi */
 #mission-hud,#horde-hud{transform:scale(.85);transform-origin:top left}
 #dh-realismo-chip{max-width:52vw!important;font-size:11px!important}
+
+/* v62.159 HUD vertical ordenado, sin duplicados */
+@media (orientation:portrait){
+ #depth-hud,#world-hud,#base-hud{width:44vw!important;max-height:38vh;overflow:auto;font-size:9px!important}
+ #mission-hud{top:64px!important;left:6px!important;max-width:42vw!important}
+ #horde-hud{top:64px!important;right:6px!important;max-width:34vw!important}
+ #dh-realismo{bottom:150px!important;max-width:54vw!important}
+ #tutorial-pill,.tutorial-pill{bottom:210px!important}
+ .touch-actions{transform:scale(.86);transform-origin:bottom right}
+}
+#dh-pass-btn~#dh-pass-btn,#dh-wheel-btn~#dh-wheel-btn{display:none!important}
