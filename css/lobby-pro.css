@@ -369,3 +369,10 @@ body:has(.modal-backdrop.show) #build-tag{display:none!important}
 .p2-bans .banner-opt{min-width:180px;min-height:90px;background-size:cover!important;background-position:center!important}
 body.lefty-mode #joystick{left:auto!important;right:18px!important}
 body.lefty-mode .touch-actions{right:auto!important;left:18px!important}
+
+/* Perfil visto por otro jugador (captura Yumi 2026-12-29) */
+.p2-screen{background:radial-gradient(ellipse at 50% 30%,#123a7a,#050a1c 70%)!important}
+.p2-tabs button{background:linear-gradient(180deg,#1c5fd6,#0d3f96)!important;color:#fff!important;border:2px solid #7cc4ff!important;border-radius:6px}
+.p2-tabs button.on{background:linear-gradient(180deg,#2f8cff,#1557c9)!important}
+.p2-card{background:linear-gradient(180deg,#0d4fa8,#082f6e)!important;border:3px solid #cfe6ff!important;border-radius:10px}
+.p2-card .p2-sec,.p2-card section{background:repeating-linear-gradient(90deg,#8a8f8c 0 18px,#7a7f7c 18px 36px)!important;border:6px solid #7a4a21!important;color:#1c1c1c!important;min-height:90px;max-height:46dvh;overflow-y:auto}
