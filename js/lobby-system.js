@@ -1791,21 +1791,20 @@ export class LobbySystem {
     return this._priceTable[id] || 0;
   }
 
-  buyWeapon(id) {
+  async buyWeapon(id) {
     const w = this.allWeapons().find((x) => x.id === id);
     if (!w || w.melee || this.isOwned(id)) return;
-    const price = this.weaponPrice(id);
-    if (this.coins < price) { this.toast(`Te faltan ${price - this.coins} monedas para comprar ${w.name}.`, 3000); return; }
-    const balance = this.coins;
-    if (!this.setCoins(balance - price)) return false;
-    this.armory.owned[id] = true;
-    if (!writeJSON(K_ARMORY, this.armory)) {
-      this.armory.owned[id] = false;
-      this.setCoins(balance);
-      this.toast('No se pudo guardar la compra. No se completó el cobro.', 3000);
-      return false;
+    const token = this.game?.auth?.token || localStorage.getItem('deadHorizon.authToken');
+    if (!token) { this.toast('Inicia sesion para comprar armas.', 3000); return; }
+    try {
+      const result = await buyShopItem('wpn:' + id, { apiBase: this.apiBase, token });
+      this.armory.owned[id] = true;
+      writeJSON(K_ARMORY, this.armory);
+      this.setCoins(result.coins);
+      this.toast(`Compraste ${w.name}. Equipala en una ranura.`, 3600);
+    } catch (err) {
+      this.toast(err.message || 'No se pudo comprar el arma.', 3500);
     }
-    this.toast(`🔫 Compraste ${w.name} por ${price} monedas. Equípala en una ranura.`, 3600);
     this.renderWeapons();
   }
 
