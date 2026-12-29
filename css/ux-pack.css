@@ -1263,3 +1263,5 @@ canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
 .screen,.panel{animation:dhIn .25s ease}
 @keyframes dhIn{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
 button:active{transform:scale(.96)}
+/* v62.78 */
+#dh-team{right:170px!important}
