@@ -41,3 +41,9 @@
 #shop-legacy{display:none!important}
 /* v62.101 */
 .wp-info b{white-space:normal!important}
+
+/* Accesibilidad del lobby: foco visible para teclado y mando */
+#screen-menu .lb-btn:focus-visible,#screen-menu .lb-chip:focus-visible,#screen-menu .lb-play:focus-visible,#screen-menu .lb-top button:focus-visible{outline:2px solid #fff!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(200,255,69,.45)!important;}
+#screen-menu .lb-btn:focus:not(:focus-visible),#screen-menu .lb-chip:focus:not(:focus-visible),#screen-menu .lb-play:focus:not(:focus-visible){outline:none!important;}
+/* Chips inferiores: texto más legible en teléfono vertical */
+@media(max-width:560px) and (orientation:portrait){#screen-menu .lb-chip{font-size:9px!important;}}

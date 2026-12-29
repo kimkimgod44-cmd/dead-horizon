@@ -550,6 +550,7 @@ export class LobbySystem {
     });
     document.getElementById('btn-save-bio')?.addEventListener('click', () => this.saveProfileExtra());
     document.getElementById('btn-copy-id')?.addEventListener('click', () => this.copyId('pf-save-msg'));
+    document.getElementById('btn-copy-id-profile')?.addEventListener('click', () => this.copyId('pf-save-msg'));
     document.getElementById('btn-fr-copy')?.addEventListener('click', () => this.copyId('fr-msg'));
     document.getElementById('btn-fr-add')?.addEventListener('click', () => this.addFriend());
     document.getElementById('fr-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.addFriend(); });
