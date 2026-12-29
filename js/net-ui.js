@@ -509,7 +509,7 @@ export class NetUI {
       const action = mine ? '<span class="cx-tag you">tu sala</span>'
         : full ? '<span class="cx-tag">llena</span>'
         : `<button class="btn" data-join-room="${esc(r.code)}" type="button">UNIRSE</button>`;
-      const status = r.started ? 'En partida' : 'Esperando';
+      const status = r.expiresAt ? 'Vacía · se elimina en ' + Math.max(0, Math.ceil((r.expiresAt - Date.now()) / 60000)) + ' min' : r.started ? 'En partida' : 'Esperando';
       return `<div class="fr-row room-browser-row">
         <span class="fr-avatar">🌐</span>
         <div class="fr-info"><b>${esc(r.code)} · ${esc(r.host || 'Sin anfitrión')}</b>
