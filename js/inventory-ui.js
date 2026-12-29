@@ -203,7 +203,7 @@ export class InventoryUI {
       this.pendingDrag.element?.classList.add('dragging');
       const ghost = document.createElement('div');
       ghost.className = 'drag-ghost';
-      ghost.innerHTML = `<span class="icon">${def.icon}</span><span class="name">${def.name}</span><span class="qty">×${def.qty}</span><span class="hint">${this.pendingDrag.shift ? 'DIVIDIR' : 'SOLTAR'}</span>`;
+      ghost.innerHTML = `<span class="icon pixel-item-icon" data-pixel-item="${slot.id}">${def.icon}</span><span class="name">${def.name}</span><span class="qty">×${def.qty}</span><span class="hint">${this.pendingDrag.shift ? 'DIVIDIR' : 'SOLTAR'}</span>`;
       document.body.appendChild(ghost);
       this.dragGhost = ghost;
     }
@@ -350,7 +350,7 @@ export class InventoryUI {
         button.dataset.itemId = slot.id;
         button.title = `${def.name} ×${slot.qty}\n${def.desc}\nArrastra para mover · Shift para dividir`;
         button.style.setProperty('--item-color', def.color);
-        button.innerHTML = `<span class="slot-type">${def.type.toUpperCase()}</span><span class="drag-grip">⠿</span><span class="icon">${def.icon}</span><span class="name">${def.name}</span><span class="qty">${slot.qty}</span>`;
+        button.innerHTML = `<span class="slot-type">${def.type.toUpperCase()}</span><span class="drag-grip">⠿</span><span class="icon pixel-item-icon" data-pixel-item="${slot.id}">${def.icon}</span><span class="name">${def.name}</span><span class="qty">${slot.qty}</span>`;
       }
       this.grid.appendChild(button);
     });
@@ -367,7 +367,7 @@ export class InventoryUI {
       const pendingHtml = pending.length
         ? `<section class="pending-rewards"><h3>RECOMPENSAS PENDIENTES (${pending.length})</h3><p>Algunos objetos no cupieron antes. Siguen guardados aquí.</p>${pending.map((reward, index) => {
             const def = ITEMS[reward.id];
-            return `<div class="pending-reward"><span>${def.icon} ${def.name} ×${reward.qty}</span><button class="btn primary" data-item-action="claim-pending" data-pending-index="${index}">RECOGER</button></div>`;
+            return `<div class="pending-reward"><span><i class="pixel-item-icon" data-pixel-item="${reward.id}" style="display:inline-block;width:16px;height:16px;vertical-align:middle"></i> ${def.name} ×${reward.qty}</span><button class="btn primary" data-item-action="claim-pending" data-pending-index="${index}">RECOGER</button></div>`;
           }).join('')}</section>`
         : '<p class="detail-empty">Selecciona un objeto para ver sus detalles.</p>';
       this.detail.innerHTML = pendingHtml;
@@ -381,7 +381,7 @@ export class InventoryUI {
     const rarColors = { common: '#a9b4aa', rare: '#6fc1a3', epic: '#a855f7', legendary: '#ffd453' };
     const rKey = def.rarity || 'common';
     this.detail.innerHTML = `
-      <div class="detail-icon" style="color:${def.color}">${def.icon}</div>
+      <div class="detail-icon pixel-item-icon" data-pixel-item="${slot.id}" style="color:${def.color}">${def.icon}</div>
       <div class="detail-type" style="display:flex;justify-content:space-between;align-items:center;">
         <span>${def.type.replace('_', ' ')} · ${def.weight} kg</span>
         <span style="color:${rarColors[rKey]};font-weight:700;letter-spacing:1px;border:1px solid ${rarColors[rKey]};padding:2px 6px;border-radius:4px;font-size:8px;">★ ${rarLabels[rKey]}</span>

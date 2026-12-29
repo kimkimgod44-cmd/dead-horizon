@@ -1,0 +1,35 @@
+/* DEAD HORIZON — Ajuste de capas del lobby pixel art (solo presentación).
+   Banner junto a la marca (nunca sobre el personaje), monedas/oro en la barra y personaje libre. */
+.px-ico{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:.3em;background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated;image-rendering:crisp-edges}
+.px-ico.coin{background-image:url("../assets/pixel-items/coin.png")}
+.px-ico.gold{background-image:url("../assets/pixel-items/gold.png")}
+
+/* La cinta de datos del lobby chocaba con el banner: se oculta, el ping sigue en el indicador de red */
+#screen-menu .lb-quick-strip{display:none!important}
+#screen-menu .lb-center{top:68px!important}
+#screen-menu .lb-top-right{gap:6px}
+#px-wallet{order:-1}
+
+/* Banner: a la derecha de la marca, dentro de la barra superior */
+#px-lobby-banner{left:226px;transform:none;top:8px;width:min(300px,26vw);height:42px}
+@media(max-width:1100px){#px-lobby-banner{width:min(250px,25vw)}}
+@media(max-height:540px){
+  #px-lobby-banner{left:196px;top:5px;height:36px;width:min(210px,24vw)}
+  #screen-menu .lb-center{top:54px!important}
+}
+/* Teléfono vertical: el banner baja bajo la barra y el personaje empieza debajo */
+@media(max-width:560px) and (orientation:portrait){
+  #px-lobby-banner{left:50%;transform:translateX(-50%);top:58px;width:200px;height:32px}
+  #screen-menu .lb-center{top:98px!important}
+  #screen-menu .lb-col{top:98px!important}
+}
+/* Tienda: arte pixel y banner visibles en la vista previa */
+#shop-stage-art{min-height:150px}
+#shop-grid .wp-icon.pixel-item-icon{font-size:0!important;background-size:contain!important;border:0;box-shadow:none}
+#shop-stage-art.pixel-item-icon{font-size:0!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;image-rendering:pixelated}
+
+/* Placa de nombre bajo el personaje: el modelo termina justo encima, sin taparse */
+#screen-menu .lb-stage{padding-bottom:58px!important;box-sizing:border-box}
+#screen-menu #lobby-preview{max-height:100%!important}
+@media(max-height:540px){#screen-menu .lb-stage{padding-bottom:54px!important}}
+#screen-menu .lb-center .lb-plate{top:auto!important;bottom:2px!important;height:auto!important;display:block!important}

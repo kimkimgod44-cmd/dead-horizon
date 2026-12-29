@@ -69,8 +69,8 @@ export function initEconomy(game) {
     roll();
     const l = lobby();
     bar.querySelector('#eco-money').textContent = `💵 ${st.money} $`;
-    bar.querySelector('#eco-coins').textContent = `🪙 ${l ? l.coins : 0} (${st.weekCoins}/${WEEK_CAP} sem.)`;
-    bar.querySelector('#eco-gold').textContent = `💰 ${st.gold}`;
+    bar.querySelector('#eco-coins').innerHTML = `<i class="px-ico coin"></i>${l ? l.coins : 0} (${st.weekCoins}/${WEEK_CAP} sem.)`;
+    bar.querySelector('#eco-gold').innerHTML = `<i class="px-ico gold"></i>${st.gold}`;
     const menu = !!document.querySelector('#screen-menu.active, #screen-shop.active, #screen-profile.active, #screen-friends.active');
     bar.classList.toggle('show', menu);
   }
@@ -92,7 +92,7 @@ export function initEconomy(game) {
         : 'No se pudo conectar con el servidor.';
       body.innerHTML = `<p>${msg}</p>`; return;
     }
-    const rows = (d.mails || []).map((m) => `<div class="eco-mail-row"><div><b>${String(m.subject).replace(/</g, '&lt;')}</b><small>💰 ${m.gold} Bolsa de Oro</small></div>${m.claimed ? '<span>Reclamado ✔️</span>' : `<button type="button" data-claim="${m.id}">RECLAMAR</button>`}</div>`).join('');
+    const rows = (d.mails || []).map((m) => `<div class="eco-mail-row"><div><b>${String(m.subject).replace(/</g, '&lt;')}</b><small><i class="px-ico gold"></i>${m.gold} Bolsa de Oro</small></div>${m.claimed ? '<span>Reclamado ✔️</span>' : `<button type="button" data-claim="${m.id}">RECLAMAR</button>`}</div>`).join('');
     body.innerHTML = `<p>Tu saldo: 💰 ${d.gold}</p>` + (d.verified ? '' : '<p>Solo las cuentas verificadas reciben 💰 Bolsa de Oro.</p>') + (rows || '<p>No tienes correos.</p>');
     body.querySelectorAll('[data-claim]').forEach((b) => b.addEventListener('click', async () => {
       b.disabled = true;

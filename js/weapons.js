@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WEAPONS } from './config.js';
 import { ITEMS } from './items.js';
 import { fixMaterials, decorateWeapon } from './detail-pack.js';
+import { pixelizeWeapon, buildClassKit } from './pixel-arsenal.js';
 
 const MOD_SAVE_KEY = 'deadHorizon.weaponmods.v1';
 const K_LOADOUT = 'cloneXit.loadout.v1';
@@ -231,7 +232,13 @@ export class WeaponSystem {
     model.rotation.set(0, 0, 0);
     model.scale.setScalar(1);
     decorateWeapon(model, this.current);
+    pixelizeWeapon(model, this.current);
     holder.add(model);
+    try {
+      model.updateMatrixWorld(true);
+      const pbox = new THREE.Box3().setFromObject(model);
+      holder.add(buildClassKit(this.current, pbox));
+    } catch (error) { /* el modelo base sigue funcionando */ }
     for (const slot of MOD_SLOTS) {
       const modId = this.current.mods[slot];
       if (modId) holder.add(this.makeModVisual(this.current, slot, modId));

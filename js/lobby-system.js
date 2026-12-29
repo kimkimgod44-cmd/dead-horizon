@@ -1997,14 +1997,14 @@ export class LobbySystem {
       return false;
     }
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = `${c} MONEDAS`;
+    if (el) el.innerHTML = `<i class="px-ico coin"></i>${c} MONEDAS`;
     return true;
   }
 
   _paintServerShopBalance(coins, status = 'SYNC') {
     const el = document.getElementById('shop-server-coins-val');
     if (!el) return;
-    el.textContent = Number.isSafeInteger(coins) && coins >= 0 ? `🪙 ${coins} · ${status}` : status;
+    if (Number.isSafeInteger(coins) && coins >= 0) el.innerHTML = `<i class="px-ico coin"></i>${coins} · ${esc(status)}`; else el.textContent = status;
   }
 
   async _ensureServerShopState(token, force = false) {
@@ -2172,6 +2172,7 @@ export class LobbySystem {
       const price = parseInt((txt(card, 'span').match(/\d+/) || ['0'])[0], 10);
       items.push({
         key: 'gear:' + (btn ? btn.dataset.gearBuy : txt(card, 'strong')), cat: 'equipo', icon: artEl ? artEl.textContent.trim() : '◉', art: artEl ? artEl.style.background : '',
+        pixel: ({ nv: 'nv_scope', sup: 'suppressor_kit' })[btn ? btn.dataset.gearBuy : ''] || null,
         color: artEl ? artEl.style.color : '', name: txt(card, 'strong'), desc: txt(card, 'small'), price,
         label: btn ? btn.textContent.trim() : 'COMPRAR', state: btn && btn.disabled ? 'owned' : 'buy', btn
       });
@@ -2181,20 +2182,22 @@ export class LobbySystem {
     document.getElementById('shop-tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab ${k === this._shopTab ? 'active' : ''}" data-shop-tab="${k}" type="button">${n}</button>`).join('');
     const list = items.filter((i) => this._shopTab === 'todo' || i.cat === this._shopTab);
     if (!this._shopSel || !items.some((i) => i.key === this._shopSel)) this._shopSel = (list[0] || items[0] || {}).key;
-    const stateTxt = (i) => i.state === 'equipped' ? 'EQUIPADO' : i.state === 'owned' ? (i.cat === 'banners' ? 'TUYO' : 'DESBLOQUEADO') : `🪙 ${i.price}`;
+    const stateTxt = (i) => i.state === 'equipped' ? 'EQUIPADO' : i.state === 'owned' ? (i.cat === 'banners' ? 'TUYO' : 'DESBLOQUEADO') : `<i class="px-ico coin"></i>${i.price}`;
     grid.innerHTML = list.map((i) => `<div class="wp-card ${i.state !== 'buy' ? 'owned' : ''} ${i.key === this._shopSel ? 'selected' : ''}" data-shop-key="${esc(i.key)}">
-      <span class="wp-icon wp-3d" style="${i.art ? 'background:' + i.art + ';' : ''}${i.color ? 'color:' + i.color + ';' : ''}font-size:16px;">${i.art && i.cat === 'banners' ? '' : esc(i.icon)}</span>
+      <span class="wp-icon wp-3d${i.pixel ? ' pixel-item-icon' : ''}" ${i.pixel ? 'data-pixel-item="' + esc(i.pixel) + '"' : ''} style="${i.art && !i.pixel ? 'background:' + i.art + ';' : ''}${i.color ? 'color:' + i.color + ';' : ''}font-size:16px;">${(i.art && i.cat === 'banners') || i.pixel ? '' : esc(i.icon)}</span>
       <div class="wp-info"><b>${esc(i.name)}</b><small>${i.cat === 'cofres' ? 'Cofre' : i.cat === 'banners' ? 'Banner de perfil' : 'Equipo táctico'}</small></div>
       <span class="wp-state">${stateTxt(i)}</span></div>`).join('');
     const sel = items.find((i) => i.key === this._shopSel);
     const art = document.getElementById('shop-stage-art');
     if (sel) {
-      art.style.background = sel.art || 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))';
+      art.style.background = sel.pixel ? 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))' : (sel.art || 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))');
       art.style.color = sel.color || '';
-      art.textContent = sel.art && sel.cat === 'banners' ? '' : sel.icon;
+      art.classList.toggle('pixel-item-icon', !!sel.pixel);
+      if (sel.pixel) art.dataset.pixelItem = sel.pixel; else delete art.dataset.pixelItem;
+      art.textContent = (sel.art && sel.cat === 'banners') || sel.pixel ? '' : sel.icon;
       document.getElementById('shop-stage-name').textContent = sel.name;
       document.getElementById('shop-stage-desc').textContent = sel.desc;
-      document.getElementById('shop-stage-price').textContent = sel.state === 'buy' ? `🪙 ${sel.price}` : (sel.state === 'equipped' ? 'EQUIPADO ✓' : 'YA LO TIENES ✓');
+      document.getElementById('shop-stage-price').innerHTML = sel.state === 'buy' ? `<i class="px-ico coin"></i>${Number(sel.price) || 0}` : (sel.state === 'equipped' ? 'EQUIPADO ✓' : 'YA LO TIENES ✓');
       const b = document.getElementById('shop-stage-btn');
       b.textContent = sel.label;
       b.disabled = sel.state === 'equipped' || (sel.cat === 'equipo' && sel.state === 'owned');
@@ -2213,7 +2216,7 @@ export class LobbySystem {
   _renderShopLegacy() {
     this._renderGear();
     const el = document.getElementById('shop-coins-val');
-    if (el) el.textContent = `🪙 ${this.coins} · COFRES Y ARMAS`;
+    if (el) el.innerHTML = `<i class="px-ico coin"></i>${this.coins} · COFRES Y ARMAS`;
 
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
     const fallbackCatalog = [

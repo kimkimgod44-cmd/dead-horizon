@@ -3,6 +3,7 @@
 // Reemplaza el emoji 🔫 por modelos 3D procedurales de alta fidelidad y
 // un visor que permite girar el arma en todos los ángulos.
 import * as THREE from 'three';
+import { pixelizeGroup } from './pixel-arsenal.js';
 
 // ------------------------------------------------------------------ materiales
 const MAT = {
@@ -218,6 +219,7 @@ export function mountWeaponViewer(canvas, kind, optic = null) {
     if (model) holder.remove(model);
     model = new THREE.Group();
     const weapon = buildWeapon3D(state.kind);
+    pixelizeGroup(weapon, state.kind);
     model.add(weapon);
     if (state.optic && state.kind !== 'Cuerpo a cuerpo') model.add(buildOptic3D(state.optic));
     model.scale.setScalar(1.6);

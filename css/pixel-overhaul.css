@@ -1,0 +1,93 @@
+/* DEAD HORIZON — Pixel UI Overhaul (solo presentación) */
+.pixel-item-icon{font-size:0!important;background-position:center!important;background-repeat:no-repeat!important;background-size:contain!important;image-rendering:pixelated;text-shadow:none!important}
+
+.pixel-item-icon[data-pixel-item="suppressor_kit"]{background-image:url("../assets/pixel-items/suppressor_kit.png")}
+
+.pixel-item-icon[data-pixel-item="nv_scope"]{background-image:url("../assets/pixel-items/nv_scope.png")}
+
+.pixel-item-icon[data-pixel-item="scrap"]{background-image:url("../assets/pixel-items/scrap.png")}
+
+.pixel-item-icon[data-pixel-item="cloth"]{background-image:url("../assets/pixel-items/cloth.png")}
+
+.pixel-item-icon[data-pixel-item="wood"]{background-image:url("../assets/pixel-items/wood.png")}
+
+.pixel-item-icon[data-pixel-item="electronics"]{background-image:url("../assets/pixel-items/electronics.png")}
+
+.pixel-item-icon[data-pixel-item="chemicals"]{background-image:url("../assets/pixel-items/chemicals.png")}
+
+.pixel-item-icon[data-pixel-item="herbs"]{background-image:url("../assets/pixel-items/herbs.png")}
+
+.pixel-item-icon[data-pixel-item="food"]{background-image:url("../assets/pixel-items/food.png")}
+
+.pixel-item-icon[data-pixel-item="water"]{background-image:url("../assets/pixel-items/water.png")}
+
+.pixel-item-icon[data-pixel-item="bandage"]{background-image:url("../assets/pixel-items/bandage.png")}
+
+.pixel-item-icon[data-pixel-item="medkit"]{background-image:url("../assets/pixel-items/medkit.png")}
+
+.pixel-item-icon[data-pixel-item="ammo_pistol"]{background-image:url("../assets/pixel-items/ammo_pistol.png")}
+
+.pixel-item-icon[data-pixel-item="ammo_rifle"]{background-image:url("../assets/pixel-items/ammo_rifle.png")}
+
+.pixel-item-icon[data-pixel-item="generator"]{background-image:url("../assets/pixel-items/generator.png")}
+
+.pixel-item-icon[data-pixel-item="fridge"]{background-image:url("../assets/pixel-items/fridge.png")}
+
+.pixel-item-icon[data-pixel-item="food_conserved"]{background-image:url("../assets/pixel-items/food_conserved.png")}
+
+.pixel-item-icon[data-pixel-item="fuel_can"]{background-image:url("../assets/pixel-items/fuel_can.png")}
+
+.pixel-item-icon[data-pixel-item="ammo_shotgun"]{background-image:url("../assets/pixel-items/ammo_shotgun.png")}
+
+.pixel-item-icon[data-pixel-item="helmet_riot"]{background-image:url("../assets/pixel-items/helmet_riot.png")}
+
+.pixel-item-icon[data-pixel-item="vest_tactical"]{background-image:url("../assets/pixel-items/vest_tactical.png")}
+
+.pixel-item-icon[data-pixel-item="backpack_expedition"]{background-image:url("../assets/pixel-items/backpack_expedition.png")}
+
+.pixel-item-icon[data-pixel-item="boots_reinforced"]{background-image:url("../assets/pixel-items/boots_reinforced.png")}
+
+.pixel-item-icon[data-pixel-item="red_dot"]{background-image:url("../assets/pixel-items/red_dot.png")}
+
+.pixel-item-icon[data-pixel-item="scope_4x"]{background-image:url("../assets/pixel-items/scope_4x.png")}
+
+.pixel-item-icon[data-pixel-item="extended_mag"]{background-image:url("../assets/pixel-items/extended_mag.png")}
+
+.pixel-item-icon[data-pixel-item="suppressor"]{background-image:url("../assets/pixel-items/suppressor.png")}
+
+.pixel-item-icon[data-pixel-item="foregrip"]{background-image:url("../assets/pixel-items/foregrip.png")}
+
+.pixel-item-icon[data-pixel-item="heavy_barrel"]{background-image:url("../assets/pixel-items/heavy_barrel.png")}
+
+
+/* Monedas y oro en la barra superior */
+#px-wallet{display:flex;align-items:center;gap:4px;margin-right:3px}
+.px-cur{display:flex;align-items:center;gap:5px;height:27px;padding:0 8px 0 5px;border:1px solid rgba(255,255,255,.16);border-radius:3px;background:linear-gradient(180deg,rgba(32,38,31,.92),rgba(7,11,10,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.08);font-size:9px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.px-cur i{width:18px;height:18px;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;display:block;flex:0 0 auto}
+.px-cur.coin{border-color:rgba(255,209,90,.35);color:#ffe08a}
+.px-cur.gold{border-color:rgba(255,154,36,.32);color:#ffc178}
+.px-cur .ico-coin{background-image:url("../assets/pixel-items/coin.png")}
+.px-cur .ico-gold{background-image:url("../assets/pixel-items/gold.png")}
+
+/* Banner equipado en el lobby: franja superior, nunca sobre el personaje */
+#px-lobby-banner{position:absolute;z-index:34;left:50%;top:7px;transform:translateX(-50%);width:min(340px,31vw);height:44px;border:1px solid rgba(255,255,255,.18);border-radius:3px;overflow:hidden;pointer-events:none;box-shadow:0 5px 16px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.15);display:none;image-rendering:pixelated}
+#screen-menu.active #px-lobby-banner{display:block}
+#px-lobby-banner .px-banner-art{position:absolute;inset:0;background-position:center;background-size:cover;filter:saturate(.92) contrast(1.04)}
+#px-lobby-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62),transparent 35%,transparent 68%,rgba(0,0,0,.5)),linear-gradient(0deg,rgba(0,0,0,.45),transparent 65%)}
+#px-lobby-banner .px-banner-txt{position:absolute;z-index:2;left:9px;bottom:6px;right:9px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;text-shadow:0 1px 3px #000}
+#px-lobby-banner small{display:block;font-size:6px;letter-spacing:1.5px;color:rgba(255,255,255,.65)}
+#px-lobby-banner b{display:block;font-size:10px;letter-spacing:.7px;color:#fff;margin-top:2px}
+#px-lobby-banner em{font-style:normal;font-size:6px;font-weight:800;letter-spacing:1px;color:#101406;background:#c8ff45;padding:3px 5px;border-radius:2px}
+@media(max-height:540px){#px-lobby-banner{top:4px;height:34px;width:min(235px,28vw)}#px-lobby-banner b{font-size:8px}#px-lobby-banner small,#px-lobby-banner em{font-size:5px}}
+@media(max-width:560px) and (orientation:portrait){#px-lobby-banner{width:150px;height:30px}#px-lobby-banner small{display:none}#px-lobby-banner b{font-size:8px}#px-wallet .px-cur{padding:0 5px;font-size:8px}#px-wallet .px-cur i{width:15px;height:15px}}
+
+/* Tienda: banners visibles y objetos pixel art */
+#shop-grid .wp-icon{background-size:cover!important;background-position:center!important;image-rendering:pixelated;position:relative;overflow:hidden}
+#shop-grid .wp-icon[style*="url("]{min-width:48px;min-height:48px;border-radius:4px;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+#shop-stage-art{background-size:cover!important;background-position:center!important;image-rendering:auto}
+#shop-stage-art[style*="url("]{border-radius:6px;box-shadow:inset 0 0 24px rgba(0,0,0,.28)}
+#shop-gear-grid [data-gear-buy="nv"]{image-rendering:pixelated}
+#shop-gear-grid .px-shop-pixel{font-size:0!important;background-position:center!important;background-repeat:no-repeat!important;background-size:contain!important;image-rendering:pixelated}
+.px-shop-art{image-rendering:pixelated}
+/* Marco pixelado para banners del catálogo */
+#shop-grid .wp-card .wp-icon[style*="url("]:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 40%)}
