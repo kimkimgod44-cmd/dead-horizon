@@ -1273,7 +1273,7 @@ a{color:var(--acid)}
     state.busy=true;$('#rtRefresh').disabled=true;
     try{
       var ctrl=new AbortController();var to=setTimeout(function(){ctrl.abort()},18000);
-      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},signal:ctrl.signal,cache:'no-store'});
+      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+t,'x-admin-key':t},signal:ctrl.signal,cache:'no-store'});
       clearTimeout(to);
       var data={};try{data=await res.json()}catch(e){}
       if(res.status===401||res.status===403){setStatus(false,'Sin permisos');showAuth();return}
@@ -1905,7 +1905,7 @@ a{color:var(--acid)}
     busy=true;
     try{
       var ctrl=new AbortController();var to=setTimeout(function(){ctrl.abort()},18000);
-      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},signal:ctrl.signal,cache:'no-store'});
+      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+t,'x-admin-key':token(),'x-admin-key':token()},signal:ctrl.signal,cache:'no-store'});
       clearTimeout(to);var d={};try{d=await res.json()}catch(e){}
       if(res.status===401||res.status===403){serverState(false,'Sesión sin permisos');return}
       if(!res.ok)throw new Error(d.error||('Error '+res.status));
