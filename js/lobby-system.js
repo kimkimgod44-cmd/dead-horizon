@@ -1418,7 +1418,7 @@ export class LobbySystem {
         const from = String(row.from_name || '').trim(), to = String(row.to_name || '').trim();
         const mine = from.toLowerCase() === myName, other = mine ? to : from;
         const otherId = String(mine ? row.to_id || '' : row.from_id || '').trim();
-        if (!other || provisional.test(other) || provisional.test(otherId)) continue;
+        if (!other) continue;
         const key = other.toLowerCase();
         if (!latest.has(key)) latest.set(key, { key, nick: other, id: otherId, status: String(row.status || ''), mine });
       }
