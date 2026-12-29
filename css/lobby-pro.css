@@ -308,3 +308,6 @@ body:has(.screen.active:not(#screen-menu)) #dh-team{display:none!important}
 
 /* Mira limpia: nada de paneles sobre la óptica (video Yumi 2026-12-29) */
 body.is-aiming :is(#mission-hud,#shelter-tag,#duo-muted-badge,#mp-compass,#few-players,#mp-player-list,#dh-alarm,#threat-pill,#mood-bar,#combo-pill,#interact-prompt){display:none!important;pointer-events:none!important}
+/* Sin miras antiguas: una sola retícula, sin arte viejo ni crosshair encima */
+#scope-overlay .scope-custom-art{display:none!important}
+body.scope-on .crosshair,body.scope-on #crosshair{display:none!important}
