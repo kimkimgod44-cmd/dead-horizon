@@ -7,14 +7,14 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 // ------------------------------------------------------------------ efectos de voz (Web Audio)
 export const VOICE_FX = [
-  { id: 'none', icon: '🎤', name: 'Normal' },
-  { id: 'squirrel', icon: '🐿', name: 'Ardilla' },
-  { id: 'giant', icon: '🦍', name: 'Gigante' },
-  { id: 'robot', icon: '🤖', name: 'Robot' },
+  { id: 'none', icon: '●', name: 'Normal' },
+  { id: 'squirrel', icon: '●', name: 'Ardilla' },
+  { id: 'giant', icon: '●', name: 'Gigante' },
+  { id: 'robot', icon: '●', name: 'Robot' },
   { id: 'radio', icon: '♪', name: 'Radio' },
-  { id: 'echo', icon: '🏔', name: 'Cueva' },
+  { id: 'echo', icon: '●', name: 'Cueva' },
   { id: 'zombie', icon: '▲', name: 'Zombi' },
-  { id: 'alien', icon: '👽', name: 'Alien' }
+  { id: 'alien', icon: '●', name: 'Alien' }
 ];
 
 // Cambio de tono con dos líneas de retardo moduladas (técnica "Jungle")
@@ -404,7 +404,7 @@ export class VoiceChat {
     if (st) st.textContent = !inRoom ? 'Entra a una sala' : (this.active ? (this.muted ? 'Silenciado' : (this.ptt ? 'Pulsar para hablar' : 'Micrófono abierto')) : 'Desactivada');
     st && st.classList.toggle('on', this.active);
     if (join) { join.textContent = this.active ? 'SALIR DE LA VOZ' : 'ACTIVAR VOZ'; join.disabled = !inRoom && !this.active; join.classList.toggle('danger', this.active); join.classList.toggle('primary', !this.active); }
-    if (mute) { mute.disabled = !this.active; mute.textContent = this.muted ? '♪ ACTIVAR MICRÓFONO' : '🎤 SILENCIARME'; }
+    if (mute) { mute.disabled = !this.active; mute.textContent = this.muted ? '♪ ACTIVAR MICRÓFONO' : '● SILENCIARME'; }
     if (mode) { mode.disabled = !this.active; mode.textContent = this.ptt ? 'MODO: PULSAR PARA HABLAR' : 'MODO: MICRÓFONO ABIERTO'; }
     if (talk) { talk.hidden = !(this.active && this.ptt); talk.classList.toggle('held', this.talking); }
     const fxBox = $('voice-fx');
@@ -412,7 +412,7 @@ export class VoiceChat {
       fxBox.innerHTML = VOICE_FX.map((f) => `<button type="button" class="voice-chip${f.id === this.fx ? ' sel' : ''}" data-fx="${f.id}"><span>${f.icon}</span>${esc(f.name)}</button>`).join('');
     }
     const mon = $('voice-monitor');
-    if (mon) { mon.disabled = !this.active; mon.classList.toggle('sel', this.monitor); mon.textContent = this.monitor ? '👂 ESCUCHÁNDOME' : '👂 ESCUCHARME'; }
+    if (mon) { mon.disabled = !this.active; mon.classList.toggle('sel', this.monitor); mon.textContent = this.monitor ? '● ESCUCHÁNDOME' : '● ESCUCHARME'; }
     const list = $('voice-list');
     if (list) {
       const names = this.members();

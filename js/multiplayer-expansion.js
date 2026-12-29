@@ -5,7 +5,7 @@ export class MultiplayerExpansion {
   constructor(game, mpClient) {
     this.game = game;
     this.mp = mpClient;
-    this.emotes = ['👋 SALUDAR', '▲ ALERTA', '✚ AYUDA', '▣ SUBE', '◎ AQUÍ', '👍 OK'];
+    this.emotes = ['● SALUDAR', '▲ ALERTA', '✚ AYUDA', '▣ SUBE', '◎ AQUÍ', '● OK'];
     this.teamShareEnabled = true;
     this.teamPings = [];
     this.markers = new Map();
@@ -20,10 +20,10 @@ export class MultiplayerExpansion {
     wrap.style.cssText = 'position:fixed;right:18px;top:110px;z-index:58;display:none;flex-direction:column;gap:6px;pointer-events:auto;';
     wrap.innerHTML = `
       <div id="mp-quick-actions" style="display:flex;gap:6px;flex-wrap:wrap;max-width:240px;justify-content:flex-end;">
-        <button class="btn-mp-quick" data-mp-act="emote" title="Enviar gesto rápido">💬 GESTO</button>
+        <button class="btn-mp-quick" data-mp-act="emote" title="Enviar gesto rápido">● GESTO</button>
         <button class="btn-mp-quick" data-mp-act="share_ammo" title="Compartir munición con compañero cercano">▣ MUNICIÓN</button>
         <button class="btn-mp-quick" data-mp-act="share_med" title="Dar vendaje a compañero">✚ CURAR</button>
-        <button class="btn-mp-quick" data-mp-act="radar_scan" title="Escanear amenazas del sector">📡 RADAR</button>
+        <button class="btn-mp-quick" data-mp-act="radar_scan" title="Escanear amenazas del sector">● RADAR</button>
       </div>
       <div id="mp-emote-menu" style="display:none;background:rgba(12,20,16,0.92);border:1px solid rgba(199,255,61,0.4);border-radius:10px;padding:6px;gap:4px;flex-direction:column;"></div>
     `;
@@ -69,11 +69,11 @@ export class MultiplayerExpansion {
   fireDistressBeacon() {
     const p = this.game.player.position;
     this.mp.send({ type: 'beacon_flare', x: p.x, y: p.y + 15, z: p.z, user: this.game.username });
-    this.game.depth3?.showToast('🚨 Bengala de socorro enviada al equipo.', 3000);
+    this.game.depth3?.showToast('● Bengala de socorro enviada al equipo.', 3000);
   }
 
   onBeaconFlare(d) {
-    this.game.depth3?.showToast(`🚨 ${d.user || 'Un compañero'} lanzó una bengala de socorro.`, 4000);
+    this.game.depth3?.showToast(`● ${d.user || 'Un compañero'} lanzó una bengala de socorro.`, 4000);
     this.game.audio?.hordeHorn();
   }
 
@@ -105,7 +105,7 @@ export class MultiplayerExpansion {
 
   onReceiveAmmo(d) {
     this.game.inventory?.addItem(d.ammoType || 'ammo_pistol', d.qty || 10);
-    this.game.depth3?.showToast(`🎁 ${d.from || 'Tu compañero'} te dio ${d.qty} rondas de munición.`, 4000);
+    this.game.depth3?.showToast(`● ${d.from || 'Tu compañero'} te dio ${d.qty} rondas de munición.`, 4000);
     this.game.audio?.step();
   }
 
@@ -138,7 +138,7 @@ export class MultiplayerExpansion {
     if (this.game.player) {
       this.game.player.health = Math.min(100, this.game.player.health + (d.hp || 30));
       this.game.updateHUD();
-      this.game.depth3?.showToast(`💚 ${d.from || 'Tu compañero'} te curó +${d.hp} de salud.`, 4000);
+      this.game.depth3?.showToast(`● ${d.from || 'Tu compañero'} te curó +${d.hp} de salud.`, 4000);
     }
   }
 
@@ -155,13 +155,13 @@ export class MultiplayerExpansion {
 
   // 6. Escaneo de radar compartido (revela zombis y botín a ambos)
   teamRadarScan() {
-    this.game.depth3?.showToast('📡 Escaneo de radar activo: marcando infectados del sector.', 3000);
+    this.game.depth3?.showToast('● Escaneo de radar activo: marcando infectados del sector.', 3000);
     const p = this.game.player.position;
     this.mp.send({ type: 'radar_ping', x: p.x, z: p.z, user: this.game.username });
   }
 
   onRadarPing(d) {
-    this.game.depth3?.showToast(`📡 ${d.user || 'El equipo'} activó radar táctico.`, 3000);
+    this.game.depth3?.showToast(`● ${d.user || 'El equipo'} activó radar táctico.`, 3000);
     // Pulso acústico
     this.game.audio?.noiseBurst(0.18, 980, 2.0, 0.2);
   }

@@ -54,7 +54,7 @@ export function initLobbyFF(game) {
   const grid = modal.querySelector('.lbm-grid');
   const draw = () => {
     grid.innerHTML = MAPS.map((m) => `<button type="button" class="lbm-item${m.id === activeMap() ? ' sel' : ''}" data-map="${m.id}">
-      <span class="lbm-img" style="${m.img ? `background-image:url('${m.img}')` : 'background:linear-gradient(135deg,#243126,#0d140f)'}">${m.img ? '' : '🏙'}</span>
+      <span class="lbm-img" style="${m.img ? `background-image:url('${m.img}')` : 'background:linear-gradient(135deg,#243126,#0d140f)'}">${m.img ? '' : '●'}</span>
       <b>${m.name}</b><small>${m.desc}</small>${m.id === activeMap() ? '<em>✔ ACTIVO</em>' : ''}</button>`).join('');
   };
   setInterval(label, 2000);
@@ -82,7 +82,7 @@ export function initLobbyFF(game) {
       const p = game.player && game.player.position; if (!p || game.state !== 'playing') return;
       const h = terrainH(p.x, p.z);
       if (h > -3.2) { safe = { x: p.x, z: p.z }; return; }
-      if (safe) { p.x = safe.x; p.z = safe.z; game.depth3?.showToast?.('🌊 Límite del mapa: mar profundo', 2200); }
+      if (safe) { p.x = safe.x; p.z = safe.z; game.depth3?.showToast?.('● Límite del mapa: mar profundo', 2200); }
     }, 250);
   }
 }

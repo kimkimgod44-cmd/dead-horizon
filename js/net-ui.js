@@ -367,7 +367,7 @@ export class NetUI {
       this.unread[key] = (this.unread[key] || 0) + 1;
       this._updateUnread();
       if (this._chatOpen() && this.tab === 'friends') this._renderFriendChips();
-      this.toast('💬 ' + m.from + ': ' + m.text, 4200);
+      this.toast('● ' + m.from + ': ' + m.text, 4200);
     }
   }
 
@@ -458,7 +458,7 @@ export class NetUI {
     if (card) {
       card.hidden = !room;
       const img = card.querySelector('.rmc-img');
-      if (img) { img.style.backgroundImage = mi.img ? `url('${mi.img}')` : 'linear-gradient(135deg,#243126,#0d140f)'; img.textContent = mi.img ? '' : '🏙'; }
+      if (img) { img.style.backgroundImage = mi.img ? `url('${mi.img}')` : 'linear-gradient(135deg,#243126,#0d140f)'; img.textContent = mi.img ? '' : '●'; }
       const nm = card.querySelector('.rmc-name'); if (nm) nm.textContent = mi.name;
       const chg = card.querySelector('.rmc-change'); if (chg) chg.hidden = !isHost;
       const note = card.querySelector('.rmc-note'); if (note) note.textContent = isHost ? 'Tú eliges el mapa de la sala.' : 'El anfitrión elige el mapa.';
@@ -511,7 +511,7 @@ export class NetUI {
         : `<button class="btn" data-join-room="${esc(r.code)}" type="button">UNIRSE</button>`;
       const status = r.expiresAt ? 'Vacía · se elimina en ' + Math.max(0, Math.ceil((r.expiresAt - Date.now()) / 60000)) + ' min' : r.started ? 'En partida' : 'Esperando';
       return `<div class="fr-row room-browser-row">
-        <span class="fr-avatar">🌐</span>
+        <span class="fr-avatar">●</span>
         <div class="fr-info"><b>${esc(r.code)} · ${esc(r.host || 'Sin anfitrión')}</b>
           <small>${r.count}/${maxPlayers} jugadores · ${esc(r.mode === 'cooperativo' ? 'Cooperativo' : (r.mode || 'Cooperativo'))} · ${esc(difficultyName(r.difficulty))} · ${esc(ROOM_MAPS[r.map]?.name || 'Mundo original')} · ${esc(status)} · ${esc(pingLabel)}</small>
           <small class="room-browser-players">${esc((r.names || []).join(', '))}</small>

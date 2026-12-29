@@ -708,7 +708,7 @@ class DeadHorizon {
     const updateClock = () => {
       if (!clockPill) return;
       const d = new Date();
-      clockPill.textContent = `🕒 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      clockPill.textContent = `● ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
     };
     updateClock();
     setInterval(updateClock, 15000);
@@ -717,16 +717,16 @@ class DeadHorizon {
     const pingPill = document.getElementById('lb-ping-pill');
     const measurePing = async () => {
       if (!pingPill) return;
-      if (!navigator.onLine) { pingPill.textContent = '📶 Sin conexión'; return; }
+      if (!navigator.onLine) { pingPill.textContent = '● Sin conexión'; return; }
       const t0 = performance.now();
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 4000);
         await fetch(getApiBase() + '/', { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
         clearTimeout(timer);
-        pingPill.textContent = `📶 Ping: ${Math.round(performance.now() - t0)} ms`;
+        pingPill.textContent = `● Ping: ${Math.round(performance.now() - t0)} ms`;
       } catch (e) {
-        pingPill.textContent = '📶 Servidor dormido';
+        pingPill.textContent = '● Servidor dormido';
       }
     };
     setTimeout(measurePing, 2500);
@@ -744,7 +744,7 @@ class DeadHorizon {
       streak.last = todayKey;
       try { localStorage.setItem(K_STREAK, JSON.stringify(streak)); } catch (e) { /* sin almacenamiento */ }
     }
-    if (streakPill) streakPill.textContent = `🔥 Racha: ${streak.days || 1} día${(streak.days || 1) === 1 ? '' : 's'}`;
+    if (streakPill) streakPill.textContent = `● Racha: ${streak.days || 1} día${(streak.days || 1) === 1 ? '' : 's'}`;
 
     // Ticker de consejos
     const TIPS = [
@@ -950,14 +950,14 @@ class DeadHorizon {
       const lightBtn = document.createElement('button');
       lightBtn.id = 'btn-flashlight';
       lightBtn.className = 'btn';
-      lightBtn.textContent = '🔦'; lightBtn.title = 'Linterna'; lightBtn.setAttribute('aria-label', 'Linterna');
+      lightBtn.textContent = '●'; lightBtn.title = 'Linterna'; lightBtn.setAttribute('aria-label', 'Linterna');
       lightBtn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       lightBtn.addEventListener('click', () => this.toggleFlashlight());
       this.hud.appendChild(lightBtn);
       const crouchBtn = document.createElement('button');
       crouchBtn.id = 'btn-crouch';
       crouchBtn.className = 'btn';
-      crouchBtn.textContent = '🙇🏻'; crouchBtn.title = 'Agacharse'; crouchBtn.setAttribute('aria-label', 'Agacharse');
+      crouchBtn.textContent = '●●'; crouchBtn.title = 'Agacharse'; crouchBtn.setAttribute('aria-label', 'Agacharse');
       crouchBtn.style.cssText = 'position:absolute;top:168px;right:12px;z-index:20;pointer-events:auto;padding:6px 10px;font-size:12px';
       crouchBtn.addEventListener('click', () => this.toggleCrouch());
       this.hud.appendChild(crouchBtn);
@@ -1561,7 +1561,7 @@ class DeadHorizon {
           applyCustomTheme(t.color);
           el.classList.add('active');
           try { localStorage.setItem(K_LB_THEME, 'custom:' + t.color); } catch (e) { /* sin almacenamiento */ }
-          if (this.depth3?.showToast) this.depth3.showToast(`🎨 Tema "${t.name}" aplicado`, 2200);
+          if (this.depth3?.showToast) this.depth3.showToast(`● Tema "${t.name}" aplicado`, 2200);
           if (this.audio?.noiseBurst) this.audio.noiseBurst(0.1, 1050, 1.6, 0.14);
         });
         el.querySelector('.lb-custom-del')?.addEventListener('click', (ev) => {
@@ -1600,7 +1600,7 @@ class DeadHorizon {
         paintTheme(t);
         try { localStorage.setItem(K_LB_THEME, t); } catch (e) { /* sin almacenamiento */ }
         document.querySelectorAll('.lb-custom-item').forEach((el) => el.classList.remove('active'));
-        if (this.depth3?.showToast) this.depth3.showToast(`🎨 Tema del lobby: ${t.toUpperCase()}`, 2200);
+        if (this.depth3?.showToast) this.depth3.showToast(`● Tema del lobby: ${t.toUpperCase()}`, 2200);
         if (this.audio?.noiseBurst) this.audio.noiseBurst(0.1, 1000, 1.6, 0.14);
       });
     });
@@ -1794,7 +1794,7 @@ class DeadHorizon {
 
     // 5. Notificar al jugador
     if (this.depth3?.showToast) {
-      this.depth3.showToast('🚀 MODO FLUIDO: Sombras OFF, resolución adaptada y shaders optimizados', 4000);
+      this.depth3.showToast('● MODO FLUIDO: Sombras OFF, resolución adaptada y shaders optimizados', 4000);
     }
   }
 
@@ -4306,7 +4306,7 @@ class DeadHorizon {
       this.updateJets(dt);
       const crouched = this.player.crouching;
       const hidden = (darkness > 0.5 && !this.flashlightOn) || crouched;
-      const label = crouched ? (darkness > 0.5 && !this.flashlightOn ? '🕶 SIGILO MÁXIMO' : '🕶 AGACHADO') : '🕶 SIGILO';
+      const label = crouched ? (darkness > 0.5 && !this.flashlightOn ? '● SIGILO MÁXIMO' : '● AGACHADO') : '● SIGILO';
       if (this._hidden !== hidden || this._hiddenLabel !== label) {
         this._hidden = hidden;
         this._hiddenLabel = label;
@@ -4536,7 +4536,7 @@ class DeadHorizon {
     }
     document.body.classList.toggle('first-person', fp);
     const btn = document.getElementById('btn-view-toggle');
-    if (btn) btn.textContent = fp ? '👁 1ª PERSONA' : '👁 3ª PERSONA';
+    if (btn) btn.textContent = fp ? '● 1ª PERSONA' : '● 3ª PERSONA';
   }
 
   toggleView() {
@@ -4983,10 +4983,10 @@ class DeadHorizon {
       } else if (this._modifier === 'night') {
         this._nightEternal = true;
         document.body.classList.add('dh-night-eternal');
-        this.inventoryUI?.showToast('🌑 NOCHE ETERNA: usa la mira nocturna', 4200);
+        this.inventoryUI?.showToast('● NOCHE ETERNA: usa la mira nocturna', 4200);
       } else if (this._modifier === 'horde') {
         if (this.zombies) { this.zombies.hordeMultiplier = 10; this.zombies.endless = true; }
-        this.inventoryUI?.showToast('🔥 HORDA x10: oleadas gigantes sin descanso', 4200);
+        this.inventoryUI?.showToast('● HORDA x10: oleadas gigantes sin descanso', 4200);
       }
     }
 

@@ -1,7 +1,7 @@
 /* Ajustes de disposición del lobby (solo presentación).
    1) La placa del jugador va bajo el personaje y no tapa el modelo ni el arrastre para girar.
    2) La tarjeta del pase no tapa el botón LOGROS: se mueve al margen libre de la escena.
-   3) El botón 🩺 de diagnóstico no tapa MODOS: la barra inferior deja un hueco a la izquierda. */
+   3) El botón ● de diagnóstico no tapa MODOS: la barra inferior deja un hueco a la izquierda. */
 #screen-menu .lb-center .lb-plate{top:auto!important;bottom:4px!important;height:auto!important;max-height:none!important;pointer-events:none!important;}
 #screen-menu .lb-center .lb-plate-box{pointer-events:auto!important;}
 #ff-pass{left:104px!important;bottom:86px!important;}

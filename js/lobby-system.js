@@ -111,7 +111,7 @@ const RESERVED = ['admin', 'administrador', 'moderador', 'mod', 'soporte', 'sist
 
 export const RANKS = RANK_STEPS;
 
-const CLASS_ICON = { Pistola: '⚔', Subfusil: '⚔', Fusil: '⚔', Escopeta: '⚔', Francotirador: '◎', Ametralladora: '💥', 'Cuerpo a cuerpo': '🔪' };
+const CLASS_ICON = { Pistola: '⚔', Subfusil: '⚔', Fusil: '⚔', Escopeta: '⚔', Francotirador: '◎', Ametralladora: '●', 'Cuerpo a cuerpo': '●' };
 
 function readJSON(key, fallback) {
   try {
@@ -421,7 +421,7 @@ export class LobbySystem {
               statsGrid.innerHTML = `
                 <div class="st-card"><small>Bajas confirmadas</small><strong>☠ ${s.kills}</strong></div>
                 <div class="st-card"><small>Partidas jugadas</small><strong>▶ ${s.matches}</strong></div>
-                <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd2}</strong></div>
+                <div class="st-card"><small>Bajas por muerte</small><strong>● ${kd2}</strong></div>
                 <div class="st-card"><small>Mejor racha</small><strong>▲ ${s.bestStreak || 0}</strong></div>`;
             } else if (statsGrid) {
               statsGrid.innerHTML = '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Este jugador aún no sincroniza sus partidas.</p>';
@@ -1610,7 +1610,7 @@ export class LobbySystem {
       statsGrid.innerHTML = `
         <div class="st-card"><small>Bajas confirmadas</small><strong>☠ ${kills}</strong></div>
         <div class="st-card"><small>Partidas jugadas</small><strong>▶ ${matches}</strong></div>
-        <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd}</strong></div>
+        <div class="st-card"><small>Bajas por muerte</small><strong>● ${kd}</strong></div>
         <div class="st-card"><small>Mejor racha</small><strong>▲ ${st ? (st.bestStreak || 0) : dash}</strong></div>
       ` + (own ? '' : '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Las estadísticas de otros jugadores aún no están disponibles.</p>');
     }
@@ -1631,12 +1631,12 @@ export class LobbySystem {
     };
   }
 
-  // Pinta ● conectado / ▶ jugando / 🔴 desconectado en la esquina inferior izquierda de cada icono
+  // Pinta ● conectado / ▶ jugando / ● desconectado en la esquina inferior izquierda de cada icono
   _paintPresence() {
     const mp = this.game && this.game.multiplayer;
     document.querySelectorAll('.status-dot[data-presence-nick]').forEach((el) => {
       const st = mp && mp.presenceOf ? mp.presenceOf(el.dataset.presenceNick) : 'offline';
-      el.textContent = st === 'playing' ? '▶' : st === 'online' ? '●' : '🔴';
+      el.textContent = st === 'playing' ? '▶' : st === 'online' ? '●' : '●';
       el.title = st === 'playing' ? 'Jugando' : st === 'online' ? 'Conectado' : 'Desconectado';
     });
   }
@@ -1710,18 +1710,18 @@ export class LobbySystem {
     const kd = s.deaths > 0 ? (s.kills / s.deaths).toFixed(1) : String(s.kills);
     const cards = [
       ['☠', 'Bajas totales', s.kills],
-      ['🏅', 'Mejor partida (bajas)', s.bestKills],
+      ['●', 'Mejor partida (bajas)', s.bestKills],
       ['▣', 'Días máximos', s.maxDays],
       ['⏱', 'Mayor tiempo vivo', fmtTime(s.maxTime)],
-      ['🕒', 'Tiempo total jugado', fmtTime(s.timeTotal)],
+      ['●', 'Tiempo total jugado', fmtTime(s.timeTotal)],
       ['▶', 'Partidas jugadas', s.matches],
       ['☠', 'Muertes', s.deaths],
-      ['🚁', 'Extracciones', s.victories],
-      ['📈', 'Bajas por muerte', kd],
-      ['🧭', 'Distancia recorrida', (s.distance / 1000).toFixed(1) + ' km'],
+      ['●', 'Extracciones', s.victories],
+      ['●', 'Bajas por muerte', kd],
+      ['●', 'Distancia recorrida', (s.distance / 1000).toFixed(1) + ' km'],
       ['⚔', 'Armas conseguidas', `${this.ownedCount()} / ${this.allWeapons().length}`],
       ['★', 'XP total', this.xp],
-      ['🏅', 'Rango', `${this.rank.icon} ${this.rank.name} · ${this.rp} PR`]
+      ['●', 'Rango', `${this.rank.icon} ${this.rank.name} · ${this.rp} PR`]
     ];
     document.getElementById('stats-grid').innerHTML = cards.map(([icon, label, value]) => `
       <div class="st-card"><span class="st-icon">${icon}</span><small>${label}</small><strong>${esc(value)}</strong></div>`).join('');
@@ -2213,7 +2213,7 @@ export class LobbySystem {
       const price = parseInt((priceTxt.match(/\d+/) || ['0'])[0], 10);
       const lbl = btn ? btn.textContent.trim() : '';
       items.push({
-        key: 'banner:' + (btn ? btn.dataset.bannerId : txt(card, 'strong')), cat: 'banners', icon: '🎨', art,
+        key: 'banner:' + (btn ? btn.dataset.bannerId : txt(card, 'strong')), cat: 'banners', icon: '●', art,
         name: txt(card, 'strong'), desc: txt(card, 'small'), price, label: lbl || 'COMPRAR',
         state: btn && btn.classList.contains('btn-shop-equip') ? (/EQUIPADO/.test(lbl) ? 'equipped' : 'owned') : 'buy', btn
       });
@@ -2487,7 +2487,7 @@ export class LobbySystem {
         const claimBtn = document.getElementById('btn-crate-claim');
 
         // Iconos de caja cerrada diferenciados por rareza
-        const closedIcon = type === 'legendary' ? '◉' : (type === 'military' ? '🧰' : '▣');
+        const closedIcon = type === 'legendary' ? '◉' : (type === 'military' ? '●' : '▣');
         const rarityBadge = type === 'legendary' ? '★ LEGENDARIO MÍTICO' : (type === 'military' ? '★ ÉLITE MILITAR' : '● COMÚN TÁCTICO');
         const rarityColor = type === 'legendary' ? '#ffd453' : (type === 'military' ? '#c7ff3d' : '#7fe0c0');
 
@@ -3679,7 +3679,7 @@ export class LobbySystem {
             <span class="lead-rank">#${index + 1}</span>
             <span class="lead-name"><strong>${esc(row.username)}</strong><small>Registro recibido por el servidor · No verificado</small></span>
             <span class="lead-val kills">☠ ${Number(row.kills).toLocaleString('es-MX')}</span>
-            <span class="lead-val days">🌊 Ola ${Number(row.wave_reached).toLocaleString('es-MX')}</span>
+            <span class="lead-val days">● Ola ${Number(row.wave_reached).toLocaleString('es-MX')}</span>
             <span class="lead-val time">⏱ ${esc(duration)}</span>
           </div>`;
         }).join('');

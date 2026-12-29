@@ -57,7 +57,7 @@ export function initCombatExpansion(game) {
   // -------------------------------------------------------------
   const tdPrompt = document.createElement('div');
   tdPrompt.id = 'takedown-prompt';
-  tdPrompt.innerHTML = '<b>🗡</b><span>EJECUTAR EN SILENCIO</span>';
+  tdPrompt.innerHTML = '<b>●</b><span>EJECUTAR EN SILENCIO</span>';
   document.body.appendChild(tdPrompt);
 
   let nearVictim = null;
@@ -97,7 +97,7 @@ export function initCombatExpansion(game) {
       zm.damage(z, 999, { zone: 'head', object: z.model, point: p, direction: camera.getWorldDirection(new THREE.Vector3()), stagger: true });
       if (game.effects && game.effects.bloodBurst) game.effects.bloodBurst(p, true);
     }
-    if (game.depth3?.showToast) game.depth3.showToast('🗡 ¡Eliminación silenciosa!', 2200);
+    if (game.depth3?.showToast) game.depth3.showToast('● ¡Eliminación silenciosa!', 2200);
   };
 
   tdPrompt.addEventListener('pointerdown', (e) => { e.preventDefault(); performTakedown(); });
@@ -130,7 +130,7 @@ export function initCombatExpansion(game) {
 
     traps.push({ mesh, led, pos: mesh.position.clone(), active: true, armT: 1.5 });
     if (navigator.vibrate) navigator.vibrate(35);
-    if (game.depth3?.showToast) game.depth3.showToast(`💣 Mina colocada. Restantes: ${mineStock}`, 2400);
+    if (game.depth3?.showToast) game.depth3.showToast(`● Mina colocada. Restantes: ${mineStock}`, 2400);
   };
 
   const trapBtn = document.querySelector('.icon-btn-action[data-action="trap"], button[data-action="trap"], #btn-trap');

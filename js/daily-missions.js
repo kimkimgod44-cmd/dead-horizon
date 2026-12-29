@@ -176,7 +176,7 @@ export class DailyMissions {
     }
 
     this.deliverPendingRewards();
-    this.toast(`🎁 ¡Misión completada! Recompensa registrada: ${isWeekly ? '★ Cofre Militar Élite' : '🧰 Caja de Suministros'}`);
+    this.toast(`● ¡Misión completada! Recompensa registrada: ${isWeekly ? '★ Cofre Militar Élite' : '● Caja de Suministros'}`);
     if (completesDailySet) {
       this.toast(`★ ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo (+150 ◉)`);
       if (this.game.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 1300, 2.2, 0.35);
@@ -249,7 +249,7 @@ export class DailyMissions {
     const row = (m) => {
       const pct = Math.min(100, Math.round((m.prog / m.need) * 100));
       const shown = Math.floor(m.prog);
-      const crateBadge = m.tier === 2 ? '★ Cofre Militar' : '🧰 Caja Suministros';
+      const crateBadge = m.tier === 2 ? '★ Cofre Militar' : '● Caja Suministros';
       return `<div class="dm-row${m.done ? ' done' : ''}">
         <div class="dm-top">
           <span>${this.def(m).text(m.need)}</span>

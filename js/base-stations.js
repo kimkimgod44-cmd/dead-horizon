@@ -47,21 +47,21 @@ const BASE_STATIONS = [
       const b = g.depth && g.depth.body;
       if (b) { b.sleep = Math.max(0, b.sleep - 60); b.fear = Math.max(0, (b.fear || 0) - 35); }
       g.player.heal(15);
-      g.inventoryUI.showToast('😴 Descansaste: menos sueño y miedo. Guardando partida…', 3000);
+      g.inventoryUI.showToast('● Descansaste: menos sueño y miedo. Guardando partida…', 3000);
       if (g.autoSave) g.autoSave();
     } },
   { id: 'med',   x: 9,     z: -3,   cd: 120, label: 'Atención médica', use(g) {
       if (g.player.health >= 100) { g.inventoryUI.showToast('Tu salud ya está al máximo.'); return false; }
       g.player.heal(45);
       g.audio.heal();
-      g.inventoryUI.showToast('🩺 El puesto médico te curó 45 de salud.', 3000);
+      g.inventoryUI.showToast('● El puesto médico te curó 45 de salud.', 3000);
     } },
   { id: 'water', x: -16,    z: 8,    cd: 20,  label: 'Beber agua', use(g) {
       const b = g.depth && g.depth.body;
       if (!b || b.thirst < 8) { g.inventoryUI.showToast('No tienes sed.'); return false; }
       b.thirst = Math.max(0, b.thirst - 55);
       g.player.stamina = Math.min(100, (g.player.stamina || 0) + 30);
-      g.inventoryUI.showToast('💧 Bebiste del depósito: −55 de sed.', 2600);
+      g.inventoryUI.showToast('● Bebiste del depósito: −55 de sed.', 2600);
     } },
   { id: 'ammo',  x: 17,     z: -10,  cd: 180, label: 'Reponer munición del armero', use(g) {
       const w = g.weapons.current;
@@ -138,7 +138,7 @@ export class BaseStations {
     // Alarma 30 s antes de la horda
     if (this.lastHorde > 30 && t <= 30 && t > 0 && !this.alarmed) {
       this.alarmed = true;
-      g.inventoryUI.showToast('🚨 ¡ALARMA! Horda en 30 segundos. Prepara las defensas.', 5000);
+      g.inventoryUI.showToast('● ¡ALARMA! Horda en 30 segundos. Prepara las defensas.', 5000);
       for (let i = 0; i < 4; i++) setTimeout(() => { try { g.audio.noiseBurst(0.35, i % 2 ? 620 : 880, 2.0, 0.3); } catch (e) { /* sin audio */ } }, i * 450);
       if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
     }

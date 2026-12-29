@@ -155,7 +155,7 @@ export class Power {
     if (!this.btn) return;
     const u = this.nearest();
     this.btn.style.display = u ? 'block' : 'none';
-    if (u) this.btn.textContent = u.on ? (this.isNight() ? '▲✖ APAGAR' : '▲✔ ENCENDIDO 🌙') : '▲✔ ENCENDER';
+    if (u) this.btn.textContent = u.on ? (this.isNight() ? '▲✖ APAGAR' : '▲✔ ENCENDIDO ●') : '▲✔ ENCENDER';
     const f = this.nearestFridge();
     if (this.fridgeBtn) {
       this.fridgeBtn.style.display = f ? 'block' : 'none';

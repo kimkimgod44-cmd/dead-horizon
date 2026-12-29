@@ -2,17 +2,17 @@
 const K = 'cloneXit.skills.v1';
 export const SKILLS = {
   punteria:      { icon: '◎', name: 'Puntería', desc: 'Menos retroceso y dispersión al disparar', per: '−2,2 % retroceso por nivel', how: 'Elimina infectados (más con disparos a la cabeza)' },
-  resistencia:   { icon: '🫁', name: 'Resistencia', desc: 'Recuperas el aliento más rápido al correr', per: '+3 % recuperación por nivel', how: 'Corre' },
+  resistencia:   { icon: '●', name: 'Resistencia', desc: 'Recuperas el aliento más rápido al correr', per: '+3 % recuperación por nivel', how: 'Corre' },
   supervivencia: { icon: '◆', name: 'Supervivencia', desc: 'Menos probabilidad de sangrar y heridas más leves', per: '−3 % sangrado por nivel', how: 'Recibe daño y sobrevive' },
-  manos:         { icon: '🧤', name: 'Manos rápidas', desc: 'Recargas más rápido', per: '−2,5 % tiempo de recarga por nivel', how: 'Recarga tus armas' },
-  sigilo:        { icon: '🥷', name: 'Sigilo', desc: 'Tus pasos hacen menos ruido y atraen menos infectados', per: '−2,5 % ruido de pasos por nivel', how: 'Muévete agachado' },
-  fuerza:        { icon: '💪', name: 'Carga', desc: 'Puedes llevar más peso en la mochila', per: '+1 kg de capacidad por nivel', how: 'Camina cargando más de 20 kg' },
-  agilidad:      { icon: '👟', name: 'Agilidad', desc: 'Te mueves más rápido', per: '+0,8 % velocidad por nivel', how: 'Corre y salta' },
-  cuerpo:        { icon: '🔪', name: 'Cuerpo a cuerpo', desc: 'Más daño con armas blancas', per: '+2,5 % daño por nivel', how: 'Golpea infectados con arma blanca' },
+  manos:         { icon: '●', name: 'Manos rápidas', desc: 'Recargas más rápido', per: '−2,5 % tiempo de recarga por nivel', how: 'Recarga tus armas' },
+  sigilo:        { icon: '●', name: 'Sigilo', desc: 'Tus pasos hacen menos ruido y atraen menos infectados', per: '−2,5 % ruido de pasos por nivel', how: 'Muévete agachado' },
+  fuerza:        { icon: '●', name: 'Carga', desc: 'Puedes llevar más peso en la mochila', per: '+1 kg de capacidad por nivel', how: 'Camina cargando más de 20 kg' },
+  agilidad:      { icon: '●', name: 'Agilidad', desc: 'Te mueves más rápido', per: '+0,8 % velocidad por nivel', how: 'Corre y salta' },
+  cuerpo:        { icon: '●', name: 'Cuerpo a cuerpo', desc: 'Más daño con armas blancas', per: '+2,5 % daño por nivel', how: 'Golpea infectados con arma blanca' },
   medicina:      { icon: '✚', name: 'Primeros auxilios', desc: 'Vendas y botiquines curan más', per: '+3 % curación por nivel', how: 'Usa vendas y botiquines' },
-  metabolismo:   { icon: '🍖', name: 'Metabolismo', desc: 'El hambre y la sed suben más despacio', per: '−2,5 % hambre y sed por nivel', how: 'Come y bebe' },
+  metabolismo:   { icon: '●', name: 'Metabolismo', desc: 'El hambre y la sed suben más despacio', per: '−2,5 % hambre y sed por nivel', how: 'Come y bebe' },
   carronero:     { icon: '▣', name: 'Carroñero', desc: 'Más probabilidad de botín extra en las cajas', per: '+4 % de botín extra por nivel', how: 'Abre cajas de botín' },
-  ojo:           { icon: '🦅', name: 'Ojo de águila', desc: 'La asistencia de puntería llega más lejos de tu mira', per: '+3 % radio y fuerza de asistencia por nivel', how: 'Acierta disparos a más de 25 m' }
+  ojo:           { icon: '●', name: 'Ojo de águila', desc: 'La asistencia de puntería llega más lejos de tu mira', per: '+3 % radio y fuerza de asistencia por nivel', how: 'Acierta disparos a más de 25 m' }
 };
 const need = (lvl) => 60 + lvl * 45;
 const MAX = 20;
@@ -53,7 +53,7 @@ export class Skills {
       const d3 = this.game.depth3;
       const newRank = RANKS.find((r) => r.at === d.lvl);
       if (d3 && d3.showToast) {
-        if (newRank && d.lvl > 0) d3.showToast(`🏅 ${SKILLS[id].icon} ${SKILLS[id].name}: ¡rango ${newRank.name.toUpperCase()}! Sus efectos mejoran un 10 % más`, 5500);
+        if (newRank && d.lvl > 0) d3.showToast(`● ${SKILLS[id].icon} ${SKILLS[id].name}: ¡rango ${newRank.name.toUpperCase()}! Sus efectos mejoran un 10 % más`, 5500);
         else d3.showToast(`${SKILLS[id].icon} ${SKILLS[id].name} nivel ${d.lvl}: ${SKILLS[id].per}`, 3500);
       }
     }

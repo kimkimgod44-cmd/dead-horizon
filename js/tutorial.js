@@ -105,10 +105,10 @@ export function startTutorial(force = false) {
 export function startPlayableTutorial(game) {
   if (!shouldShowTutorial() || document.getElementById('tut-pill')) return;
   const steps = [
-    '🕹 Muévete con el joystick',
-    '👀 Desliza para mirar alrededor',
-    '🔥 Toca FUEGO para disparar',
-    '🏠 Llega al Refugio Alpha'
+    '● Muévete con el joystick',
+    '● Desliza para mirar alrededor',
+    '● Toca FUEGO para disparar',
+    '● Llega al Refugio Alpha'
   ];
   let step = 0;
   const startPos = game.player.position.clone();
@@ -132,7 +132,7 @@ export function startPlayableTutorial(game) {
     startYaw = game.yaw || 0;
     if (step >= steps.length) {
       clearInterval(iv);
-      pill.textContent = '🎉 ¡Tutorial completado!';
+      pill.textContent = '● ¡Tutorial completado!';
       markTutorialDone();
       setTimeout(() => pill.remove(), 2600);
     } else paint();

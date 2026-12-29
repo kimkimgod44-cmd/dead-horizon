@@ -25,7 +25,7 @@ export function initMatchLog(game) {
     try {
       const up = r.rankAfter.index > r.rankBefore.index, down = r.rankAfter.index < r.rankBefore.index;
       const sign = sc.delta > 0 ? '+' : '';
-      const txt = `🏅 Rango: ${sign}${sc.delta} PR · ${r.rankAfter.name} (${r.after} PR)` + (up ? ' · ¡SUBISTE DE RANGO!' : down ? ' · bajaste de rango' : '');
+      const txt = `● Rango: ${sign}${sc.delta} PR · ${r.rankAfter.name} (${r.after} PR)` + (up ? ' · ¡SUBISTE DE RANGO!' : down ? ' · bajaste de rango' : '');
       game.depth3 && game.depth3.showToast && game.depth3.showToast(txt, 5200);
     } catch (_) {}
     return sc;
@@ -148,8 +148,8 @@ export function initMatchLog(game) {
         </div>
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;font-size:12px;margin-top:6px;opacity:.9;">
           <span>☠ Bajas: <b>${e.kills || 0}</b></span><span>▣ Día: <b>${e.days || 1}</b></span>
-          <span>⏱ Tiempo: <b>${esc(fmtTime(e.time))}</b></span><span>🧭 Distancia: <b>${((e.distance || 0) / 1000).toFixed(2)} km</b></span>
-          <span>◎ Explorado: <b>${e.explored || 0} zonas</b></span>${typeof e.rpDelta === 'number' ? `<span style="color:${e.rpDelta >= 0 ? '#c7ff3d' : '#ff6b5a'}">🏅 PR: <b>${e.rpDelta > 0 ? '+' : ''}${e.rpDelta}</b></span>` : '<span></span>'}
+          <span>⏱ Tiempo: <b>${esc(fmtTime(e.time))}</b></span><span>● Distancia: <b>${((e.distance || 0) / 1000).toFixed(2)} km</b></span>
+          <span>◎ Explorado: <b>${e.explored || 0} zonas</b></span>${typeof e.rpDelta === 'number' ? `<span style="color:${e.rpDelta >= 0 ? '#c7ff3d' : '#ff6b5a'}">● PR: <b>${e.rpDelta > 0 ? '+' : ''}${e.rpDelta}</b></span>` : '<span></span>'}
           ${e.weapon ? `<span style="grid-column:1/-1">⚔ Última arma: <b>${esc(e.weapon)}</b></span>` : ''}
         </div></div>`;
     }).join('');

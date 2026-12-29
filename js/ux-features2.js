@@ -4,16 +4,16 @@ const TIPS = ['Los infectados oyen los disparos: usa silenciador si quieres pasa
 export const FEATS2 = [
   { id: 'horde', icon: '☠', name: 'Alerta de horda', desc: 'Avisa cuando 6 o más infectados te persiguen.' },
   { id: 'alive', icon: '▲', name: 'Infectados vivos', desc: 'Contador de infectados en el mapa.' },
-  { id: 'critbeep', icon: '🚨', name: 'Pitido de vida crítica', desc: 'Alarma sonora con menos de 20 % de vida.' },
-  { id: 'carnav', icon: '🧭', name: 'Brújula al auto más cercano', desc: 'Distancia y flecha al vehículo más cercano.' },
-  { id: 'cardash', icon: '🏎', name: 'Velocímetro y estado del auto', desc: 'km/h y salud del vehículo, con aviso de daño.' },
-  { id: 'provis', icon: '🎒', name: 'Provisiones en pantalla', desc: 'Vendas, botiquines, comida y agua.' },
-  { id: 'summary', icon: '🏁', name: 'Resumen y récords al terminar', desc: 'Panel con tu partida y tus mejores marcas.' },
+  { id: 'critbeep', icon: '●', name: 'Pitido de vida crítica', desc: 'Alarma sonora con menos de 20 % de vida.' },
+  { id: 'carnav', icon: '●', name: 'Brújula al auto más cercano', desc: 'Distancia y flecha al vehículo más cercano.' },
+  { id: 'cardash', icon: '●', name: 'Velocímetro y estado del auto', desc: 'km/h y salud del vehículo, con aviso de daño.' },
+  { id: 'provis', icon: '●', name: 'Provisiones en pantalla', desc: 'Vendas, botiquines, comida y agua.' },
+  { id: 'summary', icon: '●', name: 'Resumen y récords al terminar', desc: 'Panel con tu partida y tus mejores marcas.' },
   { id: 'tips', icon: '★', name: 'Consejos de supervivencia', desc: 'Un consejo cada pocos minutos si no hay peligro.' },
-  { id: 'toastq', icon: '🗨', name: 'Avisos en fila', desc: 'Evita que los avisos se tapen entre sí o se repitan.' },
+  { id: 'toastq', icon: '●', name: 'Avisos en fila', desc: 'Evita que los avisos se tapen entre sí o se repitan.' },
   { id: 'saver', icon: '▲', name: 'Ahorro de batería automático', desc: 'Con menos de 20 % quita animaciones y baja la resolución.' },
-  { id: 'battery', icon: '🪫', name: 'Batería en pantalla', desc: 'Nivel de batería del teléfono.', def: false },
-  { id: 'fps', icon: '📈', name: 'Contador de FPS', desc: 'Fotogramas por segundo en pantalla.', def: false },
+  { id: 'battery', icon: '●', name: 'Batería en pantalla', desc: 'Nivel de batería del teléfono.', def: false },
+  { id: 'fps', icon: '●', name: 'Contador de FPS', desc: 'Fotogramas por segundo en pantalla.', def: false },
   { id: 'realclock', icon: '⌚', name: 'Hora real', desc: 'La hora de tu teléfono.', def: false },
   { id: 'mutebtn', icon: '♪', name: 'Silencio rápido', desc: 'Botón en el menú rápido (⋯) para silenciar el juego.' }
 ];
@@ -34,10 +34,10 @@ export function initFeatures2(g, api) {
     if (on('alive')) h += pill('b', `▲ ${g.zombies.aliveCount}`);
     const v = g.vehicles.active;
     if (on('carnav') && !v) { let best = null, bd = 150; for (const c of g.vehicles.vehicles) { if (c.exploded) continue; const d = Math.hypot(c.group.position.x - g.player.position.x, c.group.position.z - g.player.position.z); if (d < bd && d > 4) { bd = d; best = c; } } if (best) h += pill('b', `▣ ${Math.round(bd)} m ${arrowTo(best.group.position.x, best.group.position.z)}`); }
-    if (on('cardash') && v) { const hp = Math.round((v.health / v.maxHealth) * 100); h += pill('b', `🏎 ${Math.round(Math.abs(v.speed) * 3.6)} km/h`) + pill(hp < 30 ? 'z' : 'b', `🔧 ${hp}%`); if (hp < 30 && !carWarn) { carWarn = true; toast('🔧 El auto está muy dañado.', 2400); } if (hp > 50) carWarn = false; }
-    if (on('provis') && g.inventory) { const c = (id) => g.inventory.count(id); h += pill('b', `✚${c('bandage') + c('medkit')} 🍖${c('food') + c('food_conserved')} 💧${c('water')}`); }
+    if (on('cardash') && v) { const hp = Math.round((v.health / v.maxHealth) * 100); h += pill('b', `● ${Math.round(Math.abs(v.speed) * 3.6)} km/h`) + pill(hp < 30 ? 'z' : 'b', `● ${hp}%`); if (hp < 30 && !carWarn) { carWarn = true; toast('● El auto está muy dañado.', 2400); } if (hp > 50) carWarn = false; }
+    if (on('provis') && g.inventory) { const c = (id) => g.inventory.count(id); h += pill('b', `✚${c('bandage') + c('medkit')} ●${c('food') + c('food_conserved')} ●${c('water')}`); }
     if (on('battery') && batt) h += pill(batt.level < 0.2 && !batt.charging ? 'z' : 'b', `${batt.charging ? '▲' : '▲'} ${Math.round(batt.level * 100)}%`);
-    if (on('fps')) h += pill(fps < 25 ? 'z' : 'b', `📈 ${fps} FPS`);
+    if (on('fps')) h += pill(fps < 25 ? 'z' : 'b', `● ${fps} FPS`);
     if (on('realclock')) h += pill('b', '⌚ ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }));
     return h;
   });
@@ -77,7 +77,7 @@ export function initFeatures2(g, api) {
       const nr = []; if (k > (rec.kills || 0)) { rec.kills = k; nr.push('Más bajas'); } if (t > (rec.time || 0)) { rec.time = t; nr.push('Más tiempo vivo'); } if (acc > (rec.acc || 0) && sh > 10) { rec.acc = acc; nr.push('Mejor precisión'); } rec.runs = (rec.runs || 0) + 1;
       try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* */ }
       const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-      sum.innerHTML = `<div class="ux-an-card"><div class="ux-an-head"><b>🏁 RESUMEN DE LA PARTIDA</b><button type="button" id="ux-sum-x">✕</button></div><div class="ux-st-list">${row('Bajas', k)}${row('Headshots', hs)}${row('Precisión', acc + ' %')}${row('Distancia', dist + ' m')}${row('Tiempo', mmss(t))}</div>${nr.length ? `<div class="ux-an-sec">★ NUEVOS RÉCORDS: ${nr.join(' · ')}</div>` : ''}<div class="ux-an-sec">TUS RÉCORDS</div><div class="ux-st-list">${row('Más bajas', rec.kills || 0)}${row('Más tiempo vivo', mmss(rec.time || 0))}${row('Mejor precisión', (rec.acc || 0) + ' %')}${row('Partidas', rec.runs)}</div></div>`;
+      sum.innerHTML = `<div class="ux-an-card"><div class="ux-an-head"><b>● RESUMEN DE LA PARTIDA</b><button type="button" id="ux-sum-x">✕</button></div><div class="ux-st-list">${row('Bajas', k)}${row('Headshots', hs)}${row('Precisión', acc + ' %')}${row('Distancia', dist + ' m')}${row('Tiempo', mmss(t))}</div>${nr.length ? `<div class="ux-an-sec">★ NUEVOS RÉCORDS: ${nr.join(' · ')}</div>` : ''}<div class="ux-an-sec">TUS RÉCORDS</div><div class="ux-st-list">${row('Más bajas', rec.kills || 0)}${row('Más tiempo vivo', mmss(rec.time || 0))}${row('Mejor precisión', (rec.acc || 0) + ' %')}${row('Partidas', rec.runs)}</div></div>`;
       sum.hidden = false; document.getElementById('ux-sum-x').onclick = () => { sum.hidden = true; }; base = null;
     }
   }, 700);

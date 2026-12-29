@@ -41,7 +41,7 @@
     wTime.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     wDay.textContent = `DÍA ${g.environment.day || 1}`;
     const night = h < 6 || h > 20;
-    wPhase.textContent = night ? '🌙' : h < 8 || h > 18 ? '🌇' : '●';
+    wPhase.textContent = night ? '●' : h < 8 || h > 18 ? '●' : '●';
     watch.classList.toggle('night', night);
     watch.style.setProperty('--h', String((h % 12) / 12));
     watch.style.setProperty('--m', String((h % 1)));

@@ -20,7 +20,7 @@
     el.className = `lvl${level} show${charging ? ' charging' : ''}`;
     fill.style.width = Math.max(6, pct) + '%';
     txt.textContent = charging ? `${pct}% ▲` : `${pct}%`;
-    icon.textContent = charging ? '▲' : pct <= 10 ? '🪫' : '▲';
+    icon.textContent = charging ? '▲' : pct <= 10 ? '●' : '▲';
     if (pct <= 15 && !charging && !warned) {
       warned = true;
       const g = window.__cloneXit;

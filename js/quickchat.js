@@ -1,7 +1,7 @@
 // CLONE XIT - Mensajes rápidos para la sala y la partida (un toque envía la frase)
 const PHRASES = [
-  ['👍', 'Entendido'], ['🆘', '¡Necesito ayuda!'], ['▲', '¡Cuidado!'], ['●', 'Voy para allá'],
-  ['▲', '¡Horda cerca!'], ['◎', 'Enemigo a la vista'], ['💊', 'Necesito curación'], ['⚔', 'Sin munición']
+  ['●', 'Entendido'], ['●', '¡Necesito ayuda!'], ['▲', '¡Cuidado!'], ['●', 'Voy para allá'],
+  ['▲', '¡Horda cerca!'], ['◎', 'Enemigo a la vista'], ['●', 'Necesito curación'], ['⚔', 'Sin munición']
 ];
 
 export class QuickChat {

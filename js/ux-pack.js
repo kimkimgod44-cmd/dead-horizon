@@ -565,16 +565,16 @@ async function claimRewardServer(payload) {
       try { log = JSON.parse(localStorage.getItem('cloneXit.matchLog.v1') || '[]'); } catch (e) {}
       const rows = log.slice(-30).reverse().map((e) => {
         const fecha = e.endedAt || e.updatedAt ? new Date(e.endedAt || e.updatedAt).toLocaleString('es-MX') : '—';
-        return `<div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>${e.status || 'partida'}</b> · ${fecha}<br><small>⏱ ${Math.round((e.time || 0) / 60)} min · ▲ ${e.kills || 0} eliminados · ▣ Día ${e.days || 1} · 🏅 ${e.rpDelta > 0 ? '+' : ''}${e.rpDelta || 0} PR</small></div>`;
+        return `<div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>${e.status || 'partida'}</b> · ${fecha}<br><small>⏱ ${Math.round((e.time || 0) / 60)} min · ▲ ${e.kills || 0} eliminados · ▣ Día ${e.days || 1} · ● ${e.rpDelta > 0 ? '+' : ''}${e.rpDelta || 0} PR</small></div>`;
       }).join('') || '<p>Aún no tienes partidas registradas. ¡Juega tu primera!</p>';
       el.innerHTML = `<button id="dh-hub-x" style="background:#c7ff3d;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer">← VOLVER</button>
         <h2 style="color:#c7ff3d;letter-spacing:2px">CENTRO DEAD HORIZON</h2>
-        <h3 style="color:#c7ff3d">📜 HISTORIAL DE PARTIDAS</h3>${rows}
+        <h3 style="color:#c7ff3d">● HISTORIAL DE PARTIDAS</h3>${rows}
         <h3 style="color:#c7ff3d">★ EVENTOS ACTIVOS</h3>
-        <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>🎁 Recompensa diaria de 7 días</b><br><small>Entra cada día al lobby y reclama tus monedas.</small></div>
+        <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>● Recompensa diaria de 7 días</b><br><small>Entra cada día al lobby y reclama tus monedas.</small></div>
         <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>▣ Misiones diarias</b><br><small>Completa las misiones del día desde el botón Diarias.</small></div>
         <div style="border:1px solid rgba(245,185,33,.35);border-radius:4px;padding:10px;margin:8px 0;background:rgba(13,20,40,.8)"><b>★ Desafío semanal</b><br><small>Modificador rotativo en la selección de modos.</small></div>
-        <h3 style="color:#c7ff3d">🔔 NOTIFICACIONES</h3><div id="dh-hub-mail"><p>Cargando correo…</p></div>`;
+        <h3 style="color:#c7ff3d">● NOTIFICACIONES</h3><div id="dh-hub-mail"><p>Cargando correo…</p></div>`;
       document.body.appendChild(el);
       el.querySelector('#dh-hub-x').onclick = () => el.remove();
       fetch('https://zombi-servidor.onrender.com/api/mail', { credentials: 'include' })

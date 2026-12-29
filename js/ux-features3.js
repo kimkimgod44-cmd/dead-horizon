@@ -2,22 +2,22 @@
 import * as THREE from 'three';
 
 export const FEATS3 = [
-  { id: 'binocs', icon: '🔍', name: 'Zoom / Binoculares tácticos (tecla Z)', desc: 'Acerca la cámara para espiar infectados a lo lejos sin desenfundar.' },
-  { id: 'stealth', icon: '🤫', name: 'Medidor de sigilo y ruido', desc: 'Barra sonora que indica cuánto ruido haces al moverte o disparar.' },
-  { id: 'adrenaline', icon: '💉', name: 'Inyección de adrenalina', desc: 'Si recibes daño mortal, ganas 2.5 s de inmunidad para escapar (cooldown 3 min).' },
+  { id: 'binocs', icon: '●', name: 'Zoom / Binoculares tácticos (tecla Z)', desc: 'Acerca la cámara para espiar infectados a lo lejos sin desenfundar.' },
+  { id: 'stealth', icon: '●', name: 'Medidor de sigilo y ruido', desc: 'Barra sonora que indica cuánto ruido haces al moverte o disparar.' },
+  { id: 'adrenaline', icon: '●', name: 'Inyección de adrenalina', desc: 'Si recibes daño mortal, ganas 2.5 s de inmunidad para escapar (cooldown 3 min).' },
   { id: 'rangefinder', icon: '◎', name: 'Telémetro láser (distancia en mira)', desc: 'Calcula los metros exactos hasta el punto al que apuntas.' },
-  { id: 'autoloot', icon: '🧲', name: 'Imán de recursos cercanos', desc: 'Recoge chatarra, munición y tela del suelo automáticamente al pasar cerca.' },
-  { id: 'strobeflash', icon: '🚨', name: 'Flash aturdidor de linterna (doble F)', desc: 'Ráfaga estroboscópica que frena a los infectados frente a ti 1.8 s.' },
-  { id: 'compassbar', icon: '🧭', name: 'Cinta de brújula superior 360°', desc: 'Muestra N, NE, E, SE, S, SO, O, NO con iconos de base y garaje.' },
-  { id: 'bloodvignette', icon: '🩸', name: 'Salpicaduras de sangre al ser herido', desc: 'Efecto cinematográfico en los bordes de la pantalla al sufrir daño.' },
+  { id: 'autoloot', icon: '●', name: 'Imán de recursos cercanos', desc: 'Recoge chatarra, munición y tela del suelo automáticamente al pasar cerca.' },
+  { id: 'strobeflash', icon: '●', name: 'Flash aturdidor de linterna (doble F)', desc: 'Ráfaga estroboscópica que frena a los infectados frente a ti 1.8 s.' },
+  { id: 'compassbar', icon: '●', name: 'Cinta de brújula superior 360°', desc: 'Muestra N, NE, E, SE, S, SO, O, NO con iconos de base y garaje.' },
+  { id: 'bloodvignette', icon: '●', name: 'Salpicaduras de sangre al ser herido', desc: 'Efecto cinematográfico en los bordes de la pantalla al sufrir daño.' },
   { id: 'nightcountdown', icon: '⏳', name: 'Cuenta atrás para el anochecer', desc: 'Indica cuántos minutos de luz solar te quedan antes de que caiga la noche.' },
   { id: 'elitemark', icon: '★', name: 'Icono de infectado Élite / Jefe', desc: 'Marca con una calavera a los infectados gigantes o mutantes cercanos.' },
-  { id: 'fullscreenbtn', icon: '📺', name: 'Pantalla completa (tecla F11 / botón)', desc: 'Maximiza el juego para quitar barras del navegador.' },
+  { id: 'fullscreenbtn', icon: '●', name: 'Pantalla completa (tecla F11 / botón)', desc: 'Maximiza el juego para quitar barras del navegador.' },
   { id: 'dropfast', icon: '▣', name: 'Tirar último objeto rápido (tecla X)', desc: 'Suelta una unidad del objeto en mano para aligerar la mochila.' },
   { id: 'achievepopup', icon: '★', name: 'Avisos de logros en tiempo real', desc: 'Notificación dorada al alcanzar 10, 25, 50, 100 bajas o días de récord.' },
   { id: 'carlights', icon: '★', name: 'Luces altas y bocina del auto', desc: 'Usa la bocina para distraer infectados hacia otra zona.' },
-  { id: 'autorun', icon: '🏃', name: 'Esprint automático continuo', desc: 'El jugador corre sin cansarse mientras la barra de resistencia lo permita.' },
-  { id: 'extractbeacon', icon: '🚁', name: 'Baliza del punto de extracción', desc: 'Guía visual hacia la zona militar de rescate en el horizonte.' },
+  { id: 'autorun', icon: '●', name: 'Esprint automático continuo', desc: 'El jugador corre sin cansarse mientras la barra de resistencia lo permita.' },
+  { id: 'extractbeacon', icon: '●', name: 'Baliza del punto de extracción', desc: 'Guía visual hacia la zona militar de rescate en el horizonte.' },
   { id: 'radiofm', icon: '♪', name: 'Emisora de radio de emergencia', desc: 'Sintoniza música y partes meteorológicos de los supervivientes.' }
 ];
 
@@ -34,7 +34,7 @@ export function initFeatures3(g, api) {
       baseFov = g.camera.fov || 58;
       g.camera.fov = 22;
       document.body.classList.add('ux-binocs-on');
-      toast('🔍 Binoculares tácticos activos (3x)', 1500);
+      toast('● Binoculares tácticos activos (3x)', 1500);
     } else {
       g.camera.fov = baseFov;
       document.body.classList.remove('ux-binocs-on');
@@ -45,7 +45,7 @@ export function initFeatures3(g, api) {
   // 2. Medidor de sigilo (Stealth Meter)
   const stealthEl = document.createElement('div');
   stealthEl.id = 'ux-stealth';
-  stealthEl.innerHTML = '<span>🤫</span><div class="ux-st-bar"><i></i></div>';
+  stealthEl.innerHTML = '<span>●</span><div class="ux-st-bar"><i></i></div>';
   document.body.appendChild(stealthEl);
 
   // 3. Adrenalina (Escudo mortal)
@@ -59,7 +59,7 @@ export function initFeatures3(g, api) {
         adrenalineCd = now + 180000;
         immuneUntil = now + 2500;
         g.player.health = Math.max(12, g.player.health);
-        toast('💉 ¡INYECCIÓN DE ADRENALINA! Inmunidad temporal 2.5 s', 3500);
+        toast('● ¡INYECCIÓN DE ADRENALINA! Inmunidad temporal 2.5 s', 3500);
         haptic([100, 50, 100, 50, 150]);
         document.body.classList.add('ux-adrenaline-rush');
         setTimeout(() => document.body.classList.remove('ux-adrenaline-rush'), 2500);
@@ -124,7 +124,7 @@ export function initFeatures3(g, api) {
       const moving = g.input?.actions?.sprint ? 0.9 : (Math.hypot(g.input?.joystick?.x || 0, g.input?.joystick?.y || 0) > 0.1 ? 0.45 : 0.08);
       const firing = g.weapons?.cooldown > 0 ? 1.0 : moving;
       stealthEl.querySelector('i').style.width = Math.round(firing * 100) + '%';
-      stealthEl.querySelector('span').textContent = firing > 0.7 ? '📢' : firing > 0.3 ? '👟' : '🤫';
+      stealthEl.querySelector('span').textContent = firing > 0.7 ? '●' : firing > 0.3 ? '●' : '●';
     } else {
       stealthEl.style.display = 'none';
     }
@@ -224,7 +224,7 @@ export function initFeatures3(g, api) {
       const b = document.createElement('button');
       b.id = 'ux-q-zoom';
       b.type = 'button';
-      b.textContent = '🔍 Binoculares';
+      b.textContent = '● Binoculares';
       b.onclick = () => setZoom(!zooming);
       q.appendChild(b);
     }
@@ -232,7 +232,7 @@ export function initFeatures3(g, api) {
       const b = document.createElement('button');
       b.id = 'ux-q-fs';
       b.type = 'button';
-      b.textContent = '📺 Pantalla completa';
+      b.textContent = '● Pantalla completa';
       b.onclick = toggleFullscreen;
       q.appendChild(b);
     }

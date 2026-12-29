@@ -24,9 +24,9 @@ export class QuickUse {
     const bar = document.createElement('div');
     bar.id = 'quick-use';
     bar.innerHTML = `
-      <button type="button" data-qu="heal" aria-label="Curarme"><span>💊</span><i>0</i></button>
-      <button type="button" data-qu="food" aria-label="Comer"><span>🍖</span><i>0</i></button>
-      <button type="button" data-qu="water" aria-label="Beber"><span>💧</span><i>0</i></button>`;
+      <button type="button" data-qu="heal" aria-label="Curarme"><span>●</span><i>0</i></button>
+      <button type="button" data-qu="food" aria-label="Comer"><span>●</span><i>0</i></button>
+      <button type="button" data-qu="water" aria-label="Beber"><span>●</span><i>0</i></button>`;
     document.body.appendChild(bar);
     bar.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-qu]');
@@ -61,7 +61,7 @@ export class QuickUse {
     this.sumEl.innerHTML = `<b>RESUMEN DE SUPERVIVENCIA</b>
       <div><span>⏱ Tiempo vivo</span><strong>${this.fmt(this.runTime)}</strong></div>
       <div><span>☠ Infectados eliminados</span><strong>${this.runKills}</strong></div>
-      <div><span>🔥 Mejor combo</span><strong>×${Math.max(1, this.bestCombo)}</strong></div>
+      <div><span>● Mejor combo</span><strong>×${Math.max(1, this.bestCombo)}</strong></div>
       <div><span>☠ Muertes totales</span><strong>${this.game.deathCount || 0}</strong></div>
       <small>Toca para cerrar</small>`;
     this.sumEl.classList.add('on');

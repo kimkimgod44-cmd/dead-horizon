@@ -86,8 +86,8 @@ export function loginUI() {
   const pass = $('auth-password'), user = $('auth-email'), form = $('form-auth'), err = $('auth-error-msg');
   try { const last = localStorage.getItem('ux.lastUser'); if (last && user && !user.value) user.value = last; } catch (e) { /* */ }
   if (pass && !$('ux-eye')) {
-    const eye = document.createElement('button'); eye.type = 'button'; eye.id = 'ux-eye'; eye.className = 'ux-eye'; eye.textContent = '👁'; eye.setAttribute('aria-label', 'Mostrar contraseña');
-    pass.parentNode.style.position = 'relative'; pass.parentNode.appendChild(eye); eye.onclick = () => { pass.type = pass.type === 'password' ? 'text' : 'password'; eye.textContent = pass.type === 'password' ? '👁' : '🙈'; };
+    const eye = document.createElement('button'); eye.type = 'button'; eye.id = 'ux-eye'; eye.className = 'ux-eye'; eye.textContent = '●'; eye.setAttribute('aria-label', 'Mostrar contraseña');
+    pass.parentNode.style.position = 'relative'; pass.parentNode.appendChild(eye); eye.onclick = () => { pass.type = pass.type === 'password' ? 'text' : 'password'; eye.textContent = pass.type === 'password' ? '●' : '●'; };
     const meter = document.createElement('div'); meter.className = 'ux-meter'; meter.innerHTML = '<i></i><small></small>'; pass.parentNode.appendChild(meter);
     pass.addEventListener('input', () => {
       const v = pass.value; let s = 0; if (v.length >= 8) s++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v) || v.length >= 12) s++;
@@ -131,7 +131,7 @@ export function garage(g) {
   col(cx + 3.35, cz - 2.55, cx + 3.65, cz - 2.25); col(cx + 3.35, cz + 2.25, cx + 3.65, cz + 2.55);
   const spots = Object.keys(CAR_SPECS).slice(0, 6);
   const panel = document.createElement('div'); panel.id = 'ux-garage'; panel.hidden = true;
-  panel.innerHTML = `<b>▣ GARAJE</b><div class="ux-g-cars">${spots.map((k) => `<button type="button" data-car="${k}">${CAR_SPECS[k].name}</button>`).join('')}</div><button type="button" id="ux-g-service" class="hi">🔧 Reparar y repostar</button>`;
+  panel.innerHTML = `<b>▣ GARAJE</b><div class="ux-g-cars">${spots.map((k) => `<button type="button" data-car="${k}">${CAR_SPECS[k].name}</button>`).join('')}</div><button type="button" id="ux-g-service" class="hi">● Reparar y repostar</button>`;
   document.body.appendChild(panel);
   let cd = 0, last = spots[0], gcar = null;
   const near = () => { const p = g.player.position; return Math.hypot(p.x - (cx + 1), p.z - cz) < 9; };
@@ -149,7 +149,7 @@ export function garage(g) {
   panel.addEventListener('click', (e) => { const b = e.target.closest('[data-car]'); if (b) spawn(b.dataset.car); if (e.target.closest('#ux-g-service')) service(); });
   function service() {
     const v = g.vehicles.active; if (!v || Math.hypot(v.group.position.x - cx, v.group.position.z - cz) > 9) return toast(g, 'Entra al garaje con el auto para repararlo.');
-    v.fuel = 100; v.health = v.maxHealth; v.burning = false; toast(g, '🔧 Auto reparado y con el tanque lleno.');
+    v.fuel = 100; v.health = v.maxHealth; v.burning = false; toast(g, '● Auto reparado y con el tanque lleno.');
   }
   addEventListener('keydown', (e) => { if (e.code === 'Digit8' && !e.repeat && !typing(e) && g.state === 'playing' && near() && !g.player.inVehicle) { e.preventDefault(); spawn(last); } });
   setInterval(() => {
@@ -258,7 +258,7 @@ export function hudExtras(g, baseXZ) {
   const wrap = document.createElement('div'); wrap.id = 'ux-pills'; document.body.appendChild(wrap);
   const low = document.createElement('div'); low.id = 'ux-lowhp'; document.body.appendChild(low);
   const q = document.createElement('div'); q.id = 'ux-quick';
-  q.innerHTML = '<button id="ux-q-toggle" type="button" aria-label="Más">⋯</button><div id="ux-q-body" hidden><button id="ux-q-car" type="button">▣ Sacar auto</button><button id="ux-q-photo" type="button">📸 Foto</button><button id="ux-q-base" type="button">🏠 Base</button><button id="ux-q-help" type="button">❔ Atajos</button></div>';
+  q.innerHTML = '<button id="ux-q-toggle" type="button" aria-label="Más">⋯</button><div id="ux-q-body" hidden><button id="ux-q-car" type="button">▣ Sacar auto</button><button id="ux-q-photo" type="button">● Foto</button><button id="ux-q-base" type="button">● Base</button><button id="ux-q-help" type="button">❔ Atajos</button></div>';
   document.body.appendChild(q);
   const help = document.createElement('div'); help.id = 'ux-help'; help.hidden = true;
   help.innerHTML = '<div><b>ATAJOS</b><p>8 · Sacar auto (cerca del garaje)</p><p>9 · Volver a la base (cada 2 min)</p><p>0 · Estadísticas de la sesión</p><p>] · Poner marcador (Shift+] borra)</p><p>P · Foto de la partida</p><p>, · Funciones del juego</p><p>. · Animaciones e imagen</p><p>/ · Esta ayuda</p><button type="button" id="ux-help-x">CERRAR</button></div>'; document.body.appendChild(help);
@@ -267,7 +267,7 @@ export function hudExtras(g, baseXZ) {
     try {
       const r = g.renderer; if (!(g.reflections && g.reflections.render && g.reflections.render())) r.render(g.scene, g.camera);
       r.domElement.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'clone-xit-' + Date.now() + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
-      const f = document.createElement('div'); f.className = 'ux-flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 450); toast(g, '📸 Foto guardada.');
+      const f = document.createElement('div'); f.className = 'ux-flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 450); toast(g, '● Foto guardada.');
     } catch (e) { toast(g, 'No se pudo tomar la foto.'); }
   };
   let baseCd = 0;
@@ -275,7 +275,7 @@ export function hudExtras(g, baseXZ) {
     if (!inGame() || g.player.inVehicle) return toast(g, 'No puedes volver desde aquí.');
     if (performance.now() < baseCd) return toast(g, `Espera ${Math.ceil((baseCd - performance.now()) / 1000)} s para volver a la base.`);
     const Z = g.zombies.zombies; if (Z.some((z) => z.state !== 'dead' && Math.hypot(z.model.position.x - g.player.position.x, z.model.position.z - g.player.position.z) < 25)) return toast(g, 'Hay infectados cerca. Aléjate primero.');
-    baseCd = performance.now() + 120000; const x = baseXZ.cx - 6, z = baseXZ.cz - 10; g.player.position.set(x, terrainH(x, z), z); g.player.group.position.copy(g.player.position); toast(g, '🏠 Estás en la base.');
+    baseCd = performance.now() + 120000; const x = baseXZ.cx - 6, z = baseXZ.cz - 10; g.player.position.set(x, terrainH(x, z), z); g.player.group.position.copy(g.player.position); toast(g, '● Estás en la base.');
   };
   $('ux-q-car').onclick = () => { if (baseXZ.spawnLast) baseXZ.spawnLast(); else toast(g, 'El garaje está en la base.'); }; $('ux-q-photo').onclick = photo; $('ux-q-base').onclick = goBase; $('ux-q-help').onclick = () => { help.hidden = false; };
   $('ux-q-toggle').onclick = () => { const b = $('ux-q-body'); b.hidden = !b.hidden; }; $('ux-help-x').onclick = () => { help.hidden = true; };
@@ -286,7 +286,7 @@ export function hudExtras(g, baseXZ) {
     const p = g.player.position; const d = Math.hypot((baseXZ.cx || 0) - (p.x || 0), (baseXZ.cz || 0) - (p.z || 0)); const dir = new THREE.Vector3(); g.camera.getWorldDirection(dir);
     const ang = Math.atan2(baseXZ.cx - p.x, baseXZ.cz - p.z) - Math.atan2(dir.x, dir.z); const arrow = '↑↗→↘↓↙←↖'[((Math.round(((ang % 6.2832) + 6.2832) % 6.2832 / 0.7854)) % 8)];
     const Z = (g.zombies.zombies || []).filter((z) => z.state !== 'dead' && Math.hypot(z.model.position.x - p.x, z.model.position.z - p.z) < 14).length;
-    let h = pill('b', `🏠 BASE ${Number.isFinite(d) ? Math.round(d) : 0} m ${arrow || '↑'}`); if (Z) h += pill('z', `▲ ${Z} cerca`);
+    let h = pill('b', `● BASE ${Number.isFinite(d) ? Math.round(d) : 0} m ${arrow || '↑'}`); if (Z) h += pill('z', `▲ ${Z} cerca`);
     const v = g.vehicles.active; if (v) { if (v.fuel < 15 && !lowFuel) { lowFuel = true; toast(g, '⛽ Combustible bajo. Repostar en el garaje.'); } if (v.fuel > 30) lowFuel = false; h += pill(v.fuel < 15 ? 'z' : 'b', `⛽ ${Math.round(v.fuel)}%`); }
     try { if (window.__uxPillExtra) h += window.__uxPillExtra(); } catch (e) { /* */ }
     if (wrap._lastH !== h) { wrap._lastH = h; wrap.innerHTML = h; }

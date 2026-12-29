@@ -12,8 +12,8 @@ const MODES = [
 const MODS = [
   { id: 'none', icon: '●', name: 'Sin modificador', desc: 'Dificultad normal.' },
   { id: 'realistic', icon: '☠', name: 'Realista', desc: 'Infectados +60 % de daño y sin minimapa.' },
-  { id: 'night', icon: '🌑', name: 'Noche eterna', desc: 'Siempre de noche: usa la mira nocturna.' },
-  { id: 'horde', icon: '🔥', name: 'Horda x10', desc: 'Oleadas gigantes y sin descanso.' },
+  { id: 'night', icon: '●', name: 'Noche eterna', desc: 'Siempre de noche: usa la mira nocturna.' },
+  { id: 'horde', icon: '●', name: 'Horda x10', desc: 'Oleadas gigantes y sin descanso.' },
   { id: 'weekly', icon: '★', name: 'Desafío semanal', desc: 'Cambia solo cada semana entre los 3 anteriores.' }
 ];
 

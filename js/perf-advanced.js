@@ -118,12 +118,12 @@ export class PerfAdvanced {
     const host = document.getElementById('perf-advanced-host');
     if (!host) return;
     const CATS = [
-      { name: 'Resolución y escalado', icon: '🖥', ids: ['dynres', 'pixelratio', 'fpscap', 'aa', 'dpr', 'drawdist', 'frustum'] },
-      { name: 'Sombras', icon: '🌑', ids: ['shadows', 'shadowres', 'staticShadow'] },
+      { name: 'Resolución y escalado', icon: '●', ids: ['dynres', 'pixelratio', 'fpscap', 'aa', 'dpr', 'drawdist', 'frustum'] },
+      { name: 'Sombras', icon: '●', ids: ['shadows', 'shadowres', 'staticShadow'] },
       { name: 'Imagen y efectos', icon: '★', ids: ['reflections', 'post', 'bloom', 'motion', 'vignette', 'grain', 'particles'] },
-      { name: 'Clima y partículas', icon: '🌧', ids: ['rain', 'fog', 'decals', 'tracers', 'blood'] },
-      { name: 'Mundo y geometría', icon: '🏙', ids: ['lights', 'lod', 'culling', 'zombiecull', 'instancing', 'batches'] },
-      { name: 'Lógica y física', icon: '🧠', ids: ['aithrottle', 'physics', 'bgpause'] },
+      { name: 'Clima y partículas', icon: '●', ids: ['rain', 'fog', 'decals', 'tracers', 'blood'] },
+      { name: 'Mundo y geometría', icon: '●', ids: ['lights', 'lod', 'culling', 'zombiecull', 'instancing', 'batches'] },
+      { name: 'Lógica y física', icon: '●', ids: ['aithrottle', 'physics', 'bgpause'] },
       { name: 'Audio e interfaz', icon: '♪', ids: ['audio', 'music', 'uiblur', 'uianim'] },
       { name: 'Memoria y GPU', icon: '◆', ids: ['texcache', 'gc', 'power'] }
     ];
@@ -146,7 +146,7 @@ export class PerfAdvanced {
     }).join('');
     const leftovers = this.defs.filter((d) => !used.has(d.id));
     const extraHtml = leftovers.length ? `<details class="pa-group">
-        <summary><span>🧩 Otros</span><em>${leftovers.length} ajustes</em></summary>
+        <summary><span>● Otros</span><em>${leftovers.length} ajustes</em></summary>
         <div class="pa-group-body">${leftovers.map((d) => `<label class="setting">
           <div><strong>${d.label}</strong><small>${d.desc}</small></div>
           <input id="pa-${d.id}" type="checkbox" checked>

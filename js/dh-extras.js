@@ -253,7 +253,7 @@ function slowTick() {
   if (wasNight === null) wasNight = night;
   else if (night !== wasNight) {
     wasNight = night;
-    toast(night ? '🌑 Cae la noche. Oscuridad total: usa la linterna y busca luz.' : '🌅 Amanece. Ya se ve algo.', 4200);
+    toast(night ? '● Cae la noche. Oscuridad total: usa la linterna y busca luz.' : '● Amanece. Ya se ve algo.', 4200);
   }
 }
 
@@ -374,12 +374,12 @@ function chip(id, key, label, onMsg, offMsg) {
 }
 function chips() {
   chip('btn-dhx-rays', 'dh.rays', '● Rayos de luz', 'Rayos de luz activados.', 'Rayos de luz desactivados.');
-  chip('btn-dhx-radar', 'dh.radar', '📡 Radar de zombis', 'Radar de zombis activado.', 'Radar de zombis desactivado.');
-  chip('btn-dhx-vibe', 'dh.vibe', '📳 Vibración', 'Vibración activada.', 'Vibración desactivada.');
-  chip('btn-dhx-detail', 'dh.detail', '🧹 Suciedad y escombros', 'Detalle del mundo activado.', 'Detalle del mundo desactivado.');
-  chip('btn-dhx-clima', 'dh.clima', '🌫 Niebla y clima', 'Niebla y clima detallado activados.', 'Niebla y clima detallados desactivados.');
-  chip('btn-dhx-alarma', 'dh.alarma', '🚨 Alarma de zombis', 'Alarma sonora activada.', 'Alarma sonora desactivada.');
-  chip('btn-dhx-tex', 'dh.texturas', '🧱 Texturas realistas', 'Texturas activadas.', 'Texturas desactivadas.');
+  chip('btn-dhx-radar', 'dh.radar', '● Radar de zombis', 'Radar de zombis activado.', 'Radar de zombis desactivado.');
+  chip('btn-dhx-vibe', 'dh.vibe', '● Vibración', 'Vibración activada.', 'Vibración desactivada.');
+  chip('btn-dhx-detail', 'dh.detail', '● Suciedad y escombros', 'Detalle del mundo activado.', 'Detalle del mundo desactivado.');
+  chip('btn-dhx-clima', 'dh.clima', '● Niebla y clima', 'Niebla y clima detallado activados.', 'Niebla y clima detallados desactivados.');
+  chip('btn-dhx-alarma', 'dh.alarma', '● Alarma de zombis', 'Alarma sonora activada.', 'Alarma sonora desactivada.');
+  chip('btn-dhx-tex', 'dh.texturas', '● Texturas realistas', 'Texturas activadas.', 'Texturas desactivadas.');
 }
 chips();
 requestAnimationFrame(frame);

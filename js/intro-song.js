@@ -112,7 +112,7 @@
     if (!document.body) return;
     var blocked = enabled() && inMenus() && audio.paused && !audioFailed;
     if (!audio.paused) hideHint();
-    else if (blocked && (performance.now() > 3000)) showHint('🎵 Toca para activar la música', false);
+    else if (blocked && (performance.now() > 3000)) showHint('● Toca para activar la música', false);
     else if (!blocked && !audioFailed) hideHint();
   }, 700);
   var audioFailed = false;

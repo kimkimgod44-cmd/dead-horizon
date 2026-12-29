@@ -3,16 +3,16 @@ import * as THREE from 'three';
 
 const KEY = 'ux.anim.v1', KEY_G = 'ux.grade.v1';
 export const ANIMS = [
-  { id: 'screens', icon: '🎞', name: 'Transiciones de pantalla', desc: 'Entrada suave al abrir menús y pantallas.' },
-  { id: 'modals', icon: '🪟', name: 'Ventanas emergentes', desc: 'Rebote y desvanecido de ventanas y avisos.' },
-  { id: 'buttons', icon: '🔘', name: 'Botones y toques', desc: 'Elevación, ondas al tocar y pulso del botón JUGAR.' },
+  { id: 'screens', icon: '●', name: 'Transiciones de pantalla', desc: 'Entrada suave al abrir menús y pantallas.' },
+  { id: 'modals', icon: '●', name: 'Ventanas emergentes', desc: 'Rebote y desvanecido de ventanas y avisos.' },
+  { id: 'buttons', icon: '●', name: 'Botones y toques', desc: 'Elevación, ondas al tocar y pulso del botón JUGAR.' },
   { id: 'lobbyfx', icon: '★', name: 'Lobby: brasas y carrusel', desc: 'Partículas, banners que giran y movimiento al mover el dedo.' },
-  { id: 'lobby3d', icon: '🧍', name: 'Personaje 3D del lobby', desc: 'Balanceo y respiración del personaje.' },
+  { id: 'lobby3d', icon: '●', name: 'Personaje 3D del lobby', desc: 'Balanceo y respiración del personaje.' },
   { id: 'hud', icon: '◎', name: 'Efectos del HUD', desc: 'Parpadeos de alertas, pulso de poca vida y destellos.' },
-  { id: 'cam', icon: '🎥', name: 'Balanceo de cámara al caminar', desc: 'Vaivén al caminar y correr.' },
-  { id: 'shake', icon: '💥', name: 'Sacudidas de pantalla', desc: 'Temblor al recibir daño o disparar.' },
+  { id: 'cam', icon: '●', name: 'Balanceo de cámara al caminar', desc: 'Vaivén al caminar y correr.' },
+  { id: 'shake', icon: '●', name: 'Sacudidas de pantalla', desc: 'Temblor al recibir daño o disparar.' },
   { id: 'gunfx', icon: '⚔', name: 'Destello, humo y casquillos', desc: 'Efectos al disparar.' },
-  { id: 'ambient', icon: '🌫', name: 'Polvo y cenizas en el aire', desc: 'Partículas flotando alrededor del jugador.' }
+  { id: 'ambient', icon: '●', name: 'Polvo y cenizas en el aire', desc: 'Partículas flotando alrededor del jugador.' }
 ];
 const PRESETS = {
   full: Object.fromEntries(ANIMS.map((a) => [a.id, true])),
@@ -45,7 +45,7 @@ function applyGrade() {
 export function initAnimations(g) {
   G = g; state = read(); try { grade = localStorage.getItem(KEY_G) || 'normal'; } catch (e) { /* */ } if (!GRADES[grade]) grade = 'normal';
   const ov = document.createElement('div'); ov.id = 'ux-anim'; ov.hidden = true;
-  ov.innerHTML = `<div class="ux-an-card"><div class="ux-an-head"><b>🎬 ANIMACIONES E IMAGEN</b><button type="button" id="ux-an-x">✕</button></div>
+  ov.innerHTML = `<div class="ux-an-card"><div class="ux-an-head"><b>● ANIMACIONES E IMAGEN</b><button type="button" id="ux-an-x">✕</button></div>
     <div class="ux-an-pre"><button type="button" data-p="full">COMPLETO</button><button type="button" data-p="light">REDUCIDO</button><button type="button" data-p="none">NINGUNO</button></div>
     <div class="ux-an-list" id="ux-an-list"></div>
     <div class="ux-an-sec">COLOR DE IMAGEN</div><div class="ux-an-pre" id="ux-an-grade">${Object.entries(GRADES).map(([k, v]) => `<button type="button" data-g="${k}">${v.n.toUpperCase()}</button>`).join('')}</div>
@@ -64,11 +64,11 @@ export function initAnimations(g) {
   addEventListener('keydown', (e) => { const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; if (e.code === 'Period' && !e.repeat) ov.hidden ? open() : close(); });
   apply(); applyGrade();
   const chipHost = document.querySelector('#screen-menu .lb-secondary');
-  if (chipHost && !document.getElementById('btn-anim-open')) { const b = document.createElement('button'); b.id = 'btn-anim-open'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '🎬 Animaciones'; b.onclick = open; chipHost.appendChild(b); }
-  const addQuick = () => { const q = document.getElementById('ux-q-body'); if (q && !document.getElementById('ux-q-anim')) { const b = document.createElement('button'); b.id = 'ux-q-anim'; b.type = 'button'; b.textContent = '🎬 Animaciones'; b.onclick = open; q.appendChild(b); return true; } return !!document.getElementById('ux-q-anim'); };
+  if (chipHost && !document.getElementById('btn-anim-open')) { const b = document.createElement('button'); b.id = 'btn-anim-open'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '● Animaciones'; b.onclick = open; chipHost.appendChild(b); }
+  const addQuick = () => { const q = document.getElementById('ux-q-body'); if (q && !document.getElementById('ux-q-anim')) { const b = document.createElement('button'); b.id = 'ux-q-anim'; b.type = 'button'; b.textContent = '● Animaciones'; b.onclick = open; q.appendChild(b); return true; } return !!document.getElementById('ux-q-anim'); };
   const t = setInterval(() => { if (addQuick()) clearInterval(t); }, 800);
   const stg = document.getElementById('screen-settings');
-  if (stg && !document.getElementById('btn-anim-settings')) { const b = document.createElement('button'); b.id = 'btn-anim-settings'; b.type = 'button'; b.className = 'btn'; b.textContent = '🎬 ANIMACIONES E IMAGEN'; b.style.margin = '10px 0'; b.onclick = open; stg.appendChild(b); }
+  if (stg && !document.getElementById('btn-anim-settings')) { const b = document.createElement('button'); b.id = 'btn-anim-settings'; b.type = 'button'; b.className = 'btn'; b.textContent = '● ANIMACIONES E IMAGEN'; b.style.margin = '10px 0'; b.onclick = open; stg.appendChild(b); }
   window.uxAnimations = { open, close, set: (id, v) => { state[id] = !!v; apply(); } };
 }
 

@@ -6,24 +6,24 @@ import { FEATS3, initFeatures3 } from './ux-features3.js';
 const KEY = 'ux.feat.v1', KEY_T = 'ux.touch.v1';
 export const FEATS = [
   { id: 'autoheal', icon: '✚', name: 'Autocuración de emergencia', desc: 'Usa vendaje o botiquín solo cuando tu vida baja de 30 %.' },
-  { id: 'autoreload', icon: '🔁', name: 'Recarga automática', desc: 'Recarga cuando el cargador se vacía.' },
-  { id: 'lowammo', icon: '🔸', name: 'Aviso de munición baja', desc: 'Etiqueta en pantalla con el cargador casi vacío.' },
-  { id: 'dmgnum', icon: '💢', name: 'Números de daño', desc: 'Muestra el daño sobre cada infectado golpeado.' },
+  { id: 'autoreload', icon: '●', name: 'Recarga automática', desc: 'Recarga cuando el cargador se vacía.' },
+  { id: 'lowammo', icon: '●', name: 'Aviso de munición baja', desc: 'Etiqueta en pantalla con el cargador casi vacío.' },
+  { id: 'dmgnum', icon: '●', name: 'Números de daño', desc: 'Muestra el daño sobre cada infectado golpeado.' },
   { id: 'hitmark', icon: '✕', name: 'Marcador de impacto', desc: 'X en la mira al acertar y sonido breve.' },
   { id: 'hpbars', icon: '❤', name: 'Barras de vida de infectados', desc: 'Solo en los heridos y cercanos.' },
-  { id: 'radar', icon: '📡', name: 'Radar de infectados', desc: 'Mapa circular con infectados, autos, base y marcadores.' },
-  { id: 'dmgdir', icon: '🧭', name: 'Dirección del daño', desc: 'Flecha roja hacia donde te atacan.' },
-  { id: 'feed', icon: '📜', name: 'Registro de eventos', desc: 'Bajas, headshots y vehículos en la esquina.' },
-  { id: 'clock', icon: '🕒', name: 'Reloj y aviso de noche', desc: 'Hora del juego y aviso al anochecer y amanecer.' },
+  { id: 'radar', icon: '●', name: 'Radar de infectados', desc: 'Mapa circular con infectados, autos, base y marcadores.' },
+  { id: 'dmgdir', icon: '●', name: 'Dirección del daño', desc: 'Flecha roja hacia donde te atacan.' },
+  { id: 'feed', icon: '●', name: 'Registro de eventos', desc: 'Bajas, headshots y vehículos en la esquina.' },
+  { id: 'clock', icon: '●', name: 'Reloj y aviso de noche', desc: 'Hora del juego y aviso al anochecer y amanecer.' },
   { id: 'safepill', icon: '◆', name: 'Etiqueta de zona segura', desc: 'Te avisa cuando estás dentro de un refugio.' },
   { id: 'timer', icon: '⏱', name: 'Tiempo de partida', desc: 'Cronómetro de supervivencia.' },
   { id: 'markers', icon: '●', name: 'Marcadores (tecla ])', desc: 'Pon hasta 4 marcas con distancia. Shift+] borra la última.' },
-  { id: 'stats', icon: '📊', name: 'Estadísticas de sesión (tecla 0)', desc: 'Bajas, precisión, distancia, daño recibido y más.' },
+  { id: 'stats', icon: '●', name: 'Estadísticas de sesión (tecla 0)', desc: 'Bajas, precisión, distancia, daño recibido y más.' },
   { id: 'autopause', icon: '⏸', name: 'Pausa al salir de la app', desc: 'Pausa si cambias de pestaña o aplicación.' },
   { id: 'wakelock', icon: '★', name: 'Pantalla siempre encendida', desc: 'No se apaga mientras juegas.' },
-  { id: 'haptics', icon: '📳', name: 'Vibración', desc: 'Vibra al recibir daño y al eliminar infectados.' },
+  { id: 'haptics', icon: '●', name: 'Vibración', desc: 'Vibra al recibir daño y al eliminar infectados.' },
   { id: 'autosave', icon: '▣', name: 'Autoguardado cada 4 min', desc: 'Guarda la ranura "Autoguardado" mientras juegas.' },
-  { id: 'touch', icon: '🖐', name: 'Controles táctiles a tu medida', desc: 'Tamaño y transparencia de joystick y botones.' },
+  { id: 'touch', icon: '●', name: 'Controles táctiles a tu medida', desc: 'Tamaño y transparencia de joystick y botones.' },
   ...FEATS2,
   ...FEATS3
 ];
@@ -92,11 +92,11 @@ export function initFeatures(g) {
   window.__uxPillExtra = () => {
     if (!playing()) return '';
     let h = '';
-    if (on('clock') && g.environment) { const t = g.environment.time || 0; const hh = Math.floor(t) % 24, mm = Math.floor((t % 1) * 60); h += `<span class="b">${g.environment.isNight ? '🌙' : '●'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</span>`; }
+    if (on('clock') && g.environment) { const t = g.environment.time || 0; const hh = Math.floor(t) % 24, mm = Math.floor((t % 1) * 60); h += `<span class="b">${g.environment.isNight ? '●' : '●'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</span>`; }
     if (on('timer')) h += `<span class="b">⏱ ${mmss(runT)}</span>`;
     if (on('safepill') && g.bases.getShelterAt(g.player.position.x, g.player.position.z)) h += '<span class="b">◆ ZONA SEGURA</span>';
     try { for (const f of (window.__uxPillList || [])) h += f(); } catch (e) { /* */ }
-    const w = g.weapons && g.weapons.current; if (on('lowammo') && w && w.ammo <= Math.max(2, Math.floor(g.weapons.currentStats.magazine * 0.25))) h += `<span class="z">🔸 MUNICIÓN ${w.ammo}/${w.reserveAmmo}</span>`;
+    const w = g.weapons && g.weapons.current; if (on('lowammo') && w && w.ammo <= Math.max(2, Math.floor(g.weapons.currentStats.magazine * 0.25))) h += `<span class="z">● MUNICIÓN ${w.ammo}/${w.reserveAmmo}</span>`;
     return h;
   };
 
@@ -115,7 +115,7 @@ export function initFeatures(g) {
     if (on('autoheal') && p.alive && p.health < 30 && now > healCd && g.quickUse && g.quickUse.pick('heal')) { healCd = now + 9000; g.quickUse.use('heal'); toast('✚ Autocuración usada.'); logFeed('✚ Autocuración'); }
     const w = g.weapons && g.weapons.current;
     if (on('autoreload') && w && w.ammo === 0 && w.reserveAmmo > 0 && !g.weapons.isReloading && now > reloadCd && !p.inVehicle) { reloadCd = now + 1200; g.input.actions.reload = true; }
-    if (on('clock') && g.environment) { const n = !!g.environment.isNight; if (night !== null && n !== night) { toast(n ? '🌙 Anochece: los infectados son más peligrosos.' : '🌅 Amanece: tienes más visibilidad.', 3600); logFeed(n ? '🌙 Anochece' : '🌅 Amanece'); } night = n; }
+    if (on('clock') && g.environment) { const n = !!g.environment.isNight; if (night !== null && n !== night) { toast(n ? '● Anochece: los infectados son más peligrosos.' : '● Amanece: tienes más visibilidad.', 3600); logFeed(n ? '● Anochece' : '● Amanece'); } night = n; }
     const inCar = !!g.vehicles.active; if (inCar && !veh) { st.cars++; logFeed('▣ Vehículo en marcha'); } veh = inCar;
     if (on('autosave') && now > saveAt) { saveAt = now + 240000; if (!g.multiplayer || !g.multiplayer.currentRoom) { const run = () => { try { g.saveSystem && g.saveSystem.save('auto', 'Autoguardado').then(() => toast('▣ Autoguardado.', 1800)).catch(() => {}); } catch (e) { /* */ } }; if (window.requestIdleCallback) { requestIdleCallback(run, { timeout: 2000 }); } else { setTimeout(run, 200); } } }
   }, 250);
@@ -178,7 +178,7 @@ export function initFeatures(g) {
   const showStats = () => {
     const acc = st.shots ? Math.min(100, Math.round((st.hits / st.shots) * 100)) : 0;
     const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-    sp.innerHTML = `<div class="ux-an-card"><div class="ux-an-head"><b>📊 ESTADÍSTICAS DE LA SESIÓN</b><button type="button" id="ux-st-x">✕</button></div><div class="ux-st-list">${row('Bajas', st.kills)}${row('Headshots', st.heads)}${row('Disparos', st.shots)}${row('Impactos', st.hits)}${row('Precisión', acc + ' %')}${row('Daño causado', Math.round(st.dealt))}${row('Daño recibido', Math.round(st.taken))}${row('Distancia a pie', Math.round(st.dist) + ' m')}${row('Tiempo jugado', mmss(st.time))}${row('Vehículos usados', st.cars)}</div><div class="ux-an-pre"><button type="button" id="ux-st-reset">REINICIAR</button></div></div>`;
+    sp.innerHTML = `<div class="ux-an-card"><div class="ux-an-head"><b>● ESTADÍSTICAS DE LA SESIÓN</b><button type="button" id="ux-st-x">✕</button></div><div class="ux-st-list">${row('Bajas', st.kills)}${row('Headshots', st.heads)}${row('Disparos', st.shots)}${row('Impactos', st.hits)}${row('Precisión', acc + ' %')}${row('Daño causado', Math.round(st.dealt))}${row('Daño recibido', Math.round(st.taken))}${row('Distancia a pie', Math.round(st.dist) + ' m')}${row('Tiempo jugado', mmss(st.time))}${row('Vehículos usados', st.cars)}</div><div class="ux-an-pre"><button type="button" id="ux-st-reset">REINICIAR</button></div></div>`;
     sp.hidden = false; $('ux-st-x').onclick = () => { sp.hidden = true; }; $('ux-st-reset').onclick = () => { Object.keys(st).forEach((k) => { st[k] = 0; }); showStats(); };
   };
   sp.addEventListener('click', (e) => { if (e.target === sp) sp.hidden = true; });
@@ -219,7 +219,7 @@ export function initFeatures(g) {
     <div class="ux-an-pre" style="gap:6px"><button type="button" id="ux-map-bl">↙ Abajo izq.</button><button type="button" id="ux-map-br">Abajo der. ↘</button></div>
     <div class="ux-an-pre"><button type="button" id="ux-map-reset">↺ Restablecer posición</button></div>
     <small>También puedes arrastrar el mapa con el asa ⠿ en su esquina.</small>
-    <div class="ux-an-pre"><button type="button" id="ux-ft-stats">📊 VER ESTADÍSTICAS</button></div><small>Atajos: 0 estadísticas · ] marcador · , funciones · . animaciones · / ayuda</small></div>`;
+    <div class="ux-an-pre"><button type="button" id="ux-ft-stats">● VER ESTADÍSTICAS</button></div><small>Atajos: 0 estadísticas · ] marcador · , funciones · . animaciones · / ayuda</small></div>`;
   document.body.appendChild(pn);
   const list = pn.querySelector('#ux-ft-list');
   const render = () => { list.innerHTML = FEATS.map((f) => `<label class="ux-an-row"><span class="ux-an-ic">${f.icon}</span><span class="ux-an-tx"><b>${f.name}</b><small>${f.desc}</small></span><input type="checkbox" data-f="${f.id}" ${on(f.id) ? 'checked' : ''}><i class="ux-sw"></i></label>`).join(''); $('ux-t-scale').value = T.scale; $('ux-t-op').value = T.opacity; $('ux-t-sens').value = T.sens || 100;
@@ -300,7 +300,7 @@ export function initFeatures(g) {
     // conservando su botón y su función (solo cambia de sitio).
     const host = $('ux-ft-lobby');
     if (host) for (const id of LOBBY_EXTRA) { const el = $(id); if (el && el.parentNode !== host) host.appendChild(el); }
-    const q = $('ux-q-body'); if (q && !$('ux-q-feat')) { const b = document.createElement('button'); b.id = 'ux-q-feat'; b.type = 'button'; b.textContent = '◆ Funciones'; b.onclick = open; q.appendChild(b); const s2 = document.createElement('button'); s2.id = 'ux-q-stats'; s2.type = 'button'; s2.textContent = '📊 Estadísticas'; s2.onclick = showStats; q.appendChild(s2); }
+    const q = $('ux-q-body'); if (q && !$('ux-q-feat')) { const b = document.createElement('button'); b.id = 'ux-q-feat'; b.type = 'button'; b.textContent = '◆ Funciones'; b.onclick = open; q.appendChild(b); const s2 = document.createElement('button'); s2.id = 'ux-q-stats'; s2.type = 'button'; s2.textContent = '● Estadísticas'; s2.onclick = showStats; q.appendChild(s2); }
     const stg = $('screen-settings'); if (stg && !$('btn-feat-settings')) { const b = document.createElement('button'); b.id = 'btn-feat-settings'; b.type = 'button'; b.className = 'btn'; b.textContent = '◆ FUNCIONES DEL JUEGO'; b.style.margin = '10px 0'; b.onclick = open; stg.appendChild(b); }
   };
   place(); setInterval(() => { if (!document.hidden) place(); }, 1500);

@@ -1,4 +1,4 @@
-/* Dead Horizon - Diagnóstico de arranque y registro de errores. En el panel 🩺 hay dos apartados: Diagnóstico y Errores */
+/* Dead Horizon - Diagnóstico de arranque y registro de errores. En el panel ● hay dos apartados: Diagnóstico y Errores */
 (function () {
   var KEY = 'dh.diag.cur', PREV = 'dh.diag.prev', ERRK = 'dh.errors.v1';
   var t0 = performance.now();
@@ -27,7 +27,7 @@
   }
   function showOnBoot(msg) {
     var label = document.getElementById('boot-label'), boot = document.getElementById('screen-boot');
-    if (label && boot && boot.classList.contains('active')) label.textContent = 'Error: ' + msg.slice(0, 120) + ' · toca 🩺';
+    if (label && boot && boot.classList.contains('active')) label.textContent = 'Error: ' + msg.slice(0, 120) + ' · toca ●';
   }
   var lastKey = '', lastAt = 0;
   function recordError(source, x) {
@@ -149,7 +149,7 @@
   }
   function ui() {
     btn = document.createElement('button');
-    btn.textContent = '🩺'; btn.setAttribute('aria-label', 'Diagnóstico y errores');
+    btn.textContent = '●'; btn.setAttribute('aria-label', 'Diagnóstico y errores');
     btn.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:2147483000;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,12,.7);color:#fff;font-size:16px;opacity:.55;padding:0';
     badge = document.createElement('span');
     badge.style.cssText = 'position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff4d3d;display:none';
@@ -168,8 +168,8 @@
     btn.onclick = function () { paint(); box.style.display = 'flex'; };
     document.body.appendChild(btn); document.body.appendChild(box);
     updateBadge();
-    var tipText = errs.length ? 'Se registraron errores en el juego. Toca 🩺 → Errores para verlos.'
-      : (prev && !prev.clean && prev.last > 1500) ? 'La vez anterior el juego se trabó. Toca 🩺 y copia el reporte.' : '';
+    var tipText = errs.length ? 'Se registraron errores en el juego. Toca ● → Errores para verlos.'
+      : (prev && !prev.clean && prev.last > 1500) ? 'La vez anterior el juego se trabó. Toca ● y copia el reporte.' : '';
     if (tipText) {
       var tip = document.createElement('div');
       tip.textContent = tipText;

@@ -4,7 +4,7 @@
 const KEY = 'dh.orientacion';
 const byId = (id) => document.getElementById(id);
 const MODES = ['auto', 'landscape', 'portrait'];
-const LABEL = { auto: '🔄 Automática', landscape: '↔ Horizontal', portrait: '↕ Vertical' };
+const LABEL = { auto: '● Automática', landscape: '↔ Horizontal', portrait: '↕ Vertical' };
 
 function get() { try { const v = localStorage.getItem(KEY); return MODES.includes(v) ? v : 'auto'; } catch (e) { return 'auto'; } }
 function set(mode) { try { localStorage.setItem(KEY, mode); } catch (e) { /* sin almacenamiento */ } }
@@ -21,7 +21,7 @@ function banner() {
   if (!el) {
     el = document.createElement('div');
     el.id = 'dh-rotate';
-    el.innerHTML = '<span class="ico">📱</span><b>Gira el teléfono</b><small>Este juego se juega mejor en horizontal</small>';
+    el.innerHTML = '<span class="ico">●</span><b>Gira el teléfono</b><small>Este juego se juega mejor en horizontal</small>';
     document.body.appendChild(el);
   }
   return el;

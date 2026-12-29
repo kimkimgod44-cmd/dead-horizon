@@ -1,4 +1,4 @@
-// Dead Horizon - Economía: 💵 Dinero, ◉ Moneda (tope semanal) y ◉ Bolsa de Oro (servidor)
+// Dead Horizon - Economía: ● Dinero, ◉ Moneda (tope semanal) y ◉ Bolsa de Oro (servidor)
 const K = 'cloneXit.eco.v1';
 const WEEK_CAP = 2500;
 const read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
@@ -53,9 +53,9 @@ export function initEconomy(game) {
     pay(price, l) {
       if (l.coins >= price) { l.setCoins(l.coins - price); return true; }
       const money = Math.ceil(price * 1.5), gold = Math.max(1, Math.ceil(price * 15 / 200));
-      if (st.money >= money && window.confirm(`No te alcanzan las ◉. ¿Pagar 💵 ${money} $?`)) { st.money -= money; save(); paint(); return true; }
+      if (st.money >= money && window.confirm(`No te alcanzan las ◉. ¿Pagar ● ${money} $?`)) { st.money -= money; save(); paint(); return true; }
       if (st.gold >= gold && window.confirm(`¿Pagar con ◉ ${gold} Bolsa de Oro?`)) { this.spendGold(gold); return true; }
-      toast(`Te faltan monedas: ◉ ${price} · 💵 ${money} $ · ◉ ${gold}`);
+      toast(`Te faltan monedas: ◉ ${price} · ● ${money} $ · ◉ ${gold}`);
       return false;
     }
   };
@@ -68,7 +68,7 @@ export function initEconomy(game) {
   function paint() {
     roll();
     const l = lobby();
-    bar.querySelector('#eco-money').textContent = `💵 ${st.money} $`;
+    bar.querySelector('#eco-money').textContent = `● ${st.money} $`;
     bar.querySelector('#eco-coins').innerHTML = `<i class="px-ico coin"></i>${l ? l.coins : 0} (${st.weekCoins}/${WEEK_CAP} sem.)`;
     bar.querySelector('#eco-gold').innerHTML = `<i class="px-ico gold"></i>${st.gold}`;
     const menu = !!document.querySelector('#screen-menu.active, #screen-shop.active, #screen-profile.active, #screen-friends.active');

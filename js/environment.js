@@ -310,7 +310,7 @@ export class EnvironmentSystem {
     if (visEl) {
       const foggy = this.visibility < 160;
       visEl.style.display = foggy ? 'inline' : 'none';
-      if (foggy) visEl.textContent = `👁 ${Math.round(this.visibility / 5) * 5} m`;
+      if (foggy) visEl.textContent = `● ${Math.round(this.visibility / 5) * 5} m`;
     }
     const windEl = document.getElementById('wind-text');
     if (windEl && this.camera) {
@@ -324,7 +324,7 @@ export class EnvironmentSystem {
       const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
       const a = Math.atan2(rightComp, forwardComp);
       const idx = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
-      windEl.textContent = `💨 ${this.windMag.toFixed(1)} ${arrows[idx]}`;
+      windEl.textContent = `● ${this.windMag.toFixed(1)} ${arrows[idx]}`;
     }
     if (weatherEl) {
       const data = WEATHER_TYPES[this.weather];

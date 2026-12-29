@@ -121,7 +121,7 @@
 
 @media(max-width:800px) and (orientation:landscape){
   #screen-menu.lobby-screen #lp-dock-r #lb-map-btn{font-size:0!important;width:36px;padding:0!important}
-  #screen-menu.lobby-screen #lp-dock-r #lb-map-btn::before{content:"🗺️";font-size:16px}
+  #screen-menu.lobby-screen #lp-dock-r #lb-map-btn::before{content:"●️";font-size:16px}
   #screen-menu.lobby-screen #lp-dock-r #dh-team button{padding:0 9px!important;font-size:11px!important}
 }
 
@@ -140,7 +140,7 @@
 .lpm-map:active{transform:scale(.98)}
 .lpm-thumb{flex:0 0 54px;height:40px;border-radius:5px;background:#0d140f center/cover no-repeat;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
 .lpm-thumb.noimg{background:linear-gradient(135deg,#2c3d2f,#0d140f)}
-.lpm-thumb.noimg::after{content:"🏙️";display:grid;place-items:center;height:100%;font-size:20px}
+.lpm-thumb.noimg::after{content:"●️";display:grid;place-items:center;height:100%;font-size:20px}
 .lpm-txt{display:flex;flex-direction:column;min-width:0;flex:1}
 .lpm-txt small{font:700 8px 'Barlow Condensed',sans-serif;letter-spacing:1.6px;color:rgba(255,255,255,.5)}
 .lpm-txt b{font:800 15px 'Barlow Condensed',sans-serif;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

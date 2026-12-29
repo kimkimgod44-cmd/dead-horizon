@@ -4,17 +4,17 @@ import { terrainH } from './terrain.js';
 
 const TYPES = {
   can: {
-    name: 'Lata', icon: '🥫', color: '#b8b2a4', metal: 0.7, roughness: 0.45,
+    name: 'Lata', icon: '●', color: '#b8b2a4', metal: 0.7, roughness: 0.45,
     radius: 26, priority: 2.4, repeats: 5, gap: 380,
     sound: 'rattle'
   },
   bottle: {
-    name: 'Botella', icon: '🍾', color: '#7fa88f', metal: 0.15, roughness: 0.1,
+    name: 'Botella', icon: '●', color: '#7fa88f', metal: 0.15, roughness: 0.1,
     radius: 32, priority: 3.0, repeats: 2, gap: 120,
     sound: 'glass'
   },
   rock: {
-    name: 'Piedra', icon: '🪨', color: '#6c6a63', metal: 0.05, roughness: 0.95,
+    name: 'Piedra', icon: '●', color: '#6c6a63', metal: 0.05, roughness: 0.95,
     radius: 18, priority: 1.8, repeats: 1, gap: 0,
     sound: 'thud'
   }
@@ -160,7 +160,7 @@ export function initDistractions(game) {
 
   const hud = document.createElement('div');
   hud.id = 'distraction-hud';
-  hud.innerHTML = '<b id="dist-icon">🥫</b><span id="dist-count">5</span><small id="dist-name">T · LANZAR</small>';
+  hud.innerHTML = '<b id="dist-icon">●</b><span id="dist-count">5</span><small id="dist-name">T · LANZAR</small>';
   document.body.appendChild(hud);
   const updateHud = () => {
     document.getElementById('dist-icon').textContent = TYPES[current].icon;
@@ -185,7 +185,7 @@ export function initDistractions(game) {
   const btn = document.createElement('button');
   btn.id = 'btn-throw';
   btn.className = 'touch-btn small';
-  btn.textContent = '🥫';
+  btn.textContent = '●';
   btn.setAttribute('aria-label', 'Lanzar objeto');
   const actions = document.querySelector('.touch-actions');
   if (actions) actions.appendChild(btn);
