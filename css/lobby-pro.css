@@ -293,3 +293,15 @@ body:has(.screen.active:not(#screen-menu)) #dh-team{display:none!important}
 /* Panel de efectos del lobby: compacto, opaco y encima de las tarjetas */
 #lb-fx-pop{position:absolute!important;top:52px!important;right:12px!important;width:240px!important;max-height:72vh;overflow-y:auto;z-index:90!important;background:rgba(7,12,10,.97)!important;border:1px solid rgba(199,255,61,.45)!important;border-radius:12px;padding:12px!important;box-shadow:0 12px 34px rgba(0,0,0,.7)!important}
 #lb-fx-pop[hidden]{display:none!important}
+
+/* Login opaco: no se ve el lobby detrás */
+#modal-auth.auth-overlay{background:linear-gradient(180deg,rgba(3,7,10,.97),rgba(3,7,10,.99)),url('../assets/lobby-official.jpg') center/cover no-repeat!important;z-index:200!important}
+#modal-auth .auth-card{background:rgba(8,14,12,.98)!important}
+
+/* Ajustes: categorías a la izquierda, contenido a la derecha, sin encimes */
+#screen-settings.panel-screen.active{display:grid!important;grid-template-columns:180px 1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"head head" "hud hud" "tabs list";gap:0}
+#screen-settings>.panel-head{grid-area:head}
+#screen-settings>#btn-hud-editor{grid-area:hud}
+#screen-settings>#settings-tabs{grid-area:tabs;position:static!important;float:none!important;width:auto!important;display:flex!important;flex-direction:column;gap:6px;padding:12px 8px;overflow-y:auto}
+#screen-settings>.settings-list{grid-area:list;overflow-y:auto;min-width:0}
+@media(max-width:640px){#screen-settings.panel-screen.active{grid-template-columns:118px 1fr}}
