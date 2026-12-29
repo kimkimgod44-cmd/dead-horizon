@@ -376,3 +376,8 @@ body.lefty-mode .touch-actions{right:auto!important;left:18px!important}
 .p2-tabs button.on{background:linear-gradient(180deg,#2f8cff,#1557c9)!important}
 .p2-card{background:linear-gradient(180deg,#0d4fa8,#082f6e)!important;border:3px solid #cfe6ff!important;border-radius:10px}
 .p2-card .p2-sec,.p2-card section{background:repeating-linear-gradient(90deg,#8a8f8c 0 18px,#7a7f7c 18px 36px)!important;border:6px solid #7a4a21!important;color:#1c1c1c!important;min-height:90px;max-height:46dvh;overflow-y:auto}
+
+/* HUD capturas Isla 2026-12-29: menos encimado */
+#mission-hud{max-width:44vw!important}
+#horde-hud,#kill-feed{max-width:30vw!important}
+.touch-actions{transform:scale(.92);transform-origin:bottom right}
