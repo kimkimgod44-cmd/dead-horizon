@@ -632,7 +632,7 @@ export class LobbySystem {
       const status = document.getElementById('clan-war-status');
       const g = this.game;
 
-      if (status) status.innerHTML = `<span style="color:#ff6b6b;">🔥 GUERRA DECLARADA contra ${rivalName}. ¡Ingresando a la Zona de Combate!</span>`;
+      if (status) { status.textContent = `GUERRA DECLARADA contra ${rivalName}. ¡Ingresando a la Zona de Combate!`; status.style.color = '#ff6b6b'; }
       if (g?.audio?.hordeHorn) g.audio.hordeHorn();
       if (g?.depth3?.showToast) g.depth3.showToast(`⚔️ ¡Guerra territorial iniciada contra ${rivalName}!`, 4000);
 
