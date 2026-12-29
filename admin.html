@@ -511,7 +511,7 @@ a{color:var(--acid)}
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   function server(){return (localStorage.getItem(K_SERVER)||DEFAULT_SERVER).replace(/\/+$/,'')}
   function token(){return localStorage.getItem(K_TOKEN)||''}
-  function headers(){var h={'Content-Type':'application/json'};var t=token();if(t)h.Authorization='Bearer '+t;return h}
+  function headers(){var h={'Content-Type':'application/json'};var t=token();if(t){h.Authorization='Bearer '+t;h['x-admin-key']=t}return h}
   function now(){return new Date().toISOString()}
   function fmtDate(iso){try{return new Date(iso).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})}catch(e){return iso||'—'}}
   function num(n){var v=Number(n);return Number.isFinite(v)?v.toLocaleString('es-MX'):'0'}
@@ -1273,7 +1273,7 @@ a{color:var(--acid)}
     state.busy=true;$('#rtRefresh').disabled=true;
     try{
       var ctrl=new AbortController();var to=setTimeout(function(){ctrl.abort()},18000);
-      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+t,'x-admin-key':t},signal:ctrl.signal,cache:'no-store'});
+      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},signal:ctrl.signal,cache:'no-store'});
       clearTimeout(to);
       var data={};try{data=await res.json()}catch(e){}
       if(res.status===401||res.status===403){setStatus(false,'Sin permisos');showAuth();return}
@@ -1905,7 +1905,7 @@ a{color:var(--acid)}
     busy=true;
     try{
       var ctrl=new AbortController();var to=setTimeout(function(){ctrl.abort()},18000);
-      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+t,'x-admin-key':token(),'x-admin-key':token()},signal:ctrl.signal,cache:'no-store'});
+      var res=await fetch(server()+'/api/admin/users',{headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},signal:ctrl.signal,cache:'no-store'});
       clearTimeout(to);var d={};try{d=await res.json()}catch(e){}
       if(res.status===401||res.status===403){serverState(false,'Sesión sin permisos');return}
       if(!res.ok)throw new Error(d.error||('Error '+res.status));
@@ -2295,6 +2295,31 @@ a{color:var(--acid)}
   renderTemplates();renderLog();renderSegments();
 })();
 
+</script>
+
+<div id="dh-login" style="position:fixed;inset:0;z-index:9999;background:#0b1020 url(assets/lobby-official.jpg) center/cover;display:flex;align-items:center;justify-content:center">
+ <div style="background:rgba(10,14,28,.94);border:2px solid #ffd453;border-radius:12px;padding:28px;width:min(92vw,360px);text-align:center;color:#fff;font-family:sans-serif">
+  <img src="assets/dh-icon.jpg" style="width:84px;height:84px;border-radius:18px">
+  <h2 style="margin:12px 0 4px">DEAD HORIZON</h2><p style="opacity:.8;margin:0 0 18px">Centro de Administración</p>
+  <input id="dh-pass" type="password" placeholder="Contraseña" style="width:100%;box-sizing:border-box;padding:14px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;font-size:16px">
+  <button id="dh-enter" style="width:100%;margin-top:12px;padding:14px;border:0;border-radius:8px;background:#ffd453;font-weight:900;font-size:16px">ENTRAR</button>
+  <p id="dh-err" style="color:#ff6b6b;min-height:20px"></p>
+ </div>
+</div>
+<script>
+(function(){
+ var KEY='dh_admin_token';
+ function enter(){
+   var v=document.getElementById('dh-pass').value.trim();
+   if(v!=='DH'){document.getElementById('dh-err').textContent='Contraseña incorrecta.';return;}
+   try{localStorage.setItem(KEY,'DH');}catch(e){}
+   document.getElementById('dh-login').remove();
+   location.reload();
+ }
+ document.getElementById('dh-enter').onclick=enter;
+ document.getElementById('dh-pass').addEventListener('keydown',function(e){if(e.key==='Enter')enter();});
+ try{ if(localStorage.getItem(KEY)==='DH') document.getElementById('dh-login').remove(); }catch(e){}
+})();
 </script>
 </body>
 </html>
