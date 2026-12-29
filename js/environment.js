@@ -201,8 +201,8 @@ export class EnvironmentSystem {
     this.world.moon.target.position.set(playerPosition.x, 0, playerPosition.z);
     this.world.hemi.intensity = Math.max(0.003, (0.2 + daylight * 1.35) * (1 - this.cloudAmount * 0.3) * (1 - 0.985 * nightK));
 
-    const fogDensity = 0.0048 + (1 - daylight) * 0.0018 + this.fogAmount * 0.04 + this.rainAmount * 0.0035;
-    this.scene.fog.density = fogDensity * (this.perfFogMul ?? 1);
+    const fogDensity = Math.max(0.0095, 0.0048 + (1 - daylight) * 0.0018 + this.fogAmount * 0.04 + this.rainAmount * 0.0035);
+    this.scene.fog.density = fogDensity; // niebla barrera fija: no se modifica desde ajustes
     this.fogDensity = fogDensity;
     this.visibility = Math.max(18, Math.min(600, 1.73 / fogDensity));
     this.sightFactor = Math.max(0.3, Math.min(1, 1 - this.fogAmount * 0.65 - this.rainAmount * 0.1));
