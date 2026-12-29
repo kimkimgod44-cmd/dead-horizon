@@ -830,13 +830,7 @@ class DeadHorizon {
     window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
 
     document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
-    document.getElementById('btn-match-chat-toggle')?.addEventListener('click', () => {
-      const body = document.getElementById('match-chat-body');
-      if (body) body.hidden = !body.hidden;
-      this._matchChatUnread = 0;
-      const c = document.getElementById('match-chat-count');
-      if (c) c.textContent = '';
-    });
+    // El botón de chat de partida lo maneja net-ui.js (un solo toggle)
     preloadGlbProps(); // carga los modelos GLB de la calle en segundo plano
     preloadZombieModels(); // modelos de zombis (si no cargan, se usan los de siempre)
     this.hudEditor = new HudEditor(() => this.onHudEditorClosed());

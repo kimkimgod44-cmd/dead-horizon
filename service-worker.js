@@ -1,4 +1,4 @@
-const VERSION='dh-v62-114-login-opaco-ajustes-2026-12-29';
+const VERSION='dh-v62-115-chat-partida-2026-12-29';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
