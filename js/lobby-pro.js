@@ -102,7 +102,7 @@
     box.id = 'lp-cards';
     box.setAttribute('aria-label', 'Eventos y progreso');
     box.innerHTML =
-      '<button type="button" class="lpc" id="lpc-daily" data-go="dh-hub-btn"><i>🎁</i><span class="lpc-t"><small>RECOMPENSA DIARIA</small><b id="lpc-daily-v">—</b></span><em class="lpc-dot" hidden></em><div class="lpc-days" id="lpc-days"></div></button>'
+      '<button type="button" class="lpc" id="lpc-daily" data-go="dh-hub-btn"><i>★</i><span class="lpc-t"><small>RECOMPENSA DIARIA</small><b id="lpc-daily-v">—</b></span><em class="lpc-dot" hidden></em><div class="lpc-days" id="lpc-days"></div></button>'
       + '<button type="button" class="lpc" id="lpc-pass" data-go="dh-pass-btn"><i><img class="pass-ico" src="assets/pass-icon-t.png" alt=""></i><span class="lpc-t"><small>PASE DE TEMPORADA</small><b id="lpc-pass-v">Nivel 1/50</b></span><div class="lpc-bar"><u id="lpc-pass-bar"></u></div></button>'
       + '<button type="button" class="lpc" id="lpc-miss" data-go="btn-open-daily"><i>📅</i><span class="lpc-t"><small>MISIONES DIARIAS</small><b id="lpc-miss-v">0/3</b></span><div class="lpc-chk" id="lpc-chk"></div><small class="lpc-sub" id="lpc-miss-sub"></small></button>'
       + '<button type="button" class="lpc lpc-mini" id="lpc-wheel" data-go="dh-extras-btn"><i>🎡</i><span class="lpc-t"><small>RULETA</small><b>Girar</b></span></button>';
@@ -168,7 +168,7 @@
   // Moneda pixel art en la cabecera de la tienda (reemplaza el emoji fijo)
   function paintShopHead() {
     document.querySelectorAll('#screen-shop .panel-head span').forEach((s) => {
-      if (s.dataset.px || s.textContent.trim() !== '🪙') return;
+      if (s.dataset.px || s.textContent.trim() !== '◉') return;
       s.dataset.px = '1'; s.innerHTML = '<i class="px-ico coin"></i>';
     });
   }

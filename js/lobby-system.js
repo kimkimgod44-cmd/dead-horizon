@@ -93,9 +93,9 @@ export const PROFILE_BANNERS = BANNERS;
 
 // Logros por rachas largas de victorias
 const STREAK_ACHIEVEMENTS = [
-  { id: 'streak3', need: 3, name: 'En racha', desc: 'Gana 3 partidas seguidas', icon: '🔥',
+  { id: 'streak3', need: 3, name: 'En racha', desc: 'Gana 3 partidas seguidas', icon: '▲',
     reward: { ammo_pistol: 40, bandage: 2, scrap: 10 } },
-  { id: 'streak5', need: 5, name: 'Imparable', desc: 'Gana 5 partidas seguidas', icon: '🔥',
+  { id: 'streak5', need: 5, name: 'Imparable', desc: 'Gana 5 partidas seguidas', icon: '▲',
     reward: { ammo_rifle: 60, medkit: 1, electronics: 6, cloth: 8 } },
   { id: 'streak10', need: 10, name: 'Leyenda urbana', desc: 'Gana 10 partidas seguidas', icon: '💀',
     reward: { ammo_rifle: 120, ammo_shotgun: 30, medkit: 2, scrap: 30, fuel_can: 1 } },
@@ -422,7 +422,7 @@ export class LobbySystem {
                 <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${s.kills}</strong></div>
                 <div class="st-card"><small>Partidas jugadas</small><strong>🎮 ${s.matches}</strong></div>
                 <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd2}</strong></div>
-                <div class="st-card"><small>Mejor racha</small><strong>🔥 ${s.bestStreak || 0}</strong></div>`;
+                <div class="st-card"><small>Mejor racha</small><strong>▲ ${s.bestStreak || 0}</strong></div>`;
             } else if (statsGrid) {
               statsGrid.innerHTML = '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Este jugador aún no sincroniza sus partidas.</p>';
             }
@@ -1611,7 +1611,7 @@ export class LobbySystem {
         <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${kills}</strong></div>
         <div class="st-card"><small>Partidas jugadas</small><strong>🎮 ${matches}</strong></div>
         <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd}</strong></div>
-        <div class="st-card"><small>Mejor racha</small><strong>🔥 ${st ? (st.bestStreak || 0) : dash}</strong></div>
+        <div class="st-card"><small>Mejor racha</small><strong>▲ ${st ? (st.bestStreak || 0) : dash}</strong></div>
       ` + (own ? '' : '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Las estadísticas de otros jugadores aún no están disponibles.</p>');
     }
 
@@ -2151,7 +2151,7 @@ export class LobbySystem {
       <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${it.name}</strong>
       <small style="color:#8c9d8c;font-size:10px;">${it.desc}</small></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
-        <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${it.price}</span>
+        <span style="color:#ffd453;font-size:12px;font-weight:700;">◉ ${it.price}</span>
         <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${owned || !canBuy ? 'disabled' : ''}>${label}</button>
       </div></div>`;
     }).join('');
@@ -2368,7 +2368,7 @@ export class LobbySystem {
           <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${esc(item.name)}</strong>
             <small style="color:#8c9d8c;font-size:10px;">${esc(item.description || '')}</small></div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
-            <span style="color:#ffd453;font-size:12px;font-weight:700;">🪙 ${item.price}</span>
+            <span style="color:#ffd453;font-size:12px;font-weight:700;">◉ ${item.price}</span>
             ${button}
           </div>
         </div>`;
@@ -2487,8 +2487,8 @@ export class LobbySystem {
         const claimBtn = document.getElementById('btn-crate-claim');
 
         // Iconos de caja cerrada diferenciados por rareza
-        const closedIcon = type === 'legendary' ? '🪙' : (type === 'military' ? '🧰' : '📦');
-        const rarityBadge = type === 'legendary' ? '⭐ LEGENDARIO MÍTICO' : (type === 'military' ? '🎖️ ÉLITE MILITAR' : '🟢 COMÚN TÁCTICO');
+        const closedIcon = type === 'legendary' ? '◉' : (type === 'military' ? '🧰' : '📦');
+        const rarityBadge = type === 'legendary' ? '★ LEGENDARIO MÍTICO' : (type === 'military' ? '🎖️ ÉLITE MILITAR' : '🟢 COMÚN TÁCTICO');
         const rarityColor = type === 'legendary' ? '#ffd453' : (type === 'military' ? '#c7ff3d' : '#7fe0c0');
 
         if (chestIco) {
@@ -2514,7 +2514,7 @@ export class LobbySystem {
         // Fase 2: Apertura triunfal a los 900 ms con destello dorado
         setTimeout(() => {
           if (chestIco) {
-            chestIco.textContent = type === 'legendary' ? '👑' : (type === 'military' ? '🎖️' : '🎁');
+            chestIco.textContent = type === 'legendary' ? '👑' : (type === 'military' ? '🎖️' : '★');
             chestIco.className = 'crate-chest crate-burst-anim';
           }
           if (rays) rays.style.display = 'block';
@@ -2545,7 +2545,7 @@ export class LobbySystem {
       claimBtn.disabled = !canClaim;
       claimBtn.style.opacity = canClaim ? '1' : '0.5';
       claimBtn.textContent = !validSession ? 'INICIA SESIÓN' : !currentState ? 'CARGANDO…' :
-        currentState.dailyClaimedToday ? 'RECLAMADO HOY ✓' : 'RECLAMAR +100 🪙';
+        currentState.dailyClaimedToday ? 'RECLAMADO HOY ✓' : 'RECLAMAR +100 ◉';
       claimBtn.onclick = async () => {
         const claimToken = this.game?.auth?.token;
         const claimScope = accountScope();
@@ -2563,7 +2563,7 @@ export class LobbySystem {
           };
           this._paintServerShopBalance(result.coins);
           this.renderShop();
-          this.game?.depth3?.showToast?.(`🪙 ¡Reclamaste +${result.added} monedas diarias!`, 3500);
+          this.game?.depth3?.showToast?.(`◉ ¡Reclamaste +${result.added} monedas diarias!`, 3500);
           this.game?.audio?.noiseBurst?.(0.25, 1200, 1.8, 0.28);
         } catch (err) {
           if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo reclamar la recompensa diaria.', 3500);
@@ -2796,7 +2796,7 @@ export class LobbySystem {
     tabs.innerHTML = classes.map((c) => `<button class="tab ${c === this._wpFilter ? 'active' : ''}" data-class="${esc(c)}" type="button">${esc(c)}</button>`).join('');
     const list = all.filter((w) => this._wpFilter === 'Todas' || w.cls === this._wpFilter);
     const owned = all.filter((w) => this.isOwned(w.id)).length;
-    document.getElementById('wp-count').textContent = `${owned} / ${all.length} conseguidas · 🪙 ${this.coins}`;
+    document.getElementById('wp-count').textContent = `${owned} / ${all.length} conseguidas · ◉ ${this.coins}`;
     const eq = all.find((w) => w.id === cur);
     document.getElementById('wp-equipped').textContent = 'Equipada: ' + (eq ? eq.name : 'ninguna en partida');
     document.getElementById('wp-grid').innerHTML = list.map((w) => {
@@ -2805,7 +2805,7 @@ export class LobbySystem {
       const slot = ws && ws.loadout ? ws.loadout.indexOf(w.id) : -1;
       const lvl = ws && ws.levelOf && !w.melee ? ws.levelOf(w.id) : 0;
       const state = slot >= 0 ? 'equipped' : own ? 'owned' : 'locked';
-      const label = slot >= 0 ? `RANURA ${slot + 1}${lvl ? ' · Nv ' + lvl : ''}` : own ? `CONSEGUIDA${lvl ? ' · Nv ' + lvl : ''}` : (w.melee ? 'SIN CONSEGUIR' : `🪙 ${this.weaponPrice(w.id)}`);
+      const label = slot >= 0 ? `RANURA ${slot + 1}${lvl ? ' · Nv ' + lvl : ''}` : own ? `CONSEGUIDA${lvl ? ' · Nv ' + lvl : ''}` : (w.melee ? 'SIN CONSEGUIR' : `◉ ${this.weaponPrice(w.id)}`);
       const uses = this.weaponsSeen[w.id] ? this.weaponsSeen[w.id].uses : 0;
       return `<div class="wp-card ${state}" data-wp-id="${esc(w.id)}">
         <span class="wp-icon wp-3d" data-kind="${esc(w.cls)}">3D</span>
@@ -2829,8 +2829,8 @@ export class LobbySystem {
     if (!own) {
       const price = this.weaponPrice(w.id);
       const can = this.coins >= price;
-      box.innerHTML = `<div class="wpa-row"><span class="wpa-price">🪙 ${price}</span><button type="button" class="btn primary" data-wpa-buy="${esc(w.id)}">${can ? 'COMPRAR' : 'FALTAN ' + (price - this.coins)}</button></div>
-        <small class="wpa-note">Tienes 🪙 ${this.coins}. Al comprarla podrás ponerla en una ranura.</small>`;
+      box.innerHTML = `<div class="wpa-row"><span class="wpa-price">◉ ${price}</span><button type="button" class="btn primary" data-wpa-buy="${esc(w.id)}">${can ? 'COMPRAR' : 'FALTAN ' + (price - this.coins)}</button></div>
+        <small class="wpa-note">Tienes ◉ ${this.coins}. Al comprarla podrás ponerla en una ranura.</small>`;
     } else {
       const kills = ws.killsOf(w.id), lvl = ws.levelOf(w.id), maxed = lvl >= MAX_WEAPON_LEVEL;
       const from = killsForLevel(lvl), to = maxed ? from : killsForLevel(lvl + 1);
@@ -3532,7 +3532,7 @@ export class LobbySystem {
         <span class="lead-rank">#${idx + 1}</span>
         ${avatarChip(r.name, 'sm')}<span class="lead-name"><strong>${esc(r.name)}</strong><small>${r.current > 0 ? 'Racha activa: ' + r.current : 'Sin racha activa'}</small></span>
         <span class="lead-val kills">${r.victories || 0}</span>
-        <span class="lead-val streak">🔥 ${r.best || 0}</span>
+        <span class="lead-val streak">▲ ${r.best || 0}</span>
         <span class="lead-val">${r.current || 0}</span>
       </div>`).join('');
   }
