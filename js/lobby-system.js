@@ -1671,7 +1671,7 @@ export class LobbySystem {
     set('fr-my-id', this.identity.id);
     const list = document.getElementById('fr-list'); if (!list) return;
     this.loadRecentAccounts();
-    const accepted = (this.friends || []).filter(f => f.status === 'aceptada' && f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
+    const accepted = (this.friends || []).filter(f => f.status === 'aceptada' && f.nick);
     const row = f => `
       <div class="fr-row"><div style="position:relative;display:inline-block;">${avatarChip(f.nick || f.id, 'md')}<span class="status-dot" data-presence-nick="${esc(f.nick || '')}"></span></div>
       <div class="fr-info"><b>${esc(f.nick || 'Jugador')}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
@@ -1690,7 +1690,7 @@ export class LobbySystem {
     const list = document.getElementById('fr-list'); if (!list) return;
     let box = document.getElementById('fr-outgoing');
     if (!box) { box = document.createElement('div'); box.id = 'fr-outgoing'; list.parentNode.insertBefore(box, list.nextSibling); }
-    const rows = (this.outgoingRequests || []).filter(f => f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
+    const rows = (this.outgoingRequests || []).filter(f => f.nick);
     box.innerHTML = rows.length ? `<p class="fr-request-title">SOLICITUDES ENVIADAS (${rows.length})</p>` + rows.map(f => `
       <div class="fr-row"><div class="fr-info"><b>${esc(f.nick)}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
       <span class="fr-status st-enviada">Solicitud enviada</span><button class="btn" data-remove="${esc(f.key)}" type="button">CANCELAR</button></div>`).join('') : '';
