@@ -205,3 +205,17 @@
   });
   apply();
 })();
+
+// Estadísticas al servidor
+(function(){
+  function sync(){
+    try{
+      var token=localStorage.getItem('deadHorizon.authToken')||localStorage.getItem('dh.token')||'';
+      if(!token)return;
+      var stats={}; try{stats=JSON.parse(localStorage.getItem('cloneXit.stats.v1')||'{}');}catch(e){}
+      var xp=0; try{xp=Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1')||'{}').bonusXp||0);}catch(e){}
+      fetch('https://zombi-servidor.onrender.com/api/stats/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({xp:xp,kills:stats.kills||0,matches:stats.matches||0,victories:stats.victories||0})}).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(sync,4000); setInterval(sync,120000);
+})();
