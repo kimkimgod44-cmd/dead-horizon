@@ -122,7 +122,7 @@
     const idx = (claimed ? st.day - 1 : st.day) % 7;
     const dayN = ((idx % 7) + 7) % 7;
     $id('lpc-daily-v').innerHTML = claimed
-      ? 'Día ' + (dayN + 1) + '/7 · reclamada ✓'
+      ? 'Día ' + (dayN + 1) + '/7 ✓'
       : 'Día ' + (dayN + 1) + '/7 · <span class="px-ico coin" style="display:inline-block"></span>+' + REWARDS7[dayN];
     $id('lpc-daily').classList.toggle('ready', !claimed);
     $id('lpc-daily').querySelector('.lpc-dot').hidden = claimed;
