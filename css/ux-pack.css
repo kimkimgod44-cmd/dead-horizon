@@ -1270,3 +1270,5 @@ button:active{transform:scale(.96)}
 /* v62.80 */
 #dh-team{z-index:60!important;pointer-events:auto!important}
 #dh-team button{pointer-events:auto!important}
+/* v62.82 */
+.wp-info b{white-space:normal!important}
