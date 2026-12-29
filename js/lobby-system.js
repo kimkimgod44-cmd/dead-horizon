@@ -20,7 +20,7 @@ import { ITEMS } from './items.js';
 import { openWeaponPreview, mountWeaponViewer } from './weapon-preview.js';
 import { OPTICS } from './sights.js';
 import { weaponKind, killsForLevel, levelFromKills, levelBonus, MAX_WEAPON_LEVEL } from './weapons.js';
-import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, isDeveloper, developerBadge, syncVerified, avatarChip, setSelfNames } from './avatars.js';
+import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, isDeveloper, developerBadge, badgeChoice, syncVerified, avatarChip, setSelfNames } from './avatars.js';
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
@@ -66,28 +66,28 @@ const BANNERS = [
   { id: 'img17', name: 'Horizonte 17', css: 'linear-gradient(120deg,#17191e,#5e6269,#c7cbd0)', img: 'assets/banners/img17.jpg' },
   { id: 'img18', name: 'Animado 18', css: 'linear-gradient(120deg,#0a1d35,#2e5f91,#94c6e5)', img: 'assets/banners/img18.webp' },
   { id: 'img19', name: 'Horizonte 19', css: 'linear-gradient(120deg,#1c1010,#76322a,#d18a66)', img: 'assets/banners/img19.jpg' },
-  { id: 'img20', name: 'Ojo Carmesí', css: 'linear-gradient(120deg,#120a12,#9e1b32,#d74b50)', img: 'assets/banners/img20.webp' },
-  { id: 'img21', name: 'Cielo Ártico', css: 'linear-gradient(120deg,#d9f0ff,#6fa9d8,#183b64)', img: 'assets/banners/img21.webp' },
-  { id: 'img22', name: 'Corte Escarlata', css: 'linear-gradient(120deg,#170a12,#8f1025,#f05b5b)', img: 'assets/banners/img22.webp' },
-  { id: 'img23', name: 'Mirada Rosa', css: 'linear-gradient(120deg,#f6c6e8,#a34f91,#3b1a48)', img: 'assets/banners/img23.webp' },
-  { id: 'img24', name: 'Manga Doble', css: 'linear-gradient(120deg,#120d1b,#a64d9a,#f0d5ef)', img: 'assets/banners/img24.webp' },
-  { id: 'img25', name: 'Ojos de Neón', css: 'linear-gradient(120deg,#251044,#a75bd4,#f4a8df)', img: 'assets/banners/img25.webp' },
-  { id: 'img26', name: 'Sombra del Cuervo', css: 'linear-gradient(120deg,#090d0e,#24312c,#5e252b)', img: 'assets/banners/img26.webp' },
-  { id: 'img27', name: 'Espada Silenciosa', css: 'linear-gradient(120deg,#090a10,#25232b,#69252d)', img: 'assets/banners/img27.webp' },
-  { id: 'img28', name: 'Ojo Rojo', css: 'linear-gradient(120deg,#111018,#5b1822,#d14a50)', img: 'assets/banners/img28.webp' },
-  { id: 'img29', name: 'Aurora Azul', css: 'linear-gradient(120deg,#071b38,#1463a0,#8ac8ee)', img: 'assets/banners/img29.webp' },
-  { id: 'img30', name: 'Ciudad Helada', css: 'linear-gradient(120deg,#071a2a,#12618c,#a9e6f5)', img: 'assets/banners/img30.webp' },
-  { id: 'img31', name: 'Gatos Nocturnos', css: 'linear-gradient(120deg,#d5eaff,#8cb8d7,#355b83)', img: 'assets/banners/img31.webp' },
-  { id: 'img32', name: 'Bosque Glacial', css: 'linear-gradient(120deg,#0b2232,#174f6c,#83b8c5)', img: 'assets/banners/img32.webp' },
-  { id: 'img33', name: 'Ecos de Acero', css: 'linear-gradient(120deg,#101216,#555a60,#d5d7d9)', img: 'assets/banners/img33.webp' },
-  { id: 'img34', name: 'Noche Sumergida', css: 'linear-gradient(120deg,#080b12,#202c38,#59646b)', img: 'assets/banners/img34.webp' },
-  { id: 'img35', name: 'Pulso Carmesí', css: 'linear-gradient(120deg,#16080b,#7c111d,#ed4b48)', img: 'assets/banners/img35.webp' },
-  { id: 'img36', name: 'Sombra Carmesí', css: 'linear-gradient(120deg,#090b11,#3a111a,#9c2734)', img: 'assets/banners/img36.webp' },
-  { id: 'img37', name: 'Llama Azul', css: 'linear-gradient(120deg,#061a48,#0875c4,#78d7ff)', img: 'assets/banners/img37.webp' },
-  { id: 'img38', name: 'Cuervo de Ceniza', css: 'linear-gradient(120deg,#090a0d,#292b31,#aeb4bd)', img: 'assets/banners/img38.webp' },
-  { id: 'img39', name: 'Niebla Monocroma', css: 'linear-gradient(120deg,#090a0c,#555a62,#d0d2d4)', img: 'assets/banners/img39.webp' },
-  { id: 'img40', name: 'Horizonte en Llamas', css: 'linear-gradient(120deg,#26110a,#a33d17,#ffc15b)', img: 'assets/banners/img40.webp' },
-  { id: 'img41', name: 'Energía Azul', css: 'linear-gradient(120deg,#031b44,#075ec4,#83efff)', img: 'assets/banners/img41.webp' }
+  { id: 'img20', name: 'Ojo Carmesí', css: 'linear-gradient(120deg,#120a12,#9e1b32,#d74b50)', img: 'assets/banners/img01.webp' },
+  { id: 'img21', name: 'Cielo Ártico', css: 'linear-gradient(120deg,#d9f0ff,#6fa9d8,#183b64)', img: 'assets/banners/img02.jpg' },
+  { id: 'img22', name: 'Corte Escarlata', css: 'linear-gradient(120deg,#170a12,#8f1025,#f05b5b)', img: 'assets/banners/img03.jpg' },
+  { id: 'img23', name: 'Mirada Rosa', css: 'linear-gradient(120deg,#f6c6e8,#a34f91,#3b1a48)', img: 'assets/banners/img04.jpg' },
+  { id: 'img24', name: 'Manga Doble', css: 'linear-gradient(120deg,#120d1b,#a64d9a,#f0d5ef)', img: 'assets/banners/img05.jpg' },
+  { id: 'img25', name: 'Ojos de Neón', css: 'linear-gradient(120deg,#251044,#a75bd4,#f4a8df)', img: 'assets/banners/img06.webp' },
+  { id: 'img26', name: 'Sombra del Cuervo', css: 'linear-gradient(120deg,#090d0e,#24312c,#5e252b)', img: 'assets/banners/img07.jpg' },
+  { id: 'img27', name: 'Espada Silenciosa', css: 'linear-gradient(120deg,#090a10,#25232b,#69252d)', img: 'assets/banners/img08.jpg' },
+  { id: 'img28', name: 'Ojo Rojo', css: 'linear-gradient(120deg,#111018,#5b1822,#d14a50)', img: 'assets/banners/img09.jpg' },
+  { id: 'img29', name: 'Aurora Azul', css: 'linear-gradient(120deg,#071b38,#1463a0,#8ac8ee)', img: 'assets/banners/img10.jpg' },
+  { id: 'img30', name: 'Ciudad Helada', css: 'linear-gradient(120deg,#071a2a,#12618c,#a9e6f5)', img: 'assets/banners/img11.webp' },
+  { id: 'img31', name: 'Gatos Nocturnos', css: 'linear-gradient(120deg,#d5eaff,#8cb8d7,#355b83)', img: 'assets/banners/img12.jpg' },
+  { id: 'img32', name: 'Bosque Glacial', css: 'linear-gradient(120deg,#0b2232,#174f6c,#83b8c5)', img: 'assets/banners/img13.webp' },
+  { id: 'img33', name: 'Ecos de Acero', css: 'linear-gradient(120deg,#101216,#555a60,#d5d7d9)', img: 'assets/banners/img14.jpg' },
+  { id: 'img34', name: 'Noche Sumergida', css: 'linear-gradient(120deg,#080b12,#202c38,#59646b)', img: 'assets/banners/img15.jpg' },
+  { id: 'img35', name: 'Pulso Carmesí', css: 'linear-gradient(120deg,#16080b,#7c111d,#ed4b48)', img: 'assets/banners/img16.webp' },
+  { id: 'img36', name: 'Sombra Carmesí', css: 'linear-gradient(120deg,#090b11,#3a111a,#9c2734)', img: 'assets/banners/img17.jpg' },
+  { id: 'img37', name: 'Llama Azul', css: 'linear-gradient(120deg,#061a48,#0875c4,#78d7ff)', img: 'assets/banners/img18.webp' },
+  { id: 'img38', name: 'Cuervo de Ceniza', css: 'linear-gradient(120deg,#090a0d,#292b31,#aeb4bd)', img: 'assets/banners/img19.jpg' },
+  { id: 'img39', name: 'Niebla Monocroma', css: 'linear-gradient(120deg,#090a0c,#555a62,#d0d2d4)', img: 'assets/banners/img01.webp' },
+  { id: 'img40', name: 'Horizonte en Llamas', css: 'linear-gradient(120deg,#26110a,#a33d17,#ffc15b)', img: 'assets/banners/img02.jpg' },
+  { id: 'img41', name: 'Energía Azul', css: 'linear-gradient(120deg,#031b44,#075ec4,#83efff)', img: 'assets/banners/img03.jpg' }
 ];
 export const PROFILE_BANNERS = BANNERS;
 
@@ -1231,15 +1231,16 @@ export class LobbySystem {
   renderAvatars() {
     const cur = getAvatarId();
     const ok = isVerified(this.identity);
-    const dev = isDeveloper(this.identity) || isDeveloper({ nick: this._accountName() });
+    const choice = badgeChoice({ nick: this._accountName() || (this.identity && this.identity.nick), verified: ok });
+    const dev = choice === 'developer';
     setSelfNames(this.identity && this.identity.nick, this.identity && this.identity.name, this._accountName && this._accountName());
-    paintAvatar(document.getElementById('pf-avatar'), cur, { verified: ok, developer: dev });
-    paintAvatar(document.getElementById('lobby-avatar'), cur, { verified: ok, developer: dev });
+    paintAvatar(document.getElementById('pf-avatar'), cur, { verified: choice === 'verified', developer: dev });
+    paintAvatar(document.getElementById('lobby-avatar'), cur, { verified: choice === 'verified', developer: dev });
     for (const elId of ['pf-verified', 'lobby-verified']) {
       const b = document.getElementById(elId);
       if (!b) continue;
-      b.hidden = !(ok || dev);
-      b.innerHTML = dev ? developerBadge() : ok ? verifiedBadge() : '';
+      b.hidden = choice === 'none';
+      b.innerHTML = dev ? developerBadge() : choice === 'verified' ? verifiedBadge() : '';
     }
     const picker = document.getElementById('pf-avatar-picker');
     if (picker) {
@@ -1640,8 +1641,8 @@ export class LobbySystem {
     if (badge) { badge.textContent = String(pending); badge.hidden = pending === 0; }
     const bf = document.getElementById('fr-tab-friends');
     const br = document.getElementById('fr-tab-requests');
-    if (bf && !bf.dataset.bound) { bf.dataset.bound = '1'; bf.addEventListener('click', () => { this._friendsTab = 'amigos'; this._applyFriendsTab(); }); }
-    if (br && !br.dataset.bound) { br.dataset.bound = '1'; br.addEventListener('click', () => { this._friendsTab = 'solicitudes'; this._applyFriendsTab(); }); }
+    if (bf) bf.onclick = () => { this._friendsTab = 'amigos'; this._applyFriendsTab(); };
+    if (br) br.onclick = () => { this.renderIncoming(); this.renderOutgoing(); this._friendsTab = 'solicitudes'; this._applyFriendsTab(); };
     if (bf) bf.classList.toggle('active', tab === 'amigos');
     if (br) br.classList.toggle('active', tab === 'solicitudes');
     if (list) list.style.display = tab === 'amigos' ? '' : 'none';

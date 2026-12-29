@@ -41,7 +41,7 @@ export const AVATARS = [
 ];
 export const FRAME_SRC = 'assets/avatars/marco-dorado.webp';
 export const VERIFIED_SRC = 'assets/avatars/verificado.webp';
-export const DEV_BADGE_SRC = 'assets/dev-badge.png';
+export const DEV_BADGE_SRC = 'assets/dev-badge-t.png';
 const DEVELOPER_NICKS = ['yuki-test', 'yuki-cuenta-test'];
 export function isDeveloper(user) {
   if (!user) return false;
@@ -236,4 +236,19 @@ if (typeof document !== 'undefined' && !window.__avTipBound) {
   // Si el chat se desplaza o gira la pantalla, el tooltip sigue pegado a su insignia
   window.addEventListener('scroll', placeTip, true);
   window.addEventListener('resize', placeTip);
+}
+
+const K_BADGE_CHOICE = 'dh.badgeChoice.v1';
+export function badgeChoice(user) {
+  let saved = '';
+  try { saved = localStorage.getItem(K_BADGE_CHOICE) || ''; } catch (e) {}
+  if (saved === 'none') return 'none';
+  if (saved === 'developer' && isDeveloper(user)) return 'developer';
+  if (saved === 'verified' && isVerified(user)) return 'verified';
+  if (isDeveloper(user)) return 'developer';
+  if (isVerified(user)) return 'verified';
+  return 'none';
+}
+export function setBadgeChoice(choice) {
+  try { localStorage.setItem(K_BADGE_CHOICE, choice); } catch (e) {}
 }

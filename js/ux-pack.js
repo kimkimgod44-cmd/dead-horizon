@@ -1,6 +1,6 @@
 // CLONE XIT - UX Pack: chat en partida, HUD sin choques, perfil nuevo, lobby interactivo, realismo
 import * as THREE from 'three';
-import { AVATARS, getAvatarId, setAvatarId, paintAvatar, isVerified, avatarIdFor } from './avatars.js';
+import { AVATARS, getAvatarId, setAvatarId, paintAvatar, isVerified, avatarIdFor, isDeveloper, badgeChoice, setBadgeChoice, DEV_BADGE_SRC, VERIFIED_SRC } from './avatars.js';
 import { PROFILE_BANNERS } from './lobby-system.js';
 import { xpFromStats, levelFromXp } from './xp-table.mjs';
 import { CHARACTERS, WEAPONS } from './config.js';
@@ -208,19 +208,26 @@ function profile(g) {
     } else if (tab === 'insignias') {
       if (d.self) lobby.renderProfileExtra && lobby.renderProfileExtra();
       const u = $('pf-ach-unlocked'), p = $('pf-ach-pending');
-      body = `<div class="p2-sec">INSIGNIAS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Este jugador aún no comparte sus insignias. Sus números están en RESUMEN e HISTORIAL.</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
+      const nickLow = String(d.nick || '').toLowerCase();
+      const mine = [];
+      if (isDeveloper({ nick: nickLow })) mine.push(['developer', DEV_BADGE_SRC, 'DESARROLLADOR']);
+      if (isVerified({ nick: nickLow, verified: d.verified })) mine.push(['verified', VERIFIED_SRC, 'VERIFICADO']);
+      const chosen = d.self ? badgeChoice({ nick: nickLow, verified: d.verified }) : '';
+      const badgeCards = mine.length ? mine.map(([id, src, label]) => `<div class="badge-choice"><img src="${src}" alt="${label}"><b>${label}</b>${d.self ? `<button type="button" data-badge-choice="${id}" ${chosen === id ? 'disabled' : ''}>${chosen === id ? 'USANDO' : 'USAR'}</button>` : ''}</div>`).join('') + (d.self ? `<div class="badge-choice"><b>SIN INSIGNIA</b><button type="button" data-badge-choice="none" ${chosen === 'none' ? 'disabled' : ''}>${chosen === 'none' ? 'USANDO' : 'USAR'}</button></div>` : '') : '<small>Esta cuenta no tiene insignias especiales.</small>';
+      body = `<div class="p2-sec">INSIGNIAS DE LA CUENTA</div><div class="badge-choices">${badgeCards}</div><div class="p2-sec">LOGROS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Este jugador aún no comparte sus insignias. Sus números están en RESUMEN e HISTORIAL.</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
     } else if (tab === 'marcos') {
       body = d.self
         ? `<div class="p2-sec">MARCOS Y FOTOS</div><div class="p2-avs">${AVATARS.map((a) => `<button type="button" class="av-opt${a.id === d.avatar ? ' sel' : ''}" data-av="${a.id}"><span class="av-slot av-md"></span></button>`).join('')}</div>`
         : `<div class="p2-sec">SU MARCO Y FOTO</div><div class="p2-avs"><button type="button" class="av-opt sel" data-av="${esc(d.avatar || 'icono-1')}" disabled><span class="av-slot av-md"></span></button></div>`;
     } else if (tab === 'sellos') {
       body = d.self
-        ? `<div class="p2-sec">SELLOS (BANNERS)</div><div class="p2-bans">${PROFILE_BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === d.banner ? ' sel' : ''}" data-ban="${b.id}" style="background:${b.css}" title="${esc(b.name)}"></button>`).join('')}</div>`
+        ? `<div class="p2-sec">SELLOS (BANNERS)</div><div class="p2-bans">${PROFILE_BANNERS.map((b) => `<button type="button" class="banner-opt${b.id === d.banner ? ' sel' : ''}" data-ban="${b.id}" style="background:${b.img ? `url('${b.img}') center/cover no-repeat,` : ''}${b.css}" title="${esc(b.name)}"></button>`).join('')}</div>`
         : `<div class="p2-sec">SU SELLO (BANNER)</div><div class="p2-bans"><button type="button" class="banner-opt sel" style="background:${bannerCss(d.banner)}" disabled></button></div>`;
     }
     card.innerHTML = head + `<div class="p2-cbody">${body}</div>`;
     paintAvatar($('p2-av'), d.avatar || 'icono-1', { verified: d.verified });
     card.querySelectorAll('[data-av]').forEach((b) => { paintAvatar(b.querySelector('.av-slot'), b.dataset.av); b.onclick = () => { setAvatarId(b.dataset.av); lobby.renderAvatars(); g.multiplayer && g.multiplayer.sendProfile && g.multiplayer.sendProfile(); open(dataSelf()); }; });
+    card.querySelectorAll('[data-badge-choice]').forEach((b) => { b.onclick = () => { setBadgeChoice(b.dataset.badgeChoice); lobby.renderAvatars(); open(dataSelf(), 'insignias'); }; });
     card.querySelectorAll('[data-ban]').forEach((b) => { b.onclick = () => { lobby.profileExtra.banner = b.dataset.ban; lobby.saveProfileExtra(); open(dataSelf(), 'sellos'); }; });
     const cp = $('p2-copy'); if (cp) cp.onclick = () => lobby.copyId && lobby.copyId('pf-save-msg');
     const eb = $('p2-edit-bio'); if (eb) eb.onclick = () => g.showScreen('profile');

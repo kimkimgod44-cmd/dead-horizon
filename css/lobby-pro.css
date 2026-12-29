@@ -264,3 +264,21 @@
 .dev-badge img{width:26px;height:26px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(168,85,247,.65))}
 .dev-badge b{font-size:10px;letter-spacing:1px;color:#e9d5ff;background:linear-gradient(90deg,rgba(88,28,135,.85),rgba(124,58,237,.55));border:1px solid rgba(216,180,254,.65);border-radius:4px;padding:2px 6px}
 .pass-ico{width:30px;height:22px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+
+
+/* Correcciones 2026-12-29: nada del lobby tapa paneles ni ajustes */
+body:has(.screen.active:not(#screen-menu)) #lp-dock-l,
+body:has(.screen.active:not(#screen-menu)) #lp-dock-r,
+body:has(.screen.active:not(#screen-menu)) #ff-pass,
+body:has(.screen.active:not(#screen-menu)) #dh-team{display:none!important}
+#screen-settings.panel-screen.active{display:block!important;position:fixed!important;inset:0!important;z-index:80!important;background:#070b10!important;overflow-y:auto!important}
+#screen-settings .settings-list,#screen-settings .tab-pane.active{display:block!important}
+#screen-settings .tab-pane{display:none!important}
+#screen-settings .tab-pane.active{display:block!important}
+#screen-friends .fr-tabs{position:relative;z-index:5;pointer-events:auto}
+#screen-friends .fr-tabs .tab{pointer-events:auto;cursor:pointer}
+.badge-choices{display:flex;gap:10px;flex-wrap:wrap;padding:10px}
+.badge-choice{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(13,20,40,.9);border:1px solid rgba(245,185,33,.4);border-radius:10px;padding:10px;min-width:118px;color:#fff}
+.badge-choice img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}
+.badge-choice button{background:#f5b921;color:#1a1200;border:0;border-radius:5px;padding:6px 12px;font-weight:900;cursor:pointer}
+.badge-choice button:disabled{opacity:.55;cursor:default}
