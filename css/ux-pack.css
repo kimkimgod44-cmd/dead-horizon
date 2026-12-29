@@ -1248,3 +1248,6 @@ canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
 .panel-screen>*{max-width:1100px;margin-left:auto;margin-right:auto;width:100%}
 #hud{z-index:20}
 .screen.active{z-index:40}
+/* v62.70 lobby/tienda */
+.panel-screen{background:#0b0f14!important;background-image:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.8)),url('../assets/lobby-bg.webp')!important;background-size:cover!important}
+.wp-info b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}

@@ -2176,8 +2176,8 @@ export class LobbySystem {
         label: btn ? btn.textContent.trim() : 'COMPRAR', state: btn && btn.disabled ? 'owned' : 'buy', btn
       });
     });
-    const TABS = [['todo', 'Todo'], ['cofres', 'Cofres'], ['banners', 'Banners'], ['equipo', 'Equipo']];
-    this._shopTab = this._shopTab || 'todo';
+    const TABS = [['cofres', 'Cofres'], ['banners', 'Banners'], ['equipo', 'Equipo']];
+    this._shopTab = (!this._shopTab || this._shopTab === 'todo') ? 'cofres' : this._shopTab;
     document.getElementById('shop-tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab ${k === this._shopTab ? 'active' : ''}" data-shop-tab="${k}" type="button">${n}</button>`).join('');
     const list = items.filter((i) => this._shopTab === 'todo' || i.cat === this._shopTab);
     if (!this._shopSel || !items.some((i) => i.key === this._shopSel)) this._shopSel = (list[0] || items[0] || {}).key;
