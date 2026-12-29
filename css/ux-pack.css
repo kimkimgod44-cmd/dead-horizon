@@ -1276,3 +1276,8 @@ button:active{transform:scale(.96)}
 #lb-pass{left:90px!important}
 /* v62.84 */
 img[src*="items"]{image-rendering:pixelated}
+
+#screen-friends .fr-tabs{display:flex;gap:8px;margin:0 0 10px}
+#screen-friends .fr-tabs .tab{flex:1;padding:9px 10px;font-weight:900;letter-spacing:.5px}
+#screen-friends .fr-request-title{display:block!important;margin:12px 0 6px;font-size:12px;font-weight:900;letter-spacing:1px;color:#f5b921}
+#screen-friends #fr-incoming,#screen-friends #fr-outgoing{display:flex;flex-direction:column;gap:6px}

@@ -162,6 +162,8 @@ export class LobbySystem {
     this.friends = [];
     this.incomingRequests = [];
     this.outgoingRequests = [];
+    this._friendsTab = 'amigos';
+    this._friendsSyncedOnce = false;
     try { localStorage.removeItem(K_FRIENDS); } catch (_) {}
     this._searchCache = new Map();
     this.leaderboard = this._loadLeaderboard();
@@ -689,7 +691,7 @@ export class LobbySystem {
     this.checkRankUp();
     const badge = document.getElementById('friends-badge');
     if (badge) {
-      const total = this.friends.filter((f) => f.status === 'aceptada').length;
+      const total = (this.incomingRequests || []).length;
       badge.textContent = String(total);
       badge.hidden = total === 0;
     }
@@ -1439,12 +1441,24 @@ export class LobbySystem {
         state = buildState(rows, myName);
       }
       if (token !== this._token() || scope !== accountScope()) return;
+      const prevIncoming = new Set((this.incomingRequests || []).map((n) => String(n).toLowerCase()));
+      const prevOutgoing = new Set((this.outgoingRequests || []).map((f) => String(f.nick || '').toLowerCase()));
+      const prevFriends = new Set((this.friends || []).map((f) => String(f.nick || '').toLowerCase()));
       this.friends = state.friends; this.outgoingRequests = state.outgoing; this.incomingRequests = state.incoming;
+      const newIncoming = state.incoming.filter((n) => !prevIncoming.has(String(n).toLowerCase()));
+      if (newIncoming.length && !this._inMatch()) {
+        this.toast(newIncoming.length === 1 ? `👥 ${newIncoming[0]} te envió una solicitud de amistad.` : `👥 Tienes ${newIncoming.length} solicitudes de amistad nuevas.`, 6000);
+      }
+      const acceptedNow = state.friends.filter((f) => prevOutgoing.has(String(f.nick || '').toLowerCase()) && !prevFriends.has(String(f.nick || '').toLowerCase()));
+      if (acceptedNow.length && this._friendsSyncedOnce && !this._inMatch()) {
+        this.toast(`✓ ${acceptedNow[0].nick} aceptó tu solicitud. Ya son amigos.`, 6000);
+      }
+      this._friendsSyncedOnce = true;
       try {
         localStorage.setItem(K_FRIENDS, JSON.stringify((state.friends || []).map((f) => ({ nick: f.nick || f.name || f, status: 'aceptada' }))));
       } catch (_) {}
       try { this.game?.multiplayer?.syncFriends?.(); } catch (_) {}
-      this.renderFriends(); this.renderIncoming(); this.renderOutgoing();
+      this.renderFriends(); this.renderIncoming(); this.renderOutgoing(); this._applyFriendsTab(); this.renderLobby();
     } catch (e) {
       if (token === this._token() && scope === accountScope()) this.toast(e.message || 'No se pudo sincronizar la lista de amigos.');
     } finally {
@@ -1481,7 +1495,7 @@ export class LobbySystem {
     let box = document.getElementById('fr-incoming');
     if (!box) { box = document.createElement('div'); box.id = 'fr-incoming'; list.parentNode.insertBefore(box, list); }
     const inc = this.incomingRequests || [];
-    box.innerHTML = inc.length ? '<p class="fr-recent-title">Solicitudes recibidas</p>' + inc.map((n) => `
+    box.innerHTML = inc.length ? `<p class="fr-request-title">SOLICITUDES RECIBIDAS (${inc.length})</p>` + inc.map((n) => `
       <div class="fr-row"><div class="fr-info"><b>${esc(n)}</b><small>quiere ser tu amigo</small></div>
       <button class="btn primary" data-fr-ans="1" data-from="${esc(n)}" type="button">ACEPTAR</button>
       <button class="btn" data-fr-ans="0" data-from="${esc(n)}" type="button">RECHAZAR</button></div>`).join('') : '';
@@ -1614,6 +1628,30 @@ export class LobbySystem {
     });
   }
 
+  _applyFriendsTab() {
+    const tab = this._friendsTab || 'amigos';
+    const list = document.getElementById('fr-list');
+    const inc = document.getElementById('fr-incoming');
+    const out = document.getElementById('fr-outgoing');
+    const auto = document.querySelector('.fr-auto-row');
+    const badge = document.getElementById('fr-requests-badge');
+    const pending = (this.incomingRequests || []).length;
+    if (badge) { badge.textContent = String(pending); badge.hidden = pending === 0; }
+    const bf = document.getElementById('fr-tab-friends');
+    const br = document.getElementById('fr-tab-requests');
+    if (bf && !bf.dataset.bound) { bf.dataset.bound = '1'; bf.addEventListener('click', () => { this._friendsTab = 'amigos'; this._applyFriendsTab(); }); }
+    if (br && !br.dataset.bound) { br.dataset.bound = '1'; br.addEventListener('click', () => { this._friendsTab = 'solicitudes'; this._applyFriendsTab(); }); }
+    if (bf) bf.classList.toggle('active', tab === 'amigos');
+    if (br) br.classList.toggle('active', tab === 'solicitudes');
+    if (list) list.style.display = tab === 'amigos' ? '' : 'none';
+    if (inc) inc.style.display = tab === 'solicitudes' ? '' : 'none';
+    if (out) out.style.display = tab === 'solicitudes' ? '' : 'none';
+    if (auto) auto.style.display = tab === 'solicitudes' ? 'flex' : 'none';
+    if (tab === 'solicitudes' && inc && !inc.innerHTML && out && !out.innerHTML) {
+      inc.innerHTML = '<p class="fr-empty">No tienes solicitudes pendientes.</p>';
+    }
+  }
+
   renderFriends() {
     if (!this._presenceTimer) this._presenceTimer = setInterval(() => { if (!this._inMatch()) this._paintPresence(); }, 2500);
     const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
@@ -1631,6 +1669,7 @@ export class LobbySystem {
     list.innerHTML = accepted.length ? accepted.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados. Comparte tu ID o añade el de un compañero.</p>';
     this._renderAutoAccept(list);
     this._paintPresence();
+    this._applyFriendsTab();
   }
 
   renderOutgoing() {
@@ -1638,7 +1677,7 @@ export class LobbySystem {
     let box = document.getElementById('fr-outgoing');
     if (!box) { box = document.createElement('div'); box.id = 'fr-outgoing'; list.parentNode.insertBefore(box, list.nextSibling); }
     const rows = (this.outgoingRequests || []).filter(f => f.nick && !/^CX-0000-[A-Z0-9]{4}$/i.test(f.nick));
-    box.innerHTML = rows.length ? '<p class="fr-recent-title">Solicitudes enviadas</p>' + rows.map(f => `
+    box.innerHTML = rows.length ? `<p class="fr-request-title">SOLICITUDES ENVIADAS (${rows.length})</p>` + rows.map(f => `
       <div class="fr-row"><div class="fr-info"><b>${esc(f.nick)}</b><small>${esc(f.id || 'Cuenta vinculada')}</small></div>
       <span class="fr-status st-enviada">Solicitud enviada</span><button class="btn" data-remove="${esc(f.key)}" type="button">CANCELAR</button></div>`).join('') : '';
     box.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => this.removeFriend(btn.dataset.remove)));
