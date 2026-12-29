@@ -601,6 +601,17 @@ export class LobbySystem {
         this.toast('✉️ Invitación enviada a ' + invite.dataset.invite);
         return;
       }
+      const gift = e.target.closest('[data-gift]');
+      if (gift) {
+        const nick = gift.dataset.gift;
+        const amount = Number(prompt('¿Cuántas monedas regalas a ' + nick + '? Máximo 150', '50'));
+        if (!amount) return;
+        const token = this.game?.auth?.token || localStorage.getItem('deadHorizon.authToken');
+        fetch(this.apiBase + '/api/coins/gift', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ to: nick, amount }) })
+          .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'No se pudo regalar.'); this.setCoins(d.coins); this.toast('Regalaste ' + d.sent + ' monedas a ' + nick); })
+          .catch((err) => this.toast(err.message, 3500));
+        return;
+      }
       const watch = e.target.closest('[data-watch]');
       if (watch) { this.game.spectator?.watchFriend(watch.dataset.watch); return; }
       const btn = e.target.closest('[data-remove]');
@@ -1667,6 +1678,7 @@ export class LobbySystem {
       <span class="fr-status st-aceptada">Amigos</span>
       <button class="btn" data-invite="${esc(f.nick)}" type="button">INVITAR</button>
       <button class="btn" data-watch="${esc(f.nick)}" type="button">VER EN VIVO</button>
+      <button class="btn" data-gift="${esc(f.nick)}" type="button">REGALAR ●</button>
       <button class="btn" data-remove="${esc(f.key)}" type="button" style="color:#ff6b6b;border-color:rgba(255,107,107,0.4);">ELIMINAR</button></div>`;
     list.innerHTML = accepted.length ? accepted.map(row).join('') : '<p class="fr-empty">Aún no tienes amigos aceptados. Comparte tu ID o añade el de un compañero.</p>';
     this._renderAutoAccept(list);
