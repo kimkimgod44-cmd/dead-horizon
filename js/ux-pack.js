@@ -674,8 +674,8 @@ async function claimRewardServer(payload) {
       document.getElementById('dh-extras')?.remove();
       const el = document.createElement('div');
       el.id = 'dh-extras';
-      el.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)'; el.innerHTML='<div class="dm-card" style="max-height:88vh;overflow-y:auto;text-align:center">'+el.innerHTML+'</div>';
-      el.innerHTML = `<button id="dh-ex-x" style="background:#c7ff3d;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer;float:left">← VOLVER</button>
+      el.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)';
+      el.innerHTML = `<div class="dm-card" style="max-height:88vh;overflow-y:auto;text-align:center;width:min(92vw,460px)"><button id="dh-ex-x" style="background:#c7ff3d;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer;float:left">← VOLVER</button>
         <h2 style="color:#c7ff3d">◎ RULETA DE LA SUERTE</h2>
         <div id="dh-wheel" style="width:190px;height:190px;margin:18px auto;border-radius:50%;border:8px solid #ffd453;background:conic-gradient(#8ee63a 0 45deg,#ffd453 45deg 90deg,#3dd6ff 90deg 135deg,#ff4d5e 135deg 180deg,#b06bff 180deg 225deg,#ffb020 225deg 270deg,#2ee6a8 270deg 315deg,#f2f5fb 315deg 360deg);display:flex;align-items:center;justify-content:center;color:#0b1020;font-weight:900;font-size:28px;box-shadow:0 0 34px rgba(255,212,83,.55)">◎</div>
         <button id="dh-spin" style="background:#c7ff3d;border:0;font-weight:900;padding:14px 34px;border-radius:6px;cursor:pointer;font-size:18px">GIRAR GRATIS</button>
@@ -686,7 +686,7 @@ async function claimRewardServer(payload) {
         <input id="dh-code" placeholder="Código" style="padding:12px;border-radius:6px;border:1px solid #2b4a3f;background:#0d1428;color:#fff;text-align:center">
         <button id="dh-code-btn" style="background:#c7ff3d;border:0;font-weight:900;padding:12px 20px;border-radius:6px;cursor:pointer">CANJEAR</button>
         <p id="dh-code-msg"></p>
-        <h3 style="color:#c7ff3d">★ EVENTOS</h3><div id="dh-events"><p>Cargando…</p></div>`;
+        <h3 style="color:#c7ff3d">★ EVENTOS</h3><div id="dh-events"><p>Cargando…</p></div></div>`;
       document.body.appendChild(el);
       el.querySelector('#dh-ex-x').onclick = () => el.remove();
       const pets = ['Perro callejero', 'Cuervo', 'Lobo', 'Búho'];
