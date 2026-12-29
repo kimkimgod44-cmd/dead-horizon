@@ -1,0 +1,108 @@
+/* =====================================================================
+   DEAD HORIZON — TIENDA E INVENTARIO "PRO" (solo presentación)
+   Mismo lenguaje visual que el lobby: cristal oscuro, acento lima, dorado para recompensas.
+   ===================================================================== */
+#screen-shop.panel-screen,#screen-inventory.panel-screen{
+  --acc:#c8ff45;--gold:#ffd25a;--glass:linear-gradient(180deg,rgba(24,34,28,.84),rgba(7,12,10,.92));
+  padding:0!important;gap:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  background:linear-gradient(180deg,rgba(3,7,8,.78),rgba(3,7,8,.9)),url('../assets/lobby/lobby_plane_crash.jpg') center 30%/cover no-repeat!important}
+
+/* ----- cabecera ----- */
+#screen-shop .panel-head,#screen-inventory .panel-head{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:nowrap;min-height:54px;padding:6px 14px!important;margin:0!important;
+  background:linear-gradient(180deg,rgba(2,5,5,.97),rgba(4,8,8,.88))!important;border-bottom:1px solid rgba(200,255,69,.2)!important;backdrop-filter:blur(8px)}
+#screen-shop .panel-head h2,#screen-inventory .panel-head h2{margin:0!important;font:800 clamp(16px,3.4vh,24px) 'Barlow Condensed',sans-serif!important;letter-spacing:2.5px!important;color:#fff}
+#screen-shop .eyebrow,#screen-inventory .eyebrow{margin:0 0 1px!important;font-size:9px!important;letter-spacing:2.6px!important;color:var(--gold)!important}
+#screen-shop .back-btn,#screen-inventory .back-btn{flex:0 0 auto;padding:7px 12px!important;border-radius:6px;background:var(--glass)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;font:800 11px 'Barlow Condensed',sans-serif!important;letter-spacing:1.6px!important}
+#screen-shop .back-btn:active,#screen-inventory .back-btn:active{transform:scale(.95)}
+#screen-shop .panel-head>div[style*="margin-left:auto"]{margin-left:auto!important;padding:5px 12px!important;border-radius:7px!important;background:linear-gradient(180deg,rgba(60,48,12,.8),rgba(20,16,6,.9))!important;border:1px solid rgba(255,210,90,.5)!important}
+#screen-shop .panel-head>div[style*="margin-left:8px"]{margin-left:0!important;border-radius:7px!important;padding:4px 10px!important}
+#screen-shop #shop-coins-val{font:800 15px 'Barlow Condensed',sans-serif!important;display:inline-flex;align-items:center}
+#screen-shop .panel-head .px-ico{width:22px;height:22px}
+#screen-inventory .inv-weight-head{display:flex;flex-direction:column;align-items:flex-end;padding:4px 12px;border-radius:7px;background:var(--glass);border:1px solid rgba(255,255,255,.14);font:800 12px 'Barlow Condensed',sans-serif;letter-spacing:1px}
+#screen-inventory .inv-weight-head span{color:rgba(255,255,255,.6);font-size:10px}
+
+/* ----- contenedores ----- */
+#screen-shop .fr-wrap{width:100%!important;max-width:1180px!important;margin:0 auto!important;padding:12px 14px 20px!important;box-sizing:border-box}
+#screen-shop .fr-wrap>.leaderboard-card:first-child{border-radius:9px!important;border:1px solid rgba(255,210,90,.4)!important;border-left:3px solid var(--gold)!important;background:var(--glass)!important;padding:8px 12px!important}
+#screen-shop .fr-wrap>.leaderboard-card:first-child strong{font:800 13px 'Barlow Condensed',sans-serif!important;letter-spacing:1.4px}
+#screen-shop .fr-wrap>.leaderboard-card:first-child small{font-size:11px!important;color:rgba(255,255,255,.62)!important}
+#screen-shop #btn-shop-daily-claim{border-radius:6px!important;background:linear-gradient(180deg,#ffe58a,#f5a623)!important;color:#1a1200!important;font:800 12px 'Barlow Condensed',sans-serif!important;letter-spacing:1px;box-shadow:0 3px 0 #9c5504,0 0 16px rgba(255,170,30,.3)}
+
+/* ----- tienda: escaparate + catálogo ----- */
+#screen-shop #shop-view{display:grid!important;grid-template-columns:minmax(220px,300px) 1fr;gap:12px!important;align-items:start}
+#screen-shop .wp-stage{position:sticky!important;top:66px;padding:12px!important;border-radius:11px!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.14)!important;border-top:2px solid var(--acc)!important;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+#screen-shop #shop-stage-art{min-height:170px;border-radius:9px;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 28px rgba(0,0,0,.55);display:grid;place-items:center;font-size:54px}
+#screen-shop .wp-stage-info b{font:800 18px 'Barlow Condensed',sans-serif;letter-spacing:.8px;color:#fff}
+#screen-shop .wp-stage-info small{color:rgba(255,255,255,.62);font-size:11px;line-height:1.35}
+#screen-shop .shop-stage-buy{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#screen-shop .shop-price{font:800 18px 'Barlow Condensed',sans-serif;color:var(--gold);display:inline-flex;align-items:center}
+#screen-shop #shop-stage-btn{border-radius:6px!important;font:800 13px 'Barlow Condensed',sans-serif!important;letter-spacing:1.4px;padding:8px 16px!important;background:linear-gradient(180deg,#e6ff8a,var(--acc))!important;color:#0b1008!important;box-shadow:0 3px 0 #6f9a1d,0 0 14px rgba(200,255,69,.25)}
+#screen-shop #shop-stage-btn:disabled{background:rgba(255,255,255,.1)!important;color:rgba(255,255,255,.5)!important;box-shadow:none}
+#screen-shop .tabs{gap:4px!important;padding:3px!important;margin-bottom:8px;border-radius:9px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);width:fit-content;max-width:100%}
+#screen-shop .tabs .tab,#screen-shop .tabs button{border:0!important;border-radius:7px!important;padding:7px 16px!important;background:transparent!important;color:rgba(255,255,255,.7)!important;font:800 12px 'Barlow Condensed',sans-serif!important;letter-spacing:1.3px}
+#screen-shop .tabs .active,#screen-shop .tabs [aria-selected="true"],#screen-shop .tabs .on{background:linear-gradient(180deg,#e6ff8a,var(--acc))!important;color:#0b1008!important}
+#screen-shop .wp-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important;gap:8px!important}
+#screen-shop .wp-card{border-radius:9px!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.12)!important;border-bottom:2px solid rgba(255,255,255,.18)!important;cursor:pointer;transition:transform .12s,border-color .15s}
+#screen-shop .wp-card:active{transform:scale(.97)}
+#screen-shop .wp-card.selected{border-color:var(--acc)!important;border-bottom-color:var(--acc)!important;box-shadow:0 0 16px rgba(200,255,69,.22)}
+#screen-shop .wp-card.owned{border-bottom-color:rgba(200,255,69,.6)!important}
+#screen-shop .wp-card .wp-icon{flex:0 0 52px;width:52px!important;height:52px!important;border-radius:7px;border:1px solid rgba(255,255,255,.14);background-color:rgba(0,0,0,.35)}
+#screen-shop .wp-info b{font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.4px}
+#screen-shop .wp-info small{font-size:10px;color:rgba(255,255,255,.55)}
+#screen-shop .wp-state{font:800 11px 'Barlow Condensed',sans-serif;letter-spacing:.6px;color:var(--gold);display:inline-flex;align-items:center;white-space:nowrap}
+#screen-shop .wp-card.owned .wp-state{color:var(--acc)}
+
+/* ----- inventario ----- */
+#screen-inventory .inv-tabs{display:flex!important;gap:4px!important;margin:10px 14px 8px!important;padding:3px;border-radius:9px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);width:fit-content;max-width:calc(100% - 28px)}
+#screen-inventory .inv-tab{border:0!important;border-radius:7px!important;padding:8px 18px!important;background:transparent!important;color:rgba(255,255,255,.7)!important;font:800 12px 'Barlow Condensed',sans-serif!important;letter-spacing:1.4px;clip-path:none!important}
+#screen-inventory .inv-tab.active{background:linear-gradient(180deg,#e6ff8a,var(--acc))!important;color:#0b1008!important}
+#screen-inventory .inventory-layout{padding:0 14px 16px!important;gap:12px!important}
+#screen-inventory .inventory-detail{border-radius:11px!important;clip-path:none!important;padding:14px!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.14)!important;border-top:2px solid var(--acc)!important;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+#screen-inventory .detail-icon{min-height:84px;display:grid;place-items:center;margin-bottom:6px}
+#screen-inventory .equipment-rack{gap:6px!important}
+#screen-inventory .equip-slot{border-radius:8px!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.14)!important;clip-path:none!important}
+#screen-inventory .equip-slot.filled{border-color:rgba(200,255,69,.5)!important}
+#screen-inventory .inventory-toolbar{gap:8px;margin:8px 0}
+#screen-inventory .inv-filters{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#screen-inventory .inv-filter,#screen-inventory .inv-sort{border-radius:5px!important;padding:6px 11px!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.13)!important;color:rgba(255,255,255,.75)!important;font:800 10px 'Barlow Condensed',sans-serif!important;letter-spacing:1px;white-space:nowrap;clip-path:none!important}
+#screen-inventory .inv-filter.active{background:rgba(200,255,69,.16)!important;border-color:var(--acc)!important;color:var(--acc)!important}
+#screen-inventory .inventory-grid{gap:6px!important}
+#screen-inventory .inv-slot{border-radius:8px!important;clip-path:none!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.12)!important;border-bottom:3px solid var(--rc,rgba(255,255,255,.2))!important;overflow:hidden}
+#screen-inventory .inv-slot.item-rarity-common{--rc:#a9b4aa}
+#screen-inventory .inv-slot.item-rarity-rare{--rc:#6fc1a3}
+#screen-inventory .inv-slot.item-rarity-epic{--rc:#a855f7}
+#screen-inventory .inv-slot.item-rarity-legendary{--rc:#ffd453;box-shadow:inset 0 0 14px rgba(255,212,83,.16)}
+#screen-inventory .inv-slot.empty{border-bottom-color:rgba(255,255,255,.08)!important;background:rgba(0,0,0,.28)!important}
+#screen-inventory .inv-slot.selected{border-color:var(--acc)!important;box-shadow:0 0 14px rgba(200,255,69,.3)}
+#screen-inventory .inv-slot .icon{display:block;width:70%;aspect-ratio:1;margin:2px auto 0;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;image-rendering:pixelated}
+#screen-inventory .inv-slot .name{font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.3px;line-height:1.1}
+#screen-inventory .inv-slot .qty{font:800 11px 'Barlow Condensed',sans-serif;color:var(--gold)}
+#screen-inventory .weight-line .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#screen-inventory .weight-line .bar i{display:block;height:100%;background:linear-gradient(90deg,#6fc1a3,var(--acc));border-radius:4px}
+#screen-inventory .recipe-card,#screen-inventory .mod-card,#screen-inventory .weapon-list>*{border-radius:9px!important;clip-path:none!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.13)!important}
+#screen-inventory .recipe-card.selected{border-color:var(--acc)!important;box-shadow:0 0 14px rgba(200,255,69,.25)}
+
+/* ----- pantallas bajas / vertical ----- */
+@media(max-height:540px){
+  #screen-shop .panel-head,#screen-inventory .panel-head{min-height:44px;padding:4px 10px!important}
+  #screen-shop .fr-wrap{padding:8px 10px 14px!important}
+  #screen-shop #shop-view{grid-template-columns:minmax(190px,240px) 1fr}
+  #screen-shop #shop-stage-art{min-height:100px;font-size:40px}
+  #screen-shop .wp-stage{top:52px;padding:8px!important}
+  #screen-inventory .inv-tabs{margin:6px 10px!important}
+  #screen-inventory .inventory-layout{padding:0 10px 10px!important}
+}
+@media(max-width:700px){
+  #screen-shop #shop-view{grid-template-columns:1fr}
+  #screen-shop .wp-stage{position:static!important}
+  #screen-shop .panel-head>div[style*="margin-left:8px"]{display:none!important}
+}
+
+#screen-shop.panel-screen,#screen-inventory.panel-screen{width:100%!important;max-width:none!important;box-sizing:border-box}
+#screen-shop .fr-wrap,#screen-shop .fr-wrap>*{min-width:0}
+
+#screen-shop .panel-head,#screen-inventory .panel-head{width:100%!important;max-width:none!important;box-sizing:border-box}
+@media(max-width:700px){#screen-shop .panel-head>div:first-of-type{min-width:0}#screen-shop .panel-head h2{font-size:15px!important}#screen-shop .panel-head>div[style*="margin-left:auto"]{padding:4px 8px!important}}
+
+#screen-shop>*,#screen-inventory>*{align-self:stretch}

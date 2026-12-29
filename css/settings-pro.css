@@ -1,0 +1,84 @@
+/* =====================================================================
+   DEAD HORIZON — AJUSTES "PRO" (solo presentación; no cambia ids, valores ni eventos)
+   ===================================================================== */
+#screen-settings.panel-screen{
+  --acc:#c8ff45;--gold:#ffd25a;--glass:linear-gradient(180deg,rgba(24,34,28,.84),rgba(7,12,10,.92));--hh:54px;
+  padding:0!important;gap:0!important;overflow-y:auto!important;overflow-x:hidden!important;width:100%!important;max-width:none!important;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(3,7,8,.8),rgba(3,7,8,.92)),url('../assets/lobby/lobby_plane_crash.jpg') center 30%/cover no-repeat!important}
+#screen-settings>.panel-head{order:1}
+#screen-settings>.tabs{order:2}
+#screen-settings>#btn-hud-editor{order:3}
+#screen-settings>.settings-list{order:4}
+
+/* cabecera */
+#screen-settings .panel-head{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:nowrap;min-height:var(--hh);padding:6px 14px!important;margin:0!important;width:100%!important;max-width:none!important;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(2,5,5,.97),rgba(4,8,8,.9))!important;border-bottom:1px solid rgba(200,255,69,.2)!important;backdrop-filter:blur(8px)}
+#screen-settings .panel-head h2{margin:0!important;font:800 clamp(16px,3.4vh,24px) 'Barlow Condensed',sans-serif!important;letter-spacing:2.5px!important;color:#fff}
+#screen-settings .eyebrow{margin:0 0 1px!important;font-size:9px!important;letter-spacing:2.6px!important;color:var(--gold)!important}
+#screen-settings .back-btn{padding:7px 12px!important;border-radius:6px;background:var(--glass)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;font:800 11px 'Barlow Condensed',sans-serif!important;letter-spacing:1.6px!important}
+
+/* pestañas pegadas bajo la cabecera */
+#screen-settings>.tabs{position:sticky;top:var(--hh);z-index:25;display:flex!important;gap:4px!important;padding:6px 14px!important;margin:0!important;overflow-x:auto;scrollbar-width:none;
+  background:linear-gradient(180deg,rgba(4,8,8,.94),rgba(4,8,8,.78));border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(8px)}
+#screen-settings>.tabs::-webkit-scrollbar{display:none}
+#screen-settings>.tabs .tab{flex:0 0 auto;border:1px solid rgba(255,255,255,.12)!important;border-radius:7px!important;padding:7px 14px!important;background:var(--glass)!important;color:rgba(255,255,255,.72)!important;font:800 12px 'Barlow Condensed',sans-serif!important;letter-spacing:1.1px;white-space:nowrap}
+#screen-settings>.tabs .tab.active{background:linear-gradient(180deg,#e6ff8a,var(--acc))!important;color:#0b1008!important;border-color:var(--acc)!important;box-shadow:0 0 14px rgba(200,255,69,.28)}
+
+/* botón del editor de HUD como barra de acción */
+#screen-settings #btn-hud-editor{width:calc(100% - 28px)!important;margin:10px 14px 0!important;height:40px;border-radius:8px!important;
+  background:linear-gradient(90deg,rgba(255,210,90,.22),rgba(255,210,90,.06))!important;border:1px solid rgba(255,210,90,.55)!important;border-left:3px solid var(--gold)!important;color:#fff!important;
+  font:800 12px 'Barlow Condensed',sans-serif!important;letter-spacing:1.3px;text-align:left;padding:0 14px!important}
+
+/* lista */
+#screen-settings .settings-list{width:100%!important;max-width:1060px!important;margin:0 auto!important;padding:10px 14px 24px!important;box-sizing:border-box}
+@media(min-width:900px){
+  #screen-settings .tab-pane.active{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+  #screen-settings .tab-pane.active>.setting-static,#screen-settings .tab-pane.active>.prof-block,#screen-settings .tab-pane.active>.seed-row,#screen-settings .tab-pane.active>.sight-grid{grid-column:1/-1}
+}
+#screen-settings .tab-pane.active>*{margin:0 0 8px}
+@media(min-width:900px){#screen-settings .tab-pane.active>*{margin:0}}
+
+/* tarjeta de ajuste */
+#screen-settings .setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px!important;border-radius:9px!important;
+  background:var(--glass)!important;border:1px solid rgba(255,255,255,.12)!important;border-left:3px solid rgba(200,255,69,.45)!important;box-shadow:0 4px 12px rgba(0,0,0,.35);box-sizing:border-box;clip-path:none!important}
+#screen-settings .setting>div:first-child{flex:1 1 auto;min-width:0}
+#screen-settings .setting strong{display:block;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.5px;color:#fff}
+#screen-settings .setting small{display:block;margin-top:2px;font-size:10.5px;line-height:1.3;color:rgba(255,255,255,.55)}
+#screen-settings .setting strong span{color:var(--acc);font-weight:800;margin-left:6px}
+#screen-settings .setting:not(.setting-static)>input[type=range]{flex:0 0 min(44%,250px);width:min(44%,250px);accent-color:var(--acc);height:24px}
+#screen-settings .setting>select,#screen-settings .setting select{flex:0 0 auto;max-width:min(48%,260px);padding:8px 10px;border-radius:7px;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.2);font:700 12px 'Barlow Condensed',sans-serif}
+#screen-settings .setting .quality-info{font-size:10px;color:rgba(255,255,255,.5);margin-top:4px}
+#screen-settings .setting>.btn,#screen-settings .setting .btn{flex:0 0 auto;border-radius:6px!important;padding:7px 12px!important;font:800 11px 'Barlow Condensed',sans-serif!important;letter-spacing:1px;clip-path:none!important}
+#screen-settings .setting .btn.danger{background:rgba(255,73,56,.16)!important;border:1px solid rgba(255,73,56,.6)!important;color:#ff9a8f!important}
+#screen-settings .setting .btn.primary{background:linear-gradient(180deg,#e6ff8a,var(--acc))!important;color:#0b1008!important}
+#screen-settings .setting .id-code{padding:4px 10px;border-radius:5px;background:rgba(0,0,0,.5);border:1px dashed rgba(255,210,90,.5);color:var(--gold);font:800 13px 'Barlow Condensed',sans-serif;letter-spacing:1px}
+
+/* interruptores */
+#screen-settings .setting>input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:0 0 46px;width:46px;height:26px;border-radius:13px;position:relative;cursor:pointer;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);transition:background .18s,box-shadow .18s;margin:0}
+#screen-settings .setting>input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#e8eee6;box-shadow:0 2px 4px rgba(0,0,0,.5);transition:transform .18s}
+#screen-settings .setting>input[type=checkbox]:checked{background:linear-gradient(180deg,#d8ff6a,#9fd62a);border-color:var(--acc);box-shadow:0 0 12px rgba(200,255,69,.35)}
+#screen-settings .setting>input[type=checkbox]:checked::after{transform:translateX(20px);background:#fff}
+
+/* tarjetas especiales */
+#screen-settings .lb-theme-swatch,#screen-settings .anim-style-card,#screen-settings .sight-card{border-radius:8px!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff!important;font:800 12px 'Barlow Condensed',sans-serif}
+#screen-settings .lb-theme-swatch.active,#screen-settings .lb-theme-swatch.sel,#screen-settings .anim-style-card.active,#screen-settings .anim-style-card.sel,#screen-settings .sight-card.active,#screen-settings .sight-card.sel{border-color:var(--acc)!important;box-shadow:0 0 14px rgba(200,255,69,.3)}
+
+/* pantallas bajas y verticales */
+@media(max-height:540px){
+  #screen-settings.panel-screen{--hh:44px}
+  #screen-settings .panel-head{padding:4px 10px!important}
+  #screen-settings>.tabs{padding:4px 10px!important}
+  #screen-settings #btn-hud-editor{height:34px;margin:6px 10px 0!important;width:calc(100% - 20px)!important}
+  #screen-settings .settings-list{padding:8px 10px 16px!important}
+  #screen-settings .setting{padding:7px 10px!important}
+}
+@media(max-width:560px){
+  #screen-settings .setting{flex-wrap:wrap}
+  #screen-settings .setting:not(.setting-static)>input[type=range]{flex:1 1 100%;width:100%}
+  #screen-settings .setting>select,#screen-settings .setting select{max-width:100%;flex:1 1 100%}
+}
+
+#screen-settings>*{align-self:stretch}
+
+#screen-settings>.tabs{width:100%!important;max-width:none!important;box-sizing:border-box}

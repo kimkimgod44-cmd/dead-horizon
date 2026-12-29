@@ -1,0 +1,256 @@
+/* =====================================================================
+   DEAD HORIZON — LOBBY PRO (solo presentación)
+   Reorganiza el lobby en zonas fijas para que nada se encime:
+   barra superior · columna izquierda · escena central · columna derecha · dock · barra inferior.
+   ===================================================================== */
+#screen-menu.lobby-screen{
+  --tb:54px;--dock:76px;--col:66px;--gap:8px;
+  --acc:#c8ff45;--gold:#ffd25a;--ink:#07100c;--glass:linear-gradient(180deg,rgba(24,34,28,.82),rgba(7,12,10,.9));
+}
+@media(max-height:540px){#screen-menu.lobby-screen{--tb:46px;--dock:62px;--col:60px;--gap:6px}}
+@media(max-width:560px) and (orientation:portrait){#screen-menu.lobby-screen{--tb:52px;--dock:84px;--col:54px}}
+
+/* ---------- Fondo: se ve la ilustración del avión, con viñeta y brasas ---------- */
+#screen-menu.lobby-screen #lb-fx{background:linear-gradient(180deg,rgba(3,7,8,.30) 0%,rgba(3,7,8,.05) 38%,rgba(2,4,4,.62) 100%)!important}
+#screen-menu.lobby-screen::before{background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 38%,rgba(0,0,0,.55) 100%)!important}
+#dh-vignette{opacity:.55!important}
+
+/* ---------- Barra superior ---------- */
+#screen-menu.lobby-screen .lb-top{height:var(--tb)!important;padding:0 12px!important;border-bottom:1px solid rgba(200,255,69,.16)!important;
+  background:linear-gradient(180deg,rgba(2,5,5,.96),rgba(4,8,8,.72) 70%,rgba(4,8,8,0))!important}
+#screen-menu.lobby-screen .lb-top-right{gap:6px!important;flex-wrap:nowrap!important;min-width:0}
+#screen-menu.lobby-screen #ff-coins{display:none!important}
+#screen-menu.lobby-screen .menu-status{display:none!important}
+#screen-menu.lobby-screen #lb-fx-toggle{width:30px;height:30px;padding:0!important;display:grid;place-items:center;margin:0 0 0 2px!important;border-radius:4px!important}
+#screen-menu.lobby-screen .mode-badge,#screen-menu.lobby-screen #net-status{font-size:9px!important;padding:4px 8px!important;white-space:nowrap}
+
+/* ---------- Columnas laterales (7 + 7 fichas iguales) ---------- */
+#screen-menu.lobby-screen .lb-col{
+  top:calc(var(--tb) + var(--gap))!important;bottom:calc(var(--dock) + var(--gap))!important;width:var(--col)!important;
+  display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:4px!important;z-index:30!important}
+#screen-menu.lobby-screen .lb-left{left:10px!important;right:auto!important}
+#screen-menu.lobby-screen .lb-right{right:10px!important;left:auto!important}
+#screen-menu.lobby-screen .lb-col>.lb-btn{
+  flex:1 1 0!important;min-height:0!important;max-height:62px!important;width:100%!important;height:auto!important;
+  padding:2px!important;gap:1px!important;border-radius:6px!important;
+  background:var(--glass)!important;border:1px solid rgba(255,255,255,.12)!important;
+  border-bottom:2px solid rgba(255,210,90,.55)!important;border-left:1px solid rgba(255,255,255,.12)!important;border-right:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  transition:transform .15s,border-color .15s,box-shadow .15s!important;position:relative!important;top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;
+  color:#fff!important;font-weight:800!important;cursor:pointer}
+#screen-menu.lobby-screen .lb-col>.lb-btn i{font-style:normal!important;font-size:clamp(14px,3.6vh,22px)!important;line-height:1!important;background:none!important}
+#screen-menu.lobby-screen .lb-col>.lb-btn span{font-size:clamp(6px,1.35vh,8.5px)!important;letter-spacing:.4px!important;text-transform:uppercase!important;color:rgba(255,255,255,.88)!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#screen-menu.lobby-screen .lb-col>.lb-btn:active{transform:scale(.95)!important}
+#screen-menu.lobby-screen .lb-col>.lb-btn:hover{border-bottom-color:var(--acc)!important;box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 14px rgba(200,255,69,.18)!important}
+#screen-menu.lobby-screen .lb-col>.lb-btn.lp-util{border-bottom-color:rgba(200,255,69,.5)!important;background:linear-gradient(180deg,rgba(30,44,24,.85),rgba(8,14,9,.92))!important}
+@media(max-height:380px){#screen-menu.lobby-screen .lb-col>.lb-btn span{display:none!important}}
+
+/* ---------- Escena central ---------- */
+#screen-menu.lobby-screen .lb-center{
+  left:calc(var(--col) + 18px)!important;right:calc(var(--col) + 18px)!important;
+  top:calc(var(--tb) + 2px)!important;bottom:calc(var(--dock) + 60px)!important;z-index:20!important}
+#screen-menu.lobby-screen .lb-stage{
+  border:0!important;outline:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding-bottom:0!important;overflow:visible!important}
+#screen-menu.lobby-screen .lb-stage::before{
+  content:"";position:absolute;left:50%;bottom:0;width:min(62%,420px);height:100%;transform:translateX(-50%);
+  background:conic-gradient(from 180deg at 50% 100%,transparent 150deg,rgba(255,236,190,.10) 170deg,rgba(255,236,190,.20) 180deg,rgba(255,236,190,.10) 190deg,transparent 210deg);
+  filter:blur(6px);pointer-events:none;animation:none!important}
+#screen-menu.lobby-screen .lb-stage::after{
+  content:"";position:absolute;left:50%;bottom:-6px;width:min(70%,380px);height:34px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse,rgba(200,255,69,.35),rgba(200,255,69,.08) 55%,transparent 72%);pointer-events:none}
+#screen-menu.lobby-screen #lobby-preview{max-height:100%!important;height:100%!important;filter:drop-shadow(0 14px 18px rgba(0,0,0,.7)) saturate(1.1) contrast(1.06) brightness(1.18)!important;position:relative;z-index:2}
+#screen-menu.lobby-screen .lb-ring{display:none!important}
+#screen-menu.lobby-screen .lb-rank-chip{
+  top:8px!important;left:8px!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;z-index:6!important;
+  background:linear-gradient(90deg,rgba(255,210,90,.2),rgba(0,0,0,.6))!important;border:1px solid rgba(255,210,90,.5)!important;border-radius:3px!important;
+  color:var(--gold)!important;font-size:9px!important;font-weight:800;letter-spacing:1.4px!important;padding:5px 9px!important}
+/* placa del jugador: cristal sobre el pie de la escena */
+#screen-menu.lobby-screen .lb-center .lb-plate{top:auto!important;bottom:-54px!important;height:auto!important;left:50%!important;transform:translateX(-50%)!important;width:min(100%,300px)!important;z-index:8!important;pointer-events:none!important}
+#screen-menu.lobby-screen .lb-plate-line{display:none!important}
+#screen-menu.lobby-screen .lb-plate-box{pointer-events:auto!important;border:1px solid rgba(255,255,255,.16)!important;border-left:3px solid var(--acc)!important;border-radius:6px!important;background:rgba(6,11,9,.72)!important;backdrop-filter:blur(6px)}
+
+/* ---------- Dock (mapa, modo, pase) sobre la barra inferior ---------- */
+#lp-dock-l,#lp-dock-r{position:absolute;bottom:calc(var(--dock) + 8px);z-index:34;display:flex;align-items:center;gap:8px}
+#lp-dock-l{left:calc(var(--col) + 18px)}
+#lp-dock-r{right:calc(var(--col) + 18px);flex-direction:row-reverse}
+#screen-menu.lobby-screen #lp-dock-r #lb-map-btn{position:static!important;height:36px!important;padding:0 12px!important;border-radius:6px!important;white-space:nowrap;
+  background:var(--glass)!important;border:1px solid rgba(200,255,69,.5)!important;color:#eaffc9!important;font:800 12px 'Barlow Condensed',sans-serif!important;letter-spacing:.6px}
+#screen-menu.lobby-screen #lp-dock-r #dh-team{position:static!important;display:flex!important;flex-direction:row!important;gap:0!important;padding:3px;border-radius:8px;
+  background:rgba(4,8,6,.78);border:1px solid rgba(255,255,255,.14);right:auto!important;bottom:auto!important}
+#screen-menu.lobby-screen #lp-dock-r #dh-team button{min-width:0!important;height:30px;padding:0 13px!important;border:0!important;border-radius:6px!important;
+  background:transparent!important;color:rgba(255,255,255,.72)!important;font:800 12px 'Barlow Condensed',sans-serif!important;letter-spacing:.9px;text-align:center!important}
+#screen-menu.lobby-screen #lp-dock-r #dh-team button.on{background:linear-gradient(180deg,#ffe58a,#f5a623)!important;color:#1a1200!important;box-shadow:0 0 12px rgba(255,190,50,.45)}
+/* pase de temporada como tarjeta compacta */
+#screen-menu.lobby-screen #lp-dock-l #ff-pass{position:static!important;transform:none!important;width:176px;padding:5px 9px!important;border-radius:6px!important;font-size:10px!important;line-height:1.25;
+  background:var(--glass)!important;border:1px solid rgba(255,210,90,.55)!important;border-left:3px solid var(--gold)!important;letter-spacing:.5px}
+#screen-menu.lobby-screen #lp-dock-l #ff-pass br{display:none}
+#screen-menu.lobby-screen #lp-dock-l #ff-pass span{margin-left:6px}
+#screen-menu.lobby-screen #lp-dock-l #ff-pass>div{margin-top:3px!important;height:4px!important;border-radius:2px;overflow:hidden}
+
+/* ---------- Barra inferior ---------- */
+#screen-menu.lobby-screen .lb-bottom{height:var(--dock)!important;padding:8px 12px 8px 54px!important;gap:12px!important;align-items:center!important}
+#screen-menu.lobby-screen .lb-secondary{flex:1 1 auto!important;min-width:0;display:flex!important;gap:6px!important;overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+#screen-menu.lobby-screen .lb-secondary::-webkit-scrollbar{display:none}
+#screen-menu.lobby-screen .lb-chip{height:30px!important;border-radius:5px!important;font-size:10px!important;font-weight:800;letter-spacing:.6px!important;background:var(--glass)!important;border:1px solid rgba(255,255,255,.12)!important;border-left:1px solid rgba(255,255,255,.12)!important}
+#screen-menu.lobby-screen .lb-play{flex:0 0 clamp(170px,27vw,300px)!important;width:clamp(170px,27vw,300px)!important;height:calc(var(--dock) - 14px)!important;min-height:0!important;border-radius:6px!important;font-size:clamp(17px,3.4vh,24px)!important;letter-spacing:3px!important;
+  box-shadow:0 4px 0 #9c5504,0 0 26px rgba(255,170,30,.35)!important}
+@media(max-width:560px) and (orientation:portrait){
+  #screen-menu.lobby-screen .lb-bottom{flex-direction:column!important;height:var(--dock)!important;padding:4px 8px 6px 8px!important;gap:4px!important}
+  #screen-menu.lobby-screen .lb-play{width:100%!important;flex:0 0 40px!important;height:40px!important}
+  #screen-menu.lobby-screen .lb-secondary{width:100%;order:2}
+  #lp-dock-l{display:none}
+  #lp-dock-r{left:calc(var(--col) + 12px);right:calc(var(--col) + 12px);justify-content:center}
+  #screen-menu.lobby-screen #lp-dock-r #lb-map-btn{display:none!important}
+  #screen-menu.lobby-screen .lb-center{bottom:calc(var(--dock) + 190px)!important}
+}
+/* ocultar restos del diseño anterior que flotaban sin sitio */
+#screen-menu.lobby-screen #lb-friends,#screen-menu.lobby-screen .lb-quick-strip,#screen-menu.lobby-screen .ux-rail{display:none!important}
+
+/* Pantallas medianas en horizontal: la placa pasa a la izquierda del dock y el pase se oculta */
+@media(max-width:1000px) and (orientation:landscape){
+  #lp-dock-l{display:none!important}
+  #screen-menu.lobby-screen .lb-center .lb-plate{left:0!important;transform:none!important;width:min(230px,34%)!important}
+}
+
+@media(max-width:800px){#screen-menu.lobby-screen #net-status,#screen-menu.lobby-screen .mode-badge{display:none!important}}
+@media(max-width:560px) and (orientation:portrait){
+  #screen-menu.lobby-screen .lb-center{top:calc(var(--tb) + 44px)!important}
+  #screen-menu.lobby-screen .lb-top .brand small{display:none}
+  #screen-menu.lobby-screen .lb-center .lb-plate{left:50%!important;transform:translateX(-50%)!important;width:min(100%,260px)!important}
+}
+
+@media(max-width:800px) and (orientation:landscape){
+  #screen-menu.lobby-screen #lp-dock-r #lb-map-btn{font-size:0!important;width:36px;padding:0!important}
+  #screen-menu.lobby-screen #lp-dock-r #lb-map-btn::before{content:"🗺️";font-size:16px}
+  #screen-menu.lobby-screen #lp-dock-r #dh-team button{padding:0 9px!important;font-size:11px!important}
+}
+
+/* ===================== PANEL DE PARTIDA ===================== */
+#screen-menu.lobby-screen #lb-map-btn{display:none!important}
+#lp-dock-r{flex-direction:column!important;align-items:flex-end;gap:0}
+#lp-match{width:min(300px,100%);padding:10px 11px 9px;border-radius:10px;position:relative;
+  background:linear-gradient(180deg,rgba(22,32,26,.9),rgba(5,9,7,.94));border:1px solid rgba(255,255,255,.14);border-top:2px solid var(--acc);
+  box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 22px rgba(200,255,69,.08);backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:8px}
+#lp-match.in-room{border-top-color:var(--gold)}
+.lpm-head{display:flex;justify-content:space-between;align-items:center;font:800 11px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:rgba(255,255,255,.75)}
+.lpm-head span{font-size:9px;letter-spacing:1.2px;padding:2px 7px;border-radius:3px;background:rgba(200,255,69,.14);color:var(--acc);border:1px solid rgba(200,255,69,.4)}
+#lp-match.in-room .lpm-head span{background:rgba(255,210,90,.16);color:var(--gold);border-color:rgba(255,210,90,.5)}
+.lpm-map{display:flex;align-items:center;gap:10px;width:100%;padding:5px;border-radius:7px;cursor:pointer;text-align:left;color:#fff;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12)}
+.lpm-map:active{transform:scale(.98)}
+.lpm-thumb{flex:0 0 54px;height:40px;border-radius:5px;background:#0d140f center/cover no-repeat;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
+.lpm-thumb.noimg{background:linear-gradient(135deg,#2c3d2f,#0d140f)}
+.lpm-thumb.noimg::after{content:"🏙️";display:grid;place-items:center;height:100%;font-size:20px}
+.lpm-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.lpm-txt small{font:700 8px 'Barlow Condensed',sans-serif;letter-spacing:1.6px;color:rgba(255,255,255,.5)}
+.lpm-txt b{font:800 15px 'Barlow Condensed',sans-serif;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lpm-map em{font-style:normal;font:800 9px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:var(--acc);white-space:nowrap}
+.lpm-tabs{display:block}
+#screen-menu.lobby-screen #lp-match #dh-team{position:static!important;display:grid!important;grid-template-columns:1fr 1fr 1.35fr;gap:3px!important;padding:3px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);width:100%;box-sizing:border-box}
+#screen-menu.lobby-screen #lp-match #dh-team button{min-width:0!important;width:100%;height:32px;padding:0 4px!important;text-align:center!important;font-size:12px!important;white-space:nowrap}
+.lpm-foot{font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:1.4px;color:rgba(255,255,255,.55);text-align:center}
+/* pantallas bajas: tarjeta compacta (sin cabecera ni pie) */
+@media(max-height:540px){
+  #lp-match{width:min(250px,100%);padding:6px 7px;gap:5px;border-radius:8px}
+  .lpm-head,.lpm-foot{display:none}
+  .lpm-thumb{flex-basis:40px;height:30px}
+  .lpm-txt b{font-size:13px}
+  #screen-menu.lobby-screen #lp-match #dh-team button{height:26px;font-size:11px!important}
+}
+@media(max-width:800px) and (orientation:landscape){#lp-match{width:min(205px,100%)}.lpm-map em{display:none}}
+@media(max-width:560px) and (orientation:portrait){
+  #lp-dock-r{align-items:center}
+  #lp-match{width:100%;flex-direction:row;flex-wrap:wrap;padding:6px;gap:5px}
+  .lpm-head,.lpm-foot{display:none}
+  .lpm-map{flex:1 1 100%}
+  .lpm-tabs{flex:1 1 100%}
+}
+
+/* ===================== COLUMNA DE TARJETAS ===================== */
+#screen-menu.lobby-screen{--pw:300px}
+@media(max-height:540px){#screen-menu.lobby-screen{--pw:250px}}
+@media(max-width:800px) and (orientation:landscape){#screen-menu.lobby-screen{--pw:205px}}
+#screen-menu.lobby-screen #lp-match{width:min(var(--pw),100%)}
+#lp-cards{position:absolute;z-index:33;right:calc(var(--col) + 18px);top:calc(var(--tb) + 10px);width:var(--pw);display:flex;flex-direction:column;gap:6px}
+.lpc{position:relative;display:grid;grid-template-columns:34px 1fr;align-items:center;column-gap:9px;width:100%;padding:8px 10px;text-align:left;color:#fff;cursor:pointer;
+  border-radius:9px;background:linear-gradient(180deg,rgba(22,32,26,.88),rgba(6,10,8,.92));border:1px solid rgba(255,255,255,.13);border-left:3px solid rgba(255,255,255,.28);
+  box-shadow:0 6px 16px rgba(0,0,0,.45);backdrop-filter:blur(6px);font-family:'Barlow Condensed',sans-serif;transition:transform .12s,border-color .15s}
+.lpc:active{transform:scale(.97)}
+.lpc.ready{border-left-color:var(--acc)}
+.lpc>i{font-style:normal;font-size:22px;line-height:1;grid-row:1/3;text-align:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.lpc-t{display:flex;flex-direction:column;min-width:0}
+.lpc-t small{font:700 9px 'Barlow Condensed',sans-serif;letter-spacing:1.5px;color:rgba(255,255,255,.55)}
+.lpc-t b{font:800 15px 'Barlow Condensed',sans-serif;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lpc-dot{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff4938;box-shadow:0 0 9px rgba(255,73,56,.8)}
+.lpc-days,.lpc-chk{grid-column:2;display:flex;gap:3px;margin-top:5px}
+.lpc-days u,.lpc-chk u{flex:1;height:5px;border-radius:2px;background:rgba(255,255,255,.14);text-decoration:none}
+.lpc-chk u{height:7px}
+.lpc-days u.done,.lpc-chk u.done{background:var(--acc)}
+.lpc-days u.now{background:var(--gold);box-shadow:0 0 6px rgba(255,210,90,.7)}
+.lpc-bar{grid-column:2;height:6px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.lpc-bar u{display:block;height:100%;width:0;text-decoration:none;background:linear-gradient(90deg,#ffb020,#ffe58a);box-shadow:0 0 8px rgba(255,190,50,.6)}
+.lpc-sub{grid-column:2;margin-top:3px;font:700 9px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:rgba(255,255,255,.45)}
+.lpc-mini{padding:5px 10px}
+.lpc-mini .lpc-t b{font-size:13px}
+/* las fichas Ruleta y Pase de la columna ya viven en las tarjetas */
+#screen-menu.lobby-screen #dh-extras-btn,#screen-menu.lobby-screen #dh-pass-btn{display:none!important}
+#screen-menu.lobby-screen #lp-dock-l{display:none!important}
+/* alturas bajas: rejilla 2×2 compacta */
+@media(max-height:450px){
+  #lp-cards{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .lpc{grid-template-columns:20px 1fr;padding:4px 6px;column-gap:5px;border-radius:6px}
+  .lpc>i{font-size:15px;grid-row:auto}
+  .lpc-t small,.lpc-days,.lpc-sub,.lpc-chk{display:none}
+  .lpc-t b{font-size:12px}
+  .lpc-bar{display:none}
+}
+@media(max-width:560px) and (orientation:portrait){
+  #lp-cards{display:none}
+  #screen-menu.lobby-screen #dh-extras-btn,#screen-menu.lobby-screen #dh-pass-btn{display:flex!important}
+  #screen-menu.lobby-screen #lp-dock-l{display:none!important}
+}
+
+#screen-menu.lobby-screen #lp-dock-r{width:var(--pw)}
+@media(max-width:560px) and (orientation:portrait){#screen-menu.lobby-screen #lp-dock-r{width:auto}}
+
+/* ===================== AVISOS ===================== */
+.lp-dot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:9px;
+  background:#ff4938;color:#fff;font:800 10px/1 'Barlow Condensed',sans-serif;font-style:normal;border:2px solid #07100c;box-shadow:0 0 10px rgba(255,73,56,.75);z-index:3;pointer-events:none;animation:lpPulse 1.8s ease-in-out infinite}
+.lp-dot.plain{min-width:11px;width:11px;height:11px;padding:0}
+@keyframes lpPulse{50%{transform:scale(1.18)}}
+#screen-menu.lobby-screen .lb-btn,#screen-menu.lobby-screen .lb-chip{position:relative!important;overflow:visible!important}
+#screen-menu.lobby-screen #friends-badge{top:-4px!important;right:-4px!important;min-width:16px!important;height:16px!important;border:2px solid #07100c!important;font-size:10px!important;font-weight:800;box-shadow:0 0 10px rgba(255,73,56,.75)!important}
+
+/* ===================== PULIDO DE FICHAS ===================== */
+#screen-menu.lobby-screen .lb-col>.lb-btn{--tc:200,255,69;overflow:visible!important;isolation:isolate}
+#screen-menu.lobby-screen .lb-col>.lb-btn::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  background:radial-gradient(circle at 50% 28%,rgba(var(--tc),.20),transparent 62%)!important;height:auto!important}
+#screen-menu.lobby-screen .lb-col>.lb-btn::after{content:"";position:absolute;left:18%;right:18%;bottom:-2px;height:2px;background:rgb(var(--tc))!important;box-shadow:0 0 8px rgb(var(--tc));border-radius:2px;opacity:.75;top:auto!important}
+#screen-menu.lobby-screen .lb-col>.lb-btn i{width:auto;filter:drop-shadow(0 0 7px rgba(var(--tc),.55)) drop-shadow(0 2px 3px rgba(0,0,0,.8))!important}
+#screen-menu.lobby-screen #btn-friends{--tc:90,200,255}
+#screen-menu.lobby-screen #btn-clans{--tc:130,150,255}
+#screen-menu.lobby-screen #btn-shop{--tc:255,200,70}
+#screen-menu.lobby-screen #btn-profile{--tc:200,255,69}
+#screen-menu.lobby-screen #btn-stats{--tc:90,230,200}
+#screen-menu.lobby-screen #btn-skills{--tc:255,130,200}
+#screen-menu.lobby-screen #btn-achievements{--tc:255,210,90}
+#screen-menu.lobby-screen #btn-rank{--tc:255,210,90}
+#screen-menu.lobby-screen #btn-weapons{--tc:255,120,80}
+#screen-menu.lobby-screen #btn-settings{--tc:190,200,190}
+#screen-menu.lobby-screen #dh-hub-btn{--tc:90,200,255}
+#screen-menu.lobby-screen #dh-squad-btn{--tc:255,140,80}
+#screen-menu.lobby-screen .lb-col>.lb-btn:hover::after,#screen-menu.lobby-screen .lb-col>.lb-btn:active::after{left:6%;right:6%;opacity:1}
+#screen-menu.lobby-screen .lb-col>.lb-btn{animation:lpIn .45s cubic-bezier(.2,.8,.2,1) both}
+#screen-menu.lobby-screen .lb-left>.lb-btn:nth-child(1),#screen-menu.lobby-screen .lb-right>.lb-btn:nth-child(1){animation-delay:.02s}
+#screen-menu.lobby-screen .lb-left>.lb-btn:nth-child(2),#screen-menu.lobby-screen .lb-right>.lb-btn:nth-child(2){animation-delay:.07s}
+#screen-menu.lobby-screen .lb-left>.lb-btn:nth-child(3),#screen-menu.lobby-screen .lb-right>.lb-btn:nth-child(3){animation-delay:.12s}
+#screen-menu.lobby-screen .lb-left>.lb-btn:nth-child(4),#screen-menu.lobby-screen .lb-right>.lb-btn:nth-child(4){animation-delay:.17s}
+#screen-menu.lobby-screen .lb-left>.lb-btn:nth-child(5){animation-delay:.22s}
+#screen-menu.lobby-screen .lb-left>.lb-btn:nth-child(6){animation-delay:.27s}
+#screen-menu.lobby-screen .lb-left>.lb-btn:nth-child(7){animation-delay:.32s}
+@keyframes lpIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+#screen-menu.lobby-screen .lb-right>.lb-btn{animation-name:lpInR}
+@keyframes lpInR{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#screen-menu.lobby-screen .lb-col>.lb-btn,.lp-dot{animation:none!important}}
+
+.lb-chip .lp-dot{top:2px;right:2px}
