@@ -240,6 +240,24 @@ function createStyledSurvivor(kind) {
       box(leg, 0.2, 0.1, 0.34, '#17181d', 0, -0.84, 0.05);
       box(leg, 0.21, 0.05, 0.35, '#f2f2f2', 0, -0.9, 0.05);
     }
+  } else if (kind === 'tactico') {
+    box(torso, 0.5, 0.62, 0.3, '#2e3436', 0, 1.18, 0);
+    box(torso, 0.44, 0.42, 0.08, '#1c2022', 0, 1.2, 0.17);
+    box(torso, 0.4, 0.5, 0.14, '#3a4145', 0, 1.18, -0.22);
+    box(torso, 0.46, 0.16, 0.27, '#22282a', 0, 0.86, 0);
+    box(head, 0.3, 0.36, 0.3, '#d99a6c', 0, 0.16, 0);
+    box(head, 0.32, 0.18, 0.32, '#14161a', 0, 0.02, 0.02);
+    hair = box(head, 0.38, 0.24, 0.38, '#101216', 0, 0.42, -0.01);
+    for (const [hx,hz] of [[-0.15,0.1],[0,0.15],[0.15,0.1],[-0.17,-0.08],[0.17,-0.08],[0,-0.16]]) box(head,0.15,0.16,0.15,'#1a1d22',hx,0.52,hz);
+    for (const side of [-1,1]) {
+      box(head, 0.06, 0.08, 0.02, '#0c0d10', side*0.08, 0.22, 0.16);
+      const arm = arms[side<0?0:1];
+      box(arm, 0.18, 0.55, 0.2, '#2e3436', side*0.04, -0.3, 0);
+      box(arm, 0.13, 0.16, 0.14, '#d99a6c', side*0.05, -0.68, 0);
+      const leg = legs[side<0?0:1];
+      box(leg, 0.2, 0.78, 0.23, '#262c2e', 0, -0.4, 0);
+      box(leg, 0.19, 0.11, 0.32, '#14161a', 0, -0.84, 0.05);
+    }
   } else {
     // Chica anime: pelo rubio largo, cuernitos, orejas puntiagudas, sueter salvia, abrigo negro, medias
     box(torso, 0.42, 0.66, 0.25, '#93a583', 0, 1.16, 0);
@@ -272,7 +290,7 @@ function createStyledSurvivor(kind) {
 
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
-  if (gender === 'oficinista' || gender === 'demonia' || gender === 'urbano') return pixelate8bit(createStyledSurvivor(gender));
+  if (gender === 'oficinista' || gender === 'demonia' || gender === 'urbano' || gender === 'tactico') return pixelate8bit(createStyledSurvivor(gender));
   const apoc = SURV_KIND[gender];
   if (apoc && SURVIVORS[apoc]) return pixelate8bit(createApocalypseSurvivor(apoc, gender));
   const group = new THREE.Group();
