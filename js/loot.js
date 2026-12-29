@@ -30,7 +30,11 @@ const LOOT_TABLES = {
     ['helmet_riot', 1, 1], ['vest_tactical', 1, 1], ['extended_mag', 1, 1], ['scope_4x', 1, 1], ['heavy_barrel', 1, 1], ['nv_scope', 1, 1], ['suppressor_kit', 1, 1]
   ],
   residential: [
-    ['food', 1, 2], ['water', 1, 2], ['cloth', 1, 3], ['wood', 1, 2], ['scrap', 1, 3]
+    ['food', 1, 3], ['water', 1, 3], ['cloth', 1, 3], ['wood', 1, 2], ['scrap', 1, 3], ['bandage', 1, 2], ['ammo_pistol', 6, 18]
+  ],
+  mystery: [
+    ['medkit', 1, 2], ['food', 2, 4], ['water', 2, 4], ['ammo_rifle', 20, 50], ['ammo_shotgun', 8, 20],
+    ['nv_scope', 1, 1], ['scope_4x', 1, 1], ['vest_tactical', 1, 1], ['helmet_riot', 1, 1], ['backpack_expedition', 1, 1], ['fuel_can', 1, 2]
   ]
 };
 
@@ -91,6 +95,7 @@ export class LootManager {
     group.add(ring);
     group.position.set(x, terrainH(x, z), z);
     group.userData.lootType = type;
+    if (type === 'mystery') { body.material = new THREE.MeshStandardMaterial({ color: '#3b1d5e', roughness: 0.5, metalness: 0.4 }); ring.material = new THREE.MeshBasicMaterial({ color: '#c084fc' }); handle.material = ring.material; }
     group.userData.ring = ring;
     return group;
   }
@@ -100,7 +105,7 @@ export class LootManager {
     if (this.crates.has(key)) return;
     const base = hash(cx, cz);
     const rand = rngFrom(base);
-    const count = rand() > 0.42 ? 2 : 1;
+    const count = 3 + (rand() > 0.5 ? 1 : 0);
     const group = new THREE.Group();
     for (let i = 0; i < count; i++) {
       const id = `${key}:${i}`;
@@ -108,7 +113,7 @@ export class LootManager {
       const px = cx * this.chunkSize + this.chunkSize * (0.2 + rand() * 0.6);
       const pz = cz * this.chunkSize + this.chunkSize * (0.2 + rand() * 0.6);
       const typeRoll = rand();
-      const type = typeRoll > 0.82 ? 'military' : typeRoll > 0.58 ? 'medical' : typeRoll > 0.3 ? 'industrial' : 'residential';
+      const type = typeRoll > 0.92 ? 'mystery' : typeRoll > 0.74 ? 'military' : typeRoll > 0.52 ? 'medical' : typeRoll > 0.28 ? 'industrial' : 'residential';
       const crate = this.makeCrate(px, pz, type);
       crate.userData.id = id;
       group.add(crate);
@@ -193,7 +198,7 @@ export class LootManager {
       }
     } else {
       const table = LOOT_TABLES[type];
-      const rolls = 3 + (rand() > 0.6 ? 1 : 0);
+      const rolls = (type === 'mystery' ? 6 : 4) + (rand() > 0.6 ? 1 : 0);
       for (let i = 0; i < rolls; i++) {
         const row = table[Math.floor(rand() * table.length)];
         const qty = Math.floor(row[1] + rand() * (row[2] - row[1] + 1));

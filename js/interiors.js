@@ -115,7 +115,7 @@ export class Interiors {
     const left = this.refillIn(this.inside);
     if (left > 0) { this.toast(`La caja está vacía. Vuelve en ${left} ${left === 1 ? 'día' : 'días'}.`); return; }
     const day = g.environment ? g.environment.day || 1 : 1;
-    const picks = 2 + Math.floor(Math.random() * 2);
+    const picks = 4 + Math.floor(Math.random() * 3);
     const got = [];
     for (let i = 0; i < picks; i++) {
       const total = TABLE.reduce((s, t) => s + t.w, 0);
