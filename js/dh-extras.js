@@ -296,7 +296,7 @@ function alarmTick(now) {
   }
   if (DOM.alarm) {
     DOM.alarm.className = `lvl${level} show`;
-    DOM.alarm.textContent = level === 3 ? '⚠ PELIGRO · INFECTADOS ENCIMA' : level === 2 ? `⚠ ALERTA · ${near} INFECTADO${near === 1 ? '' : 'S'} CERCA` : `· MOVIMIENTO · ${Math.round(closest)} m`;
+    DOM.alarm.textContent = level === 3 ? '⚠ PELIGRO · INFECTADOS ENCIMA' : level === 2 ? `⚠ ALERTA · ${near} INFECTADO${near === 1 ? '' : 'S'} CERCA` : closest > 200 ? '· SIN MOVIMIENTO CERCA ·' : `· MOVIMIENTO · ${Math.round(closest)} m`;
   }
 }
 function buildAlarmEl() {

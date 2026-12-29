@@ -305,3 +305,6 @@ body:has(.screen.active:not(#screen-menu)) #dh-team{display:none!important}
 #screen-settings>#settings-tabs{grid-area:tabs;position:static!important;float:none!important;width:auto!important;display:flex!important;flex-direction:column;gap:6px;padding:12px 8px;overflow-y:auto}
 #screen-settings>.settings-list{grid-area:list;overflow-y:auto;min-width:0}
 @media(max-width:640px){#screen-settings.panel-screen.active{grid-template-columns:118px 1fr}}
+
+/* Mira limpia: nada de paneles sobre la óptica (video Yumi 2026-12-29) */
+body.is-aiming :is(#mission-hud,#shelter-tag,#duo-muted-badge,#mp-compass,#few-players,#mp-player-list,#dh-alarm,#threat-pill,#mood-bar,#combo-pill,#interact-prompt){display:none!important;pointer-events:none!important}
