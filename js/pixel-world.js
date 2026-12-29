@@ -44,10 +44,18 @@
       }
     } catch (e) { /* sin render todavía */ }
     if (!inMatch) return;
+    var cam = g.camera;
     g.scene.traverse(function (obj) {
       if (!obj.isMesh || !obj.material) return;
       var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (var i = 0; i < mats.length; i++) pixelMaterial(mats[i]);
+      // Occlusion/distancia estilo video: lo lejos no se dibuja.
+      if (cam && obj.geometry && obj.parent === g.scene) {
+        var dx = obj.position.x - cam.position.x, dz = obj.position.z - cam.position.z;
+        var far = dx * dx + dz * dz > 160 * 160;
+        if (far && obj.visible) { obj.visible = false; obj.userData.dhCulled = true; }
+        else if (!far && obj.userData.dhCulled) { obj.visible = true; obj.userData.dhCulled = false; }
+      }
     });
   }
 
