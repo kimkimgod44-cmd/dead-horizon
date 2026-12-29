@@ -6,7 +6,7 @@ export function initWeather(game) {
   // Chip de estado del clima
   const chip = document.createElement('div');
   chip.id = 'weather-chip';
-  chip.innerHTML = '<b id="wc-icon">☀</b><span id="wc-name">Despejado</span><small id="wc-temp">18°C</small>';
+  chip.innerHTML = '<b id="wc-icon">●</b><span id="wc-name">Despejado</span><small id="wc-temp">18°C</small>';
   document.body.appendChild(chip);
 
   // Destello de relámpago a pantalla completa
@@ -26,10 +26,10 @@ export function initWeather(game) {
   for (let i = 0; i < 26; i++) drops.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, v: 0.01 + Math.random() * 0.03 });
 
   const info = {
-    clear: ['☀', 'Despejado', 22],
+    clear: ['●', 'Despejado', 22],
     cloudy: ['☁', 'Nublado', 17],
     rain: ['☂', 'Lluvia', 13],
-    storm: ['⚡', 'Tormenta', 11],
+    storm: ['▲', 'Tormenta', 11],
     fog: ['≋', 'Niebla densa', 9]
   };
 

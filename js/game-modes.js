@@ -4,17 +4,17 @@ const get = (k, d = null) => { try { const v = localStorage.getItem(k); return v
 const set = (k, v) => { try { if (v === null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
 
 const MODES = [
-  { id: 'none', icon: '🧟', name: 'Normal', desc: 'Partida estándar con hordas cada 3 minutos.' },
-  { id: 'endless', icon: '♾️', name: 'Infinito', desc: 'Una horda tras otra: la siguiente llega a los 6 segundos.' },
-  { id: 'timeattack', icon: '⏱️', name: 'Contrarreloj', desc: '3 minutos para eliminar a todos los infectados que puedas.' },
-  { id: 'siege', icon: '🛡️', name: 'Asedio', desc: 'Resiste 5 oleadas defendiendo la base.' }
+  { id: 'none', icon: '▲', name: 'Normal', desc: 'Partida estándar con hordas cada 3 minutos.' },
+  { id: 'endless', icon: '♾', name: 'Infinito', desc: 'Una horda tras otra: la siguiente llega a los 6 segundos.' },
+  { id: 'timeattack', icon: '⏱', name: 'Contrarreloj', desc: '3 minutos para eliminar a todos los infectados que puedas.' },
+  { id: 'siege', icon: '◆', name: 'Asedio', desc: 'Resiste 5 oleadas defendiendo la base.' }
 ];
 const MODS = [
-  { id: 'none', icon: '☀️', name: 'Sin modificador', desc: 'Dificultad normal.' },
-  { id: 'realistic', icon: '💀', name: 'Realista', desc: 'Infectados +60 % de daño y sin minimapa.' },
+  { id: 'none', icon: '●', name: 'Sin modificador', desc: 'Dificultad normal.' },
+  { id: 'realistic', icon: '☠', name: 'Realista', desc: 'Infectados +60 % de daño y sin minimapa.' },
   { id: 'night', icon: '🌑', name: 'Noche eterna', desc: 'Siempre de noche: usa la mira nocturna.' },
   { id: 'horde', icon: '🔥', name: 'Horda x10', desc: 'Oleadas gigantes y sin descanso.' },
-  { id: 'weekly', icon: '🏆', name: 'Desafío semanal', desc: 'Cambia solo cada semana entre los 3 anteriores.' }
+  { id: 'weekly', icon: '★', name: 'Desafío semanal', desc: 'Cambia solo cada semana entre los 3 anteriores.' }
 ];
 
 function current() {
@@ -65,7 +65,7 @@ function addEntry() {
   const row = $('.lb-secondary');
   if (!row || $('#btn-game-modes')) return;
   const b = document.createElement('button');
-  b.id = 'btn-game-modes'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '🎮 Modos';
+  b.id = 'btn-game-modes'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '▶ Modos';
   b.addEventListener('click', () => { build(); $('#gm-modal')._open(); });
   row.insertBefore(b, row.firstChild);
 }

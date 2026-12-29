@@ -56,13 +56,13 @@ export function initStealth(game) {
 
   const hud = document.createElement('div');
   hud.id = 'stealth-hud';
-  hud.innerHTML = '<b id="stl-ico">👤</b><span id="stl-txt">SIGILO</span><i><u id="stl-bar"></u></i>';
+  hud.innerHTML = '<b id="stl-ico">●</b><span id="stl-txt">SIGILO</span><i><u id="stl-bar"></u></i>';
   document.body.appendChild(hud);
 
   const btn = document.createElement('button');
   btn.id = 'btn-stealth';
   btn.className = 'touch-btn small';
-  btn.textContent = '👤';
+  btn.textContent = '●';
   btn.setAttribute('aria-label', 'Habilidad de sigilo');
   const actions = document.querySelector('.touch-actions');
   if (actions) actions.appendChild(btn);

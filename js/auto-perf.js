@@ -17,7 +17,7 @@ function badge(on) {
   if (el) return;
   el = document.createElement('div');
   el.id = 'auto-perf-badge';
-  el.textContent = '⚡ AHORRO';
+  el.textContent = '▲ AHORRO';
   document.body.appendChild(el);
 }
 
@@ -36,7 +36,7 @@ function stepDown(g) {
   }
   active = true;
   badge(true);
-  toast('⚡ Modo ahorro: bajé la calidad para que vaya más fluido. Puedes cambiarla en Ajustes.', 5200);
+  toast('▲ Modo ahorro: bajé la calidad para que vaya más fluido. Puedes cambiarla en Ajustes.', 5200);
   return true;
 }
 
@@ -64,7 +64,7 @@ function addChip() {
   if (!row || document.getElementById('btn-auto-perf')) return;
   const b = document.createElement('button');
   b.id = 'btn-auto-perf'; b.type = 'button'; b.className = 'lb-chip';
-  const paint = () => { b.textContent = enabled() ? '⚡ Ahorro auto: Sí' : '⚡ Ahorro auto: No'; };
+  const paint = () => { b.textContent = enabled() ? '▲ Ahorro auto: Sí' : '▲ Ahorro auto: No'; };
   paint();
   b.addEventListener('click', () => {
     try { localStorage.setItem(KEY, enabled() ? '0' : '1'); } catch (e) { /* sin almacenamiento */ }

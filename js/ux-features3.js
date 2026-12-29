@@ -5,20 +5,20 @@ export const FEATS3 = [
   { id: 'binocs', icon: '🔍', name: 'Zoom / Binoculares tácticos (tecla Z)', desc: 'Acerca la cámara para espiar infectados a lo lejos sin desenfundar.' },
   { id: 'stealth', icon: '🤫', name: 'Medidor de sigilo y ruido', desc: 'Barra sonora que indica cuánto ruido haces al moverte o disparar.' },
   { id: 'adrenaline', icon: '💉', name: 'Inyección de adrenalina', desc: 'Si recibes daño mortal, ganas 2.5 s de inmunidad para escapar (cooldown 3 min).' },
-  { id: 'rangefinder', icon: '🎯', name: 'Telémetro láser (distancia en mira)', desc: 'Calcula los metros exactos hasta el punto al que apuntas.' },
+  { id: 'rangefinder', icon: '◎', name: 'Telémetro láser (distancia en mira)', desc: 'Calcula los metros exactos hasta el punto al que apuntas.' },
   { id: 'autoloot', icon: '🧲', name: 'Imán de recursos cercanos', desc: 'Recoge chatarra, munición y tela del suelo automáticamente al pasar cerca.' },
   { id: 'strobeflash', icon: '🚨', name: 'Flash aturdidor de linterna (doble F)', desc: 'Ráfaga estroboscópica que frena a los infectados frente a ti 1.8 s.' },
   { id: 'compassbar', icon: '🧭', name: 'Cinta de brújula superior 360°', desc: 'Muestra N, NE, E, SE, S, SO, O, NO con iconos de base y garaje.' },
   { id: 'bloodvignette', icon: '🩸', name: 'Salpicaduras de sangre al ser herido', desc: 'Efecto cinematográfico en los bordes de la pantalla al sufrir daño.' },
   { id: 'nightcountdown', icon: '⏳', name: 'Cuenta atrás para el anochecer', desc: 'Indica cuántos minutos de luz solar te quedan antes de que caiga la noche.' },
-  { id: 'elitemark', icon: '👑', name: 'Icono de infectado Élite / Jefe', desc: 'Marca con una calavera a los infectados gigantes o mutantes cercanos.' },
+  { id: 'elitemark', icon: '★', name: 'Icono de infectado Élite / Jefe', desc: 'Marca con una calavera a los infectados gigantes o mutantes cercanos.' },
   { id: 'fullscreenbtn', icon: '📺', name: 'Pantalla completa (tecla F11 / botón)', desc: 'Maximiza el juego para quitar barras del navegador.' },
-  { id: 'dropfast', icon: '📦', name: 'Tirar último objeto rápido (tecla X)', desc: 'Suelta una unidad del objeto en mano para aligerar la mochila.' },
-  { id: 'achievepopup', icon: '🏆', name: 'Avisos de logros en tiempo real', desc: 'Notificación dorada al alcanzar 10, 25, 50, 100 bajas o días de récord.' },
-  { id: 'carlights', icon: '💡', name: 'Luces altas y bocina del auto', desc: 'Usa la bocina para distraer infectados hacia otra zona.' },
+  { id: 'dropfast', icon: '▣', name: 'Tirar último objeto rápido (tecla X)', desc: 'Suelta una unidad del objeto en mano para aligerar la mochila.' },
+  { id: 'achievepopup', icon: '★', name: 'Avisos de logros en tiempo real', desc: 'Notificación dorada al alcanzar 10, 25, 50, 100 bajas o días de récord.' },
+  { id: 'carlights', icon: '★', name: 'Luces altas y bocina del auto', desc: 'Usa la bocina para distraer infectados hacia otra zona.' },
   { id: 'autorun', icon: '🏃', name: 'Esprint automático continuo', desc: 'El jugador corre sin cansarse mientras la barra de resistencia lo permita.' },
   { id: 'extractbeacon', icon: '🚁', name: 'Baliza del punto de extracción', desc: 'Guía visual hacia la zona militar de rescate en el horizonte.' },
-  { id: 'radiofm', icon: '📻', name: 'Emisora de radio de emergencia', desc: 'Sintoniza música y partes meteorológicos de los supervivientes.' }
+  { id: 'radiofm', icon: '♪', name: 'Emisora de radio de emergencia', desc: 'Sintoniza música y partes meteorológicos de los supervivientes.' }
 ];
 
 export function initFeatures3(g, api) {
@@ -92,7 +92,7 @@ export function initFeatures3(g, api) {
   document.body.appendChild(achPop);
   const showAch = (title, desc) => {
     if (!on('achievepopup')) return;
-    achPop.innerHTML = `<div class="ux-ach-icon">🏆</div><div class="ux-ach-info"><b>${title}</b><small>${desc}</small></div>`;
+    achPop.innerHTML = `<div class="ux-ach-icon">★</div><div class="ux-ach-info"><b>${title}</b><small>${desc}</small></div>`;
     achPop.hidden = false;
     achPop.classList.remove('pop');
     void achPop.offsetWidth;
@@ -139,7 +139,7 @@ export function initFeatures3(g, api) {
         const hit = g.rayWorldHit(camPos, camDir, 120);
         if (hit) dist = Math.round(hit.distance);
       }
-      rfEl.textContent = dist < 90 ? `🎯 ${dist} m` : '🎯 >90 m';
+      rfEl.textContent = dist < 90 ? `◎ ${dist} m` : '◎ >90 m';
     } else {
       rfEl.style.display = 'none';
     }

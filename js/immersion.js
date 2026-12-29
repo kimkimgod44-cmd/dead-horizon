@@ -22,7 +22,7 @@
         <div class="dial"><s>12</s><s>3</s><s>6</s><s>9</s></div>
         <b class="tm">--:--</b>
         <small class="dy">DÍA 1</small>
-        <span class="ph">☀</span>
+        <span class="ph">●</span>
       </div>
       <div class="strap bottom"></div>`;
     document.body.appendChild(watch);
@@ -41,7 +41,7 @@
     wTime.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     wDay.textContent = `DÍA ${g.environment.day || 1}`;
     const night = h < 6 || h > 20;
-    wPhase.textContent = night ? '🌙' : h < 8 || h > 18 ? '🌇' : '☀';
+    wPhase.textContent = night ? '🌙' : h < 8 || h > 18 ? '🌇' : '●';
     watch.classList.toggle('night', night);
     watch.style.setProperty('--h', String((h % 12) / 12));
     watch.style.setProperty('--m', String((h % 1)));
@@ -163,7 +163,7 @@
     }
     if (row && !byId('btn-dhx-mapa')) {
       const b = document.createElement('button');
-      b.id = 'btn-dhx-mapa'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '🗺️ Mapa de papel';
+      b.id = 'btn-dhx-mapa'; b.type = 'button'; b.className = 'lb-chip'; b.textContent = '◎ Mapa de papel';
       b.addEventListener('click', () => toggleMap(true));
       row.insertBefore(b, row.firstChild);
     }

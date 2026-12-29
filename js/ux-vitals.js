@@ -12,8 +12,8 @@ export function initVitals(game) {
   panel.id = 'vitals-panel';
   panel.innerHTML = `
     <div class="vp-row"><span class="vp-ico">❤</span><div class="vp-body"><b id="vp-hp">100</b><i class="vp-bar"><u id="vp-hpbar"></u></i></div></div>
-    <div class="vp-row"><span class="vp-ico">⚡</span><div class="vp-body"><b id="vp-st">100</b><i class="vp-bar st"><u id="vp-stbar"></u></i></div></div>
-    <div class="vp-row ammo"><span class="vp-ico">🔫</span><div class="vp-body"><b id="vp-ammo">12</b><em id="vp-res">/ 96</em></div></div>
+    <div class="vp-row"><span class="vp-ico">▲</span><div class="vp-body"><b id="vp-st">100</b><i class="vp-bar st"><u id="vp-stbar"></u></i></div></div>
+    <div class="vp-row ammo"><span class="vp-ico">⚔</span><div class="vp-body"><b id="vp-ammo">12</b><em id="vp-res">/ 96</em></div></div>
     <div class="vp-reload" id="vp-reload">RECARGANDO…</div>`;
   document.body.appendChild(panel);
 

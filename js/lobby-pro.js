@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
-  const ICONS = { 'dh-hub-btn': ['📨', 'Centro'], 'dh-squad-btn': ['⚔️', 'Sala'], 'dh-extras-btn': ['🎡', 'Ruleta'], 'dh-pass-btn': ['<img class="pass-ico" src="assets/pass-icon-t.png" alt="">', 'Pase'] };
+  const ICONS = { 'dh-hub-btn': ['📨', 'Centro'], 'dh-squad-btn': ['⚔', 'Sala'], 'dh-extras-btn': ['🎡', 'Ruleta'], 'dh-pass-btn': ['<img class="pass-ico" src="assets/pass-icon-t.png" alt="">', 'Pase'] };
 
   function ensureDocks(menu) {
     let l = $('#lp-dock-l', menu), r = $('#lp-dock-r', menu);
@@ -70,7 +70,7 @@
     card.querySelector('#lpm-map').addEventListener('click', () => mapBtn.click());
     mapBtn.setAttribute('aria-hidden', 'true');
     const sync = () => {
-      const raw = (mapBtn.textContent || '').replace('🗺️', '').trim();
+      const raw = (mapBtn.textContent || '').replace('◎', '').trim();
       const inRoom = /·\s*SALA/i.test(raw);
       const name = raw.replace(/·\s*SALA/i, '').trim() || 'Mundo original';
       const nameEl = card.querySelector('#lpm-map-name'); if (nameEl.textContent !== name) nameEl.textContent = name;
@@ -104,7 +104,7 @@
     box.innerHTML =
       '<button type="button" class="lpc" id="lpc-daily" data-go="dh-hub-btn"><i>★</i><span class="lpc-t"><small>RECOMPENSA DIARIA</small><b id="lpc-daily-v">—</b></span><em class="lpc-dot" hidden></em><div class="lpc-days" id="lpc-days"></div></button>'
       + '<button type="button" class="lpc" id="lpc-pass" data-go="dh-pass-btn"><i><img class="pass-ico" src="assets/pass-icon-t.png" alt=""></i><span class="lpc-t"><small>PASE DE TEMPORADA</small><b id="lpc-pass-v">Nivel 1/50</b></span><div class="lpc-bar"><u id="lpc-pass-bar"></u></div></button>'
-      + '<button type="button" class="lpc" id="lpc-miss" data-go="btn-open-daily"><i>📅</i><span class="lpc-t"><small>MISIONES DIARIAS</small><b id="lpc-miss-v">0/3</b></span><div class="lpc-chk" id="lpc-chk"></div><small class="lpc-sub" id="lpc-miss-sub"></small></button>'
+      + '<button type="button" class="lpc" id="lpc-miss" data-go="btn-open-daily"><i>▣</i><span class="lpc-t"><small>MISIONES DIARIAS</small><b id="lpc-miss-v">0/3</b></span><div class="lpc-chk" id="lpc-chk"></div><small class="lpc-sub" id="lpc-miss-sub"></small></button>'
       + '<button type="button" class="lpc lpc-mini" id="lpc-wheel" data-go="dh-extras-btn"><i>🎡</i><span class="lpc-t"><small>RULETA</small><b>Girar</b></span></button>';
     menu.appendChild(box);
     box.addEventListener('click', (e) => { const c = e.target.closest('[data-go]'); if (c) click(c.dataset.go); });

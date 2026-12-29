@@ -176,9 +176,9 @@ export class DailyMissions {
     }
 
     this.deliverPendingRewards();
-    this.toast(`🎁 ¡Misión completada! Recompensa registrada: ${isWeekly ? '🎖️ Cofre Militar Élite' : '🧰 Caja de Suministros'}`);
+    this.toast(`🎁 ¡Misión completada! Recompensa registrada: ${isWeekly ? '★ Cofre Militar Élite' : '🧰 Caja de Suministros'}`);
     if (completesDailySet) {
-      this.toast(`👑 ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo (+150 🪙)`);
+      this.toast(`★ ¡TODAS LAS MISIONES COMPLETAS! Premio Supremo (+150 ◉)`);
       if (this.game.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 1300, 2.2, 0.35);
     }
     this.render();
@@ -249,11 +249,11 @@ export class DailyMissions {
     const row = (m) => {
       const pct = Math.min(100, Math.round((m.prog / m.need) * 100));
       const shown = Math.floor(m.prog);
-      const crateBadge = m.tier === 2 ? '🎖️ Cofre Militar' : '🧰 Caja Suministros';
+      const crateBadge = m.tier === 2 ? '★ Cofre Militar' : '🧰 Caja Suministros';
       return `<div class="dm-row${m.done ? ' done' : ''}">
         <div class="dm-top">
           <span>${this.def(m).text(m.need)}</span>
-          <em style="display:flex;align-items:center;gap:6px;"><span style="color:#ffd453;font-size:10px;">📦 ${crateBadge}</span></em>
+          <em style="display:flex;align-items:center;gap:6px;"><span style="color:#ffd453;font-size:10px;">▣ ${crateBadge}</span></em>
         </div>
         <div class="dm-bar"><i style="width:${pct}%"></i></div>
         <small>${m.done ? '✓ Reclamado y abierto' : `${Math.min(shown, m.need)} / ${m.need}`}</small>
@@ -265,6 +265,6 @@ export class DailyMissions {
     const capPct = Math.min(100, (wCap.earned / 5000) * 100);
     body.innerHTML = `<div style="background:rgba(199,255,61,0.1);border:1px solid rgba(199,255,61,0.3);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:11px;font-weight:700;color:#c7ff3d;">
       LAS MISIONES DAN MONEDAS Y CAJAS. LA XP SOLO SE GANA JUGANDO PARTIDAS.
-    </div><div class="dm-sec">HOY</div>${daily}<div class="dm-sec">ESTA SEMANA</div>${weekly}<div class="dm-foot"><span>Racha diaria: <b>${this.data.streak}</b></span><span>Las de hoy cambian en ${this.untilReset()}</span></div><small class="dm-note">Completar las 3 de hoy da +150 🪙 extra. Las semanales se renuevan cada lunes. El progreso solo cuenta mientras juegas.</small>`;
+    </div><div class="dm-sec">HOY</div>${daily}<div class="dm-sec">ESTA SEMANA</div>${weekly}<div class="dm-foot"><span>Racha diaria: <b>${this.data.streak}</b></span><span>Las de hoy cambian en ${this.untilReset()}</span></div><small class="dm-note">Completar las 3 de hoy da +150 ◉ extra. Las semanales se renuevan cada lunes. El progreso solo cuenta mientras juegas.</small>`;
   }
 }

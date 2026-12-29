@@ -8,7 +8,7 @@ export const PROFESSIONS = {
     apply(p, inv) { p.bonusHealth = (p.bonusHealth || 0) + 20; p.healMult = 1.4; inv.addItem('bandage', 3); inv.addItem('herbs', 2); }
   },
   mecanico: {
-    name: 'Mecánico', icon: '⚙',
+    name: 'Mecánico', icon: '◆',
     desc: 'Los vehículos aceleran un 12 % más y arrancan sin llave. Empiezas con bidón y chatarra.',
     apply(p, inv) { p.vehicleBoost = 0.12; p.hotwire = true; inv.addItem('fuel_can', 1); inv.addItem('scrap', 4); }
   },

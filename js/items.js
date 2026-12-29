@@ -1,7 +1,7 @@
 export const ITEMS = {
   suppressor_kit: { rarity: 'epic', name: 'Silenciador universal', icon: '▬', type: 'consumable', weight: 0.45, stack: 5, color: '#8fa0a8', desc: 'Se instala una vez y sirve para todas las armas de fuego. Activo: el ruido de los disparos baja un 70 % y el daño un 8 %.' },
   nv_scope: { rarity: 'legendary', name: 'Mira nocturna', icon: '◉', type: 'consumable', weight: 0.5, stack: 5, color: '#39ff6b', desc: 'Óptica de visión nocturna 3×. Úsala para instalarla: desbloquea la mira nocturna para siempre.' },
-  scrap: { rarity: 'common', name: 'Chatarra', icon: '⚙', type: 'material', weight: 0.5, stack: 30, color: '#9aa69b', desc: 'Piezas metálicas oxidadas. Base para armas, munición y reparaciones.' },
+  scrap: { rarity: 'common', name: 'Chatarra', icon: '◆', type: 'material', weight: 0.5, stack: 30, color: '#9aa69b', desc: 'Piezas metálicas oxidadas. Base para armas, munición y reparaciones.' },
   cloth: { rarity: 'common', name: 'Tela', icon: '▧', type: 'material', weight: 0.2, stack: 40, color: '#c9c0a3', desc: 'Retales limpios para vendajes, correas y equipo médico.' },
   wood: { rarity: 'common', name: 'Madera', icon: '▤', type: 'material', weight: 0.7, stack: 30, color: '#9b7750', desc: 'Fragmentos secos de mobiliario y construcciones.' },
   electronics: { rarity: 'rare', name: 'Electrónica', icon: '⌁', type: 'material', weight: 0.35, stack: 20, color: '#6cc3b0', desc: 'Circuitos y componentes recuperados de vehículos.' },
@@ -13,7 +13,7 @@ export const ITEMS = {
   medkit: { rarity: 'epic', name: 'Kit médico', icon: '✚+', type: 'consumable', weight: 0.8, stack: 5, color: '#ff6a5b', desc: 'Restaura 75 puntos de salud.' },
   ammo_pistol: { rarity: 'common', name: 'Munición 9 mm', icon: '•', type: 'ammo', weight: 0.02, stack: 120, color: '#d9c777', desc: 'Cartuchos compatibles con la M1911. Úsalos para transferirlos a la reserva.' },
   ammo_rifle: { rarity: 'rare', name: 'Munición 5.56', icon: '▮', type: 'ammo', weight: 0.025, stack: 180, color: '#b7c98a', desc: 'Cartuchos de fusil AR-15. Úsalos para transferirlos a la reserva.' },
-  generator: { rarity: 'epic', name: 'Generador portátil', icon: '⚡', type: 'deployable', weight: 12, stack: 1, color: '#c7ff3d', desc: 'Da luz a la base. Gasta un bidón cada 50 minutos y hace ruido que atrae infectados. Colócalo con el botón GENERADOR.' },
+  generator: { rarity: 'epic', name: 'Generador portátil', icon: '▲', type: 'deployable', weight: 12, stack: 1, color: '#c7ff3d', desc: 'Da luz a la base. Gasta un bidón cada 50 minutos y hace ruido que atrae infectados. Colócalo con el botón GENERADOR.' },
   fridge: { rarity: 'epic', name: 'Nevera portátil', icon: '▤', type: 'deployable', weight: 18, stack: 1, color: '#8fd3ff', desc: 'Conserva la comida si tiene corriente cerca. Colócala con el botón NEVERA.' },
   food_conserved: { rarity: 'legendary', name: 'Comida conservada', icon: '▣', type: 'consumable', weight: 0.3, stack: 8, color: '#c7ff3d', desc: 'Guardada en la nevera: alimenta más y no se echa a perder.' },
   fuel_can: { rarity: 'rare', name: 'Bidón de combustible', icon: '◫', type: 'consumable', weight: 3.6, stack: 3, color: '#dc6b3f', desc: 'Reabastece 50 puntos de combustible al vehículo activo o al más cercano.' },

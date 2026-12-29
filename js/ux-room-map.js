@@ -15,7 +15,7 @@ export function initRoomMap(game) {
     try { last = Number(sessionStorage.getItem('dh.mapReloadAt') || 0); } catch (e) { /* sin sesión */ }
     if (Date.now() - last < 12000) return;
     if (game.state === 'playing') { toast(`El anfitrión eligió ${mapName(map)}. Se aplicará al volver al lobby.`); return; }
-    toast(`🗺️ ${why || 'La sala usa'} ${mapName(map)}. Recargando…`, 2600);
+    toast(`◎ ${why || 'La sala usa'} ${mapName(map)}. Recargando…`, 2600);
     setActiveMap(map);
     try { sessionStorage.setItem('dh.mapReloadAt', String(Date.now())); } catch (e) { /* sin sesión */ }
     setTimeout(() => location.reload(), 900);

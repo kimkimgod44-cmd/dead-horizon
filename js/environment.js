@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
 const WEATHER_TYPES = {
-  clear: { name: 'Despejado', icon: '☀', rain: 0, clouds: 0.08, fog: 0, wind: 0.3 },
+  clear: { name: 'Despejado', icon: '●', rain: 0, clouds: 0.08, fog: 0, wind: 0.3 },
   cloudy: { name: 'Nublado', icon: '☁', rain: 0, clouds: 0.68, fog: 0.15, wind: 1.2 },
   rain: { name: 'Lluvia', icon: '☂', rain: 0.65, clouds: 0.88, fog: 0.35, wind: 2.2 },
-  storm: { name: 'Tormenta', icon: '⚡', rain: 1, clouds: 1, fog: 0.55, wind: 4.2 },
+  storm: { name: 'Tormenta', icon: '▲', rain: 1, clouds: 1, fog: 0.55, wind: 4.2 },
   fog: { name: 'Niebla densa', icon: '≋', rain: 0, clouds: 0.72, fog: 1, wind: 0.4 }
 };
 
@@ -328,7 +328,7 @@ export class EnvironmentSystem {
     }
     if (weatherEl) {
       const data = WEATHER_TYPES[this.weather];
-      weatherEl.textContent = `${data.icon} ${data.name}${this.weatherLocked ? ' 🔒' : ''}`;
+      weatherEl.textContent = `${data.icon} ${data.name}${this.weatherLocked ? ' ◆' : ''}`;
       weatherEl.dataset.weather = this.weather;
     }
   }

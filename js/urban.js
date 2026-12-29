@@ -193,7 +193,7 @@ export class UrbanSystems {
     const optBtn = document.createElement('button');
     optBtn.id = 'btn-opt-perf';
     optBtn.className = 'wide opt-highlight';
-    optBtn.textContent = '⚡ Optimizar (Evitar tirones)';
+    optBtn.textContent = '▲ Optimizar (Evitar tirones)';
     optBtn.addEventListener('click', () => {
       if (this.game && this.game.perfAuto === true && typeof this.game.optimizePerformance === 'function') {
         this.game.optimizePerformance();
@@ -209,7 +209,7 @@ export class UrbanSystems {
       const t = document.createElement('button');
       t.id = 'btn-act-t';
       t.className = 'touch-btn small';
-      t.textContent = '📍'; t.setAttribute('aria-label', 'Marcar punto');
+      t.textContent = '●'; t.setAttribute('aria-label', 'Marcar punto');
       const down = (e) => { e.preventDefault(); t.classList.add('pressed'); fire('KeyT', true); };
       const up = (e) => { e.preventDefault(); t.classList.remove('pressed'); fire('KeyT', false); };
       t.addEventListener('pointerdown', down);

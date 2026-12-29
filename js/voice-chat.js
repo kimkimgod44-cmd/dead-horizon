@@ -8,12 +8,12 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // ------------------------------------------------------------------ efectos de voz (Web Audio)
 export const VOICE_FX = [
   { id: 'none', icon: '🎤', name: 'Normal' },
-  { id: 'squirrel', icon: '🐿️', name: 'Ardilla' },
+  { id: 'squirrel', icon: '🐿', name: 'Ardilla' },
   { id: 'giant', icon: '🦍', name: 'Gigante' },
   { id: 'robot', icon: '🤖', name: 'Robot' },
-  { id: 'radio', icon: '📻', name: 'Radio' },
-  { id: 'echo', icon: '🏔️', name: 'Cueva' },
-  { id: 'zombie', icon: '🧟', name: 'Zombi' },
+  { id: 'radio', icon: '♪', name: 'Radio' },
+  { id: 'echo', icon: '🏔', name: 'Cueva' },
+  { id: 'zombie', icon: '▲', name: 'Zombi' },
   { id: 'alien', icon: '👽', name: 'Alien' }
 ];
 
@@ -404,7 +404,7 @@ export class VoiceChat {
     if (st) st.textContent = !inRoom ? 'Entra a una sala' : (this.active ? (this.muted ? 'Silenciado' : (this.ptt ? 'Pulsar para hablar' : 'Micrófono abierto')) : 'Desactivada');
     st && st.classList.toggle('on', this.active);
     if (join) { join.textContent = this.active ? 'SALIR DE LA VOZ' : 'ACTIVAR VOZ'; join.disabled = !inRoom && !this.active; join.classList.toggle('danger', this.active); join.classList.toggle('primary', !this.active); }
-    if (mute) { mute.disabled = !this.active; mute.textContent = this.muted ? '🔇 ACTIVAR MICRÓFONO' : '🎤 SILENCIARME'; }
+    if (mute) { mute.disabled = !this.active; mute.textContent = this.muted ? '♪ ACTIVAR MICRÓFONO' : '🎤 SILENCIARME'; }
     if (mode) { mode.disabled = !this.active; mode.textContent = this.ptt ? 'MODO: PULSAR PARA HABLAR' : 'MODO: MICRÓFONO ABIERTO'; }
     if (talk) { talk.hidden = !(this.active && this.ptt); talk.classList.toggle('held', this.talking); }
     const fxBox = $('voice-fx');
@@ -419,7 +419,7 @@ export class VoiceChat {
       list.innerHTML = names.length ? names.map((n) => {
         const p = this.peers.get(n);
         const state = !this.active ? '—' : (p ? p.state : 'sin voz');
-        return `<div class="voice-row" data-voice-name="${esc(n)}"><span class="voice-dot"></span><b>${esc(n)}</b><small>${esc(state)}</small>${p ? `<button type="button" class="btn" data-voice-mute="${esc(n)}">${p.muted ? '🔇' : '🔊'}</button>` : ''}</div>`;
+        return `<div class="voice-row" data-voice-name="${esc(n)}"><span class="voice-dot"></span><b>${esc(n)}</b><small>${esc(state)}</small>${p ? `<button type="button" class="btn" data-voice-mute="${esc(n)}">${p.muted ? '♪' : '♪'}</button>` : ''}</div>`;
       }).join('') : '<p class="fr-empty">No hay más jugadores en la sala.</p>';
     }
   }

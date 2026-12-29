@@ -97,9 +97,9 @@ const STREAK_ACHIEVEMENTS = [
     reward: { ammo_pistol: 40, bandage: 2, scrap: 10 } },
   { id: 'streak5', need: 5, name: 'Imparable', desc: 'Gana 5 partidas seguidas', icon: '▲',
     reward: { ammo_rifle: 60, medkit: 1, electronics: 6, cloth: 8 } },
-  { id: 'streak10', need: 10, name: 'Leyenda urbana', desc: 'Gana 10 partidas seguidas', icon: '💀',
+  { id: 'streak10', need: 10, name: 'Leyenda urbana', desc: 'Gana 10 partidas seguidas', icon: '☠',
     reward: { ammo_rifle: 120, ammo_shotgun: 30, medkit: 2, scrap: 30, fuel_can: 1 } },
-  { id: 'streak25', need: 25, name: 'Intocable', desc: 'Gana 25 partidas seguidas', icon: '👑',
+  { id: 'streak25', need: 25, name: 'Intocable', desc: 'Gana 25 partidas seguidas', icon: '★',
     reward: { ammo_rifle: 200, ammo_pistol: 150, ammo_shotgun: 60, medkit: 4, vest_tactical: 1, backpack_expedition: 1 } }
 ];
 const K_MODE = 'deadHorizon.gameMode.v1';
@@ -111,7 +111,7 @@ const RESERVED = ['admin', 'administrador', 'moderador', 'mod', 'soporte', 'sist
 
 export const RANKS = RANK_STEPS;
 
-const CLASS_ICON = { Pistola: '🔫', Subfusil: '🔫', Fusil: '🔫', Escopeta: '🔫', Francotirador: '🎯', Ametralladora: '💥', 'Cuerpo a cuerpo': '🔪' };
+const CLASS_ICON = { Pistola: '⚔', Subfusil: '⚔', Fusil: '⚔', Escopeta: '⚔', Francotirador: '◎', Ametralladora: '💥', 'Cuerpo a cuerpo': '🔪' };
 
 function readJSON(key, fallback) {
   try {
@@ -184,14 +184,14 @@ export class LobbySystem {
       mp0.on('player_joined', (msg) => {
         const u = msg.player?.username;
         if (u && this.friends.some((f) => f.nick && f.nick.toLowerCase() === u.toLowerCase())) {
-          this.game.depth3?.showToast(`🟢 ¡Tu amigo ${u} se ha conectado!`, 4500);
+          this.game.depth3?.showToast(`● ¡Tu amigo ${u} se ha conectado!`, 4500);
           if (this.game.audio?.noiseBurst) this.game.audio.noiseBurst(0.12, 1200, 1.8, 0.15);
         }
       });
       this._peerBound = true;
       mp0.on('presence', (msg) => {
         if (msg.online && msg.nick && this.friends.some((f) => f.nick && f.nick.toLowerCase() === String(msg.nick).toLowerCase())) {
-          this.game.depth3?.showToast('🟢 ' + msg.nick + ' se conectó a Dead Horizon', 4000);
+          this.game.depth3?.showToast('● ' + msg.nick + ' se conectó a Dead Horizon', 4000);
         }
         this._paintPresence?.();
       });
@@ -402,7 +402,7 @@ export class LobbySystem {
   showRankUpModal(rank) {
     const modal = document.getElementById('rankup-modal');
     if (!modal) return;
-    document.getElementById('rkup-icon').textContent = rank.icon || '🎖️';
+    document.getElementById('rkup-icon').textContent = rank.icon || '★';
     document.getElementById('rkup-title').textContent = (rank.name || 'SUPERVIVIENTE').toUpperCase();
     document.getElementById('rkup-level').textContent = `NIVEL DE CUENTA: ${this.levelInfo.level}`;
     modal.style.display = 'flex';
@@ -419,8 +419,8 @@ export class LobbySystem {
             if (s && statsGrid) {
               const kd2 = (s.kills / Math.max(1, s.deaths || 1)).toFixed(1);
               statsGrid.innerHTML = `
-                <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${s.kills}</strong></div>
-                <div class="st-card"><small>Partidas jugadas</small><strong>🎮 ${s.matches}</strong></div>
+                <div class="st-card"><small>Bajas confirmadas</small><strong>☠ ${s.kills}</strong></div>
+                <div class="st-card"><small>Partidas jugadas</small><strong>▶ ${s.matches}</strong></div>
                 <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd2}</strong></div>
                 <div class="st-card"><small>Mejor racha</small><strong>▲ ${s.bestStreak || 0}</strong></div>`;
             } else if (statsGrid) {
@@ -499,7 +499,7 @@ export class LobbySystem {
       const target = e.target.closest('.lead-name, .fr-info, [data-inspect-nick]');
       if (!target) return;
       const b = target.querySelector('b, strong');
-      const nick = target.dataset.inspectNick || (b ? b.textContent.replace(/^[⚔️🛡️👥\s]+/, '').split(' ')[0] : null);
+      const nick = target.dataset.inspectNick || (b ? b.textContent.replace(/^[⚔◆●\s]+/, '').split(' ')[0] : null);
       if (nick && !nick.includes(this.identity.nick)) {
         this.inspectPlayer(nick);
       }
@@ -598,7 +598,7 @@ export class LobbySystem {
         const st = mp.presenceOf ? mp.presenceOf(invite.dataset.invite) : 'offline';
         if (st === 'offline') { this.toast(invite.dataset.invite + ' no está conectado ahora.'); return; }
         mp.inviteFriend(invite.dataset.invite);
-        this.toast('✉️ Invitación enviada a ' + invite.dataset.invite);
+        this.toast('✉ Invitación enviada a ' + invite.dataset.invite);
         return;
       }
       const gift = e.target.closest('[data-gift]');
@@ -645,7 +645,7 @@ export class LobbySystem {
 
       if (status) { status.textContent = `GUERRA DECLARADA contra ${rivalName}. ¡Ingresando a la Zona de Combate!`; status.style.color = '#ff6b6b'; }
       if (g?.audio?.hordeHorn) g.audio.hordeHorn();
-      if (g?.depth3?.showToast) g.depth3.showToast(`⚔️ ¡Guerra territorial iniciada contra ${rivalName}!`, 4000);
+      if (g?.depth3?.showToast) g.depth3.showToast(`⚔ ¡Guerra territorial iniciada contra ${rivalName}!`, 4000);
 
       // Notificar al servidor multijugador si está conectado
       if (g?.multiplayer && g.multiplayer.isConnected) {
@@ -721,7 +721,7 @@ export class LobbySystem {
     document.querySelectorAll('.btn-mode-select').forEach((b) => b.classList.toggle('active', b.dataset.mode === this.mode));
     const indicator = document.getElementById('menu-mode-indicator');
     if (indicator) {
-      indicator.textContent = this.mode === 'multiplayer' ? '👥 MODO MULTIJUGADOR' : '👤 MODO SOLITARIO';
+      indicator.textContent = this.mode === 'multiplayer' ? '● MODO MULTIJUGADOR' : '● MODO SOLITARIO';
       indicator.className = 'mode-badge ' + this.mode;
     }
     const multiBox = document.getElementById('lobby-multi-box');
@@ -1052,7 +1052,7 @@ export class LobbySystem {
       const daysTogether = Math.max(1, Math.floor((Date.now() - since) / (24 * 3600 * 1000)) + 1);
       box.innerHTML = `<div class="duo-card active" style="border-color:#c7ff3d;">
         <div>
-          <small style="color:#c7ff3d;">❤️ DÚO DINÁMICO · NIVEL ${info.level}/6 · 📅 ${daysTogether} DÍAS JUNTOS</small>
+          <small style="color:#c7ff3d;">❤ DÚO DINÁMICO · NIVEL ${info.level}/6 · ▣ ${daysTogether} DÍAS JUNTOS</small>
           <b style="font-size:16px;">${esc(duo.nick)}</b>
           <small>${this.duoLevelName(info.level)} · ${d.points} pts · Formado el ${new Date(since).toLocaleDateString('es-MX')}</small>
         </div>
@@ -1094,7 +1094,7 @@ export class LobbySystem {
 
     box.innerHTML = `${pendingHtml}<div class="duo-card">
       <div>
-        <small>❤️ DÚO DINÁMICO ENTRE AMIGOS</small>
+        <small>❤ DÚO DINÁMICO ENTRE AMIGOS</small>
         <b>${hasFriends ? 'Selecciona a un amigo de tu lista' : 'Agrega amigos primero'}</b>
         <small>Elige a uno de tus amigos agregados para formar un dúo dinámico permanente y acumular días de supervivencia juntos.</small>
       </div>
@@ -1103,7 +1103,7 @@ export class LobbySystem {
       <small style="color:#c7ff3d;">ELEGIR AMIGO PARA DÚO DINÁMICO</small>
       <div class="duo-invite-row">
         <select id="pf-duo-select" style="flex:1;background:#111814;border:1px solid rgba(199,255,61,0.4);color:#f1f5ee;padding:6px 10px;border-radius:8px;font-size:11px;">
-          ${friends.map((n) => `<option value="${esc(n)}">👥 ${esc(n)}</option>`).join('')}
+          ${friends.map((n) => `<option value="${esc(n)}">● ${esc(n)}</option>`).join('')}
         </select>
         <button class="btn primary" type="button" id="btn-duo-invite" style="font-weight:700;">DÚO DINÁMICO (vínculo permanente)</button>
       </div>
@@ -1460,7 +1460,7 @@ export class LobbySystem {
       this.friends = state.friends; this.outgoingRequests = state.outgoing; this.incomingRequests = state.incoming;
       const newIncoming = state.incoming.filter((n) => !prevIncoming.has(String(n).toLowerCase()));
       if (newIncoming.length && !this._inMatch()) {
-        this.toast(newIncoming.length === 1 ? `👥 ${newIncoming[0]} te envió una solicitud de amistad.` : `👥 Tienes ${newIncoming.length} solicitudes de amistad nuevas.`, 6000);
+        this.toast(newIncoming.length === 1 ? `● ${newIncoming[0]} te envió una solicitud de amistad.` : `● Tienes ${newIncoming.length} solicitudes de amistad nuevas.`, 6000);
       }
       const acceptedNow = state.friends.filter((f) => prevOutgoing.has(String(f.nick || '').toLowerCase()) && !prevFriends.has(String(f.nick || '').toLowerCase()));
       if (acceptedNow.length && this._friendsSyncedOnce && !this._inMatch()) {
@@ -1605,11 +1605,11 @@ export class LobbySystem {
     const matches = st ? st.matches : dash;
     const kd = st ? (st.kills / Math.max(1, st.deaths || 1)).toFixed(1) : dash;
     if (idEl) idEl.textContent = own ? 'ID: ' + this.identity.id : 'ID: ' + dash;
-    if (rkEl) rkEl.textContent = own ? `🎖️ NV. ${this.levelInfo.level} · ${this.rank.name.toUpperCase()}` : '🎖️ SUPERVIVIENTE';
+    if (rkEl) rkEl.textContent = own ? `★ NV. ${this.levelInfo.level} · ${this.rank.name.toUpperCase()}` : '★ SUPERVIVIENTE';
     if (statsGrid) {
       statsGrid.innerHTML = `
-        <div class="st-card"><small>Bajas confirmadas</small><strong>💀 ${kills}</strong></div>
-        <div class="st-card"><small>Partidas jugadas</small><strong>🎮 ${matches}</strong></div>
+        <div class="st-card"><small>Bajas confirmadas</small><strong>☠ ${kills}</strong></div>
+        <div class="st-card"><small>Partidas jugadas</small><strong>▶ ${matches}</strong></div>
         <div class="st-card"><small>Bajas por muerte</small><strong>📈 ${kd}</strong></div>
         <div class="st-card"><small>Mejor racha</small><strong>▲ ${st ? (st.bestStreak || 0) : dash}</strong></div>
       ` + (own ? '' : '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Las estadísticas de otros jugadores aún no están disponibles.</p>');
@@ -1631,12 +1631,12 @@ export class LobbySystem {
     };
   }
 
-  // Pinta 🟢 conectado / 🎮 jugando / 🔴 desconectado en la esquina inferior izquierda de cada icono
+  // Pinta ● conectado / ▶ jugando / 🔴 desconectado en la esquina inferior izquierda de cada icono
   _paintPresence() {
     const mp = this.game && this.game.multiplayer;
     document.querySelectorAll('.status-dot[data-presence-nick]').forEach((el) => {
       const st = mp && mp.presenceOf ? mp.presenceOf(el.dataset.presenceNick) : 'offline';
-      el.textContent = st === 'playing' ? '🎮' : st === 'online' ? '🟢' : '🔴';
+      el.textContent = st === 'playing' ? '▶' : st === 'online' ? '●' : '🔴';
       el.title = st === 'playing' ? 'Jugando' : st === 'online' ? 'Conectado' : 'Desconectado';
     });
   }
@@ -1709,18 +1709,18 @@ export class LobbySystem {
     const s = this.stats;
     const kd = s.deaths > 0 ? (s.kills / s.deaths).toFixed(1) : String(s.kills);
     const cards = [
-      ['💀', 'Bajas totales', s.kills],
+      ['☠', 'Bajas totales', s.kills],
       ['🏅', 'Mejor partida (bajas)', s.bestKills],
-      ['📅', 'Días máximos', s.maxDays],
-      ['⏱️', 'Mayor tiempo vivo', fmtTime(s.maxTime)],
+      ['▣', 'Días máximos', s.maxDays],
+      ['⏱', 'Mayor tiempo vivo', fmtTime(s.maxTime)],
       ['🕒', 'Tiempo total jugado', fmtTime(s.timeTotal)],
-      ['🎮', 'Partidas jugadas', s.matches],
-      ['☠️', 'Muertes', s.deaths],
+      ['▶', 'Partidas jugadas', s.matches],
+      ['☠', 'Muertes', s.deaths],
       ['🚁', 'Extracciones', s.victories],
       ['📈', 'Bajas por muerte', kd],
       ['🧭', 'Distancia recorrida', (s.distance / 1000).toFixed(1) + ' km'],
-      ['🔫', 'Armas conseguidas', `${this.ownedCount()} / ${this.allWeapons().length}`],
-      ['✨', 'XP total', this.xp],
+      ['⚔', 'Armas conseguidas', `${this.ownedCount()} / ${this.allWeapons().length}`],
+      ['★', 'XP total', this.xp],
       ['🏅', 'Rango', `${this.rank.icon} ${this.rank.name} · ${this.rp} PR`]
     ];
     document.getElementById('stats-grid').innerHTML = cards.map(([icon, label, value]) => `
@@ -1773,7 +1773,7 @@ export class LobbySystem {
       <div class="rk-step ${i < r.index ? 'done' : ''} ${i === r.index ? 'now' : ''}">
         <span class="rk-ico">${k.icon}</span>
         <div><b>${esc(k.name)}</b><small>${k.rp} PR</small></div>
-        <span class="rk-state">${i < r.index ? '✔' : i === r.index ? 'ACTUAL' : '🔒'}</span>
+        <span class="rk-state">${i < r.index ? '✔' : i === r.index ? 'ACTUAL' : '◆'}</span>
       </div>`).join('');
   }
 
@@ -2126,7 +2126,7 @@ export class LobbySystem {
         activate: () => { if (sights && !sights.nvUnlocked) sights.unlockNight(); return !!sights?.nvUnlocked; }, msg: '¡Mira nocturna desbloqueada! Elígela en el botón de zoom en partida.' },
       { id: 'sup', icon: '▬', color: '#9fb4bd', bg: 'radial-gradient(circle,#26323a,#080b0d)', name: 'Silenciador universal', price: 250, owned: !!(fm && fm.unlocked) || !!state?.owned.includes('sup'),
         desc: 'Sirve para todas las armas de fuego. Activo: el ruido de los disparos baja un 70 % y el daño un 8 %. También se encuentra en cajas y se fabrica en la mesa de trabajo.',
-        activate: () => { if (fm && !fm.unlocked) fm.unlockSuppressor(); return !!fm?.unlocked; }, msg: '¡Silenciador instalado! Actívalo con el botón 🔇 en partida.' }
+        activate: () => { if (fm && !fm.unlocked) fm.unlockSuppressor(); return !!fm?.unlocked; }, msg: '¡Silenciador instalado! Actívalo con el botón ♪ en partida.' }
     ];
 
     if (validSession && !state && !this._serverShopStatePromise) {
@@ -2201,7 +2201,7 @@ export class LobbySystem {
       const card = btn.closest('div[style*="background:#131c18"]');
       if (!card) return;
       items.push({
-        key: 'crate:' + btn.dataset.crate, cat: 'cofres', icon: card.firstElementChild ? card.firstElementChild.textContent.trim() : '📦', art: null,
+        key: 'crate:' + btn.dataset.crate, cat: 'cofres', icon: card.firstElementChild ? card.firstElementChild.textContent.trim() : '▣', art: null,
         name: txt(card, 'strong'), desc: txt(card, 'small'), price: parseInt(btn.dataset.price, 10), label: 'ABRIR', state: 'buy', btn
       });
     });
@@ -2487,8 +2487,8 @@ export class LobbySystem {
         const claimBtn = document.getElementById('btn-crate-claim');
 
         // Iconos de caja cerrada diferenciados por rareza
-        const closedIcon = type === 'legendary' ? '◉' : (type === 'military' ? '🧰' : '📦');
-        const rarityBadge = type === 'legendary' ? '★ LEGENDARIO MÍTICO' : (type === 'military' ? '🎖️ ÉLITE MILITAR' : '🟢 COMÚN TÁCTICO');
+        const closedIcon = type === 'legendary' ? '◉' : (type === 'military' ? '🧰' : '▣');
+        const rarityBadge = type === 'legendary' ? '★ LEGENDARIO MÍTICO' : (type === 'military' ? '★ ÉLITE MILITAR' : '● COMÚN TÁCTICO');
         const rarityColor = type === 'legendary' ? '#ffd453' : (type === 'military' ? '#c7ff3d' : '#7fe0c0');
 
         if (chestIco) {
@@ -2514,7 +2514,7 @@ export class LobbySystem {
         // Fase 2: Apertura triunfal a los 900 ms con destello dorado
         setTimeout(() => {
           if (chestIco) {
-            chestIco.textContent = type === 'legendary' ? '👑' : (type === 'military' ? '🎖️' : '★');
+            chestIco.textContent = type === 'legendary' ? '★' : (type === 'military' ? '★' : '★');
             chestIco.className = 'crate-chest crate-burst-anim';
           }
           if (rays) rays.style.display = 'block';
@@ -2623,7 +2623,7 @@ export class LobbySystem {
       if (descEl) descEl.textContent = myClan.desc || 'Hermandad de supervivientes.';
       if (lvlEl) lvlEl.textContent = 'NIVEL ' + (Number(myClan.level) || 1);
       if (memEl) memEl.textContent = 'Miembros: ' + (Number(myClan.count) || 1) + '/' + (Number(myClan.max) || 10);
-      if (buffEl) buffEl.textContent = '✨ ' + (myClan.buff || 'Sin ventaja activa');
+      if (buffEl) buffEl.textContent = '★ ' + (myClan.buff || 'Sin ventaja activa');
       if (leaveBtn) leaveBtn.style.display = 'inline-block';
     } else {
       if (nameEl) nameEl.textContent = 'TU CLAN: NINGUNO';
@@ -2662,11 +2662,11 @@ export class LobbySystem {
           <div class="lead-row ${isMine ? 'me' : ''}">
             <span class="lead-rank">#${index + 1}</span>
             <span class="lead-name">
-              <strong>🛡️ [${esc(clan.tag)}] ${esc(clan.name)}</strong>
+              <strong>◆ [${esc(clan.tag)}] ${esc(clan.name)}</strong>
               <small>${esc(clan.desc || '')} · <em>${esc(clan.buff || '')}</em></small>
             </span>
             <span class="lead-val" style="color:#c7ff3d;">NV. ${Number(clan.level) || 1}</span>
-            <span class="lead-val">👥 ${count}/${max}</span>
+            <span class="lead-val">● ${count}/${max}</span>
             <button class="btn btn-clan-join" data-clan-id="${esc(clan.id)}" type="button" style="margin-left:8px;font-size:10px;padding:4px 10px;" ${disabled ? 'disabled' : ''}>${label}</button>
           </div>`;
       }).join('') || '<small>No hay clanes disponibles todavía.</small>';
@@ -2772,7 +2772,7 @@ export class LobbySystem {
         await this._syncClans(true);
         if (isCurrentSession()) {
           this.renderClans();
-          this.game?.depth3?.showToast?.(`🛡️ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
+          this.game?.depth3?.showToast?.(`◆ ¡Clan [${tag}] ${name} fundado con éxito!`, 4000);
         }
       } catch (error) {
         // Nunca devolver recursos usando el inventario de una cuenta distinta ni reembolsar una creación confirmada.
@@ -2874,7 +2874,7 @@ export class LobbySystem {
     const box = document.getElementById('wp-stage-optics');
     if (box) {
       box.style.display = w.melee ? 'none' : '';
-      box.innerHTML = Object.entries(OPTICS).map(([id, o]) => `<button type="button" class="wp-optic ${sights && sights.optic === id ? 'active' : ''} ${sights && sights.isLocked(id) ? 'locked' : ''}" data-wp-optic="${id}">${sights && sights.isLocked(id) ? '🔒 ' : ''}${esc(o.name)}<small>${o.zoom}×</small></button>`).join('');
+      box.innerHTML = Object.entries(OPTICS).map(([id, o]) => `<button type="button" class="wp-optic ${sights && sights.optic === id ? 'active' : ''} ${sights && sights.isLocked(id) ? 'locked' : ''}" data-wp-optic="${id}">${sights && sights.isLocked(id) ? '◆ ' : ''}${esc(o.name)}<small>${o.zoom}×</small></button>`).join('');
       box.onclick = (e) => {
         const b = e.target.closest('[data-wp-optic]');
         if (b && sights) sights.setOptic(b.dataset.wpOptic);
@@ -3049,7 +3049,7 @@ export class LobbySystem {
       try {
         const gained = Math.max(0, this.xp - (this._xpAtRunStart ?? this.xp));
         this._xpAtRunStart = this.xp;
-        this.game?.depth3?.showToast?.(`🎮 Fin de partida: +${gained.toLocaleString('es-MX')} XP · Nivel ${this.levelInfo.level}`, 4200);
+        this.game?.depth3?.showToast?.(`▶ Fin de partida: +${gained.toLocaleString('es-MX')} XP · Nivel ${this.levelInfo.level}`, 4200);
       } catch (e) { /* sin aviso */ }
     }
     try { localStorage.setItem(K_STATS_UPDATED, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
@@ -3678,7 +3678,7 @@ export class LobbySystem {
           return `<div class="lead-row ${index === 0 ? 'first' : ''}">
             <span class="lead-rank">#${index + 1}</span>
             <span class="lead-name"><strong>${esc(row.username)}</strong><small>Registro recibido por el servidor · No verificado</small></span>
-            <span class="lead-val kills">💀 ${Number(row.kills).toLocaleString('es-MX')}</span>
+            <span class="lead-val kills">☠ ${Number(row.kills).toLocaleString('es-MX')}</span>
             <span class="lead-val days">🌊 Ola ${Number(row.wave_reached).toLocaleString('es-MX')}</span>
             <span class="lead-val time">⏱ ${esc(duration)}</span>
           </div>`;
@@ -3707,8 +3707,8 @@ export class LobbySystem {
       <div class="lead-row ${idx === 0 ? 'first' : ''} ${item.self && item.name === this.identity.nick ? 'me' : ''}">
         <span class="lead-rank">#${idx + 1}</span>
         ${avatarChip(item.name, 'sm')}<span class="lead-name"><strong>${esc(item.name)}</strong><small>${item.demo ? 'DEMO · ' : ''}${esc(item.date || 'Sector 07')}</small></span>
-        <span class="lead-val kills">💀 ${item.kills}</span>
-        <span class="lead-val days">📅 ${item.days} d</span>
+        <span class="lead-val kills">☠ ${item.kills}</span>
+        <span class="lead-val days">▣ ${item.days} d</span>
         <span class="lead-val time">⏱ ${esc(item.time)}</span>
       </div>`).join('');
   }

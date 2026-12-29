@@ -108,7 +108,7 @@ export class Sights {
   stepZoom(dir) {
     const r = ZOOM_RANGE[this.optic]; if (!r || !this.aiming) return false;
     this.setScopeZoom(this.optic, this.opt.zoom + dir * 0.5);
-    this.toast(`🔭 Zoom ${this.opt.zoom}×`);
+    this.toast(`◎ Zoom ${this.opt.zoom}×`);
     return true;
   }
   get reticle() { return this.reticleOverride === 'auto' ? this.opt.reticle : this.reticleOverride; }
@@ -125,7 +125,7 @@ export class Sights {
 
   setOptic(id) {
     if (!OPTICS[id]) return false;
-    if (this.isLocked(id)) { this.toast('🔒 Mira nocturna bloqueada: encuéntrala, fabrícala, tómala de la base o cómprala en la tienda'); return false; }
+    if (this.isLocked(id)) { this.toast('◆ Mira nocturna bloqueada: encuéntrala, fabrícala, tómala de la base o cómprala en la tienda'); return false; }
     this.optic = id;
     this.save(K_OPTIC, id);
     this.paint();
@@ -135,7 +135,7 @@ export class Sights {
   cycleOptic() {
     const ids = Object.keys(OPTICS).filter((k) => !this.isLocked(k));
     this.setOptic(ids[(ids.indexOf(this.optic) + 1) % ids.length]);
-    this.toast(`🔭 ${this.opt.name} · ${this.opt.zoom}×`);
+    this.toast(`◎ ${this.opt.name} · ${this.opt.zoom}×`);
   }
   toggleAim(force) {
     const g = this.game;
@@ -150,7 +150,7 @@ export class Sights {
     const wrap = document.createElement('div');
     wrap.id = 'sight-controls';
     wrap.innerHTML = `
-      <button id="btn-aim" class="touch-btn small" data-label="APUNTAR" type="button" aria-label="Apuntar">🎯</button>
+      <button id="btn-aim" class="touch-btn small" data-label="APUNTAR" type="button" aria-label="Apuntar">◎</button>
       <button id="btn-optic" class="touch-btn small" data-label="MIRA" type="button" aria-label="Cambiar mira"><span id="optic-zoom">1×</span></button>
       <div id="zoom-step"><button id="btn-zoom-in" class="touch-btn small" data-label="ZOOM +" type="button" aria-label="Acercar">➕</button><button id="btn-zoom-out" class="touch-btn small" data-label="ZOOM −" type="button" aria-label="Alejar">➖</button></div>`;
     hud.appendChild(wrap);
@@ -200,7 +200,7 @@ export class Sights {
 
     // Botón visible para salir de la mira
     const ex = document.createElement('button');
-    ex.id = 'scope-exit'; ex.type = 'button'; ex.textContent = '✖️ MIRA';
+    ex.id = 'scope-exit'; ex.type = 'button'; ex.textContent = '✖ MIRA';
     ex.addEventListener('pointerdown', (e) => e.stopPropagation());
     ex.addEventListener('click', (e) => { e.stopPropagation(); this.toggleAim(false); });
     document.body.appendChild(ex);
@@ -226,7 +226,7 @@ export class Sights {
   }
 
   bindSettings() {
-    document.querySelectorAll('[data-optic-pick]').forEach((b) => b.addEventListener('click', () => { this.setOptic(b.dataset.opticPick); this.toast(`🔭 ${this.opt.name}`); }));
+    document.querySelectorAll('[data-optic-pick]').forEach((b) => b.addEventListener('click', () => { this.setOptic(b.dataset.opticPick); this.toast(`◎ ${this.opt.name}`); }));
     document.querySelectorAll('[data-reticle-pick]').forEach((b) => b.addEventListener('click', () => {
       this.reticleOverride = b.dataset.reticlePick;
       this.save(K_RETICLE, this.reticleOverride);

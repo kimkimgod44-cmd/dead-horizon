@@ -24,7 +24,7 @@ const BASE_STATIONS = [
         let n = 0;
         for (const [id, q] of Object.entries(mine)) { const rm = g.inventory.removeItem(id, q); stash[id] = (stash[id] || 0) + q; n += q; }
         writeStash(stash);
-        g.inventoryUI.showToast(`📦 Guardaste ${n} materiales en el almacén.`, 3000);
+        g.inventoryUI.showToast(`▣ Guardaste ${n} materiales en el almacén.`, 3000);
       } else if (stashTotal(stash)) {
         let n = 0;
         for (const [id, q] of Object.entries(stash)) {
@@ -32,7 +32,7 @@ const BASE_STATIONS = [
           if (added > 0) { stash[id] -= added; n += added; if (stash[id] <= 0) delete stash[id]; }
         }
         writeStash(stash);
-        g.inventoryUI.showToast(n ? `📦 Retiraste ${n} materiales.` : 'No tienes espacio ni peso libre en la mochila.', 3000);
+        g.inventoryUI.showToast(n ? `▣ Retiraste ${n} materiales.` : 'No tienes espacio ni peso libre en la mochila.', 3000);
       } else { g.inventoryUI.showToast('El almacén está vacío.'); return false; }
     } },
   { id: 'radio', x: 13, z: -17, cd: 8, label: 'Escuchar la radio de la base', use(g) {
@@ -41,7 +41,7 @@ const BASE_STATIONS = [
       for (const e of z.zombies) if (e.state !== 'dead' && Math.hypot(e.model.position.x - p.x, e.model.position.z - p.z) < 70) near++;
       const t = Math.max(0, Math.floor(z.hordeTimer));
       const mm = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-      g.inventoryUI.showToast(`📻 Radio: ${near} infectados a menos de 70 m · próxima horda en ${mm}.`, 5000);
+      g.inventoryUI.showToast(`♪ Radio: ${near} infectados a menos de 70 m · próxima horda en ${mm}.`, 5000);
     } },
   { id: 'bed',   x: -15.7, z: -9,   cd: 60,  label: 'Descansar y guardar partida', use(g) {
       const b = g.depth && g.depth.body;
@@ -67,7 +67,7 @@ const BASE_STATIONS = [
       const w = g.weapons.current;
       const add = Math.max(12, Math.round(g.weapons.currentStats.magazine * 2));
       w.reserveAmmo += add;
-      g.inventoryUI.showToast(`🔫 El armero te dio ${add} cartuchos para ${w.name}.`, 3000);
+      g.inventoryUI.showToast(`⚔ El armero te dio ${add} cartuchos para ${w.name}.`, 3000);
       if (g.updateHUD) g.updateHUD();
     } }
 ];

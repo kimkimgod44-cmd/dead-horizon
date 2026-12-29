@@ -44,7 +44,7 @@ export class FireModes {
     try { localStorage.setItem(K_MODE, this.mode); } catch (e) { /* sin almacenamiento */ }
     this.burstLeft = 0;
     this.paint();
-    this.toast(`🔫 ${FULL[this.mode]}`);
+    this.toast(`⚔ ${FULL[this.mode]}`);
   }
 
   get spreadMult() { const m = this.effective; return m === 'semi' ? 0.8 : m === 'burst' ? 0.9 : 1; }
@@ -59,11 +59,11 @@ export class FireModes {
     return true;
   }
   toggleSuppressor() {
-    if (!this.unlocked) { this.toast('🔒 Silenciador bloqueado: encuéntralo, fabrícalo o cómpralo en la tienda'); return; }
+    if (!this.unlocked) { this.toast('◆ Silenciador bloqueado: encuéntralo, fabrícalo o cómpralo en la tienda'); return; }
     this.on = !this.on;
     try { localStorage.setItem(K_SUP_ON, this.on ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
     this.paint();
-    this.toast(this.on ? '🔇 Silenciador puesto: disparos 70 % menos ruidosos, −8 % daño' : '🔊 Silenciador quitado');
+    this.toast(this.on ? '♪ Silenciador puesto: disparos 70 % menos ruidosos, −8 % daño' : '♪ Silenciador quitado');
   }
 
   build() {
@@ -72,7 +72,7 @@ export class FireModes {
     const mode = document.createElement('button');
     mode.id = 'btn-firemode'; mode.type = 'button'; mode.className = 'touch-btn small'; mode.setAttribute('aria-label', 'Modo de disparo');
     const sup = document.createElement('button');
-    sup.id = 'btn-suppress'; sup.type = 'button'; sup.className = 'touch-btn small'; sup.setAttribute('aria-label', 'Silenciador'); sup.textContent = '🔇';
+    sup.id = 'btn-suppress'; sup.type = 'button'; sup.className = 'touch-btn small'; sup.setAttribute('aria-label', 'Silenciador'); sup.textContent = '♪';
     box.appendChild(mode); box.appendChild(sup);
     for (const b of [mode, sup]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
     mode.addEventListener('click', (e) => { e.stopPropagation(); this.cycle(); });

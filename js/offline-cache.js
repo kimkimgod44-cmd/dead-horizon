@@ -56,15 +56,15 @@
     const b = document.createElement('button');
     b.id = 'btn-dhx-save'; b.type = 'button'; b.className = 'lb-chip';
     const saved = localStorage.getItem(KEY);
-    b.textContent = saved ? '💾 Guardado en el teléfono' : '💾 Guardar para jugar sin conexión';
+    b.textContent = saved ? '▣ Guardado en el teléfono' : '▣ Guardar para jugar sin conexión';
     b.addEventListener('click', async () => {
       if (b.dataset.busy) return;
       b.dataset.busy = '1';
-      label('💾 Guardando… 0 %');
-      const r = await store((p) => label(`💾 Guardando… ${Math.round(p * 100)} %`));
+      label('▣ Guardando… 0 %');
+      const r = await store((p) => label(`▣ Guardando… ${Math.round(p * 100)} %`));
       delete b.dataset.busy;
-      label(r.ok ? '💾 Guardado en el teléfono' : '💾 No se pudo guardar');
-      if (r.ok && r.failed) label(`💾 Guardado (${r.total - r.failed}/${r.total})`);
+      label(r.ok ? '▣ Guardado en el teléfono' : '▣ No se pudo guardar');
+      if (r.ok && r.failed) label(`▣ Guardado (${r.total - r.failed}/${r.total})`);
     });
     row.insertBefore(b, row.firstChild);
   }

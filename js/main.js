@@ -748,16 +748,16 @@ class DeadHorizon {
 
     // Ticker de consejos
     const TIPS = [
-      '💡 El sprint consume resistencia: úsalo para escapar, no para explorar.',
-      '💡 Las sombras atraen infectados. Apaga la linterna al esconderte.',
-      '💡 Recoge chatarra: es la moneda para mejorar tus armas.',
-      '💡 Cierra puertas detrás de ti para ganar segundos vitales.',
-      '💡 Dispara a la cabeza para ahorrar munición.',
-      '💡 De noche los infectados son más rápidos. Busca refugio.',
-      '💡 Reclama tus cofres y misiones diarias antes de medianoche.',
-      '💡 Juega en dúo: el compañero puede revivirte.',
-      '💡 Revisa el peso del inventario: ir ligero te hace más veloz.',
-      '💡 Las trampas de clavos frenan a las hordas perseguidoras.'
+      '★ El sprint consume resistencia: úsalo para escapar, no para explorar.',
+      '★ Las sombras atraen infectados. Apaga la linterna al esconderte.',
+      '★ Recoge chatarra: es la moneda para mejorar tus armas.',
+      '★ Cierra puertas detrás de ti para ganar segundos vitales.',
+      '★ Dispara a la cabeza para ahorrar munición.',
+      '★ De noche los infectados son más rápidos. Busca refugio.',
+      '★ Reclama tus cofres y misiones diarias antes de medianoche.',
+      '★ Juega en dúo: el compañero puede revivirte.',
+      '★ Revisa el peso del inventario: ir ligero te hace más veloz.',
+      '★ Las trampas de clavos frenan a las hordas perseguidoras.'
     ];
     const tickerEl = document.getElementById('lb-tip-ticker');
     let tipIdx = Math.floor(Math.random() * TIPS.length);
@@ -767,7 +767,7 @@ class DeadHorizon {
 
     // Entrenamiento: partida rápida sin sala
     document.getElementById('btn-training')?.addEventListener('click', () => {
-      if (this.depth3?.showToast) this.depth3.showToast('🎯 Entrenamiento: prepárate…', 1600);
+      if (this.depth3?.showToast) this.depth3.showToast('◎ Entrenamiento: prepárate…', 1600);
       this.startGame();
     });
 
@@ -783,7 +783,7 @@ class DeadHorizon {
           ta.value = id; document.body.appendChild(ta); ta.select();
           document.execCommand('copy'); ta.remove();
         }
-        this.depth3?.showToast?.(`📋 ID copiado: ${id}`, 2200);
+        this.depth3?.showToast?.(`▣ ID copiado: ${id}`, 2200);
       } catch (e) {
         this.depth3?.showToast?.('No se pudo copiar el ID', 2000);
       }
@@ -795,7 +795,7 @@ class DeadHorizon {
     let muted = false;
     try { muted = localStorage.getItem('cloneXit.quickMute.v1') === '1'; } catch (e) { /* sin datos */ }
     const paintMute = () => {
-      if (muteBtn) muteBtn.textContent = muted ? '🔇 Silenciado' : '🔊 Sonido';
+      if (muteBtn) muteBtn.textContent = muted ? '♪ Silenciado' : '♪ Sonido';
       if (this.audio) this.audio.setVolume(muted ? 0 : 0.7);
     };
     paintMute();
@@ -803,7 +803,7 @@ class DeadHorizon {
       muted = !muted;
       try { localStorage.setItem('cloneXit.quickMute.v1', muted ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
       paintMute();
-      this.depth3?.showToast?.(muted ? '🔇 Sonido silenciado' : '🔊 Sonido activado', 1800);
+      this.depth3?.showToast?.(muted ? '♪ Sonido silenciado' : '♪ Sonido activado', 1800);
     });
 
     // Acceso directo a temas de color
@@ -1093,7 +1093,7 @@ class DeadHorizon {
       const box = document.getElementById('opt-duo-alert');
       if (box) box.checked = this.duoAlertSound;
       const btn = document.getElementById('duo-mute-btn');
-      if (btn) btn.textContent = this.duoAlertSound ? '🔊' : '🔇';
+      if (btn) btn.textContent = this.duoAlertSound ? '♪' : '♪';
       const badge = document.getElementById('duo-muted-badge');
       if (badge) badge.classList.toggle('show', !this.duoAlertSound);
       if (this.duoAlertSound) this.audio.duoAlert();
@@ -1252,7 +1252,7 @@ class DeadHorizon {
       });
     }
 
-    // Botón ⚡ en partida: apaga los 13 efectos uno por uno sin congelar
+    // Botón ▲ en partida: apaga los 13 efectos uno por uno sin congelar
     document.getElementById('btn-perf-hud')?.addEventListener('click', () => {
       const perf = this.perfLite;
       if (!perf) return;
@@ -1271,7 +1271,7 @@ class DeadHorizon {
         perf.state[k] = false;
         perf.run(k, false);
         i++;
-        this.depth3?.showToast?.(`⚡ ${i}/${keys.length} apagados`, 700);
+        this.depth3?.showToast?.(`▲ ${i}/${keys.length} apagados`, 700);
         setTimeout(step, 60);
       };
       if (this.audio?.noiseBurst) this.audio.noiseBurst(0.1, 800, 1.5, 0.14);
@@ -1474,7 +1474,7 @@ class DeadHorizon {
       speedSlider.addEventListener('change', (e) => {
         const p = parseInt(e.target.value, 10);
         try { localStorage.setItem(K_UI_ANIM_SPEED, String(p)); } catch (err) { /* sin almacenamiento */ }
-        if (this.depth3?.showToast) this.depth3.showToast(`⏱️ Velocidad de animación: ${p} %`, 1800);
+        if (this.depth3?.showToast) this.depth3.showToast(`⏱ Velocidad de animación: ${p} %`, 1800);
       });
     }
 
@@ -1491,7 +1491,7 @@ class DeadHorizon {
         document.body.classList.remove('anim-style-zoom', 'anim-style-slide', 'anim-style-glitch', 'anim-style-flip');
         document.body.classList.add(`anim-style-${s}`);
         localStorage.setItem(K_UI_ANIM, s);
-        if (this.depth3?.showToast) this.depth3.showToast(`✨ Estilo de animación activado: ${s.toUpperCase()}`, 2500);
+        if (this.depth3?.showToast) this.depth3.showToast(`★ Estilo de animación activado: ${s.toUpperCase()}`, 2500);
         if (this.audio?.noiseBurst) this.audio.noiseBurst(0.12, 1100, 1.8, 0.16);
       });
     });
@@ -1589,7 +1589,7 @@ class DeadHorizon {
       try { localStorage.setItem(K_LB_THEME, 'custom:' + hex); } catch (e) { /* sin almacenamiento */ }
       renderCustoms();
       document.querySelectorAll('.lb-custom-item').forEach((el, i) => el.classList.toggle('active', i === customs.length - 1));
-      if (this.depth3?.showToast) this.depth3.showToast(`✨ Tema "${name.slice(0,16)}" guardado`, 2400);
+      if (this.depth3?.showToast) this.depth3.showToast(`★ Tema "${name.slice(0,16)}" guardado`, 2400);
       if (this.audio?.playSuccessChime) this.audio.playSuccessChime(); else if (this.audio?.noiseBurst) this.audio.noiseBurst(0.18, 1200, 1.8, 0.2);
     });
 
@@ -2907,7 +2907,7 @@ class DeadHorizon {
       if (this.sights && this.sights.unlockNight()) {
         this.inventory.removeItem(id, 1);
         this.sights.setOptic('night');
-        this.inventoryUI.showToast('Instalaste la mira nocturna. Apunta con 🎯 para usarla.');
+        this.inventoryUI.showToast('Instalaste la mira nocturna. Apunta con ◎ para usarla.');
       } else {
         this.inventoryUI.showToast('Ya tienes la mira nocturna instalada.');
         return;
@@ -2915,7 +2915,7 @@ class DeadHorizon {
     } else if (id === 'suppressor_kit') {
       if (this.fireModes && this.fireModes.unlockSuppressor()) {
         this.inventory.removeItem(id, 1);
-        this.inventoryUI.showToast('Instalaste el silenciador universal. Actívalo con 🔇 (tecla U).');
+        this.inventoryUI.showToast('Instalaste el silenciador universal. Actívalo con ♪ (tecla U).');
       } else {
         this.inventoryUI.showToast('Ya tienes el silenciador instalado.');
         return;
@@ -3536,7 +3536,7 @@ class DeadHorizon {
         while (rel > Math.PI) rel -= Math.PI * 2;
         while (rel < -Math.PI) rel += Math.PI * 2;
         const name = String(this.lobby?.profileExtra?.duo?.nick || 'DÚO').slice(0, 12);
-        distEl.innerHTML = `<span class="duo-arrow" style="transform:rotate(${(rel * 180 / Math.PI).toFixed(1)}deg)">↑</span><b>${name}</b><strong>${d < 10 ? d.toFixed(1) : Math.round(d)} m</strong><button type="button" class="duo-mute" id="duo-mute-btn" aria-label="${this.duoAlertSound ? 'Silenciar alerta' : 'Activar alerta'}">${this.duoAlertSound ? '🔊' : '🔇'}</button>`;
+        distEl.innerHTML = `<span class="duo-arrow" style="transform:rotate(${(rel * 180 / Math.PI).toFixed(1)}deg)">↑</span><b>${name}</b><strong>${d < 10 ? d.toFixed(1) : Math.round(d)} m</strong><button type="button" class="duo-mute" id="duo-mute-btn" aria-label="${this.duoAlertSound ? 'Silenciar alerta' : 'Activar alerta'}">${this.duoAlertSound ? '♪' : '♪'}</button>`;
         distEl.classList.toggle('close', d < 8);
         // Alerta sonora si el dúo se separa demasiado
         const far = d > (this.duoAlertDist || 60);
@@ -4966,7 +4966,7 @@ class DeadHorizon {
       this._modeStartWave = this.zombies?.hordeWave || 0;
       this._modeDone = false;
       if (this._gameMode === 'timeattack') this.inventoryUI?.showToast('⏱ CONTRARRELOJ: elimina todo lo que puedas en 3:00', 4200);
-      if (this._gameMode === 'siege') this.inventoryUI?.showToast('🛡 ASEDIO: resiste 5 oleadas en la base', 4200);
+      if (this._gameMode === 'siege') this.inventoryUI?.showToast('◆ ASEDIO: resiste 5 oleadas en la base', 4200);
 
       // ===== TANDA 3: MODIFICADORES DE DIFICULTAD =====
       try { this._modifier = localStorage.getItem('dh.mod') || 'none'; } catch (e) { this._modifier = 'none'; }
@@ -4974,12 +4974,12 @@ class DeadHorizon {
       if (this._modifier === 'weekly') {
         const week = Math.floor(Date.now() / (7 * 86400000));
         this._modifier = ['realistic', 'night', 'horde'][week % 3];
-        this.inventoryUI?.showToast(`🏆 DESAFÍO SEMANAL: ${this._modifier === 'realistic' ? 'Modo Realista' : this._modifier === 'night' ? 'Noche Eterna' : 'Horda x10'}`, 4600);
+        this.inventoryUI?.showToast(`★ DESAFÍO SEMANAL: ${this._modifier === 'realistic' ? 'Modo Realista' : this._modifier === 'night' ? 'Noche Eterna' : 'Horda x10'}`, 4600);
       }
       if (this._modifier === 'realistic') {
         this.damageMult = 1.6;
         document.body.classList.add('dh-realistic');
-        this.inventoryUI?.showToast('💀 MODO REALISTA: infectados más letales, sin minimapa', 4200);
+        this.inventoryUI?.showToast('☠ MODO REALISTA: infectados más letales, sin minimapa', 4200);
       } else if (this._modifier === 'night') {
         this._nightEternal = true;
         document.body.classList.add('dh-night-eternal');
@@ -5006,7 +5006,7 @@ class DeadHorizon {
       const waves = (this.zombies?.hordeWave || 0) - this._modeStartWave;
       if (waves >= 5) {
         this._modeDone = true;
-        this.inventoryUI?.showToast(`🛡 BASE DEFENDIDA · ${waves} oleadas resistidas`, 6000);
+        this.inventoryUI?.showToast(`◆ BASE DEFENDIDA · ${waves} oleadas resistidas`, 6000);
       }
     }
 
@@ -5773,7 +5773,7 @@ class DeadHorizon {
     const critical = fps < 10;
     alert.classList.toggle('crit', critical);
     const title = alert.querySelector('b');
-    if (title) title.textContent = critical ? '⚠ RENDIMIENTO CRÍTICO' : '⚠ RENDIMIENTO BAJO';
+    if (title) title.textContent = critical ? '▲ RENDIMIENTO CRÍTICO' : '▲ RENDIMIENTO BAJO';
     if ((this._goodFps || 0) >= 3) alert.classList.remove('on');
     const txt = document.getElementById('fps-alert-text');
     if (txt && fps < th) txt.textContent = fps < 10 ? `${fps} FPS · cierre apps o baja a calidad Baja` : `${fps} FPS · umbral ${th} · baja la calidad en Pausa`;

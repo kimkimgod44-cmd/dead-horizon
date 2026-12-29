@@ -118,7 +118,7 @@
   var audioFailed = false;
   audio.addEventListener('error', function () {
     audioFailed = true;
-    showHint('⚠ No se encontró la canción (' + SRC + '). Sube la carpeta audio y recarga', true);
+    showHint('▲ No se encontró la canción (' + SRC + '). Sube la carpeta audio y recarga', true);
   });
   audio.addEventListener('playing', function () { audioFailed = false; hideHint(); });
 

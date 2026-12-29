@@ -5,7 +5,7 @@ export class MultiplayerExpansion {
   constructor(game, mpClient) {
     this.game = game;
     this.mp = mpClient;
-    this.emotes = ['👋 SALUDAR', '⚠️ ALERTA', '🩹 AYUDA', '🚗 SUBE', '🎯 AQUÍ', '👍 OK'];
+    this.emotes = ['👋 SALUDAR', '▲ ALERTA', '✚ AYUDA', '▣ SUBE', '◎ AQUÍ', '👍 OK'];
     this.teamShareEnabled = true;
     this.teamPings = [];
     this.markers = new Map();
@@ -21,8 +21,8 @@ export class MultiplayerExpansion {
     wrap.innerHTML = `
       <div id="mp-quick-actions" style="display:flex;gap:6px;flex-wrap:wrap;max-width:240px;justify-content:flex-end;">
         <button class="btn-mp-quick" data-mp-act="emote" title="Enviar gesto rápido">💬 GESTO</button>
-        <button class="btn-mp-quick" data-mp-act="share_ammo" title="Compartir munición con compañero cercano">📦 MUNICIÓN</button>
-        <button class="btn-mp-quick" data-mp-act="share_med" title="Dar vendaje a compañero">🩹 CURAR</button>
+        <button class="btn-mp-quick" data-mp-act="share_ammo" title="Compartir munición con compañero cercano">▣ MUNICIÓN</button>
+        <button class="btn-mp-quick" data-mp-act="share_med" title="Dar vendaje a compañero">✚ CURAR</button>
         <button class="btn-mp-quick" data-mp-act="radar_scan" title="Escanear amenazas del sector">📡 RADAR</button>
       </div>
       <div id="mp-emote-menu" style="display:none;background:rgba(12,20,16,0.92);border:1px solid rgba(199,255,61,0.4);border-radius:10px;padding:6px;gap:4px;flex-direction:column;"></div>
@@ -172,7 +172,7 @@ export class MultiplayerExpansion {
   }
 
   onZombieEliminatedByTeam(d) {
-    this.game.depth3?.showToast(`⚔️ ${d.from || 'Equipo'} abatió un ${d.zType || 'Infectado'}.`, 2200);
+    this.game.depth3?.showToast(`⚔ ${d.from || 'Equipo'} abatió un ${d.zType || 'Infectado'}.`, 2200);
   }
 
   // 8. Claxon de vehículo sincronizado para coordinar subidas
@@ -182,7 +182,7 @@ export class MultiplayerExpansion {
   }
 
   onVehicleHorn(d) {
-    this.game.depth3?.showToast(`🚗 ${d.user || 'El conductor'} tocó el claxon: ¡Sube!`, 2500);
+    this.game.depth3?.showToast(`▣ ${d.user || 'El conductor'} tocó el claxon: ¡Sube!`, 2500);
     this.game.audio?.noiseBurst(0.35, 420, 1.2, 0.28);
   }
 
@@ -190,7 +190,7 @@ export class MultiplayerExpansion {
   onRemotePing(d) {
     if (this.game.tactical && d.x !== undefined) {
       // Recrear haz de luz táctico en la posición del compañero
-      this.game.depth3?.showToast('📍 Marcador de compañero recibido.', 2400);
+      this.game.depth3?.showToast('● Marcador de compañero recibido.', 2400);
     }
   }
 

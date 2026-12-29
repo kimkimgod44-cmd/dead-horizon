@@ -147,7 +147,7 @@ export class NetUI {
           el.classList.add('ttl-warning');
           if (this._ttlWarnedFor !== roomKey + ':final') {
             this._ttlWarnedFor = roomKey + ':final';
-            this.toast('⚠️ La sala caduca en 1 minuto. Comparte el código o crea otra.');
+            this.toast('▲ La sala caduca en 1 minuto. Comparte el código o crea otra.');
             if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.25, 420, 1.4, 0.2);
           }
         }
@@ -458,7 +458,7 @@ export class NetUI {
     if (card) {
       card.hidden = !room;
       const img = card.querySelector('.rmc-img');
-      if (img) { img.style.backgroundImage = mi.img ? `url('${mi.img}')` : 'linear-gradient(135deg,#243126,#0d140f)'; img.textContent = mi.img ? '' : '🏙️'; }
+      if (img) { img.style.backgroundImage = mi.img ? `url('${mi.img}')` : 'linear-gradient(135deg,#243126,#0d140f)'; img.textContent = mi.img ? '' : '🏙'; }
       const nm = card.querySelector('.rmc-name'); if (nm) nm.textContent = mi.name;
       const chg = card.querySelector('.rmc-change'); if (chg) chg.hidden = !isHost;
       const note = card.querySelector('.rmc-note'); if (note) note.textContent = isHost ? 'Tú eliges el mapa de la sala.' : 'El anfitrión elige el mapa.';
@@ -480,7 +480,7 @@ export class NetUI {
         list.innerHTML = room.players.map((p) => {
           const host = room.host && p.toLowerCase() === String(room.host).toLowerCase();
           const you = p.toLowerCase() === me;
-          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${esc(p)}</b>${host ? ' <span class="cx-tag">👑 líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}${(isHost && !you) ? ` <button class="btn danger kick-btn" type="button" data-kick="${esc(p)}">EXPULSAR</button>` : ''}</div>`;
+          return `<div class="lobby-player-slot"><span class="slot-dot ready"></span>${avatarChip(p, 'sm')}<b>${esc(p)}</b>${host ? ' <span class="cx-tag">★ líder</span>' : ''}${you ? ' <span class="cx-tag you">tú</span>' : ''}${(isHost && !you) ? ` <button class="btn danger kick-btn" type="button" data-kick="${esc(p)}">EXPULSAR</button>` : ''}</div>`;
         }).join('');
       }
     }

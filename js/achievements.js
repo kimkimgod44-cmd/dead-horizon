@@ -47,8 +47,8 @@ export const ACHIEVEMENTS = [
   { id: 'a40', img: 'assets/ach/a40.png', tier: 'hard', name: "Hermandad", desc: "Únete a un clan", target: 1, reward: 1130, get: (c) => c.clan },
   { id: 'a41', img: 'assets/ach/a41.png', tier: 'hard', name: "Estilista", desc: "Desbloquea 5 banners", target: 5, reward: 1220, get: (c) => c.banners },
   { id: 'a42', img: 'assets/ach/a42.png', tier: 'hard', name: "Mente brillante", desc: "Suma 60 niveles entre tus habilidades", target: 60, reward: 1320, get: (c) => c.totalSkill },
-  { id: 'a43', img: 'assets/ach/a43.png', tier: 'hard', name: "Ahorrador", desc: "Ten 🪙 5.000 monedas guardadas", target: 5000, reward: 1430, get: (c) => c.coins },
-  { id: 'a44', img: 'assets/ach/a44.png', tier: 'hard', name: "Bolsa de oro", desc: "Ten 💰 15 Bolsas de Oro guardadas", target: 15, reward: 1550, get: (c) => c.gold },
+  { id: 'a43', img: 'assets/ach/a43.png', tier: 'hard', name: "Ahorrador", desc: "Ten ◉ 5.000 monedas guardadas", target: 5000, reward: 1430, get: (c) => c.coins },
+  { id: 'a44', img: 'assets/ach/a44.png', tier: 'hard', name: "Bolsa de oro", desc: "Ten ◉ 15 Bolsas de Oro guardadas", target: 15, reward: 1550, get: (c) => c.gold },
   { id: 'a45', img: 'assets/ach/a45.png', tier: 'hard', name: "Mecánico", desc: "Reposta vehículos 10 veces", target: 10, reward: 1670, get: (c) => c.t.refuels },
   { id: 'a46', img: 'assets/ach/a46.png', tier: 'hard', name: "Maestría", desc: "Lleva una habilidad al nivel 20", target: 20, reward: 1800, get: (c) => c.maxSkill },
   { id: 'a47', img: 'assets/ach/a47.png', tier: 'hard', name: "Equipo élite", desc: "Desbloquea la mira nocturna y el silenciador", target: 2, reward: 1950, get: (c) => c.gear },
@@ -118,7 +118,7 @@ export class Achievements {
       if (a.get(c) >= a.target) {
         this.done[a.id] = Date.now();
         gained += a.reward;
-        if (announce && g.depth3 && g.depth3.showToast) g.depth3.showToast(`🏆 Logro ${TIERS[a.tier].name}: ${a.name} · +${a.reward} 🪙`, 5000);
+        if (announce && g.depth3 && g.depth3.showToast) g.depth3.showToast(`★ Logro ${TIERS[a.tier].name}: ${a.name} · +${a.reward} ◉`, 5000);
       }
     }
     if (gained > 0 && g.lobby && g.lobby.setCoins) {
@@ -143,7 +143,7 @@ export class Achievements {
     const n = ACHIEVEMENTS.filter((a) => this.done[a.id]).length;
     const sum = $('ach-total'); if (sum) sum.textContent = `${n} / ${total} logros`;
     const coins = ACHIEVEMENTS.filter((a) => this.done[a.id]).reduce((x, a) => x + a.reward, 0);
-    const cs = $('ach-coins'); if (cs) cs.textContent = `🪙 ${fmt(coins)} ganadas con logros`;
+    const cs = $('ach-coins'); if (cs) cs.textContent = `◉ ${fmt(coins)} ganadas con logros`;
     const order = ['common', 'medium', 'hard'];
     box.innerHTML = order.map((tier) => {
       const list = ACHIEVEMENTS.filter((a) => a.tier === tier);
@@ -157,10 +157,10 @@ export class Achievements {
         return `<div class="ach-card ${ok ? 'done' : 'locked'} tier-${tier}">
         <span class="ach-glyph" style="-webkit-mask-image:url(${a.img});mask-image:url(${a.img});background:${ok ? T.color : '#59635c'}"></span>
         <div class="ach-body">
-          <div class="ach-top"><b>${a.name}</b><em>🪙 ${a.reward}</em></div>
+          <div class="ach-top"><b>${a.name}</b><em>◉ ${a.reward}</em></div>
           <small>${a.desc}</small>
           <div class="ach-bar"><i style="width:${pct}%;background:${T.color}"></i></div>
-          <small class="ach-meta">${ok ? '✔️ Completado' : f(v) + ' / ' + f(a.target)}</small>
+          <small class="ach-meta">${ok ? '✔ Completado' : f(v) + ' / ' + f(a.target)}</small>
         </div></div>`;
       }).join('');
     }).join('');

@@ -118,14 +118,14 @@ export class PerfAdvanced {
     const host = document.getElementById('perf-advanced-host');
     if (!host) return;
     const CATS = [
-      { name: 'Resolución y escalado', icon: '🖥️', ids: ['dynres', 'pixelratio', 'fpscap', 'aa', 'dpr', 'drawdist', 'frustum'] },
+      { name: 'Resolución y escalado', icon: '🖥', ids: ['dynres', 'pixelratio', 'fpscap', 'aa', 'dpr', 'drawdist', 'frustum'] },
       { name: 'Sombras', icon: '🌑', ids: ['shadows', 'shadowres', 'staticShadow'] },
-      { name: 'Imagen y efectos', icon: '✨', ids: ['reflections', 'post', 'bloom', 'motion', 'vignette', 'grain', 'particles'] },
-      { name: 'Clima y partículas', icon: '🌧️', ids: ['rain', 'fog', 'decals', 'tracers', 'blood'] },
-      { name: 'Mundo y geometría', icon: '🏙️', ids: ['lights', 'lod', 'culling', 'zombiecull', 'instancing', 'batches'] },
+      { name: 'Imagen y efectos', icon: '★', ids: ['reflections', 'post', 'bloom', 'motion', 'vignette', 'grain', 'particles'] },
+      { name: 'Clima y partículas', icon: '🌧', ids: ['rain', 'fog', 'decals', 'tracers', 'blood'] },
+      { name: 'Mundo y geometría', icon: '🏙', ids: ['lights', 'lod', 'culling', 'zombiecull', 'instancing', 'batches'] },
       { name: 'Lógica y física', icon: '🧠', ids: ['aithrottle', 'physics', 'bgpause'] },
-      { name: 'Audio e interfaz', icon: '🔊', ids: ['audio', 'music', 'uiblur', 'uianim'] },
-      { name: 'Memoria y GPU', icon: '⚙️', ids: ['texcache', 'gc', 'power'] }
+      { name: 'Audio e interfaz', icon: '♪', ids: ['audio', 'music', 'uiblur', 'uianim'] },
+      { name: 'Memoria y GPU', icon: '◆', ids: ['texcache', 'gc', 'power'] }
     ];
     const used = new Set();
     const groupsHtml = CATS.map((c) => {
@@ -158,8 +158,8 @@ export class PerfAdvanced {
         <div><strong>RENDIMIENTO AVANZADO (${this.defs.length} AJUSTES)</strong>
         <small id="pa-count">Todo activado</small></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="pa-all-off" class="pill">✖️ APAGAR TODO</button>
-          <button type="button" id="pa-all-on" class="pill">✔️ RESTAURAR</button>
+          <button type="button" id="pa-all-off" class="pill">✖ APAGAR TODO</button>
+          <button type="button" id="pa-all-on" class="pill">✔ RESTAURAR</button>
         </div>
       </div>
       ${groupsHtml}${extraHtml}`;

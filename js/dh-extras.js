@@ -29,7 +29,7 @@ function buildDom() {
     <div id="dhx-hit"><b></b></div>
     <div id="dhx-killfeed"></div>
     <div id="dhx-shelter"><span class="a">➤</span><span class="t"></span></div>
-    <div id="dhx-net">⚠ CONEXIÓN PERDIDA · RECONECTANDO…</div>`;
+    <div id="dhx-net">▲ CONEXIÓN PERDIDA · RECONECTANDO…</div>`;
   document.body.appendChild(root);
   DOM.root = root;
   DOM.rays = root.querySelector('#dhx-rays');
@@ -296,7 +296,7 @@ function alarmTick(now) {
   }
   if (DOM.alarm) {
     DOM.alarm.className = `lvl${level} show`;
-    DOM.alarm.textContent = level === 3 ? '⚠ PELIGRO · INFECTADOS ENCIMA' : level === 2 ? `⚠ ALERTA · ${near} INFECTADO${near === 1 ? '' : 'S'} CERCA` : closest > 200 ? '· SIN MOVIMIENTO CERCA ·' : `· MOVIMIENTO · ${Math.round(closest)} m`;
+    DOM.alarm.textContent = level === 3 ? '▲ PELIGRO · INFECTADOS ENCIMA' : level === 2 ? `▲ ALERTA · ${near} INFECTADO${near === 1 ? '' : 'S'} CERCA` : closest > 200 ? '· SIN MOVIMIENTO CERCA ·' : `· MOVIMIENTO · ${Math.round(closest)} m`;
   }
 }
 function buildAlarmEl() {
@@ -341,7 +341,7 @@ function install(g) {
   if (mp && mp.on && !mp._dhxBound) {
     mp._dhxBound = true;
     mp.on('status', (s) => { if (DOM.net) DOM.net.classList.toggle('show', !!(mp.currentRoom && s && s.connected === false)); });
-    mp.on('player_disconnected', (m) => feed(`⚠ ${m && m.username ? m.username : 'Un aliado'} perdió la conexión`));
+    mp.on('player_disconnected', (m) => feed(`▲ ${m && m.username ? m.username : 'Un aliado'} perdió la conexión`));
     mp.on('player_reconnected', (m) => feed(`✔ ${m && m.username ? m.username : 'Un aliado'} volvió`));
   }
 }
@@ -373,7 +373,7 @@ function chip(id, key, label, onMsg, offMsg) {
   row.insertBefore(b, row.firstChild);
 }
 function chips() {
-  chip('btn-dhx-rays', 'dh.rays', '☀ Rayos de luz', 'Rayos de luz activados.', 'Rayos de luz desactivados.');
+  chip('btn-dhx-rays', 'dh.rays', '● Rayos de luz', 'Rayos de luz activados.', 'Rayos de luz desactivados.');
   chip('btn-dhx-radar', 'dh.radar', '📡 Radar de zombis', 'Radar de zombis activado.', 'Radar de zombis desactivado.');
   chip('btn-dhx-vibe', 'dh.vibe', '📳 Vibración', 'Vibración activada.', 'Vibración desactivada.');
   chip('btn-dhx-detail', 'dh.detail', '🧹 Suciedad y escombros', 'Detalle del mundo activado.', 'Detalle del mundo desactivado.');

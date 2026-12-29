@@ -3,16 +3,16 @@ import * as THREE from 'three';
 
 const KEY = 'ux.anim.v1', KEY_G = 'ux.grade.v1';
 export const ANIMS = [
-  { id: 'screens', icon: '🎞️', name: 'Transiciones de pantalla', desc: 'Entrada suave al abrir menús y pantallas.' },
+  { id: 'screens', icon: '🎞', name: 'Transiciones de pantalla', desc: 'Entrada suave al abrir menús y pantallas.' },
   { id: 'modals', icon: '🪟', name: 'Ventanas emergentes', desc: 'Rebote y desvanecido de ventanas y avisos.' },
   { id: 'buttons', icon: '🔘', name: 'Botones y toques', desc: 'Elevación, ondas al tocar y pulso del botón JUGAR.' },
-  { id: 'lobbyfx', icon: '✨', name: 'Lobby: brasas y carrusel', desc: 'Partículas, banners que giran y movimiento al mover el dedo.' },
+  { id: 'lobbyfx', icon: '★', name: 'Lobby: brasas y carrusel', desc: 'Partículas, banners que giran y movimiento al mover el dedo.' },
   { id: 'lobby3d', icon: '🧍', name: 'Personaje 3D del lobby', desc: 'Balanceo y respiración del personaje.' },
-  { id: 'hud', icon: '🎯', name: 'Efectos del HUD', desc: 'Parpadeos de alertas, pulso de poca vida y destellos.' },
+  { id: 'hud', icon: '◎', name: 'Efectos del HUD', desc: 'Parpadeos de alertas, pulso de poca vida y destellos.' },
   { id: 'cam', icon: '🎥', name: 'Balanceo de cámara al caminar', desc: 'Vaivén al caminar y correr.' },
   { id: 'shake', icon: '💥', name: 'Sacudidas de pantalla', desc: 'Temblor al recibir daño o disparar.' },
-  { id: 'gunfx', icon: '🔫', name: 'Destello, humo y casquillos', desc: 'Efectos al disparar.' },
-  { id: 'ambient', icon: '🌫️', name: 'Polvo y cenizas en el aire', desc: 'Partículas flotando alrededor del jugador.' }
+  { id: 'gunfx', icon: '⚔', name: 'Destello, humo y casquillos', desc: 'Efectos al disparar.' },
+  { id: 'ambient', icon: '🌫', name: 'Polvo y cenizas en el aire', desc: 'Partículas flotando alrededor del jugador.' }
 ];
 const PRESETS = {
   full: Object.fromEntries(ANIMS.map((a) => [a.id, true])),

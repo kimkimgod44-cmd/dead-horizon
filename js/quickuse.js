@@ -62,7 +62,7 @@ export class QuickUse {
       <div><span>⏱ Tiempo vivo</span><strong>${this.fmt(this.runTime)}</strong></div>
       <div><span>☠ Infectados eliminados</span><strong>${this.runKills}</strong></div>
       <div><span>🔥 Mejor combo</span><strong>×${Math.max(1, this.bestCombo)}</strong></div>
-      <div><span>💀 Muertes totales</span><strong>${this.game.deathCount || 0}</strong></div>
+      <div><span>☠ Muertes totales</span><strong>${this.game.deathCount || 0}</strong></div>
       <small>Toca para cerrar</small>`;
     this.sumEl.classList.add('on');
     clearTimeout(this._sumT);

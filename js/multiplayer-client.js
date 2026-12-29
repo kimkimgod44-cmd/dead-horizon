@@ -274,7 +274,7 @@ export class MultiplayerClient {
     box.id = 'dh-room-invite';
     box.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:9999;background:rgba(10,16,13,.94);border:1px solid rgba(199,255,61,.6);border-radius:12px;padding:14px 16px;color:#fff;font:600 15px system-ui,sans-serif;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.5);max-width:88vw';
     const text = document.createElement('div');
-    text.textContent = '✉️ ' + String(from || 'Un amigo') + ' te invita a su sala';
+    text.textContent = '✉ ' + String(from || 'Un amigo') + ' te invita a su sala';
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:10px;justify-content:center;margin-top:12px';
     const accept = document.createElement('button');

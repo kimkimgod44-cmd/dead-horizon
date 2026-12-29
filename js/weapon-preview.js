@@ -1,6 +1,6 @@
 
 // CLONE XIT - Armas 3D detalladas + vista previa giratoria
-// Reemplaza el emoji 🔫 por modelos 3D procedurales de alta fidelidad y
+// Reemplaza el emoji ⚔ por modelos 3D procedurales de alta fidelidad y
 // un visor que permite girar el arma en todos los ángulos.
 import * as THREE from 'three';
 import { pixelizeGroup } from './pixel-arsenal.js';

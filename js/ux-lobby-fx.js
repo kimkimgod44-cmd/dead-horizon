@@ -82,14 +82,14 @@ export function initLobbyFx(game) {
   };
   applySet();
 
-  // interruptor ✨ con panel
+  // interruptor ★ con panel
   const right = menu.querySelector('.lb-top-right');
   let enabled = true;
   try { enabled = localStorage.getItem(KEY) !== '0'; } catch (e) { /* sin almacenamiento */ }
   const apply = () => { menu.classList.toggle('fx-off', !enabled); };
   if (right) {
     const b = document.createElement('button');
-    b.type = 'button'; b.id = 'lb-fx-toggle'; b.textContent = '✨'; b.title = 'Efectos del lobby';
+    b.type = 'button'; b.id = 'lb-fx-toggle'; b.textContent = '★'; b.title = 'Efectos del lobby';
     b.classList.toggle('off', !enabled);
     right.appendChild(b);
     const pop = document.createElement('div');
@@ -101,7 +101,7 @@ export function initLobbyFx(game) {
       + '<label>Eco del trueno <b id="lbfx-echo-v"></b><input type="range" id="lbfx-echo" min="0" max="100" step="5"></label>'
       + '<label>Retraso del eco <b id="lbfx-delay-v"></b><input type="range" id="lbfx-delay" min="100" max="900" step="10"></label>'
       + '<label>Segundo rebote <b id="lbfx-second-v"></b><input type="range" id="lbfx-second" min="0" max="100" step="5"></label>'
-      + '<button type="button" id="lbfx-test">⚡ Probar relámpago</button>';
+      + '<button type="button" id="lbfx-test">▲ Probar relámpago</button>';
     menu.appendChild(pop);
     const $ = (id) => pop.querySelector('#' + id);
     const sync = () => {

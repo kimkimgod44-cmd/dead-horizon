@@ -17,7 +17,7 @@ export function initLobbyFF(game) {
   // ---- Panel de amigos ----
   const panel = document.createElement('div');
   panel.id = 'lb-friends';
-  panel.innerHTML = '<div class="lbf-head"><b>👥 AMIGOS</b><button type="button" id="lbf-open">VER</button></div><div id="lbf-list"></div>';
+  panel.innerHTML = '<div class="lbf-head"><b>● AMIGOS</b><button type="button" id="lbf-open">VER</button></div><div id="lbf-list"></div>';
   menu.appendChild(panel);
   panel.querySelector('#lbf-open').addEventListener('click', () => document.getElementById('btn-friends')?.click());
   const list = panel.querySelector('#lbf-list');
@@ -45,17 +45,17 @@ export function initLobbyFF(game) {
   const cur = () => MAPS.find((m) => m.id === activeMap()) || MAPS[0];
   const btn = document.createElement('button');
   btn.id = 'lb-map-btn'; btn.type = 'button';
-  const label = () => { const inRoom = !!(game.multiplayer && game.multiplayer.currentRoom); btn.textContent = `🗺️ ${cur().name}${inRoom ? ' · SALA' : ''}`; };
+  const label = () => { const inRoom = !!(game.multiplayer && game.multiplayer.currentRoom); btn.textContent = `◎ ${cur().name}${inRoom ? ' · SALA' : ''}`; };
   label(); menu.appendChild(btn);
   const modal = document.createElement('div');
   modal.id = 'lb-map-modal';
-  modal.innerHTML = '<div class="lbm-card"><div class="lbm-head"><b>🗺️ ELEGIR MAPA</b><button type="button" id="lbm-x">✖️</button></div><div class="lbm-grid"></div></div>';
+  modal.innerHTML = '<div class="lbm-card"><div class="lbm-head"><b>◎ ELEGIR MAPA</b><button type="button" id="lbm-x">✖</button></div><div class="lbm-grid"></div></div>';
   document.body.appendChild(modal);
   const grid = modal.querySelector('.lbm-grid');
   const draw = () => {
     grid.innerHTML = MAPS.map((m) => `<button type="button" class="lbm-item${m.id === activeMap() ? ' sel' : ''}" data-map="${m.id}">
-      <span class="lbm-img" style="${m.img ? `background-image:url('${m.img}')` : 'background:linear-gradient(135deg,#243126,#0d140f)'}">${m.img ? '' : '🏙️'}</span>
-      <b>${m.name}</b><small>${m.desc}</small>${m.id === activeMap() ? '<em>✔️ ACTIVO</em>' : ''}</button>`).join('');
+      <span class="lbm-img" style="${m.img ? `background-image:url('${m.img}')` : 'background:linear-gradient(135deg,#243126,#0d140f)'}">${m.img ? '' : '🏙'}</span>
+      <b>${m.name}</b><small>${m.desc}</small>${m.id === activeMap() ? '<em>✔ ACTIVO</em>' : ''}</button>`).join('');
   };
   setInterval(label, 2000);
   btn.addEventListener('click', () => { draw(); modal.classList.add('show'); });

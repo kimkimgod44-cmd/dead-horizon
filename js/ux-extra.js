@@ -21,7 +21,7 @@ export function createLoader() {
   el.innerHTML = `<div class="ux-ld-bg"></div><div class="ux-ld-card"><div class="ux-ld-logo">CX</div><h1>CLONE XIT</h1><small>APOCALYPSE ZERO</small>
     <div class="ux-ld-bar"><i id="ux-ld-fill"></i></div><div class="ux-ld-row"><span id="ux-ld-step">Iniciando…</span><b id="ux-ld-pct">0%</b></div><p id="ux-ld-tip"></p><button id="ux-ld-skip" type="button" hidden>SALTAR</button></div>`;
   document.body.appendChild(el);
-  let tip = 0; const tipEl = el.querySelector('#ux-ld-tip'); const rot = () => { tipEl.textContent = '💡 ' + TIPS[tip++ % TIPS.length]; }; rot(); setInterval(() => { if (!el.classList.contains('off')) rot(); }, 3500);
+  let tip = 0; const tipEl = el.querySelector('#ux-ld-tip'); const rot = () => { tipEl.textContent = '★ ' + TIPS[tip++ % TIPS.length]; }; rot(); setInterval(() => { if (!el.classList.contains('off')) rot(); }, 3500);
   const api = {
     el, shown: true,
     set(p, label) { el.querySelector('#ux-ld-fill').style.width = Math.round(p * 100) + '%'; el.querySelector('#ux-ld-pct').textContent = Math.round(p * 100) + '%'; if (label) el.querySelector('#ux-ld-step').textContent = label; },
@@ -131,7 +131,7 @@ export function garage(g) {
   col(cx + 3.35, cz - 2.55, cx + 3.65, cz - 2.25); col(cx + 3.35, cz + 2.25, cx + 3.65, cz + 2.55);
   const spots = Object.keys(CAR_SPECS).slice(0, 6);
   const panel = document.createElement('div'); panel.id = 'ux-garage'; panel.hidden = true;
-  panel.innerHTML = `<b>🚗 GARAJE</b><div class="ux-g-cars">${spots.map((k) => `<button type="button" data-car="${k}">${CAR_SPECS[k].name}</button>`).join('')}</div><button type="button" id="ux-g-service" class="hi">🔧 Reparar y repostar</button>`;
+  panel.innerHTML = `<b>▣ GARAJE</b><div class="ux-g-cars">${spots.map((k) => `<button type="button" data-car="${k}">${CAR_SPECS[k].name}</button>`).join('')}</div><button type="button" id="ux-g-service" class="hi">🔧 Reparar y repostar</button>`;
   document.body.appendChild(panel);
   let cd = 0, last = spots[0], gcar = null;
   const near = () => { const p = g.player.position; return Math.hypot(p.x - (cx + 1), p.z - cz) < 9; };
@@ -258,7 +258,7 @@ export function hudExtras(g, baseXZ) {
   const wrap = document.createElement('div'); wrap.id = 'ux-pills'; document.body.appendChild(wrap);
   const low = document.createElement('div'); low.id = 'ux-lowhp'; document.body.appendChild(low);
   const q = document.createElement('div'); q.id = 'ux-quick';
-  q.innerHTML = '<button id="ux-q-toggle" type="button" aria-label="Más">⋯</button><div id="ux-q-body" hidden><button id="ux-q-car" type="button">🚗 Sacar auto</button><button id="ux-q-photo" type="button">📸 Foto</button><button id="ux-q-base" type="button">🏠 Base</button><button id="ux-q-help" type="button">❔ Atajos</button></div>';
+  q.innerHTML = '<button id="ux-q-toggle" type="button" aria-label="Más">⋯</button><div id="ux-q-body" hidden><button id="ux-q-car" type="button">▣ Sacar auto</button><button id="ux-q-photo" type="button">📸 Foto</button><button id="ux-q-base" type="button">🏠 Base</button><button id="ux-q-help" type="button">❔ Atajos</button></div>';
   document.body.appendChild(q);
   const help = document.createElement('div'); help.id = 'ux-help'; help.hidden = true;
   help.innerHTML = '<div><b>ATAJOS</b><p>8 · Sacar auto (cerca del garaje)</p><p>9 · Volver a la base (cada 2 min)</p><p>0 · Estadísticas de la sesión</p><p>] · Poner marcador (Shift+] borra)</p><p>P · Foto de la partida</p><p>, · Funciones del juego</p><p>. · Animaciones e imagen</p><p>/ · Esta ayuda</p><button type="button" id="ux-help-x">CERRAR</button></div>'; document.body.appendChild(help);
@@ -286,7 +286,7 @@ export function hudExtras(g, baseXZ) {
     const p = g.player.position; const d = Math.hypot((baseXZ.cx || 0) - (p.x || 0), (baseXZ.cz || 0) - (p.z || 0)); const dir = new THREE.Vector3(); g.camera.getWorldDirection(dir);
     const ang = Math.atan2(baseXZ.cx - p.x, baseXZ.cz - p.z) - Math.atan2(dir.x, dir.z); const arrow = '↑↗→↘↓↙←↖'[((Math.round(((ang % 6.2832) + 6.2832) % 6.2832 / 0.7854)) % 8)];
     const Z = (g.zombies.zombies || []).filter((z) => z.state !== 'dead' && Math.hypot(z.model.position.x - p.x, z.model.position.z - p.z) < 14).length;
-    let h = pill('b', `🏠 BASE ${Number.isFinite(d) ? Math.round(d) : 0} m ${arrow || '↑'}`); if (Z) h += pill('z', `⚠ ${Z} cerca`);
+    let h = pill('b', `🏠 BASE ${Number.isFinite(d) ? Math.round(d) : 0} m ${arrow || '↑'}`); if (Z) h += pill('z', `▲ ${Z} cerca`);
     const v = g.vehicles.active; if (v) { if (v.fuel < 15 && !lowFuel) { lowFuel = true; toast(g, '⛽ Combustible bajo. Repostar en el garaje.'); } if (v.fuel > 30) lowFuel = false; h += pill(v.fuel < 15 ? 'z' : 'b', `⛽ ${Math.round(v.fuel)}%`); }
     try { if (window.__uxPillExtra) h += window.__uxPillExtra(); } catch (e) { /* */ }
     if (wrap._lastH !== h) { wrap._lastH = h; wrap.innerHTML = h; }

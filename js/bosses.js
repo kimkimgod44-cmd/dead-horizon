@@ -43,7 +43,7 @@ export class Bosses {
     z.alertness = 1; z.lastKnown = g.player.position.clone(); z.memoryTimer = 60;
     zm.setState(z, 'chase');
     this.boss = z;
-    this.toast(`☠️ ¡JEFE! ${z.bossName} se acerca por la noche. Prepárate.`, 6500);
+    this.toast(`☠ ¡JEFE! ${z.bossName} se acerca por la noche. Prepárate.`, 6500);
     for (let i = 0; i < 3; i++) setTimeout(() => { try { g.audio.noiseBurst(0.5, 160 + i * 40, 1.2, 0.4); } catch (e) { /* sin audio */ } }, i * 600);
     if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]);
   }
@@ -55,7 +55,7 @@ export class Bosses {
     const coins = 150 + this.killed * 50;
     if (g.lobby && g.lobby.setCoins) g.lobby.setCoins(g.lobby.coins + coins);
     g.inventory.addItem('medkit', 2); g.inventory.addItem('ammo_rifle', 40); g.inventory.addItem('electronics', 3);
-    this.toast(`🏆 ¡${z.bossName} derrotado! +${coins} monedas, 2 botiquines, munición y electrónica`, 7000);
+    this.toast(`★ ¡${z.bossName} derrotado! +${coins} monedas, 2 botiquines, munición y electrónica`, 7000);
     if (g.achievements) g.achievements.check(true);
   }
 
