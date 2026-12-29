@@ -1,4 +1,4 @@
-const VERSION='dh-v62-72-tactico3d-2026-12-28';
+const VERSION='dh-v62-73-personajes-pixel-2026-12-28';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

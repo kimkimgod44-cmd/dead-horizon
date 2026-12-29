@@ -48,6 +48,14 @@ export const CHARACTERS = [
     pants: '#2b3028',
     skin: '#b97855',
     accent: '#e3a93c'
+  }  ,
+  {
+    id: 'tactico',
+    name: 'Raven (Táctico)',
+    role: 'Operador táctico',
+    desc: 'Cubrebocas, chaleco y mochila. Pixel art en 3D.',
+    gender: 'tactico',
+    hairColor: '#101216', shirt: '#2e3436', pants: '#262c2e', skin: '#d99a6c', accent: '#f5b921'
   }
 ];
 
