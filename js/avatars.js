@@ -41,6 +41,16 @@ export const AVATARS = [
 ];
 export const FRAME_SRC = 'assets/avatars/marco-dorado.webp';
 export const VERIFIED_SRC = 'assets/avatars/verificado.webp';
+export const DEV_BADGE_SRC = 'assets/dev-badge.png';
+const DEVELOPER_NICKS = ['yuki-test', 'yuki-cuenta-test'];
+export function isDeveloper(user) {
+  if (!user) return false;
+  const nick = String(user.nick || user.username || user.name || '').toLowerCase();
+  return DEVELOPER_NICKS.includes(nick);
+}
+export function developerBadge() {
+  return `<span class="dev-badge" title="Desarrollador de Dead Horizon"><img src="${DEV_BADGE_SRC}" alt="Desarrollador" draggable="false"><b>DESARROLLADOR</b></span>`;
+}
 
 const K_AVATAR = 'cloneXit.avatar.v1';
 const K_VERIFIED = 'cloneXit.verifiedList.v1';
@@ -66,17 +76,17 @@ export function setAvatarId(id) {
 const BUILTIN_VERIFIED_NICKS = ['yumi-creador', 'yumitikt'];
 
 // Foto dentro del hueco del marco + insignia pequeña en la esquina
-export function avatarMarkup(id, verified = false) {
+export function avatarMarkup(id, verified = false, developer = false) {
   const a = AVATARS.find((x) => x.id === id) || AVATARS[0];
   return `<img class="av-photo" src="${a.src}" alt="${a.label}" draggable="false">` +
     `<img class="av-frame" src="${FRAME_SRC}" alt="" draggable="false">` +
-    (verified ? `<img class="av-verified-img av-corner" src="${VERIFIED_SRC}" alt="Cuenta verificada" draggable="false">` : '');
+    (developer ? `<img class="av-verified-img av-corner dev-corner" src="${DEV_BADGE_SRC}" alt="Desarrollador" draggable="false">` : verified ? `<img class="av-verified-img av-corner" src="${VERIFIED_SRC}" alt="Cuenta verificada" draggable="false">` : '');
 }
 
 export function paintAvatar(el, id, opts = {}) {
   if (!el) return;
   el.classList.add('av-slot');
-  el.innerHTML = avatarMarkup(id, !!opts.verified);
+  el.innerHTML = avatarMarkup(id, !!opts.verified, !!opts.developer);
 }
 
 // ------------------------------------------------------------ avatares de otros jugadores
@@ -103,13 +113,13 @@ export function avatarIdFor(nick) {
 // Foto + marco + insignia (si está verificado) para cualquier jugador. size: xs | sm | md | lg
 export function avatarChip(nick, size = 'sm') {
   const verified = isVerified({ nick });
-  return `<span class="av-slot av-${size}">${avatarMarkup(avatarIdFor(nick), verified)}</span>`;
+  return `<span class="av-slot av-${size}">${avatarMarkup(avatarIdFor(nick), verified, isDeveloper({ nick }))}</span>`;
 }
 
 export function avatarChipEl(nick, size = 'sm') {
   const span = document.createElement('span');
   span.className = `av-slot av-${size}`;
-  span.innerHTML = avatarMarkup(avatarIdFor(nick), isVerified({ nick }));
+  span.innerHTML = avatarMarkup(avatarIdFor(nick), isVerified({ nick }), isDeveloper({ nick }));
   return span;
 }
 

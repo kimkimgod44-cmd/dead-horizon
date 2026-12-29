@@ -20,7 +20,7 @@ import { ITEMS } from './items.js';
 import { openWeaponPreview, mountWeaponViewer } from './weapon-preview.js';
 import { OPTICS } from './sights.js';
 import { weaponKind, killsForLevel, levelFromKills, levelBonus, MAX_WEAPON_LEVEL } from './weapons.js';
-import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, syncVerified, avatarChip, setSelfNames } from './avatars.js';
+import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, isDeveloper, developerBadge, syncVerified, avatarChip, setSelfNames } from './avatars.js';
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
@@ -1231,14 +1231,15 @@ export class LobbySystem {
   renderAvatars() {
     const cur = getAvatarId();
     const ok = isVerified(this.identity);
+    const dev = isDeveloper(this.identity) || isDeveloper({ nick: this._accountName() });
     setSelfNames(this.identity && this.identity.nick, this.identity && this.identity.name, this._accountName && this._accountName());
-    paintAvatar(document.getElementById('pf-avatar'), cur, { verified: ok });
-    paintAvatar(document.getElementById('lobby-avatar'), cur, { verified: ok });
+    paintAvatar(document.getElementById('pf-avatar'), cur, { verified: ok, developer: dev });
+    paintAvatar(document.getElementById('lobby-avatar'), cur, { verified: ok, developer: dev });
     for (const elId of ['pf-verified', 'lobby-verified']) {
       const b = document.getElementById(elId);
       if (!b) continue;
-      b.hidden = !ok;
-      b.innerHTML = ok ? verifiedBadge() : '';
+      b.hidden = !(ok || dev);
+      b.innerHTML = dev ? developerBadge() : ok ? verifiedBadge() : '';
     }
     const picker = document.getElementById('pf-avatar-picker');
     if (picker) {

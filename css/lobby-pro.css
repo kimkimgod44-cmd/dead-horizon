@@ -257,3 +257,10 @@
 
 /* Fondo oficial del lobby elegido por Yumi (2026-12-28) */
 #screen-menu.lobby-screen{background-image:linear-gradient(180deg,rgba(5,8,24,.18),rgba(3,5,18,.42)),url('../assets/lobby-official.jpg')!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+
+
+/* Insignia de desarrollador e icono del pase (Yumi, 2026-12-28) */
+.dev-badge{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.dev-badge img{width:26px;height:26px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(168,85,247,.65))}
+.dev-badge b{font-size:10px;letter-spacing:1px;color:#e9d5ff;background:linear-gradient(90deg,rgba(88,28,135,.85),rgba(124,58,237,.55));border:1px solid rgba(216,180,254,.65);border-radius:4px;padding:2px 6px}
+.pass-ico{width:30px;height:22px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
