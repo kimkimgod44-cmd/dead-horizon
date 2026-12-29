@@ -356,3 +356,8 @@ body:has(.modal-backdrop.show) #build-tag{display:none!important}
 #mission-hud,#shelter-tag,#threat-pill,#combo-pill{transform:scale(.82);transform-origin:top center}
 #kill-feed,#horde-hud{transform:scale(.85);transform-origin:top right}
 #minimap-wrap,#ux-minimap{transform:scale(.85);transform-origin:top left}
+
+/* Auditoría ChatGPT 2026-12-29: scroll y contraste */
+#profile-panel,.profile-panel,#roulette-panel,.gallery-grid{overflow-y:auto!important;max-height:92dvh}
+.profile-panel *,.profile-side *{color:#e8ecf4}
+#profile-panel .side button{color:#dbe4f5!important}
