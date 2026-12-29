@@ -39,3 +39,5 @@
 #lb-profile{top:54px!important}
 /* v62.100 tienda */
 #shop-legacy{display:none!important}
+/* v62.101 */
+.wp-info b{white-space:normal!important}
