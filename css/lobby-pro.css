@@ -351,3 +351,8 @@ body.scope-on .crosshair,body.scope-on #crosshair{display:none!important}
 body:has(.modal-backdrop.show) #build-tag{display:none!important}
 /* HUD sin duplicados también en vertical (ChatGPT) */
 @media (orientation:portrait){#vitals-panel,#kill-counter{display:none!important}}
+
+/* HUD compacto 2026-12-29 */
+#mission-hud,#shelter-tag,#threat-pill,#combo-pill{transform:scale(.82);transform-origin:top center}
+#kill-feed,#horde-hud{transform:scale(.85);transform-origin:top right}
+#minimap-wrap,#ux-minimap{transform:scale(.85);transform-origin:top left}
