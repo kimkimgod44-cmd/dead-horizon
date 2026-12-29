@@ -311,3 +311,20 @@ body.is-aiming :is(#mission-hud,#shelter-tag,#duo-muted-badge,#mp-compass,#few-p
 /* Sin miras antiguas: una sola retícula, sin arte viejo ni crosshair encima */
 #scope-overlay .scope-custom-art{display:none!important}
 body.scope-on .crosshair,body.scope-on #crosshair{display:none!important}
+
+/* ===== HUD pixel art (Yumi 2026-12-29): sin emojis, botones cuadrados ===== */
+#duo-muted-badge{display:none!important}
+#ux-radar{display:none!important}
+#mission-hud{transform:scale(.82);transform-origin:top left;opacity:.92}
+#mp-player-list{transform:scale(.85);transform-origin:top left;opacity:.92}
+#death-hud,#horde-hud{transform:scale(.85);transform-origin:top right}
+#shelter-tag{transform:scale(.85);transform-origin:top center}
+.touch-actions button,#mobile-controls button,.hud-actions button,#btn-match-chat-toggle{
+  border-radius:4px!important;border:3px solid #1a2410!important;
+  box-shadow:0 4px 0 #10160a, inset 0 0 0 2px rgba(255,255,255,.18)!important;
+  font-family:"Courier New",monospace!important;font-weight:900!important;
+  image-rendering:pixelated;text-shadow:2px 2px 0 rgba(0,0,0,.55)}
+.touch-actions button:active,#mobile-controls button:active{transform:translateY(3px);box-shadow:0 1px 0 #10160a!important}
+#mission-hud,#mp-player-list,#death-hud,#horde-hud,#shelter-tag,#vitals-panel,.weapon-panel{
+  border-radius:4px!important;border:2px solid rgba(20,30,12,.9)!important;
+  box-shadow:4px 4px 0 rgba(0,0,0,.45)!important;font-family:"Courier New",monospace!important}

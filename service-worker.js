@@ -1,4 +1,4 @@
-const VERSION='dh-v62-119-sin-miras-antiguas-2026-12-29';
+const VERSION='dh-v62-120-hud-pixel-art-2026-12-29';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

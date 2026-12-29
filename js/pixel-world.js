@@ -51,6 +51,14 @@
     });
   }
 
-  setInterval(apply, 2500);
+  var EMOJI = {'🔥':'✦','💬':'✉','🔦':'☀','🛡️':'⬢','🛡':'⬢','💥':'✸','✋':'✚','🏃':'»','⬆️':'▲','⬆':'▲','🔄':'↻','🎯':'◎','📻':'♪','⚡':'ϟ','📋':'☰','🗺️':'▦','🗺':'▦','🎒':'▣','⏸️':'❚❚','⏸':'❚❚','💊':'✚','🍖':'●','💧':'◆','🏠':'⌂','🔇':'✕','😀':'☺','🧟':'☠','🪙':'●','👑':'★','🌐':'◎'};
+  function stripEmoji() {
+    document.querySelectorAll('#hud button,#mobile-controls button,.hud-actions button,#btn-match-chat-toggle,#quick-use button').forEach(function (b) {
+      b.childNodes.forEach(function (n) {
+        if (n.nodeType === 3) { var t = n.textContent; for (var k in EMOJI) t = t.split(k).join(EMOJI[k]); if (t !== n.textContent) n.textContent = t; }
+      });
+    });
+  }
+  setInterval(function () { apply(); stripEmoji(); }, 2500);
   setTimeout(apply, 1200);
 })();
