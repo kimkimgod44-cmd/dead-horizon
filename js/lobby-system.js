@@ -2425,7 +2425,7 @@ export class LobbySystem {
 
     // Apertura interactiva de cofres sorpresa
     document.querySelectorAll('.btn-open-crate').forEach((btn) => {
-      btn.onclick = (e) => {
+      btn.onclick = async (e) => {
         const type = e.currentTarget.dataset.crate;
         const price = parseInt(e.currentTarget.dataset.price, 10);
         const inv = this.game?.inventory;
@@ -2439,40 +2439,22 @@ export class LobbySystem {
           return;
         }
         const crateReceipt = `crate:${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
-        const crateItems = [];
-        const modal = document.getElementById('crate-reward-modal');
-        const titleEl = document.getElementById('crate-reward-title');
-        const itemsEl = document.getElementById('crate-reward-items');
-
         let rewards = [];
-        if (type === 'common') {
-          const scrap = 30 + Math.floor(Math.random() * 30);
-          const ammo = 12 + Math.floor(Math.random() * 16);
-          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_pistol', qty: ammo }, { id: 'bandage', qty: 1 });
-          rewards = [`+${scrap} Chatarra metálica`, `+${ammo} Balas 9 mm`, `+1 Vendaje limpio`];
-          if (titleEl) titleEl.textContent = 'CAJA DE SUMINISTROS';
-        } else if (type === 'military') {
-          const scrap = 70 + Math.floor(Math.random() * 50);
-          const ammo = 30 + Math.floor(Math.random() * 30);
-          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 1 });
-          rewards = [`+${scrap} Chatarra militar`, `+${ammo} Cartuchos 5.56`, `+1 Botiquín de Trauma`];
-          if (titleEl) titleEl.textContent = 'COFRE MILITAR ÉLITE';
-        } else {
-          const scrap = 150 + Math.floor(Math.random() * 100);
-          const ammo = 60 + Math.floor(Math.random() * 40);
-          crateItems.push({ id: 'scrap', qty: scrap }, { id: 'ammo_rifle', qty: ammo }, { id: 'medkit', qty: 2 });
-          rewards = [`+${scrap} Chatarra reforzada`, `+${ammo} Munición militar pesada`, `+2 Kits médicos completos`, `✨ Bono de EXP +100`];
-          // El bono se entrega después de confirmar el lote del inventario.
-          if (titleEl) titleEl.textContent = 'COFRE LEGENDARIO';
+        try {
+          const token = this.game?.auth?.token || localStorage.getItem('deadHorizon.authToken');
+          const r = await fetch(this.apiBase + '/api/chests/open', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ type }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || 'No se pudo abrir el cofre.');
+          crateItems.push(...d.items);
+          rewards = d.items.map((i) => `+${i.qty} ${i.id}`);
+          if (titleEl) titleEl.textContent = type === 'common' ? 'CAJA DE SUMINISTROS' : type === 'military' ? 'COFRE MILITAR ELITE' : 'COFRE LEGENDARIO';
+          this.setCoins(d.coins);
+        } catch (err) {
+          this.game?.depth3?.showToast?.(err.message, 3500);
+          return;
         }
-
-        // Reserva el cobro primero. Si el lote no se puede guardar, se revierte el saldo.
-        if (!this.setCoins(balance - price)) return;
         if (!inv.addItemsOnce(crateItems, crateReceipt)) {
-          const refunded = this.setCoins(balance);
-          this.game?.depth3?.showToast?.(refunded
-            ? 'No se pudo guardar el botín. El cobro fue revertido.'
-            : 'No se pudo guardar el botín ni revertir automáticamente el cobro. Contacta con soporte.', 4500);
+          this.game?.depth3?.showToast?.('El cofre se cobro en servidor pero el botin no se guardo localmente. Contacta con soporte.', 4500);
           return;
         }
 
