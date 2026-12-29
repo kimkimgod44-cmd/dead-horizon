@@ -1267,3 +1267,6 @@ button:active{transform:scale(.96)}
 #dh-team{right:170px!important}
 /* v62.79 */
 #shop-legacy{display:block!important}
+/* v62.80 */
+#dh-team{z-index:60!important;pointer-events:auto!important}
+#dh-team button{pointer-events:auto!important}
