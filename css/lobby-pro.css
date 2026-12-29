@@ -388,3 +388,6 @@ body.lefty-mode .touch-actions{right:auto!important;left:18px!important}
 
 /* Solo interfaz activa se dibuja */
 .screen:not(.active){display:none!important;visibility:hidden!important;content-visibility:hidden}
+
+/* Cinemática limpia: solo saltar */
+body:has(#cinematic-overlay.active) #hud,body:has(#cinematic-overlay.active) .touch-actions,body:has(#cinematic-overlay.active) #mission-hud,body:has(#cinematic-overlay.active) #horde-hud{display:none!important}
