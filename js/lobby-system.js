@@ -2182,13 +2182,14 @@ export class LobbySystem {
     this._shopTab = (!this._shopTab || this._shopTab === 'todo') ? 'cofres' : this._shopTab;
     document.getElementById('shop-tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab ${k === this._shopTab ? 'active' : ''}" data-shop-tab="${k}" type="button">${n}</button>`).join('');
     const list = items.filter((i) => this._shopTab === 'todo' || i.cat === this._shopTab);
-    if (!this._shopSel || !items.some((i) => i.key === this._shopSel)) this._shopSel = (list[0] || items[0] || {}).key;
+    if (!this._shopSel || !list.some((i) => i.key === this._shopSel)) this._shopSel = (list[0] || {}).key;
     const stateTxt = (i) => i.state === 'equipped' ? 'EQUIPADO' : i.state === 'owned' ? (i.cat === 'banners' ? 'TUYO' : 'DESBLOQUEADO') : `<i class="px-ico coin"></i>${i.price}`;
-    grid.innerHTML = list.map((i) => `<div class="wp-card ${i.state !== 'buy' ? 'owned' : ''} ${i.key === this._shopSel ? 'selected' : ''}" data-shop-key="${esc(i.key)}">
+    grid.innerHTML = list.length ? list.map((i) => `<div class="wp-card ${i.state !== 'buy' ? 'owned' : ''} ${i.key === this._shopSel ? 'selected' : ''}" data-shop-key="${esc(i.key)}">
       <span class="wp-icon wp-3d${i.pixel ? ' pixel-item-icon' : ''}" ${i.pixel ? 'data-pixel-item="' + esc(i.pixel) + '"' : ''} style="${i.art && !i.pixel ? 'background:' + i.art + ';' : ''}${i.color ? 'color:' + i.color + ';' : ''}font-size:16px;">${(i.art && i.cat === 'banners') || i.pixel ? '' : esc(i.icon)}</span>
       <div class="wp-info"><b>${esc(i.name)}</b><small>${i.cat === 'cofres' ? 'Cofre' : i.cat === 'banners' ? 'Banner de perfil' : 'Equipo táctico'}</small></div>
-      <span class="wp-state">${stateTxt(i)}</span></div>`).join('');
-    const sel = items.find((i) => i.key === this._shopSel);
+      <span class="wp-state">${stateTxt(i)}</span></div>`).join('')
+      : `<p style="color:#9da99e;font-size:12px;padding:12px;">${this._shopTab === 'banners' ? 'Cargando banners…' : 'No hay artículos en esta sección.'}</p>`;
+    const sel = list.find((i) => i.key === this._shopSel);
     const art = document.getElementById('shop-stage-art');
     if (sel) {
       art.style.background = sel.pixel ? 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))' : (sel.art || 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))');
@@ -2203,6 +2204,18 @@ export class LobbySystem {
       b.textContent = sel.label;
       b.disabled = sel.state === 'equipped' || (sel.cat === 'equipo' && sel.state === 'owned');
       b.onclick = () => { if (sel.btn && !b.disabled) sel.btn.click(); };
+    } else {
+      art.style.background = 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))';
+      art.classList.remove('pixel-item-icon');
+      delete art.dataset.pixelItem;
+      art.textContent = '◉';
+      document.getElementById('shop-stage-name').textContent = this._shopTab === 'banners' ? 'Banners' : 'Tienda';
+      document.getElementById('shop-stage-desc').textContent = this._shopTab === 'banners' ? 'Sincronizando con el servidor…' : '';
+      document.getElementById('shop-stage-price').textContent = '';
+      const b = document.getElementById('shop-stage-btn');
+      b.textContent = 'CARGANDO…';
+      b.disabled = true;
+      b.onclick = null;
     }
     document.getElementById('shop-tabs').onclick = (e) => {
       const t = e.target.closest('[data-shop-tab]'); if (!t) return;

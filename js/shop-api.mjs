@@ -23,12 +23,14 @@ function validCoins(value) {
   return Number.isSafeInteger(value) && value >= 0 && value <= MAX_COINS;
 }
 
+const SHOP_ITEM_ID = /^[\p{L}\p{N}_]{1,40}(?::[\p{L}\p{N}_]{1,40})?$/u;
+
 export async function getShopCatalog(options) {
   const data = await request('/api/shop/catalog', options);
   if (!Array.isArray(data.items) || !data.items.every((item) =>
-    item && typeof item.id === 'string' && /^[a-z0-9_]{1,40}$/.test(item.id) &&
+    item && typeof item.id === 'string' && SHOP_ITEM_ID.test(item.id) &&
     typeof item.name === 'string' && Number.isSafeInteger(item.price) && item.price > 0 &&
-    ['banner', 'gear'].includes(item.category) && typeof item.description === 'string' &&
+    ['banner', 'gear', 'weapon'].includes(item.category) && typeof item.description === 'string' &&
     (item.css === null || typeof item.css === 'string')
   )) throw new Error('El catálogo de la tienda no es válido.');
   const ids = data.items.map((item) => item.id);
@@ -47,7 +49,7 @@ export async function getShopState(options) {
 }
 
 export async function buyShopItem(itemId, options) {
-  if (typeof itemId !== 'string' || !/^[a-z0-9_]{1,40}$/.test(itemId)) throw new Error('Artículo no válido.');
+  if (typeof itemId !== 'string' || !SHOP_ITEM_ID.test(itemId)) throw new Error('Artículo no válido.');
   const data = await request('/api/shop/buy', { ...options, method: 'POST', body: { itemId } });
   if (data.success !== true || data.itemId !== itemId || !validCoins(data.coins)) throw new Error('Respuesta de compra no válida.');
   return { coins: data.coins, itemId };

@@ -62,3 +62,16 @@ test('loads canonical catalog and rejects duplicate or malformed items', async (
   const invalid = fakeFetch({ items: [{ ...items[0], price: -1 }] });
   await assert.rejects(getShopCatalog({ ...base, fetchImpl: invalid.fetchImpl }), /catálogo.*no es válido/i);
 });
+
+test('catalog keeps banners when the server also sends weapons with wpn ids', async () => {
+  const items = [
+    { id: 'pin01', name: 'Pin 01', price: 150, category: 'banner', description: 'Perfil', css: null },
+    { id: 'sup', name: 'Silenciador universal', price: 250, category: 'gear', description: 'Equipo', css: null },
+    { id: 'wpn:m1911', name: 'M1911', price: 1200, category: 'weapon', description: 'Pistola', css: null },
+    { id: 'wpn:aa_12_automática', name: 'AA-12 Automática', price: 900, category: 'weapon', description: 'Escopeta', css: null }
+  ];
+  const f = fakeFetch({ items });
+  assert.deepEqual(await getShopCatalog({ ...base, fetchImpl: f.fetchImpl }), items);
+  const buy = fakeFetch({ success: true, coins: 300, itemId: 'wpn:m1911' });
+  assert.deepEqual(await buyShopItem('wpn:m1911', { ...base, fetchImpl: buy.fetchImpl }), { coins: 300, itemId: 'wpn:m1911' });
+});
