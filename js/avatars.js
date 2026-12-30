@@ -130,12 +130,16 @@ function readList() {
 
 export function isVerified(user) {
   if (!user) return false;
+  // La cuenta desarrolladora (Yuki-cuenta-test / Yuki-test) SOLO lleva insignia
+  // DESARROLLADOR, nunca la de verificado, aunque el servidor marque su correo
+  // como verificado o aparezca en la lista de verificados.
+  if (isDeveloper(user)) return false;
   if (user.verified === true) return true;
   const fold = (s) => String(s || '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1');
   const id = fold(user.id || user.username || '');
   const nick = String(user.nick || user.username || user.name || '').toLowerCase();
   // Tu cuenta oficial siempre verificada en cualquier contexto
-  if (nick.includes('yumi') || fold('CX-CAR0-LlNA') === id || fold('CX-CARO-L1NA') === id) return true;
+  if (BUILTIN_VERIFIED_NICKS.includes(nick) || fold('CX-CAR0-LlNA') === id || fold('CX-CARO-L1NA') === id) return true;
   const list = readList();
   return (!!id && list.ids.some((x) => fold(x) === id)) || (!!nick && (list.nicks.includes(nick) || BUILTIN_VERIFIED_NICKS.includes(nick)));
 }
@@ -164,11 +168,12 @@ export function fillChatLine(div, name, text) {
   const who = document.createElement('b');
   who.textContent = name;
   div.appendChild(who);
-  if (isVerified({ nick: name })) {
+  if (isDeveloper({ nick: name }) || isVerified({ nick: name })) {
+    const dev = isDeveloper({ nick: name });
     const badge = document.createElement('img');
     badge.className = 'av-verified-img chat-badge';
-    badge.src = VERIFIED_SRC;
-    badge.alt = 'Cuenta verificada';
+    badge.src = dev ? DEV_BADGE_SRC : VERIFIED_SRC;
+    badge.alt = dev ? 'Desarrollador' : 'Cuenta verificada';
     badge.draggable = false;
     div.appendChild(badge);
   }
@@ -244,7 +249,7 @@ export function badgeChoice(user) {
   try { saved = localStorage.getItem(K_BADGE_CHOICE) || ''; } catch (e) {}
   if (saved === 'none') return 'none';
   if (saved === 'developer' && isDeveloper(user)) return 'developer';
-  if (saved === 'verified' && isVerified(user)) return 'verified';
+  if (saved === 'verified' && !isDeveloper(user) && isVerified(user)) return 'verified';
   if (isDeveloper(user)) return 'developer';
   if (isVerified(user)) return 'verified';
   return 'none';

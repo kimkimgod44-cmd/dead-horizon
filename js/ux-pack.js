@@ -148,7 +148,7 @@ function profile(g) {
   g.screens.profile2 = sec;
   let preview = null, tab = 'galeria', ctx = null;
   const showSelfTop = () => {
-    paintAvatar($('p2-top-av'), getAvatarId(), { verified: isVerified(lobby.identity) });
+    paintAvatar($('p2-top-av'), getAvatarId(), { verified: isVerified(lobby.identity), developer: isDeveloper(lobby.identity) });
     $('p2-top-nick').textContent = lobby.identity.nick; const li = lobby.levelInfo;
     $('p2-top-lv').textContent = 'Nv. ' + li.level; $('p2-top-xp').style.width = (li.pct || 0) + '%'; $('p2-coins').textContent = lobby.coins;
   };
@@ -176,7 +176,7 @@ function profile(g) {
       createdAt: prof && prof.createdAt ? prof.createdAt : null,
       ch: { name: 'Superviviente', role: 'JUGADOR' }, weapon: null, ability: '—',
       bio: (prof && prof.bio) || '', banner: (prof && prof.banner) || 'default',
-      avatar: avatarIdFor ? avatarIdFor(nick) : null, verified: !!prof };
+      avatar: avatarIdFor ? avatarIdFor(nick) : null, verified: isVerified({ nick }) };
   }
   async function fetchOther(nick) {
     try {
@@ -192,7 +192,7 @@ function profile(g) {
   function render() {
     const d = ctx; const card = $('p2-card');
     const head = `<div class="p2-head" style="background:${bannerCss(d.banner)}"><span class="av-slot av-lg" id="p2-av"></span>
-      <div class="p2-id"><b>${esc(d.nick)}</b><span class="p2-tag">${esc(d.ch.name.split(' ')[0].toUpperCase())}</span><span class="p2-role">${d.verified ? 'VERIFICADO' : esc(d.ch.role.toUpperCase())}</span></div>
+      <div class="p2-id"><b>${esc(d.nick)}</b><span class="p2-tag">${esc(d.ch.name.split(' ')[0].toUpperCase())}</span><span class="p2-role">${isDeveloper({ nick: d.nick }) ? 'DESARROLLADOR' : d.verified ? 'VERIFICADO' : esc(d.ch.role.toUpperCase())}</span></div>
       <div class="p2-lv"><span>Nv. ${d.level}</span><span class="p2-idc">ID ${esc(d.id)}${d.self ? ' <button id="p2-copy" type="button">⧉</button>' : ''}</span></div></div>`;
     let body = '';
     if (tab === 'galeria') {
@@ -226,7 +226,7 @@ function profile(g) {
         : `<div class="p2-sec">SU SELLO (BANNER)</div><div class="p2-bans"><button type="button" class="banner-opt sel" style="background:${bannerCss(d.banner)}" disabled></button></div>`;
     }
     card.innerHTML = head + `<div class="p2-cbody">${body}</div>`;
-    paintAvatar($('p2-av'), d.avatar || 'icono-1', { verified: d.verified });
+    paintAvatar($('p2-av'), d.avatar || 'icono-1', { verified: d.verified, developer: isDeveloper({ nick: d.nick }) });
     card.querySelectorAll('[data-av]').forEach((b) => { paintAvatar(b.querySelector('.av-slot'), b.dataset.av); b.onclick = () => { setAvatarId(b.dataset.av); lobby.renderAvatars(); g.multiplayer && g.multiplayer.sendProfile && g.multiplayer.sendProfile(); open(dataSelf()); }; });
     card.querySelectorAll('[data-badge-choice]').forEach((b) => { b.onclick = () => { setBadgeChoice(b.dataset.badgeChoice); lobby.renderAvatars(); open(dataSelf(), 'insignias'); }; });
     card.querySelectorAll('[data-ban]').forEach((b) => { b.onclick = () => { lobby.profileExtra.banner = b.dataset.ban; lobby.saveProfileExtra(); open(dataSelf(), 'sellos'); }; });

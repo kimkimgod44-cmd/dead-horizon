@@ -163,6 +163,28 @@
     errBtn = mk('Errores', function () { view = 'err'; paint(); });
     mk('Copiar', function () { try { navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand('copy'); } this.textContent = '✓ Copiado'; var s = this; setTimeout(function () { s.textContent = 'Copiar'; }, 1500); });
     mk('Borrar errores', function () { errs = []; saveErrs(); view = 'err'; paint(); });
+    var restartBtn = mk('Reiniciar / actualizar web', function () {
+      restartBtn.disabled = true; restartBtn.textContent = 'Limpiando caché…';
+      log('reinicio web pedido desde diagnóstico: limpiando caché SW'); save();
+      var jobs = [];
+      try {
+        if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+          return Promise.all(regs.map(function (r) { return r.unregister(); }));
+        }));
+      } catch (e) { /* sin SW */ }
+      try {
+        if ('caches' in window) jobs.push(caches.keys().then(function (keys) {
+          return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        }));
+      } catch (e) { /* sin Cache Storage */ }
+      // No se toca localStorage/IndexedDB: sesión, progreso y cola offline se quedan.
+      Promise.all(jobs).catch(function () { /* recargar igual */ }).then(function () {
+        var url = new URL(window.location.href);
+        url.searchParams.set('dh-update', Date.now().toString(36));
+        window.location.replace(url.toString());
+      });
+    });
+    restartBtn.id = 'dh-diag-restart';
     mk('Cerrar', function () { box.style.display = 'none'; });
     box.appendChild(ta); box.appendChild(row);
     btn.onclick = function () { paint(); box.style.display = 'flex'; };

@@ -1,4 +1,4 @@
-const VERSION='dh-v62-178-perplexity-pantallas2-2026-12-30';
+const VERSION='dh-v62-179-botones-menus-tablas-diag-reiniciar-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
