@@ -115,11 +115,12 @@ export function startPlayableTutorial(game) {
   let startYaw = game.yaw || 0;
   const pill = document.createElement('div');
   pill.id = 'tut-pill';
-  pill.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:70;background:rgba(13,20,40,.92);border:2px solid #f5b921;color:#fff;padding:10px 18px;border-radius:6px;font-weight:800;text-align:center;pointer-events:none';
+  pill.style.cssText = 'position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:40;background:rgba(13,20,40,.92);border:2px solid #f5b921;color:#fff;padding:10px 18px;border-radius:6px;font-weight:800;text-align:center;pointer-events:none';
   document.body.appendChild(pill);
   const paint = () => { pill.textContent = `TUTORIAL ${step + 1}/4 · ${steps[step]}`; };
   paint();
   const iv = setInterval(() => {
+    pill.style.display = game.state === 'playing' ? '' : 'none';
     if (game.state !== 'playing' || game.isCinematic) return;
     const p = game.player.position;
     let done = false;
