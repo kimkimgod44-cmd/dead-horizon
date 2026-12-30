@@ -4927,6 +4927,11 @@ class DeadHorizon {
     }
     this.updateCollisionDebug(dt);
     if (this.state === 'paused') return;
+    if (this.state === 'inventory' || this.state === 'map' || this.state === 'saves') {
+      this.music.update(dt, false);
+      if (this.multiplayer) this.multiplayer.update(dt);
+      return;
+    }
     if (this.state === 'missions' && this.missionReturnState !== 'playing') {
       // Diario abierto desde el lobby: panel opaco, el mundo espera (igual que menu).
       this.music.setIntensity(0.06);
@@ -5622,11 +5627,11 @@ class DeadHorizon {
       return;
     }
     this._menuBlank = false;
-    if (this.state === 'missions') {
+    if (this.state === 'missions' || this.state === 'paused' || this.state === 'inventory' || this.state === 'map' || this.state === 'saves') {
       this.updateFps(dt);
       return;
     }
-    if (this.state === 'menu' && document.querySelector('.panel-screen.active')) {
+    if (this.state === 'menu' && document.querySelector('.panel-screen.active, #screen-profile2.active')) {
       this.updateFps(dt);
       return;
     }

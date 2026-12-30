@@ -1,4 +1,4 @@
-const VERSION='dh-v62-191-base-sin-perplexity-2026-12-30';
+const VERSION='dh-v62-192-paso1-gold-interfaces-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
