@@ -43,6 +43,8 @@
     if (pass && pass.parentElement !== dockL) { pass.removeAttribute('style'); dockL.appendChild(pass); }
     buildMatch(dockR);
     buildCards(menu);
+    const coins = document.getElementById('ff-coins');
+    if (coins) coins.style.display = 'none';
   }
 
 

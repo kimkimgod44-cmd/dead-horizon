@@ -14,6 +14,30 @@ export function initLobbyFF(game) {
   menu.dataset.ff = '1';
   const lobby = () => game.lobby;
 
+  // ---- Panel de amigos ----
+  const panel = document.createElement('div');
+  panel.id = 'lb-friends';
+  panel.innerHTML = '<div class="lbf-head"><b>● AMIGOS</b><button type="button" id="lbf-open">VER</button></div><div id="lbf-list"></div>';
+  menu.appendChild(panel);
+  panel.querySelector('#lbf-open').addEventListener('click', () => document.getElementById('btn-friends')?.click());
+  const list = panel.querySelector('#lbf-list');
+  const paint = () => {
+    if (!menu.classList.contains('active')) return;
+    const l = lobby(); const mp = game.multiplayer;
+    const fr = (l && l.friends ? l.friends : []).filter((f) => f.status === 'aceptada' && f.nick);
+    const st = (n) => { try { return mp && mp.presenceOf ? mp.presenceOf(n) : 'offline'; } catch (e) { return 'offline'; } };
+    const rank = { playing: 0, online: 1, offline: 2 };
+    const rows = fr.map((f) => ({ nick: f.nick, st: st(f.nick) })).sort((a, b) => rank[a.st] - rank[b.st]).slice(0, 4);
+    list.innerHTML = rows.length ? rows.map((r) => `<div class="lbf-row" data-nick="${esc(r.nick)}"><i class="lbf-dot ${r.st}"></i><span>${esc(r.nick)}</span><button type="button" data-duo="${esc(r.nick)}" title="Invitar a dúo">+</button></div>`).join('')
+      : '<div class="lbf-empty">Aún no tienes amigos.<br>Pulsa VER para añadir.</div>';
+  };
+  list.addEventListener('click', (e) => {
+    const duo = e.target.closest('[data-duo]');
+    if (duo) { lobby()?.inviteDuo?.(duo.dataset.duo); return; }
+    const row = e.target.closest('.lbf-row');
+    if (row) lobby()?.inspectPlayer?.(row.dataset.nick);
+  });
+  setInterval(paint, 3000); paint();
   setInterval(() => document.body.classList.toggle('dh-playing', game.state === 'playing'), 300);
 
   // ---- Selector de mapa ----

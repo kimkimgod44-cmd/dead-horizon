@@ -12,9 +12,9 @@ export const OPTICS = {
   scope2: { name: 'Telescópica 2×',    zoom: 2,    reticle: 'chevron', overlay: true,  desc: 'Zoom 2×: equilibrio entre campo de visión y precisión media.' },
   scope4: { name: 'Telescópica 4×',    zoom: 4,    reticle: 'chevron', overlay: true,  desc: 'Zoom 4×: ideal para disparar de lejos.' },
   scope8: { name: 'Francotirador 8×',  zoom: 8,    reticle: 'sniper',  overlay: true,  desc: 'Zoom 8×: largo alcance con retícula fina.' },
-  acog:   { name: 'Óptica Táctica ACOG', zoom: 4.5, reticle: 'acog',   overlay: true, desc: 'Mira militar ACOG de precisión con carcasa táctica.' },
-  grid:   { name: 'Balística Sniper Pro', zoom: 8.5, reticle: 'grid',  overlay: true, desc: 'Retícula balística profesional de largo alcance.' },
-  mildot: { name: 'Círculo Mil-Dot',   zoom: 6.0, reticle: 'mildot', overlay: true, desc: 'Lente Mil-Dot clásico con viñeteado periférico.' },
+  acog:   { name: 'Óptica Táctica ACOG', zoom: 4.5, reticle: 'acog',   overlay: true,  scopeImg: 'assets/scopes/scope_acog.png', desc: 'Mira militar ACOG de precisión con carcasa táctica.' },
+  grid:   { name: 'Balística Sniper Pro', zoom: 8.5, reticle: 'grid',  overlay: true,  scopeImg: 'assets/scopes/scope_sniper_grid.png', desc: 'Retícula balística profesional de largo alcance.' },
+  mildot: { name: 'Círculo Mil-Dot',   zoom: 6.0, reticle: 'mildot', overlay: true,  scopeImg: 'assets/scopes/scope_mil_dot.png', desc: 'Lente Mil-Dot clásico con viñeteado periférico.' },
   night:  { name: 'Mira nocturna',     zoom: 3,    reticle: 'circle',  overlay: true,  nv: true, locked: true, desc: 'Visión nocturna 3×: ves a los infectados en la oscuridad.' }
 };
 const K_NV = 'cloneXit.nvUnlocked.v1';
@@ -321,6 +321,18 @@ export class Sights {
     if (ov) {
       ov.dataset.optic = this.optic;
       ov.classList.toggle('on', !!showScope);
+      let img = ov.querySelector('.scope-custom-art');
+      if (this.opt.scopeImg) {
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'scope-custom-art';
+          ov.appendChild(img);
+        }
+        if (img.dataset.src !== this.opt.scopeImg) { img.dataset.src = this.opt.scopeImg; img.src = this.opt.scopeImg; }
+        img.style.display = showScope ? 'block' : 'none';
+      } else if (img) {
+        img.style.display = 'none';
+      }
     }
     document.body.classList.toggle('scope-on', !!(this.aiming && this.opt.overlay));
     this.nvActive = !!(this.aiming && this.opt.nv && this.zoom > 1.6);

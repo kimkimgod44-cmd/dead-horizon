@@ -44,7 +44,7 @@
     }
     var st = (x && x.stack) ? String(x.stack).split('\n').slice(0, 5).join(' | ').slice(0, 500) : '';
     var scr = '', ver = '';
-    try { var a = document.querySelector('.screen.active'); scr = a ? a.id : ''; ver = window.__dhVersion || ''; } catch (e) { /* sin DOM */ }
+    try { var a = document.querySelector('.screen.active'); scr = a ? a.id : ''; var bt = document.getElementById('build-tag'); ver = bt ? bt.textContent : ''; } catch (e) { /* sin DOM */ }
     errs.push({ t: new Date().toISOString(), src: source, msg: msg.slice(0, 300), st: st, scr: scr, ver: ver, ua: navigator.userAgent.slice(0, 120), key: key, n: 1 });
     saveErrs();
     showOnBoot(msg);

@@ -11,6 +11,7 @@ export const FEATS = [
   { id: 'dmgnum', icon: '●', name: 'Números de daño', desc: 'Muestra el daño sobre cada infectado golpeado.' },
   { id: 'hitmark', icon: '✕', name: 'Marcador de impacto', desc: 'X en la mira al acertar y sonido breve.' },
   { id: 'hpbars', icon: '❤', name: 'Barras de vida de infectados', desc: 'Solo en los heridos y cercanos.' },
+  { id: 'radar', icon: '●', name: 'Radar de infectados', desc: 'Mapa circular con infectados, autos, base y marcadores.' },
   { id: 'dmgdir', icon: '●', name: 'Dirección del daño', desc: 'Flecha roja hacia donde te atacan.' },
   { id: 'feed', icon: '●', name: 'Registro de eventos', desc: 'Bajas, headshots y vehículos en la esquina.' },
   { id: 'clock', icon: '●', name: 'Reloj y aviso de noche', desc: 'Hora del juego y aviso al anochecer y amanecer.' },
@@ -51,6 +52,7 @@ export function initFeatures(g) {
   const root = document.createElement('div'); root.id = 'ux-fx-root'; document.body.appendChild(root);
   const hitm = document.createElement('div'); hitm.id = 'ux-hitm'; hitm.textContent = '✕'; root.appendChild(hitm);
   const feed = document.createElement('div'); feed.id = 'ux-feed'; root.appendChild(feed);
+  const radar = document.createElement('canvas'); radar.id = 'ux-radar'; radar.width = radar.height = 120; root.appendChild(radar);
   const arrows = document.createElement('div'); arrows.id = 'ux-arrows'; root.appendChild(arrows);
   const bars = []; for (let i = 0; i < 8; i++) { const b = document.createElement('div'); b.className = 'ux-hpbar'; b.innerHTML = '<i></i>'; b.hidden = true; root.appendChild(b); bars.push(b); }
   const mk = []; for (let i = 0; i < 4; i++) { const m = document.createElement('div'); m.className = 'ux-mark'; m.hidden = true; root.appendChild(m); mk.push(m); }
@@ -150,6 +152,20 @@ export function initFeatures(g) {
   };
   requestAnimationFrame(draw);
 
+  // ---- radar
+  const rc = radar.getContext('2d'); const dir2 = new THREE.Vector3();
+  setInterval(() => {
+    if (document.hidden) return;
+    radar.style.display = playing() && on('radar') ? 'block' : 'none'; if (!playing() || !on('radar')) return;
+    const W = 120, R = 60, range = 32, p = g.player.position; g.camera.getWorldDirection(dir2); const yaw = Math.atan2(dir2.x, dir2.z);
+    rc.clearRect(0, 0, W, W); rc.save(); rc.beginPath(); rc.arc(R, R, R - 2, 0, 6.3); rc.fillStyle = 'rgba(6,14,12,.62)'; rc.fill(); rc.strokeStyle = 'rgba(199,255,61,.5)'; rc.lineWidth = 2; rc.stroke(); rc.clip();
+    rc.strokeStyle = 'rgba(199,255,61,.15)'; rc.beginPath(); rc.arc(R, R, R * 0.5, 0, 6.3); rc.moveTo(R, 0); rc.lineTo(R, W); rc.moveTo(0, R); rc.lineTo(W, R); rc.stroke();
+    const dot = (wx, wz, col, r) => { const dx = wx - p.x, dz = wz - p.z; const c = Math.cos(yaw), s = Math.sin(yaw); let rx = dx * c - dz * s, ry = -(dx * s + dz * c); const d = Math.hypot(rx, ry); if (d > range) { rx *= range / d; ry *= range / d; } rc.fillStyle = col; rc.beginPath(); rc.arc(R + (rx / range) * (R - 6), R + (ry / range) * (R - 6), r, 0, 6.3); rc.fill(); };
+    for (const z of g.zombies.zombies) if (z.state !== 'dead') dot(z.model.position.x, z.model.position.z, z.state === 'chase' || z.state === 'attack' ? '#ff4d3a' : '#ff9a3a', z.state === 'chase' ? 3.2 : 2.4);
+    for (const v of g.vehicles.vehicles) if (!v.exploded) dot(v.group.position.x, v.group.position.z, '#4fd1ff', 2.6);
+    const sh = g.bases.shelters[0]; if (sh) dot(sh.x, sh.z, '#c7ff3d', 3.4); markers.forEach((m) => dot(m.pos.x, m.pos.z, '#ffd453', 3));
+    rc.restore(); rc.fillStyle = '#fff'; rc.beginPath(); rc.moveTo(R, R - 6); rc.lineTo(R - 4, R + 4); rc.lineTo(R + 4, R + 4); rc.closePath(); rc.fill();
+  }, 250);
 
   // ---- vigilancia: pausa al salir y pantalla encendida
   let lock = null;

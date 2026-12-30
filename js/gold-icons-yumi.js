@@ -35,14 +35,14 @@ var RULES=[
 [/saltar|jump/i,'saltar'],[/recargar|reload/i,'recargar'],
 [/golpe|heavy/i,'golpe'],[/bloquear|block/i,'bloquear'],[/usar|use|interact/i,'usar']
 ];
-function isAuth(b){return !!(b.classList.contains('char-card')||b.classList.contains('ff-daily-close')||b.closest('#modal-auth')||b.closest('#screen-loading')||b.id==='btn-login-web'||b.id==='btn-web'||b.id==='btn-simular'||b.classList.contains('auth-tab')||b.classList.contains('auth-gh'));}
-function apply(){document.querySelectorAll('button:not([data-dh-yumi])').forEach(function(b){
- if(isAuth(b))return;
+function isAuth(b){return !!(b.classList.contains('ff-daily-close')||b.closest('#modal-auth')||b.closest('#screen-loading')||b.id==='btn-login-web'||b.id==='btn-web'||b.id==='btn-simular'||b.classList.contains('auth-tab')||b.classList.contains('auth-gh'));}
+function apply(){document.querySelectorAll('button').forEach(function(b){
+ if(isAuth(b)||b.dataset.dhYumi)return;
  var t=(b.id+' '+(b.getAttribute('aria-label')||'')+' '+b.textContent).toLowerCase();
  for(var i=0;i<RULES.length;i++){if(RULES[i][0].test(t)){
   b.dataset.dhYumi=RULES[i][1];b.classList.add('dh-gold232','dh-yumi-icon');
   b.style.setProperty('--dh-icon-img','url("'+ICONS[RULES[i][1]]+'")');
   break;}}
 });}
-apply();var _p=false;new MutationObserver(function(){if(_p)return;_p=true;setTimeout(function(){_p=false;apply();},250);}).observe(document.body,{childList:true,subtree:true});
+apply();new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});
 })();
