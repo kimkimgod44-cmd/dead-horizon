@@ -1,4 +1,4 @@
-const VERSION='dh-v62-173-personajes-v7-exactos-2026-12-29';
+const VERSION='dh-v62-174-mapa-original-500km2-occlusion-2026-12-29';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
