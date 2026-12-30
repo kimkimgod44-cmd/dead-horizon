@@ -4919,6 +4919,16 @@ class DeadHorizon {
     }
     this.updateCollisionDebug(dt);
     if (this.state === 'paused') return;
+    if (this.state === 'inventory' || this.state === 'map' || this.state === 'saves') {
+      // Panel opaco abierto (desde partida o lobby): solo se dibuja la interfaz.
+      // El mundo no se actualiza ni se redibuja detrás; solo sigue la música y,
+      // en multijugador, el aviso de presencia para que el servidor no dé por
+      // ausente al jugador mientras mira su mochila/mapa/partidas.
+      if (this.multiplayer) this.multiplayer.update(dt);
+      this.music.setIntensity(0.06);
+      this.music.update(dt, false);
+      return;
+    }
     if (this.state === 'missions' && this.missionReturnState !== 'playing') {
       // Diario abierto desde el lobby: panel opaco, el mundo espera (igual que menu).
       this.music.setIntensity(0.06);
@@ -5614,11 +5624,15 @@ class DeadHorizon {
       return;
     }
     this._menuBlank = false;
-    if (this.state === 'missions') {
+    // Interfaces opacas: no se redibuja el mundo detrás (el lienzo conserva el
+    // último fotograma, así Pausa se sigue viendo igual sin gastar GPU).
+    if (this.state === 'missions' || this.state === 'inventory' || this.state === 'map' || this.state === 'saves' || this.state === 'paused') {
       this.updateFps(dt);
       return;
     }
-    if (this.state === 'menu' && document.querySelector('.panel-screen.active')) {
+    // El perfil de otro jugador (screen-profile2) no lleva panel-screen para no
+    // cambiar su fondo; entra explícito en el corte de render del menú.
+    if (this.state === 'menu' && document.querySelector('.panel-screen.active, #screen-profile2.active')) {
       this.updateFps(dt);
       return;
     }
