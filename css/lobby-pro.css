@@ -410,3 +410,10 @@ body:has(#cinematic-overlay.active) #hud,body:has(#cinematic-overlay.active) .to
 /* Login no parpadea con sesión */
 #modal-auth .auth-form{visibility:hidden}
 body.auth-ready #modal-auth .auth-form{visibility:visible}
+
+
+/* Sin conexión: lo de internet se ve apagado y bloqueado */
+.dh-online-only{opacity:.38!important;filter:grayscale(.9)!important;cursor:not-allowed!important}
+#dh-offline-banner{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9998;background:#0d1815;color:#c7ff3d;border:1px solid #2b4a3f;border-radius:999px;padding:5px 14px;font:700 11px system-ui;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#dh-offline-toast{position:fixed;bottom:76px;left:50%;transform:translate(-50%,16px);z-index:9999;background:#0d1815;color:#fff;border:1px solid #c7ff3d;border-radius:10px;padding:10px 16px;font:700 13px system-ui;max-width:min(92vw,460px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#dh-offline-toast.show{opacity:1;transform:translate(-50%,0)}

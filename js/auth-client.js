@@ -144,6 +144,16 @@ export class AuthClient {
       this.overlay.classList.add('hidden');
       if (this.onAuthenticated) this.onAuthenticated(data.user);
     } catch (_) {
+      // Sin conexión con sesión guardada: entra directo a lo local (partida/mapas/modos).
+      // Lo que necesita internet queda bloqueado por offline-gate.js.
+      if (this.token && this.user) {
+        this.authed = true;
+        document.body.classList.remove('auth-locked');
+        document.body.classList.add('dh-offline-session');
+        this.overlay.classList.add('hidden');
+        if (this.onAuthenticated) this.onAuthenticated(this.user);
+        return;
+      }
       // Sin perfil cacheado no hay ámbito de cuenta fiable: descarta el token
       // para impedir que un guardado de invitado se suba bajo una sesión huérfana.
       if (!this.user) {
@@ -152,7 +162,7 @@ export class AuthClient {
         this.token = null;
       }
       this.overlay.classList.remove('hidden'); if (this.form) this.form.style.display = '';
-      this.showMessage('No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.');
+      this.showMessage(navigator.onLine ? 'No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo otra vez.' : 'Sin conexión: iniciar sesión necesita internet la primera vez.');
     }
   }
 
