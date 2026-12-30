@@ -18,17 +18,27 @@ function ui() {
   if (chip) return;
   chip = document.createElement('div');
   chip.id = 'dh-realismo';
-  chip.style.cssText = 'position:fixed;left:8px;bottom:118px;z-index:54;display:none;flex-direction:column;gap:4px;font:700 11px system-ui,sans-serif;color:#eef5ea;pointer-events:none;max-width:46vw';
-  chip.innerHTML = '<div id="dh-realismo-txt" style="background:rgba(8,12,10,.78);border:1px solid #2b4a3f;border-radius:8px;padding:5px 8px"></div><div id="dh-realismo-btns" style="display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto"></div>';
+  chip.style.cssText = 'position:fixed;left:8px;bottom:118px;z-index:30;display:none;flex-direction:column;gap:4px;font:700 11px system-ui,sans-serif;color:#eef5ea;pointer-events:none;width:250px;max-width:250px';
+  chip.innerHTML = '<div id="dh-realismo-txt" style="background:rgba(8,12,10,.78);border:1px solid #2b4a3f;border-radius:8px;padding:5px 8px"></div><button id="dh-realismo-toggle" type="button" style="background:#0d1815;color:#c7ff3d;border:1px solid #2b4a3f;border-radius:8px;padding:7px 10px;font:800 11px system-ui,sans-serif;pointer-events:auto;align-self:flex-start">ACCIONES</button><div id="dh-realismo-btns" style="display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto"></div>';
+  chip.querySelector('#dh-realismo-toggle').onclick = () => chip.classList.toggle('dh-open');
   document.body.appendChild(chip);
   btns = chip.querySelector('#dh-realismo-btns');
 }
 function toast(g, t) { try { g.inventoryUI?.showToast(t, 2600); } catch (e) {} }
-function boton(txt, fn) {
-  const b = document.createElement('button');
-  b.type = 'button'; b.textContent = txt;
-  b.style.cssText = 'background:#0d1815;color:#c7ff3d;border:1px solid #2b4a3f;border-radius:8px;padding:7px 10px;font:800 11px system-ui,sans-serif';
-  b.onclick = fn; btns.appendChild(b);
+let lista1 = [], clave1 = '';
+function boton(txt, fn) { lista1.push([txt, fn]); }
+function pintar1() {
+  const k = lista1.map(a => a[0]).join('|');
+  if (k !== clave1) {
+    clave1 = k; btns.innerHTML = '';
+    for (const [txt, fn] of lista1) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = txt;
+      b.style.cssText = 'background:#0d1815;color:#c7ff3d;border:1px solid #2b4a3f;border-radius:8px;padding:7px 10px;font:800 11px system-ui,sans-serif';
+      b.onclick = fn; btns.appendChild(b);
+    }
+  }
+  lista1 = [];
 }
 
 function tick() {
@@ -150,7 +160,6 @@ function tick() {
   chip.querySelector('#dh-realismo-txt').textContent =
     `${Math.floor(hora)}:${String(Math.floor((hora % 1) * 60)).padStart(2, '0')} · ${S.temp.toFixed(1)}° · Comida ${Math.round(S.hambre)} · Agua ${Math.round(S.sed)}${avisos.length ? ' · ' + avisos.join(' ') : ''}`;
 
-  btns.innerHTML = '';
   S.cdLluvia -= dt; S.cdForraje -= dt;
   // 34 recolectar agua de lluvia
   if (lluvia > 0.25 && S.cdLluvia <= 0) boton('● Recoger lluvia', () => {
@@ -180,6 +189,7 @@ function tick() {
   if (S.sed < 70) boton('● Beber', () => {
     try { if (inv.count('water') > 0) { inv.removeItem('water', 1); S.sed = clamp(S.sed + 60, 0, 100); toast(g, '● Bebiste agua.'); } else toast(g, 'No tienes agua.'); } catch (err) {}
   });
+  pintar1();
 }
 
 setInterval(() => { try { tick(); } catch (e) {} }, 250);
@@ -188,11 +198,13 @@ setInterval(() => { try { tick(); } catch (e) {} }, 250);
 const R={pulso:72,oxigeno:100,dolor:0,sangrado:0,infeccion:0,sueno:0,estres:0,adrenalina:0,hidratacionExtra:0,calorias:0,postura:0,equilibrio:100,vision:100,audicion:100,olfato:100,manos:100,pies:100,ropa:100,mochilaOrden:50,armaLimpia:100,armaAceite:70,filo:80,polvora:0,casquillos:0,ruido:0,olor:0,luz:0,rastro:0,huellas:0,barroBotas:0,polvo:0,polen:0,humo:0,gas:0,radiacion:0,mosquitos:0,ratas:0,cuervos:0,perros:0,distBase:0,altura:0,pendiente:0,terreno:'tierra',sombra:0,refugio:0,seguridad:50,riesgo:0,botin:0,explorado:0,mapaMental:0,memoriaZona:0,climaPrevio:'',avisos:{},cd:{},ultimaSalud:null,ultimosKills:0,ultimaPos2:null,tiempoQuieto:0,tiempoCorriendo:0,disparos:0,recargas:0,saltos:0,prevGround:true,acciones:0};
 window.__dhRealismo2=R;
 let chip2,btns2;
-function ui2(){if(chip2)return;ui();chip2=document.createElement('div');chip2.id='dh-realismo2';chip2.style.cssText='background:rgba(8,12,10,.78);border:1px solid #2b4a3f;border-radius:8px;padding:5px 8px';chip.insertBefore(chip2,btns);btns2=document.createElement('div');btns2.style.cssText='display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto';chip.appendChild(btns2);}
+function ui2(){if(chip2)return;ui();chip2=document.createElement('div');chip2.id='dh-realismo2';chip2.style.cssText='background:rgba(8,12,10,.78);border:1px solid #2b4a3f;border-radius:8px;padding:5px 8px';chip.insertBefore(chip2,btns);btns2=document.createElement('div');btns2.id='dh-realismo2-btns';btns2.style.cssText='display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto';chip.appendChild(btns2);}
 function aviso(g,k,t,seg=90){const n=Date.now();if((R.avisos[k]||0)>n)return;R.avisos[k]=n+seg*1000;toast(g,t);}
-function boton2(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='background:#101d18;color:#eef5ea;border:1px solid #2b4a3f;border-radius:8px;padding:7px 9px;font:800 11px system-ui,sans-serif';b.onclick=()=>{R.acciones++;fn();};btns2.appendChild(b);}
+let lista2=[],clave2='';
+function boton2(txt,fn){lista2.push([txt,fn]);}
+function pintar2(){const k=lista2.map(a=>a[0]).join('|');if(k!==clave2){clave2=k;btns2.innerHTML='';for(const [txt,fn] of lista2){const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='background:#101d18;color:#eef5ea;border:1px solid #2b4a3f;border-radius:8px;padding:7px 9px;font:800 11px system-ui,sans-serif';b.onclick=()=>{R.acciones++;fn();};btns2.appendChild(b);}}lista2=[];}
 function tick2(){
- const g=G();if(!g||g.state!=='playing'||!g.player?.alive){if(chip2)chip2.style.display='none';if(btns2)btns2.innerHTML='';return;}
+ const g=G();if(!g||g.state!=='playing'||!g.player?.alive){if(chip2)chip2.style.display='none';if(btns2){btns2.innerHTML='';clave2='';}return;}
  ui2();chip2.style.display='block';
  const p=g.player,e=g.environment||{},inv=g.inventory,dt=.5,hora=e.time??12;
  const noche=clamp(e.nightK??0,0,1),lluvia=clamp(e.rainAmount||0,0,1),niebla=clamp(e.fogAmount||0,0,1),viento=Math.max(0,e.windMag||0);
@@ -312,7 +324,7 @@ function tick2(){
  p.sprintMultiplier=clamp((p.sprintMultiplier||1)*(1-R.dolor/900-R.sueno/1200+(R.adrenalina>60?.05:0)),.5,1.08);
  chip2.textContent=`Pulso ${Math.round(R.pulso)} · Sigilo ${Math.round(sigilo)} · Riesgo ${Math.round(R.riesgo)} · ${R.terreno}${R.sangrado>35?' · ▲ SANGRADO':''}${R.infeccion>45?' · ▲ INFECCION':''}${R.sueno>70?' · ● SUENO':''}`;
  // botones contextuales (rotan segun necesidad, max 4)
- btns2.innerHTML='';let n=0;const B=(t,f)=>{if(n<4){boton2(t,f);n++;}};
+ let n=0;const B=(t,f)=>{if(n<4){boton2(t,f);n++;}};
  if(R.sangrado>18||p.health<62)B('✚ Vendar',()=>{try{if(inv.count('bandage')>0){inv.removeItem('bandage',1);R.sangrado=0;R.dolor=clamp(R.dolor-25,0,100);p.health=Math.min(100,p.health+22);toast(g,'✚ Vendaje puesto.');}else toast(g,'No tienes vendajes.');}catch(err){}});
  if(R.infeccion>22||R.dolor>45)B('▲ Hierbas',()=>{try{if(inv.count('herbs')>0){inv.removeItem('herbs',1);R.infeccion=clamp(R.infeccion-42,0,100);R.dolor=clamp(R.dolor-20,0,100);toast(g,'▲ Hierbas aplicadas.');}else toast(g,'No tienes hierbas.');}catch(err){}});
  if(R.sueno>45||R.estres>55)B('● Descansar',()=>{if(cerca>0){toast(g,'Hay infectados cerca.');return;}R.sueno=clamp(R.sueno-38,0,100);R.estres=clamp(R.estres-30,0,100);p.stamina=Math.min(100,p.stamina+25);toast(g,'● Descansaste un momento.');});
@@ -323,5 +335,6 @@ function tick2(){
  B('● Mirar cielo',()=>toast(g,lluvia>.4?'● Seguira lloviendo un rato.':noche>.5?'◎ Noche cerrada, cuidado.':'★ Cielo despejado por ahora.'));
  B('▲ Marcar zona',()=>{R.memoriaZona=100;R.mapaMental=clamp(R.mapaMental+12,0,100);toast(g,'▲ Zona marcada en tu memoria.');});
  B('● Revisar mochila',()=>{R.mochilaOrden=100;toast(g,`● Mochila ordenada · peso ${Math.round(peso)}.`);});
+ pintar2();
 }
 setInterval(()=>{try{tick2();}catch(e){}},500);

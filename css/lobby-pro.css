@@ -380,7 +380,6 @@ body.lefty-mode .touch-actions{right:auto!important;left:18px!important}
 /* HUD capturas Isla 2026-12-29: menos encimado */
 #mission-hud{max-width:44vw!important}
 #horde-hud,#kill-feed{max-width:30vw!important}
-.touch-actions{transform:scale(.92);transform-origin:bottom right}
 
 /* Misiones ligero */
 #screen-missions{backdrop-filter:none!important}
@@ -394,16 +393,12 @@ body:has(#cinematic-overlay.active) #hud,body:has(#cinematic-overlay.active) .to
 
 /* HUD limpio captura Yumi */
 #mission-hud,#horde-hud{transform:scale(.85);transform-origin:top left}
-#dh-realismo-chip{max-width:52vw!important;font-size:11px!important}
 
 /* v62.159 HUD vertical ordenado, sin duplicados */
 @media (orientation:portrait){
  #depth-hud,#world-hud,#base-hud{width:44vw!important;max-height:38vh;overflow:auto;font-size:9px!important}
  #mission-hud{top:64px!important;left:6px!important;max-width:42vw!important}
  #horde-hud{top:64px!important;right:6px!important;max-width:34vw!important}
- #dh-realismo{bottom:150px!important;max-width:54vw!important}
- #tutorial-pill,.tutorial-pill{bottom:210px!important}
- .touch-actions{transform:scale(.86);transform-origin:bottom right}
 }
 #dh-pass-btn~#dh-pass-btn,#dh-wheel-btn~#dh-wheel-btn{display:none!important}
 
@@ -417,3 +412,11 @@ body.auth-ready #modal-auth .auth-form{visibility:visible}
 #dh-offline-banner{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9998;background:#0d1815;color:#c7ff3d;border:1px solid #2b4a3f;border-radius:999px;padding:5px 14px;font:700 11px system-ui;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 #dh-offline-toast{position:fixed;bottom:76px;left:50%;transform:translate(-50%,16px);z-index:9999;background:#0d1815;color:#fff;border:1px solid #c7ff3d;border-radius:10px;padding:10px 16px;font:700 13px system-ui;max-width:min(92vw,460px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #dh-offline-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* HUD landscape: una sola regla por elemento */
+#dh-realismo{width:250px;max-width:250px;z-index:30}
+#dh-realismo:not(.dh-open) #dh-realismo-btns,#dh-realismo:not(.dh-open) #dh-realismo2-btns{display:none!important}
+#dh-realismo.dh-open #dh-realismo-btns,#dh-realismo.dh-open #dh-realismo2-btns{display:flex!important}
+@media (orientation:landscape){
+ .touch-actions{transform:scale(0.82);transform-origin:bottom right;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+}
