@@ -13,7 +13,7 @@ style.textContent=[
 'button.dh-menu-plate:focus-visible{outline:2px solid #ffd76a;outline-offset:2px}'
 ].join('');
 document.head.appendChild(style);
-function isAuth(b){return !!(b.closest('#modal-auth')||b.closest('#screen-loading')||b.closest('#screen-boot')||b.id==='btn-login-web'||b.id==='btn-simular'||b.id==='dh-diag-restart'||b.classList.contains('auth-tab')||b.classList.contains('auth-gh'));}
+function isAuth(b){return !!(b.classList.contains('char-card')||b.closest('#modal-auth')||b.closest('#screen-loading')||b.closest('#screen-boot')||b.id==='btn-login-web'||b.id==='btn-simular'||b.id==='dh-diag-restart'||b.classList.contains('auth-tab')||b.classList.contains('auth-gh'));}
 function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
 function put(b,key){var p=PLATES[key];if(!p||!b||isAuth(b)||b.dataset.dhPlate)return;
  b.dataset.dhPlate=key;b.dataset.dhW=p.w;b.dataset.dhH=p.h;
@@ -31,5 +31,5 @@ function apply(){
   if(PLATES[t])put(b,t);
  });
 }
-apply();new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});
+apply();var _p=false;new MutationObserver(function(){if(_p)return;_p=true;setTimeout(function(){_p=false;apply();},250);}).observe(document.body,{childList:true,subtree:true});
 })();

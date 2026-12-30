@@ -24,13 +24,14 @@ test('tienda nueva con datos directos: cofres, banners, equipo y armas', () => {
   assert.ok(lobby.includes('_gearItems()'));
 });
 
-test('UI PRO de Perplexity sin pisar botones dorados de Yumi', () => {
+test('UI PRO revertida: rompia personajes y rendimiento (v62.189)', () => {
   const html = read('index.html');
-  assert.ok(html.indexOf('js/gold-menus-yumi.js') < html.indexOf('js/ui-icons-pro.js'));
-  assert.ok(html.includes('css/ui-pro-2026.css'));
-  const icons = read('js/ui-icons-pro.js');
-  assert.ok(icons.includes('b.dataset.dhPlate'));
-  assert.ok(icons.includes('b.dataset.dhYumi'));
+  assert.ok(!html.includes('js/ui-icons-pro.js'));
+  assert.ok(!html.includes('css/ui-pro-2026.css'));
+  for (const f of ['js/gold-232.js', 'js/gold-icons-yumi.js', 'js/gold-menus-yumi.js']) {
+    assert.ok(read(f).includes('char-card'), f);
+  }
+  assert.ok(read('css/style.css').includes('.char-silhouette i{display:block!important'));
 });
 
 test('archivos muertos fuera y canciones intactas', () => {

@@ -59,6 +59,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .char-card h3{font-family:'Barlow Condensed';font-size:26px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
 .char-card p{font-size:10px;line-height:1.6;color:#94a096;min-height:32px}
 .char-tag{position:absolute;top:14px;left:14px;font-size:8px;letter-spacing:1.8px;color:var(--acid);border:1px solid rgba(199,255,61,.3);padding:4px 7px}
+.char-silhouette i{display:block!important;visibility:visible!important}
 .char-silhouette{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:110px;height:190px;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5))}
 .char-silhouette .head{position:absolute;left:35px;top:0;width:40px;height:44px;border-radius:50% 50% 42% 42%;background:var(--skin)}
 .char-silhouette .torso{position:absolute;left:24px;top:40px;width:62px;height:82px;border-radius:18px 18px 8px 8px;background:var(--shirt)}
