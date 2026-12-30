@@ -1785,11 +1785,16 @@ export class LobbySystem {
   }
 
   isOwned(id) {
-    return STARTER_WEAPONS.includes(id) || id === 'melee:knife' || !!this.weaponsSeen[id] || !!(this.armory && this.armory.owned[id]);
+    return STARTER_WEAPONS.includes(id) || id === 'melee:knife' || !!this.weaponsSeen[id] || !!(this.armory && this.armory.owned[id]) || !!(this._serverShopState && this._serverShopState.owned && this._serverShopState.owned.includes('wpn:' + id));
   }
 
   // Precio en monedas según el poder del arma (daño, cadencia y cargador)
   weaponPrice(id) {
+    const cat = this._serverShopCatalog;
+    if (Array.isArray(cat)) {
+      const it = cat.find((x) => x.id === 'wpn:' + id);
+      if (it && Number.isFinite(it.price)) return it.price;
+    }
     if (!this._priceTable) {
       const power = (w) => w.damage * w.pellets * Math.pow(Math.min(1 / Math.max(w.fireRate, 0.05), 9), 0.5) * Math.pow(w.magazine, 0.12);
       const ps = WEAPONS.map(power);
@@ -1812,12 +1817,14 @@ export class LobbySystem {
       const result = await buyShopItem('wpn:' + id, { apiBase: this.apiBase, token });
       this.armory.owned[id] = true;
       writeJSON(K_ARMORY, this.armory);
+      if (this._serverShopState) this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...(this._serverShopState.owned || []), 'wpn:' + id])] };
       this.setCoins(result.coins);
       this.toast(`Compraste ${w.name}. Equipala en una ranura.`, 3600);
     } catch (err) {
       this.toast(err.message || 'No se pudo comprar el arma.', 3500);
     }
     this.renderWeapons();
+    try { this._renderShopView(); } catch (e) { /* tienda no abierta */ }
   }
 
   equipWeaponSlot(slot, id) {
@@ -2230,15 +2237,28 @@ export class LobbySystem {
         label: btn ? btn.textContent.trim() : 'COMPRAR', state: btn && btn.disabled ? 'owned' : 'buy', btn
       });
     });
-    const TABS = [['cofres', 'Cofres'], ['banners', 'Banners'], ['equipo', 'Equipo']];
-    this._shopTab = (!this._shopTab || this._shopTab === 'todo') ? 'cofres' : this._shopTab;
+    // Armas: las 132 del arsenal, compra por servidor con la moneda única
+    for (const w of this.allWeapons()) {
+      if (w.melee) continue;
+      const own = this.isOwned(w.id);
+      const slot = this.game.weapons && this.game.weapons.loadout ? this.game.weapons.loadout.indexOf(w.id) : -1;
+      items.push({
+        key: 'wpn:' + w.id, cat: 'armas', icon: '⚔', art: null, weaponId: w.id,
+        name: w.name, desc: `${w.cls} · Daño ${w.damage} · Cargador ${w.mag}`,
+        price: this.weaponPrice(w.id),
+        label: slot >= 0 ? 'EN RANURA ' + (slot + 1) : own ? 'EQUIPAR' : 'COMPRAR',
+        state: slot >= 0 ? 'equipped' : own ? 'owned' : 'buy', btn: null
+      });
+    }
+    const TABS = [['armas', 'Armas'], ['cofres', 'Cofres'], ['banners', 'Banners'], ['equipo', 'Equipo']];
+    this._shopTab = (!this._shopTab || this._shopTab === 'todo') ? 'armas' : this._shopTab;
     document.getElementById('shop-tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab ${k === this._shopTab ? 'active' : ''}" data-shop-tab="${k}" type="button">${n}</button>`).join('');
     const list = items.filter((i) => this._shopTab === 'todo' || i.cat === this._shopTab);
     if (!this._shopSel || !list.some((i) => i.key === this._shopSel)) this._shopSel = (list[0] || {}).key;
     const stateTxt = (i) => i.state === 'equipped' ? 'EQUIPADO' : i.state === 'owned' ? (i.cat === 'banners' ? 'TUYO' : 'DESBLOQUEADO') : `<i class="px-ico coin"></i>${i.price}`;
     grid.innerHTML = list.length ? list.map((i) => `<div class="wp-card ${i.state !== 'buy' ? 'owned' : ''} ${i.key === this._shopSel ? 'selected' : ''}" data-shop-key="${esc(i.key)}">
       <span class="wp-icon wp-3d${i.pixel ? ' pixel-item-icon' : ''}" ${i.pixel ? 'data-pixel-item="' + esc(i.pixel) + '"' : ''} style="${i.art && !i.pixel ? 'background:' + i.art + ';' : ''}${i.color ? 'color:' + i.color + ';' : ''}font-size:16px;">${(i.art && i.cat === 'banners') || i.pixel ? '' : esc(i.icon)}</span>
-      <div class="wp-info"><b>${esc(i.name)}</b><small>${i.cat === 'cofres' ? 'Cofre' : i.cat === 'banners' ? 'Banner de perfil' : 'Equipo táctico'}</small></div>
+      <div class="wp-info"><b>${esc(i.name)}</b><small>${i.cat === 'armas' ? esc(i.desc) : i.cat === 'cofres' ? 'Cofre' : i.cat === 'banners' ? 'Banner de perfil' : 'Equipo táctico'}</small></div>
       <span class="wp-state">${stateTxt(i)}</span></div>`).join('')
       : `<p style="color:#9da99e;font-size:12px;padding:12px;">${this._shopTab === 'banners' ? 'Cargando banners…' : 'No hay artículos en esta sección.'}</p>`;
     const sel = list.find((i) => i.key === this._shopSel);
@@ -2255,7 +2275,19 @@ export class LobbySystem {
       const b = document.getElementById('shop-stage-btn');
       b.textContent = sel.label;
       b.disabled = sel.state === 'equipped' || (sel.cat === 'equipo' && sel.state === 'owned');
-      b.onclick = () => { if (sel.btn && !b.disabled) sel.btn.click(); };
+      b.onclick = () => {
+        if (b.disabled) return;
+        if (sel.cat === 'armas') {
+          if (sel.state === 'buy') { b.disabled = true; b.textContent = 'PROCESANDO…'; this.buyWeapon(sel.weaponId); }
+          else if (sel.state === 'owned') {
+            const w = this.allWeapons().find((x) => x.id === sel.weaponId);
+            const slot = w && w.cls === 'Pistola' ? 0 : w && w.cls === 'Escopeta' ? 2 : 1;
+            this.equipWeaponSlot(slot, sel.weaponId); this._renderShopView();
+          }
+          return;
+        }
+        if (sel.btn) sel.btn.click();
+      };
     } else {
       art.style.background = 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))';
       art.classList.remove('pixel-item-icon');
@@ -2864,9 +2896,9 @@ export class LobbySystem {
     const sights = this.game.sights;
     const optic = sights && !w.melee ? sights.optic : null;
     if (!this._wpViewer) {
-      try { this._wpViewer = mountWeaponViewer(canvas, w.cls, optic); } catch (err) { console.warn('Visor 3D no disponible', err); return; }
+      try { this._wpViewer = mountWeaponViewer(canvas, w.cls, optic, w.melee ? null : w); } catch (err) { console.warn('Visor 3D no disponible', err); return; }
       document.addEventListener('cx-optic-changed', () => this._wpStage());
-    } else this._wpViewer.setWeapon(w.cls, optic);
+    } else this._wpViewer.setWeapon(w.cls, optic, w.melee ? null : w);
     const nm = document.getElementById('wp-stage-name'); if (nm) nm.textContent = w.name;
     this._wpArmory(w);
     const st = document.getElementById('wp-stage-stats');

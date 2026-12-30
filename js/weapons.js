@@ -4,6 +4,7 @@ import { WEAPONS } from './config.js';
 import { ITEMS } from './items.js';
 import { fixMaterials, decorateWeapon } from './detail-pack.js';
 import { pixelizeWeapon, buildClassKit } from './pixel-arsenal.js';
+import { arsenalHolder } from './arsenal-weapons.js';
 
 const MOD_SAVE_KEY = 'deadHorizon.weaponmods.v1';
 const K_LOADOUT = 'cloneXit.loadout.v1';
@@ -47,7 +48,7 @@ export class WeaponSystem {
     this.reloadTimer = 0;
     this.models = {};
     this.loadMods();
-    this.loading = this.loadModels();
+    this.loading = Promise.resolve(); this.attachCurrent(); this.loadModels().catch(()=>{});
   }
 
   // ------------------------------------------------------------ ranuras (1, 2 y 3) y niveles
@@ -155,7 +156,6 @@ export class WeaponSystem {
         console.warn(`No se pudo cargar ${weapon.model}`, error);
       }
     }));
-    this.attachCurrent();
   }
 
   get current() {
@@ -254,25 +254,34 @@ export class WeaponSystem {
     }
     if (this.player.setUnarmed) this.player.setUnarmed(false);
     if (this.player.setWeaponClass) this.player.setWeaponClass(this.current.class, this.current.id);
-    const source = this.models[this.current.id];
-    if (!source) return;
-    const holder = new THREE.Group();
-    holder.name = 'WeaponHolder';
-    const model = source.clone(true);
-    model.position.set(0, -0.02, 0.035);
-    model.rotation.set(0, 0, 0);
-    model.scale.setScalar(1);
-    decorateWeapon(model, this.current);
-    pixelizeWeapon(model, this.current);
-    holder.add(model);
+    let holder = null;
     try {
-      model.updateMatrixWorld(true);
-      const pbox = new THREE.Box3().setFromObject(model);
-      const kit = buildClassKit(this.current, pbox); holder.add(kit); this.player.weaponParts = kit.userData.parts; this.player.weaponBox = kit.userData.box;
-    } catch (error) { /* el modelo base sigue funcionando */ }
+      // Modelo realista del arsenal: cada una de las 132 armas con su silueta,
+      // miras correctas y piezas móviles (corredera/bomba/cerrojo/cargador).
+      holder = arsenalHolder(this.current);
+      this.player.weaponParts = holder.userData.parts;
+      this.player.weaponBox = holder.userData.box;
+    } catch (error) { console.warn('Arma del arsenal no disponible, uso GLB', error); }
+    if (!holder) {
+      const source = this.models[this.current.id];
+      if (!source) return;
+      holder = new THREE.Group();
+      holder.name = 'WeaponHolder';
+      const model = source.clone(true);
+      model.position.set(0, -0.02, 0.035);
+      decorateWeapon(model, this.current);
+      pixelizeWeapon(model, this.current);
+      holder.add(model);
+      try {
+        model.updateMatrixWorld(true);
+        const pbox = new THREE.Box3().setFromObject(model);
+        const kit = buildClassKit(this.current, pbox); holder.add(kit); this.player.weaponParts = kit.userData.parts; this.player.weaponBox = kit.userData.box;
+      } catch (error) { /* el modelo base sigue funcionando */ }
+    }
     for (const slot of MOD_SLOTS) {
       const modId = this.current.mods[slot];
-      if (modId) holder.add(this.makeModVisual(this.current, slot, modId));
+      if (modId && this.current.class !== 'Escopeta') holder.add(this.makeModVisual(this.current, slot, modId));
+      else if (modId && slot !== 'optic') holder.add(this.makeModVisual(this.current, slot, modId));
     }
     this.player.attachWeapon(holder);
   }

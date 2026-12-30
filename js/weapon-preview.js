@@ -4,6 +4,7 @@
 // un visor que permite girar el arma en todos los ángulos.
 import * as THREE from 'three';
 import { pixelizeGroup } from './pixel-arsenal.js';
+import { buildArsenalWeapon } from './arsenal-weapons.js';
 
 // ------------------------------------------------------------------ materiales
 const MAT = {
@@ -167,7 +168,7 @@ export function openWeaponPreview(weapon) {
   modal.classList.add('open');
 
   const canvas = document.getElementById('wp-preview-canvas');
-  initViewer(canvas, kind);
+  initViewer(canvas, kind, weapon);
 }
 
 // Óptica 3D que se monta sobre el arma en la vista previa
@@ -199,7 +200,7 @@ function buildOptic3D(id) {
   return g;
 }
 
-export function mountWeaponViewer(canvas, kind, optic = null) {
+export function mountWeaponViewer(canvas, kind, optic = null, weapon = null) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -213,16 +214,19 @@ export function mountWeaponViewer(canvas, kind, optic = null) {
 
   const holder = new THREE.Group(); scene.add(holder);
   let model = null;
-  const state = { yaw: 0.6, pitch: 0.15, dist: 3.4, drag: false, lx: 0, ly: 0, pinch: 0, kind, optic };
+  const state = { yaw: 0.6, pitch: 0.15, dist: 3.4, drag: false, lx: 0, ly: 0, pinch: 0, kind, optic, weapon };
 
   const rebuild = () => {
     if (model) holder.remove(model);
     model = new THREE.Group();
-    const weapon = buildWeapon3D(state.kind);
-    pixelizeGroup(weapon, state.kind);
+    let weapon = null;
+    if (state.weapon && state.kind !== 'Cuerpo a cuerpo') {
+      try { weapon = buildArsenalWeapon(state.weapon); } catch (e) { weapon = null; }
+    }
+    if (!weapon) { weapon = buildWeapon3D(state.kind); pixelizeGroup(weapon, state.kind); }
     model.add(weapon);
-    if (state.optic && state.kind !== 'Cuerpo a cuerpo') model.add(buildOptic3D(state.optic));
-    model.scale.setScalar(1.6);
+    if (state.optic && state.optic !== 'iron' && state.kind !== 'Cuerpo a cuerpo' && state.kind !== 'Escopeta' && !state.weapon) model.add(buildOptic3D(state.optic));
+    const _bb0 = new THREE.Box3().setFromObject(model); const _sz = _bb0.getSize(new THREE.Vector3()); model.scale.setScalar(1.55 / Math.max(0.2, _sz.x, _sz.z));
     // centra el arma
     const bb = new THREE.Box3().setFromObject(model);
     const c = bb.getCenter(new THREE.Vector3());
@@ -280,7 +284,7 @@ export function mountWeaponViewer(canvas, kind, optic = null) {
   loop();
 
   return {
-    setWeapon(k, o) { state.kind = k; if (o !== undefined) state.optic = o; rebuild(); },
+    setWeapon(k, o, w) { state.kind = k; if (o !== undefined) state.optic = o; if (w !== undefined) state.weapon = w; rebuild(); },
     setOptic(o) { state.optic = o; rebuild(); },
     dispose() {
       dead = true; cancelAnimationFrame(raf);
@@ -297,7 +301,7 @@ export function mountWeaponViewer(canvas, kind, optic = null) {
   };
 }
 
-function initViewer(canvas, kind) {
+function initViewer(canvas, kind, weapon) {
   if (_viewer) { _viewer.dispose(); _viewer = null; }
-  _viewer = mountWeaponViewer(canvas, kind, null);
+  _viewer = mountWeaponViewer(canvas, kind, null, weapon);
 }

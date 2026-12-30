@@ -539,7 +539,7 @@ export class Player {
     const kick = Math.min(1, this.recoilKick * 2.2);
     const r = this.reloadProgress;
     const seg = (a, b) => { const x = Math.min(1, Math.max(0, (r - a) / (b - a))); return x * x * (3 - 2 * x); };
-    const set = (o, dx, dy, dz, rz = 0) => { if (!o) return; const b = o.userData.base; o.position.set(b.x + dx, b.y + dy, b.z + dz); if (rz) o.rotation.z = rz; };
+    const set = (o, dx, dy, dz, rz = 0) => { if (!o) return; const b = o.userData.base; if (box.axisX) o.position.set(b.x + dz, b.y + dy, b.z - dx); else o.position.set(b.x + dx, b.y + dy, b.z + dz); if (rz) o.rotation.z = rz; };
     // Corredera/palanca retroceden al disparar y al montar en recarga
     const rack = r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.78) / 0.18)) * Math.PI) : 0;
     set(parts.slide, 0, 0, -box.L * 0.09 * Math.max(kick, rack));
@@ -563,13 +563,14 @@ export class Player {
       const feed = kick * 0.5 + (r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.5) / 0.35)) * Math.PI) * 0.6 : 0);
       set(parts.belt, -box.W * 0.12 * feed, -box.H * 0.1 * feed, box.L * 0.03 * feed);
     }
+    if (parts.drum) { parts.drum.rotation.x = (parts.drum.userData.baseRotX || 0) + kick * 1.05 + (r > 0 ? Math.sin(Math.min(1, r) * Math.PI) * 0.9 : 0); }
     // Casquillo expulsado con arco y giro
     if (parts.shell) {
       const sp = this.cycleTimer > 0 ? cycP : (kick > 0.25 ? 1 - kick : 1);
       if (sp < 0.85 && (this.cycleTimer > 0 || kick > 0.25)) {
         parts.shell.visible = true;
         const b = parts.shell.userData.base;
-        parts.shell.position.set(b.x + box.W * 1.6 * sp, b.y + box.H * (1.1 * sp - 1.7 * sp * sp), b.z - box.L * 0.05 * sp);
+        if (box.axisX) parts.shell.position.set(b.x - box.L * 0.05 * sp, b.y + box.H * (1.1 * sp - 1.7 * sp * sp), b.z + box.W * 1.6 * sp); else parts.shell.position.set(b.x + box.W * 1.6 * sp, b.y + box.H * (1.1 * sp - 1.7 * sp * sp), b.z - box.L * 0.05 * sp);
         parts.shell.rotation.set(sp * 9, 0, sp * 6);
       } else parts.shell.visible = false;
     }

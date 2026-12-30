@@ -2983,6 +2983,28 @@ class DeadHorizon {
     this.updateHUD();
   }
 
+  // Emotes sociales: primero guarda el arma (manos vacías), anima y la vuelve a sacar.
+  playEmote(name) {
+    if (!this.player.alive || this.drivingVehicle || this._emoteBusy) return;
+    const dur = { wave: 1.6, dance: 2.4, pose: 1.8, spin: 1.4 }[name] || 1.6;
+    this._emoteBusy = true;
+    const wasMelee = this.melee.active;
+    const hadWeapon = !this.unarmedNow();
+    if (wasMelee) { this.melee.deactivate(); this.hud.classList.remove('melee'); }
+    if (hadWeapon) { this.weapons.holster(); this.player.playAction('holster', 0.55); }
+    setTimeout(() => {
+      if (this.state === 'playing' && this.player.alive) this.player.playAction(name, dur);
+      setTimeout(() => {
+        this._emoteBusy = false;
+        if (hadWeapon && this.state === 'playing' && this.player.alive && !this.drivingVehicle) {
+          if (wasMelee) this.equipMelee();
+          else { this.weapons.drawCurrent(); this.player.playAction('draw', this.player.weaponPose().draw); }
+          this.updateHUD();
+        }
+      }, dur * 1000 + 60);
+    }, hadWeapon ? 580 : 30);
+  }
+
   switchWeapon(index) {
     const wasMelee = this.melee.active;
     // Tocar otra vez la ranura del arma en mano la guarda (manos vacías).
