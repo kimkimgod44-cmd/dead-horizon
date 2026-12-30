@@ -20,6 +20,35 @@ const TABLE = [
   { id: 'generator', min: 1, max: 1, w: 0.4 }
 ];
 
+// Tablas de botín por tipo de edificio
+const TABLES = {
+  casa: TABLE,
+  hospital: [
+    { id: 'bandage', min: 2, max: 5, w: 26 },
+    { id: 'herbs', min: 1, max: 3, w: 22 },
+    { id: 'food', min: 1, max: 2, w: 12 },
+    { id: 'water', min: 1, max: 2, w: 12 },
+    { id: 'medkit', min: 1, max: 1, w: 10 },
+    { id: 'ammo_pistol', min: 6, max: 12, w: 8 },
+    { id: 'scrap', min: 1, max: 3, w: 8 },
+    { id: 'fridge', min: 1, max: 1, w: 2 }
+  ],
+  comisaria: [
+    { id: 'ammo_pistol', min: 10, max: 24, w: 30 },
+    { id: 'ammo_rifle', min: 6, max: 16, w: 20 },
+    { id: 'bandage', min: 1, max: 3, w: 16 },
+    { id: 'scrap', min: 1, max: 4, w: 12 },
+    { id: 'food', min: 1, max: 2, w: 8 },
+    { id: 'water', min: 1, max: 2, w: 8 },
+    { id: 'generator', min: 1, max: 1, w: 2 }
+  ]
+};
+const BUILDING_TYPES = {
+  casa: { label: 'CASA', color: 0x8a8074, w: 7, d: 6, h: 3.2, wall: 0x6f6458 },
+  hospital: { label: 'HOSPITAL', color: 0x9aa0a6, w: 10, d: 9, h: 4.2, wall: 0x8b9299 },
+  comisaria: { label: 'COMISARÍA', color: 0x6d7683, w: 8.5, d: 7.5, h: 3.8, wall: 0x5c6470 }
+};
+
 export class Interiors {
   constructor(game) {
     this.game = game;
@@ -39,19 +68,21 @@ export class Interiors {
     const spots = [];
     let seed = 7;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const TYPE_ORDER = ['casa', 'hospital', 'casa', 'comisaria', 'hospital', 'casa'];
     for (let tries = 0; tries < 400 && spots.length < 6; tries++) {
       const a = rnd() * Math.PI * 2, r = 40 + rnd() * 150;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 45)) continue;
       const y = this.game.world && this.game.world.terrainHeightAt ? this.game.world.terrainHeightAt(x, z) : 0;
-      spots.push({ x, z, y });
+      spots.push({ x, z, y, type: TYPE_ORDER[spots.length % TYPE_ORDER.length] });
     }
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x8a8074, roughness: 0.9 });
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x3c2f26, roughness: 0.8 });
     for (const s of spots) {
+      const def = BUILDING_TYPES[s.type] || BUILDING_TYPES.casa;
+      const wallMat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.9 });
       const g = new THREE.Group();
-      const w = 7, d = 6, h = 3.2, t = 0.3;
+      const w = def.w, d = def.d, h = def.h, t = 0.3;
       const box = (bw, bh, bd, px, py, pz, mat) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
         m.position.set(px, py, pz); m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
@@ -77,7 +108,7 @@ export class Interiors {
       col(s.x + w / 2, s.z, t, d);
       col(s.x - w / 2 + 1.3, s.z + d / 2, 2.6, t);
       col(s.x + w / 2 - 1.3, s.z + d / 2, 2.6, t);
-      this.houses.push({ id: 'casa' + this.houses.length, x: s.x, y: s.y, z: s.z, doorZ: s.z + d / 2 + 0.8, door });
+      this.houses.push({ id: s.type + this.houses.length, type: s.type, label: def.label, x: s.x, y: s.y, z: s.z, doorZ: s.z + d / 2 + 0.8, door });
     }
     this.buildPrompt();
   }
@@ -115,13 +146,14 @@ export class Interiors {
     const left = this.refillIn(this.inside);
     if (left > 0) { this.toast(`La caja está vacía. Vuelve en ${left} ${left === 1 ? 'día' : 'días'}.`); return; }
     const day = g.environment ? g.environment.day || 1 : 1;
+    const rollTable = TABLES[this.inside.type] || TABLE;
     const picks = 4 + Math.floor(Math.random() * 3);
     const got = [];
     for (let i = 0; i < picks; i++) {
-      const total = TABLE.reduce((s, t) => s + t.w, 0);
+      const total = rollTable.reduce((s, t) => s + t.w, 0);
       let r = Math.random() * total;
-      let pick = TABLE[0];
-      for (const t of TABLE) { r -= t.w; if (r <= 0) { pick = t; break; } }
+      let pick = rollTable[0];
+      for (const t of rollTable) { r -= t.w; if (r <= 0) { pick = t; break; } }
       const qty = pick.min + Math.floor(Math.random() * (pick.max - pick.min + 1));
       if (g.inventory && g.inventory.addItem(pick.id, qty)) got.push(`${qty} × ${pick.id}`);
     }
@@ -157,7 +189,8 @@ export class Interiors {
     if (g.zombies) g.zombies.paused = true;
     this.room.light.visible = true;
     this.prompt.textContent = 'SALIR';
-    this.toast('Estás dentro. La puerta del fondo te saca.');
+    if (this.room && this.room.wallMat) this.room.wallMat.color.setHex((BUILDING_TYPES[house.type]||BUILDING_TYPES.casa).wall);
+    this.toast('Estás dentro del ' + (house.label || 'edificio') + '. La puerta del fondo te saca.');
   }
 
   exit() {
@@ -178,6 +211,7 @@ export class Interiors {
     const floor = new THREE.Mesh(new THREE.BoxGeometry(ROOM, 0.2, ROOM), new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 1 }));
     floor.position.set(0, -0.1, 0); g.add(floor);
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x6f6458, roughness: 0.95 });
+    this._roomWallMat = wallMat;
     const mk = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); m.position.set(x, y, z); g.add(m); };
     mk(ROOM, 3, 0.25, 0, 1.5, -ROOM / 2);
     mk(0.25, 3, ROOM, -ROOM / 2, 1.5, 0);
@@ -196,7 +230,7 @@ export class Interiors {
     this.game.scene.add(g);
     if (!this.game.world.platforms) this.game.world.platforms = [];
     this.game.world.platforms.push({ minX: x - ROOM / 2, maxX: x + ROOM / 2, minZ: z - ROOM / 2, maxZ: z + ROOM / 2, y: ROOM_Y });
-    this.room = { x, z, group: g, light, crate, looted: false };
+    this.room = { x, z, group: g, light, crate, looted: false, wallMat };
   }
 
   update() {
@@ -219,6 +253,6 @@ export class Interiors {
     }
     const h = this.nearest();
     this.prompt.style.display = h ? 'block' : 'none';
-    if (h) this.prompt.textContent = 'ENTRAR';
+    if (h) this.prompt.textContent = 'ENTRAR AL ' + (h.label || 'EDIFICIO');
   }
 }

@@ -31,6 +31,7 @@ import { FireSystem } from './fx-fire.js';
 import { startTutorial, isTutorialDone, startPlayableTutorial } from './tutorial.js';
 import { initNature } from './ux-nature.js';
 import { fillChatLine, avatarChip } from './avatars.js';
+import { applyShopLoadout, applyShopToMatch } from './shop-equip.js';
 import { initUiAnimations } from './ui-anim.js';
 import { initRealism } from './realism.js';
 import { hashWord } from './world-settings.js';
@@ -93,6 +94,7 @@ try {
 
 const GRAPHICS_PRESETS = {
   low: { label: 'Bajo', targetH: 480, dprCap: 1.15, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'FXAA', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 74, exposure: 1.08, ambient: 1.05, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
+  ultraopt: { label: 'Ultra Optimización', targetH: 320, dprCap: 0.7, maxPixels: 640 * 360, shadows: false, shadowSize: 256, drawDistance: 120, aa: 'off', textures: 'Mínimas', veg: 'Mínima', reflectMode: 'off', reflect: 0, color: 70, exposure: 1.04, ambient: 1.0, maxZombies: 10, maxParticles: 8, fogMul: 0.75 },
   soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 76, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
   medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 78, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
   standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 180, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 80, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
@@ -292,6 +294,7 @@ class DeadHorizon {
       this.audio.detectAlert(distance, pan, zombie.type, this.computeOcclusion(zombie.model.position.clone().setY(zombie.model.position.y + 1.4)));
       this.music.setIntensity(Math.min(1, this.music.target + 0.1));
     };
+    try { applyShopLoadout(); } catch (e) { /* tienda */ }
     this.weapons = new WeaponSystem(this.player, this.audio);
     this.melee = new MeleeSystem(this.player, this.audio);
     this.player.loadGLB('assets/models/survivor.glb').then(() => this.weapons.attachCurrent());
@@ -2123,6 +2126,8 @@ class DeadHorizon {
     this.lobby?.resetRun();
     this.applyDuoPerks();
     if (this.professions) this.professions.applyTo(this.player, this.inventory);
+    this._shopApplied = false; this._statFingerprint = null;
+    try { applyShopLoadout(); applyShopToMatch(this); } catch (e) { /* tienda */ }
     this.renderLoadDuoPerks();
     this._profileTimer = 0;
     this.fade.classList.add('on');
@@ -2238,8 +2243,11 @@ class DeadHorizon {
           // compila cientos de shaders de golpe y la pantalla se queda negra (el "congelamiento antes de la cinemática")
           try {
             setP(0.9, 'Compilando gráficos del sector…');
+            const _cars = this.vehicles ? this.vehicles.vehicles : [];
+            _cars.forEach((v) => { if (v.group.userData.interior) v.group.userData.interior.visible = true; });
             if (this.renderer.compileAsync) await this.renderer.compileAsync(this.scene, this.camera);
             else this.renderer.compile(this.scene, this.camera);
+            _cars.forEach((v) => { if (v.group.userData.interior) v.group.userData.interior.visible = false; });
           } catch (e) { /* sin compilación previa */ }
           await nf();
           setP(1, 'Sincronizando controles…');
@@ -2564,6 +2572,7 @@ class DeadHorizon {
     const character = CHARACTERS.find((c) => c.id === data.player?.character) || this.selectedCharacter;
     this.selectedCharacter = character;
     this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
+    try { applyShopToMatch(this); } catch (e) { /* tienda */ }
 
     const finiteOr = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
     this.deathCount = Math.max(0, Math.floor(finiteOr(data.stats?.deaths, 0)));
@@ -3067,7 +3076,7 @@ class DeadHorizon {
         const headMultiplier = isHead && entity.config?.headshot
           ? Math.min(stats.headshot, entity.config.headshot)
           : zoneMultipliers[zone];
-        let damage = stats.damage * (headMultiplier || 1) * (this.fireModes ? this.fireModes.damageMult : 1);
+        let damage = stats.damage * (headMultiplier || 1) * (this.fireModes ? this.fireModes.damageMult : 1) * (this.player.damageMult || 1);
         if (weapon.id === 'shotgun' && hit.distance < 14) damage *= stats.closeBonus;
         const result = this.zombies.damage(entity, damage, {
           zone,

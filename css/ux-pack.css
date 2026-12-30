@@ -1281,3 +1281,127 @@ img[src*="items"]{image-rendering:pixelated}
 #screen-friends .fr-tabs .tab{flex:1;padding:9px 10px;font-weight:900;letter-spacing:.5px}
 #screen-friends .fr-request-title{display:block!important;margin:12px 0 6px;font-size:12px;font-weight:900;letter-spacing:1px;color:#f5b921}
 #screen-friends #fr-incoming,#screen-friends #fr-outgoing{display:flex;flex-direction:column;gap:6px}
+
+/* ===== Interfaz de clanes mejorada ===== */
+#screen-clans .panel-head h2{letter-spacing:1px}
+#clan-status-card{
+  border-radius:16px !important;
+  background:linear-gradient(160deg,rgba(24,34,26,.96),rgba(8,12,10,.98)) !important;
+  box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.06) !important;
+  overflow:hidden;
+}
+#clan-status-card .lead-filter-bar{
+  padding:12px 16px !important;
+  background:linear-gradient(90deg,rgba(199,255,61,.12),transparent) !important;
+  border-bottom:1px solid rgba(199,255,61,.18) !important;
+  font-size:14px !important; font-weight:900; letter-spacing:1px;
+}
+#clan-my-tag{
+  background:rgba(199,255,61,.14); border:1px solid rgba(199,255,61,.4);
+  border-radius:7px; padding:2px 10px; font-weight:900; font-size:12px;
+}
+#clan-status-card p#clan-my-desc{color:#b7c3b4 !important;line-height:1.5}
+#clan-my-level,#clan-my-members{
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+  border-radius:20px; padding:3px 10px; font-weight:800; font-size:11px; color:#dfe3d6;
+}
+#clan-my-buff{
+  background:rgba(159,232,112,.12); border:1px solid rgba(159,232,112,.35);
+  border-radius:20px; padding:3px 10px; font-size:11px; font-weight:800;
+}
+#clan-status-card .btn,#btn-clan-leave{
+  border-radius:8px !important;
+}
+.dh-clan-bar{height:8px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 16px 2px}
+.dh-clan-bar i{display:block;height:100%;background:linear-gradient(90deg,#8eb42d,#c7ff3d);border-radius:6px;transition:width .5s}
+.dh-clan-bar-label{font-size:10px;color:#8a9683;margin:0 16px 8px;letter-spacing:.5px}
+
+#clan-list-rows .lead-row,#clan-list-rows .clan-row{
+  border-radius:10px; transition:background .15s,border-color .15s;
+}
+#clan-list-rows > div{
+  border:1px solid rgba(255,255,255,.08); border-radius:11px; margin-bottom:7px;
+  padding:10px 12px; transition:border-color .15s,transform .1s;
+}
+#clan-list-rows > div:hover{
+  border-color:rgba(199,255,61,.4); transform:translateY(-1px);
+  background:rgba(199,255,61,.04);
+}
+#clan-list-rows .btn-clan-join{
+  background:linear-gradient(180deg,#dcf47a,#8eb42d) !important; color:#101a0a !important;
+  border:0; border-radius:8px; font-weight:900;
+}
+#screen-clans .fr-add{
+  background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08);
+  border-radius:12px; padding:12px;
+}
+#screen-clans .fr-add input{
+  border-radius:8px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.3); color:#e8ecdf;
+}
+#btn-clan-create{background:linear-gradient(180deg,#dcf47a,#8eb42d) !important;color:#101a0a !important;border:0;border-radius:9px;font-weight:900}
+
+/* ===== Pausa, derrota, victoria y ajustes mejorados ===== */
+/* PAUSA */
+#screen-pause .pause-card{
+  border-radius:20px !important;
+  background:linear-gradient(165deg,rgba(20,28,22,.98),rgba(8,12,10,.99)) !important;
+  border:1px solid rgba(199,255,61,.22) !important;
+  box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px rgba(255,255,255,.06) !important;
+  padding:20px !important;
+}
+#screen-pause h2{letter-spacing:2px;color:#eef2e6}
+#screen-pause .pause-stats{gap:10px}
+#screen-pause .pause-stats > div{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:12px;padding:8px 10px;flex:1;text-align:center;
+}
+#screen-pause .pause-stats small{color:#8a9683;letter-spacing:1px}
+#screen-pause .pause-stats b{color:#c7ff3d;font-size:18px;display:block;margin-top:2px}
+#screen-pause .btn.primary{
+  background:linear-gradient(180deg,#dcf47a,#8eb42d) !important;color:#101a0a !important;border:0;
+  border-radius:11px !important;font-weight:900;box-shadow:0 10px 24px rgba(0,0,0,.4);
+}
+
+/* DERROTA */
+#screen-gameover .gameover-card{
+  border-radius:20px !important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(60,18,18,.95),rgba(8,10,9,.99)) !important;
+  border:1px solid rgba(255,77,77,.35) !important;
+  box-shadow:0 30px 90px rgba(0,0,0,.75) !important;
+  padding:24px !important;text-align:center;
+}
+#screen-gameover h2{color:#ff8a8a;letter-spacing:3px;text-shadow:0 3px 18px rgba(255,60,60,.4)}
+#screen-gameover .btn.primary{background:linear-gradient(180deg,#ff8a8a,#c93a3a) !important;color:#1a0808 !important;border:0;border-radius:11px !important;font-weight:900}
+
+/* VICTORIA */
+#screen-victory .victory-card{
+  border-radius:22px !important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(52,60,24,.95),rgba(8,12,8,.99)) !important;
+  border:1px solid rgba(199,255,61,.35) !important;
+  box-shadow:0 30px 100px rgba(0,0,0,.75) !important;
+  padding:24px !important;text-align:center;
+}
+#screen-victory .victory-title{color:#dcf47a;letter-spacing:4px;text-shadow:0 4px 24px rgba(199,255,61,.4)}
+#screen-victory .victory-stats-box{background:rgba(255,255,255,.05);border:1px solid rgba(199,255,61,.2);border-radius:14px;padding:12px;margin:12px 0}
+#screen-victory .btn.primary{background:linear-gradient(180deg,#dcf47a,#8eb42d) !important;color:#101a0a !important;border:0;border-radius:11px !important;font-weight:900}
+
+/* AJUSTES */
+#screen-settings .panel-head h2{letter-spacing:2px}
+#screen-settings #settings-tabs{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  border-radius:12px;padding:4px;gap:4px;display:flex;flex-wrap:wrap;
+}
+#screen-settings #settings-tabs .tab{
+  border-radius:9px;border:0;padding:8px 12px;font-weight:900;font-size:11px;letter-spacing:.5px;
+  background:transparent;color:#b7c3b4;cursor:pointer;
+}
+#screen-settings #settings-tabs .tab.active{
+  background:linear-gradient(180deg,#dcf47a,#8eb42d);color:#101a0a;
+}
+#screen-settings .setting{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:12px 14px;margin-bottom:8px;
+}
+#screen-settings .setting strong{color:#e8ecdf}
+#screen-settings .setting small{color:#9aa392}
+#screen-settings select,#screen-settings input[type="range"]{border-radius:8px}

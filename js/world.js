@@ -638,6 +638,114 @@ function rockAssets() {
   return ROCK_ASSETS;
 }
 
+// ---- Puntos de interés para mapas de imagen (Nexterra / Isla Delta) ----
+const ZONE_MAT = {
+  concrete: new THREE.MeshStandardMaterial({ color: 0x8f918b, roughness: 0.95 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x3c4348, roughness: 0.9 }),
+  metal: new THREE.MeshStandardMaterial({ color: 0x6c7378, roughness: 0.6, metalness: 0.5 }),
+  rust: new THREE.MeshStandardMaterial({ color: 0x7a4b32, roughness: 0.9 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0x9a938a, roughness: 0.95 }),
+  sand: new THREE.MeshStandardMaterial({ color: 0x8a7a58, roughness: 1 }),
+  water: new THREE.MeshStandardMaterial({ color: 0x2f4a55, roughness: 0.3, metalness: 0.4 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x3a4a2e, roughness: 1 }),
+  glow: new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.7, emissive: 0x3a2a08 })
+};
+function zoneBox(parent, w, h, d, mat, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true;
+  parent.add(m); return m;
+}
+function zoneCollider(streaming, x, z, w, d, h) {
+  streaming.colliders.push(new THREE.Box3(
+    new THREE.Vector3(x - w / 2, 0, z - d / 2),
+    new THREE.Vector3(x + w / 2, h, z + d / 2)));
+}
+function buildZoneKind(name, g, streaming) {
+  const n = name.toLowerCase();
+  if (n.includes('torre') || n.includes('centro')) {
+    zoneBox(g, 22, 70, 22, ZONE_MAT.concrete, 0, 0, 0);
+    zoneBox(g, 26, 3, 26, ZONE_MAT.dark, 0, 70, 0);
+    zoneBox(g, 6, 12, 6, ZONE_MAT.metal, 14, 0, 10);
+    zoneCollider(streaming, g.position.x, g.position.z, 22, 22, 70);
+  } else if (n.includes('estadio')) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(34, 6, 10, 28), ZONE_MAT.concrete);
+    ring.rotation.x = Math.PI / 2; ring.scale.set(1.4, 1, 1); ring.position.y = 5; g.add(ring);
+    const field = new THREE.Mesh(new THREE.CircleGeometry(30, 28), ZONE_MAT.leaf);
+    field.rotation.x = -Math.PI / 2; field.scale.set(1.4, 1, 1); field.position.y = 0.3; g.add(field);
+  } else if (n.includes('aeropuerto')) {
+    zoneBox(g, 18, 7, 26, ZONE_MAT.metal, 0, 0, 0);
+    zoneBox(g, 10, 20, 10, ZONE_MAT.concrete, 16, 0, 8);
+    const run = new THREE.Mesh(new THREE.PlaneGeometry(16, 80), ZONE_MAT.dark);
+    run.rotation.x = -Math.PI / 2; run.position.y = 0.3; g.add(run);
+    zoneCollider(streaming, g.position.x, g.position.z, 18, 26, 7);
+  } else if (n.includes('puerto')) {
+    for (let i = 0; i < 8; i++) zoneBox(g, 6, 4, 6, (i % 2 ? ZONE_MAT.rust : ZONE_MAT.metal), (i % 4) * 8 - 12, 0, Math.floor(i / 4) * 8 - 4);
+    zoneBox(g, 3, 26, 3, ZONE_MAT.metal, 18, 0, 0);
+    zoneBox(g, 18, 2, 2, ZONE_MAT.metal, 14, 24, 0);
+    zoneCollider(streaming, g.position.x, g.position.z, 34, 18, 8);
+  } else if (n.includes('puente')) {
+    zoneBox(g, 40, 1.5, 10, ZONE_MAT.dark, 0, 6, 0);
+    zoneBox(g, 4, 8, 4, ZONE_MAT.concrete, -16, 0, 0);
+    zoneBox(g, 4, 8, 4, ZONE_MAT.concrete, 16, 0, 0);
+  } else if (n.includes('fábrica') || n.includes('fabrica')) {
+    zoneBox(g, 30, 12, 22, ZONE_MAT.dark, 0, 0, 0);
+    zoneBox(g, 4, 32, 4, ZONE_MAT.rust, -8, 0, -6);
+    zoneBox(g, 4, 32, 4, ZONE_MAT.rust, 8, 0, -6);
+    zoneCollider(streaming, g.position.x, g.position.z, 30, 22, 12);
+  } else if (n.includes('túnel') || n.includes('tunel')) {
+    zoneBox(g, 20, 12, 6, ZONE_MAT.concrete, 0, 0, 0);
+    zoneBox(g, 10, 8, 8, ZONE_MAT.dark, 0, 0, 0);
+    zoneCollider(streaming, g.position.x, g.position.z, 20, 6, 12);
+  } else if (n.includes('faro')) {
+    zoneBox(g, 10, 30, 10, ZONE_MAT.wall, 0, 0, 0);
+    zoneBox(g, 12, 4, 12, ZONE_MAT.glow, 0, 30, 0);
+    zoneCollider(streaming, g.position.x, g.position.z, 10, 10, 30);
+  } else if (n.includes('pueblo') || n.includes('campamento')) {
+    for (let i = 0; i < 6; i++) {
+      const x = (i % 3) * 10 - 10, z = Math.floor(i / 3) * 10 - 5;
+      zoneBox(g, 7, 5, 7, ZONE_MAT.wall, x, 0, z);
+      zoneBox(g, 8, 1.5, 8, ZONE_MAT.rust, x, 5, z);
+    }
+  } else if (n.includes('cementerio')) {
+    for (let i = 0; i < 20; i++) zoneBox(g, 1.2, 3, 0.5, ZONE_MAT.wall, (i % 10) * 4 - 18, 0, Math.floor(i / 10) * 6 - 3);
+    zoneBox(g, 12, 9, 10, ZONE_MAT.concrete, 0, 0, -12);
+  } else if (n.includes('bosque')) {
+    for (let i = 0; i < 16; i++) {
+      const x = (i % 4) * 8 - 12, z = Math.floor(i / 4) * 8 - 12;
+      const tree = new THREE.Mesh(new THREE.ConeGeometry(3, 9, 6), ZONE_MAT.leaf);
+      tree.position.set(x, 5, z); tree.castShadow = true; g.add(tree);
+    }
+  } else if (n.includes('lago') || n.includes('playa')) {
+    const w = new THREE.Mesh(new THREE.CircleGeometry(30, 28), ZONE_MAT.water);
+    w.rotation.x = -Math.PI / 2; w.position.y = 0.35; g.add(w);
+    if (n.includes('playa')) {
+      const s = new THREE.Mesh(new THREE.CircleGeometry(44, 28), ZONE_MAT.sand);
+      s.rotation.x = -Math.PI / 2; s.position.y = 0.25; g.add(s);
+      zoneBox(g, 16, 4, 8, ZONE_MAT.rust, 6, 0, 14);
+    }
+  } else if (n.includes('barco')) {
+    zoneBox(g, 8, 6, 26, ZONE_MAT.rust, 0, 0, 0);
+    zoneBox(g, 2, 10, 2, ZONE_MAT.metal, 0, 6, 0);
+  } else {
+    zoneBox(g, 16, 10, 16, ZONE_MAT.wall, 0, 0, 0);
+    zoneCollider(streaming, g.position.x, g.position.z, 16, 16, 10);
+  }
+}
+function buildMapZoneLandmarks(scene, streaming) {
+  const info = mapInfo(activeMap());
+  if (!info || !Array.isArray(info.zones)) return;
+  const root = new THREE.Group();
+  root.name = 'zone-landmarks';
+  for (const z of info.zones) {
+    const g = new THREE.Group();
+    g.position.set(z.x, 0, z.z);
+    buildZoneKind(z.n, g, streaming);
+    root.add(g);
+  }
+  scene.add(root);
+  return root;
+}
+
 export function buildWorld(scene) {
   scene.background = new THREE.Color('#151c1b');
   scene.fog = new THREE.FogExp2('#151c1b', 0.0072);
@@ -1387,6 +1495,10 @@ export function buildWorld(scene) {
         onProgress(0.9, 'Colocando puntos de interés…');
         await nextFrame();
         try { Object.assign(landmarks, buildLandmarks(scene, streaming)); } catch (error) { console.warn('landmarks:', error); }
+      } else {
+        onProgress(0.9, 'Colocando zonas del mapa…');
+        await nextFrame();
+        try { buildMapZoneLandmarks(scene, streaming); } catch (error) { console.warn('zonas:', error); }
       }
       generated = true;
       onProgress(1, 'Mundo listo');

@@ -282,13 +282,17 @@ export class UrbanSystems {
 
   // ------------------------------------------------------------ colliders
   addCollider(cell, x, z, w, d, h = 8) {
-    const box = new THREE.Box3(new THREE.Vector3(x - w / 2, 0, z - d / 2), new THREE.Vector3(x + w / 2, h, z + d / 2));
+    // Recorta el hitbox ~0.15 m por lado: antes sobresalía del edificio y se sentía como
+    // una pared invisible alrededor de las casas.
+    const iw = Math.max(0.4, w - 0.3), id = Math.max(0.4, d - 0.3);
+    const box = new THREE.Box3(new THREE.Vector3(x - iw / 2, 0, z - id / 2), new THREE.Vector3(x + iw / 2, h, z + id / 2));
     this.game.world.colliders.push(box);
     cell.colliders.push(box);
     return box;
   }
   addColliderY(cell, x, z, w, d, y0, y1) {
-    const box = new THREE.Box3(new THREE.Vector3(x - w / 2, y0, z - d / 2), new THREE.Vector3(x + w / 2, y1, z + d / 2));
+    const iw = Math.max(0.4, w - 0.3), id = Math.max(0.4, d - 0.3);
+    const box = new THREE.Box3(new THREE.Vector3(x - iw / 2, y0, z - id / 2), new THREE.Vector3(x + iw / 2, y1, z + id / 2));
     this.game.world.colliders.push(box);
     cell.colliders.push(box);
     return box;

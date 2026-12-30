@@ -186,10 +186,10 @@ export class VehicleManager {
     const left = new THREE.Vector3(Math.cos(h), 0, -Math.sin(h));
     const base = Math.max(v.spec.L, v.spec.w) * 0.5 + 1.5;
     const candidates = [
+      v.group.position.clone().addScaledVector(fwd, v.spec.L / 2 + 1.6),
       v.group.position.clone().addScaledVector(left, v.spec.w / 2 + 1.2),
       v.group.position.clone().addScaledVector(left, -(v.spec.w / 2 + 1.2)),
-      v.group.position.clone().addScaledVector(fwd, -(v.spec.L / 2 + 1.4)),
-      v.group.position.clone().addScaledVector(fwd, v.spec.L / 2 + 1.4)
+      v.group.position.clone().addScaledVector(fwd, -(v.spec.L / 2 + 1.4))
     ];
     // En garajes estrechos, busca una salida libre alrededor del vehículo.
     for (const radius of [base, base + 2.5, base + 5]) {
@@ -616,7 +616,7 @@ export class VehicleManager {
     for (const v of this.vehicles) {
       const dx = v.group.position.x - p.x, dz = v.group.position.z - p.z;
       const dist = Math.hypot(dx, dz);
-      if (doVis && v.group.userData.interior) v.group.userData.interior.visible = v.active || dist < 24;
+      if (doVis && v.group.userData.interior) v.group.userData.interior.visible = v.active || dist < 45;
       if (v.active) continue;
       if (v.exploded) {
         if (v.awake && dist < 80) {

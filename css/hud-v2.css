@@ -88,3 +88,36 @@ body:not(.dh-playing) #ux-quick{display:none !important}
 body:has(> .screen.active, .modal-backdrop.open, #dh-papermap.show) :is(#ux-radar,#ux-feed,#ux-rangefinder,#ux-eye,#ux-arrows,#ux-hitm,#ux-lowhp,#ux-blood-vignette,#depth-hud,#med-hud,#base-hud,#phone-hud,#world-hud,#ammo-low-flag,#takedown-prompt,#sound-cues,#dmg-arcs,#lens-drops,#mp-player-list,#duo-distance,#few-players,#mp-compass,#hud,#mobile-controls,#quick-use){
   display:none !important; pointer-events:none !important;
 }
+
+/* ===== HUD de botones en partida: nunca se enciman ===== */
+html body #hud .hud-actions{
+  position:fixed !important;
+  top:8px !important; right:8px !important; left:auto !important; bottom:auto !important;
+  display:grid !important;
+  grid-template-columns:repeat(3, 40px) !important;
+  grid-auto-rows:40px !important;
+  gap:6px !important;
+  transform:none !important;
+  max-width:calc(100vw - 16px) !important;
+  justify-items:center;
+  align-items:center;
+  z-index:62 !important;
+}
+html body #hud .hud-actions .icon-btn{
+  width:40px !important; height:40px !important; box-sizing:border-box;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  margin:0 !important; position:static !important;
+}
+html body #hud .hud-actions .icon-btn[data-label]{
+  width:40px !important; min-width:0 !important; height:40px !important; padding:2px !important;
+}
+html body #hud .hud-actions .icon-btn[data-label]::after{ font-size:6px !important; }
+/* En pantallas chicas reduce el tamaño pero mantiene la cuadrícula, sin solaparse */
+@media (max-height:420px),(max-width:700px){
+  html body #hud .hud-actions{ grid-template-columns:repeat(3,34px) !important; grid-auto-rows:34px !important; gap:5px !important; }
+  html body #hud .hud-actions .icon-btn,
+  html body #hud .hud-actions .icon-btn[data-label]{ width:34px !important; height:34px !important; font-size:13px !important; }
+}
+/* El objetivo y el panel de rendimiento no chocan con la cuadrícula de botones */
+html body #hud .objective{ max-width:calc(100vw - 160px) !important; }
+html body #perf-live{ left:auto !important; right:8px !important; top:104px !important; max-width:calc(100vw - 16px) !important; }

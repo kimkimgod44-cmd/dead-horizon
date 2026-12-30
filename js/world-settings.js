@@ -2,8 +2,8 @@
 const K_WORLD = 'cloneXit.worldGen';
 const K_FAVS = 'cloneXit.worldFavs';
 const DEFAULTS = { radius: 1, cars: 50, props: 50, fire: 'low', seed: 0, structs: 1, detail: 2 };
-const FIRE_Q = { off: 0, low: 0.5, normal: 1, high: 1.6 };
-const FIRE_IDX = ['off', 'low', 'normal', 'high'];
+const FIRE_Q = { ultraopt: 0.15, off: 0, low: 0.5, normal: 1, high: 1.6 };
+const FIRE_IDX = ['off', 'low', 'normal', 'high', 'ultraopt'];
 
 export const WORLD_STYLES = {
   original: { label: 'Original', seed: 0, cars: 100, props: 100, fire: 'normal' },
@@ -26,7 +26,7 @@ export function encodeWorld(c) {
 }
 
 export function decodeWorld(code) {
-  const m = /^CXW-([0-9A-Z]{1,5})-(\d{1,2})-(\d{1,2})-([0-3])-([1-3])$/i.exec(String(code || '').trim());
+  const m = /^CXW-([0-9A-Z]{1,5})-(\d{1,2})-(\d{1,2})-([0-4])-([1-3])$/i.exec(String(code || '').trim());
   if (!m) return null;
   const seed = parseInt(m[1], 36);
   const cars = parseInt(m[2], 10) * 10, props = parseInt(m[3], 10) * 10;
@@ -61,7 +61,7 @@ export class WorldSettings {
 
   sanitize(values = {}) {
     const number = (value, fallback) => Number.isFinite(Number(value)) ? Math.floor(Number(value)) : fallback;
-    const fire = ['off', 'low', 'normal', 'high'].includes(values.fire) ? values.fire : DEFAULTS.fire;
+    const fire = ['ultraopt', 'off', 'low', 'normal', 'high'].includes(values.fire) ? values.fire : DEFAULTS.fire;
     return {
       radius: Math.max(1, Math.min(3, number(values.radius, DEFAULTS.radius))),
       cars: Math.max(0, Math.min(200, number(values.cars, DEFAULTS.cars))),

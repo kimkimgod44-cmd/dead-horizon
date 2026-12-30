@@ -480,25 +480,46 @@ async function claimRewardServer(payload) {
   return d;
 }
 
-// Recompensa diaria de 7 dias estilo FF
+// Recompensa diaria de 7 dias estilo FF (se reinicia una vez por semana, sin duplicados)
 (function ffDaily() {
   const REWARDS = [50, 80, 100, 120, 150, 200, 300];
   const today = () => new Date().toISOString().slice(0, 10);
-  let st = { day: 0, last: '' };
-  try { st = JSON.parse(localStorage.getItem('dh.daily7') || 'null') || st; } catch (e) {}
+  const weekKey = () => {
+    const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return t.getUTCFullYear() + '-W' + Math.ceil((((t - y0) / 86400000) + 1) / 7);
+  };
+  let st = { day: 0, last: '', week: '', claimed: [] };
+  try { st = Object.assign(st, JSON.parse(localStorage.getItem('dh.daily7') || 'null') || {}); } catch (e) {}
+  if (!Array.isArray(st.claimed)) st.claimed = [];
+  const wk = weekKey();
+  if (st.week !== wk) { st = { day: 0, last: '', week: wk, claimed: [] }; }
   if (st.last === today() || document.getElementById('ff-daily')) return;
   const show = () => {
     if (document.getElementById('ff-daily')) return;
     const day = st.day % 7;
+    const done = st.claimed.includes(day);
     const el = document.createElement('div');
     el.id = 'ff-daily';
-    el.innerHTML = `<div class="box"><h2>RECOMPENSA DIARIA</h2><small>Entra cada día y gana más monedas</small>
-      <div class="days">${REWARDS.map((r, i) => `<div class="day ${i < day ? 'done' : i === day ? 'today' : ''}"><b>●</b>Día ${i + 1}<br>${r}</div>`).join('')}</div>
-      <button type="button">RECLAMAR</button></div>`;
+    el.innerHTML = `<div class="box"><h2>RECOMPENSA DIARIA</h2><small>Se reinicia cada semana · no se puede reclamar dos veces</small>
+      <div class="days">${REWARDS.map((r, i) => `<div class="day ${(i < day || st.claimed.includes(i)) ? 'done' : i === day ? 'today' : ''}"><b>●</b>Día ${i + 1}<br>${r}</div>`).join('')}</div>
+      <button type="button" ${done ? 'disabled' : ''}>${done ? 'YA RECLAMADO' : 'RECLAMAR'}</button></div>`;
     document.body.appendChild(el);
-    el.querySelector('button').onclick = async () => {
+    const btn = el.querySelector('button');
+    if (done) { btn.disabled = true; }
+    btn.onclick = async () => {
+      if (st.claimed.includes(day)) { btn.textContent = 'YA RECLAMADO'; btn.disabled = true; return; }
+      btn.disabled = true;
       let added = REWARDS[day];
-      try { const d = await claimRewardServer({ type: 'daily7', day }); added = d.added; localStorage.setItem('dh.daily7', JSON.stringify({ day: st.day + 1, last: today() })); } catch (e) { el.querySelector('.box').innerHTML = '<h2>Ya reclamado</h2><button type="button">OK</button>'; el.querySelector('button').onclick = () => el.remove(); return; }
+      try {
+        const d = await claimRewardServer({ type: 'daily7', day });
+        added = d.added;
+        st.claimed.push(day);
+        st.day = Math.max(st.day, day + 1);
+        st.last = today();
+        localStorage.setItem('dh.daily7', JSON.stringify(st));
+      } catch (e) { btn.disabled = false; btn.textContent = 'REINTENTAR'; return; }
       el.querySelector('.box').innerHTML = `<h2>★ FELICIDADES</h2><p>Ganaste <b>● ${added} monedas</b></p><button type="button">OK</button>`;
       el.querySelector('button').onclick = () => el.remove();
     };
@@ -518,11 +539,11 @@ async function claimRewardServer(payload) {
     clearInterval(iv);
     let xp = 0;
     try { xp = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').bonusXp || 0); } catch (e) {}
-    const lvl = Math.min(50, Math.floor(xp / 200) + 1);
+    const lvl = Math.min(100, Math.floor(xp / 200) + 1);
     const el = document.createElement('div');
     el.id = 'ff-pass';
     el.style.cssText = 'position:absolute;left:12px;bottom:86px;z-index:6;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:8px 12px;border-radius:4px;font-weight:800;font-size:13px';
-    el.innerHTML = `★ PASE DE TEMPORADA<br><span style="color:#c7ff3d">Nivel ${lvl}/50</span><div style="height:6px;background:rgba(255,255,255,.2);margin-top:5px"><div style="height:100%;width:${lvl * 2}%;background:#c7ff3d"></div></div>`;
+    el.innerHTML = `★ PASE DE TEMPORADA<br><span style="color:#c7ff3d">Nivel ${lvl}/100</span><div style="height:6px;background:rgba(255,255,255,.2);margin-top:5px"><div style="height:100%;width:${lvl * 2}%;background:#c7ff3d"></div></div>`;
     menu.appendChild(el);
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
@@ -554,7 +575,7 @@ async function claimRewardServer(payload) {
     clearInterval(iv);
     const btn = document.createElement('button');
     btn.id = 'dh-hub-btn'; btn.type = 'button'; btn.textContent = '✉ Centro';
-    btn.style.cssText = 'position:absolute;top:52px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    btn.style.cssText = 'position:absolute;top:52px;right:12px;z-index:8;box-sizing:border-box;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
     menu.appendChild(btn);
     btn.onclick = () => {
       document.getElementById('dh-hub')?.remove();
@@ -662,31 +683,149 @@ async function claimRewardServer(payload) {
 
 // Extras FF: ruleta diaria, mascota, canjear codigo, eventos del servidor
 (function dhExtras() {
+  if (!document.getElementById('dh-fx-style')) {
+    const st = document.createElement('style'); st.id = 'dh-fx-style';
+    st.textContent = `
+    .dhx-overlay{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 50% 30%,rgba(20,30,20,.7),rgba(0,0,0,.82));backdrop-filter:blur(3px);animation:dhx-fade .25s ease}
+    @keyframes dhx-fade{from{opacity:0}to{opacity:1}}
+    .dhx-card{width:min(94vw,480px);max-height:90dvh;overflow-y:auto;padding:22px 20px 26px;border-radius:18px;
+      background:linear-gradient(180deg,#141d16,#080c0a);border:1px solid rgba(226,182,90,.32);
+      box-shadow:0 30px 90px rgba(0,0,0,.75),inset 0 1px rgba(255,255,255,.06);color:#e8ecdf;position:relative;
+      animation:dhx-pop .3s cubic-bezier(.2,1.3,.4,1)}
+    @keyframes dhx-pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+    .dhx-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;
+      background:rgba(255,255,255,.1);color:#dfe3d6;font-size:18px;font-weight:900;cursor:pointer;line-height:1;transition:.15s}
+    .dhx-x:hover{background:rgba(255,90,90,.4)}
+    .dhx-title{font-size:20px;letter-spacing:2px;text-align:center;color:#f3e4b8;margin:6px 0 2px;font-weight:900}
+    .dhx-sub{text-align:center;color:#8a9683;font-size:11px;letter-spacing:1px;margin-bottom:14px}
+    .dhx-wheel-wrap{position:relative;width:244px;height:252px;margin:6px auto 10px}
+    .dhx-wheel{width:232px;height:232px;border-radius:50%;margin:0 auto;position:relative;
+      border:6px solid #d9ad54;box-shadow:0 0 0 5px #0d140f,0 0 0 7px rgba(226,182,90,.4),
+      0 20px 46px rgba(0,0,0,.6),inset 0 0 30px rgba(0,0,0,.45);transition:transform 4.2s cubic-bezier(.12,.86,.15,1)}
+    .dhx-wheel.idle{animation:dhx-shim 3s ease-in-out infinite}
+    @keyframes dhx-shim{0%,100%{box-shadow:0 0 0 5px #0d140f,0 0 0 7px rgba(226,182,90,.4),0 20px 46px rgba(0,0,0,.6),inset 0 0 30px rgba(0,0,0,.45)}
+      50%{box-shadow:0 0 0 5px #0d140f,0 0 0 7px rgba(226,182,90,.75),0 20px 55px rgba(226,182,90,.25),inset 0 0 30px rgba(0,0,0,.45)}}
+    .dhx-wheel:after{content:"";position:absolute;inset:0;border-radius:50%;
+      background:repeating-conic-gradient(from 0deg,rgba(0,0,0,.35) 0 1deg,transparent 1deg var(--seg,36deg));
+      -webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%)}
+    .dhx-pointer{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:0;height:0;
+      border-left:13px solid transparent;border-right:13px solid transparent;border-top:22px solid #ffd453;
+      filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));z-index:3}
+    .dhx-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;
+      background:radial-gradient(circle,#1c2a1d,#0a110b);border:3px solid #d9ad54;display:flex;align-items:center;
+      justify-content:center;font-size:11px;font-weight:900;letter-spacing:1px;color:#f3e4b8;z-index:3}
+    .dhx-legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:12px 0}
+    .dhx-prize{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#c5ccbd;
+      background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:6px 9px}
+    .dhx-prize .nm{display:flex;align-items:center;gap:7px}
+    .dhx-prize i{width:9px;height:9px;border-radius:2px;flex:none}
+    .dhx-prize b{color:#ffd453;font-size:11px}
+    .dhx-primary{display:block;width:100%;margin:8px 0;background:linear-gradient(180deg,#dcf47a,#8eb42d);
+      color:#101a0a;border:0;border-radius:11px;padding:15px;font-weight:900;font-size:16px;letter-spacing:1px;
+      cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.4);transition:.15s}
+    .dhx-primary:not(:disabled){animation:dhx-pulse 1.8s ease-in-out infinite}
+    @keyframes dhx-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+    .dhx-primary:active{transform:scale(.97)}
+    .dhx-primary:disabled{filter:grayscale(.6);opacity:.6;cursor:default;animation:none}
+    .dhx-msg{text-align:center;min-height:22px;color:#f0dfae;font-weight:700;font-size:13px;margin-top:4px}
+    .dhx-msg.win{animation:dhx-win .6s cubic-bezier(.2,1.5,.4,1);color:#c7ff3d;font-size:15px}
+    @keyframes dhx-win{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+    .dhx-sec{font-size:12px;letter-spacing:2px;color:#d9ad54;margin:18px 0 8px;border-bottom:1px solid rgba(226,182,90,.2);padding-bottom:5px}
+    .dhx-row{display:flex;gap:8px;align-items:center}
+    .dhx-input{flex:1;padding:12px;border-radius:8px;border:1px solid #2b4a3f;background:#0d1428;color:#fff;text-align:center;letter-spacing:2px}
+    .dhx-mini{background:rgba(255,255,255,.1);color:#fff;border:1px solid #2b4a3f;font-weight:900;padding:12px 16px;border-radius:8px;cursor:pointer;transition:.15s}
+    .dhx-mini:hover{background:rgba(255,255,255,.2)}
+    .dhx-pet{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;
+      display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#c5ccbd}
+    .dhx-confetti{position:fixed;pointer-events:none;width:9px;height:9px;z-index:9999;border-radius:1px;animation:dhx-fly 1.3s ease-out forwards}
+    @keyframes dhx-fly{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+    /* ---- PASE ---- */
+    .dhp-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+    .dhp-lvl{font-size:34px;font-weight:900;color:#f3e4b8;line-height:.9}
+    .dhp-lvl small{font-size:12px;color:#8a9683;font-weight:700}
+    .dhp-badge{background:linear-gradient(135deg,#8a6a2e,#3a2c12);border:1px solid rgba(226,182,90,.5);
+      border-radius:8px;padding:5px 10px;font-size:10px;letter-spacing:2px;color:#f3e4b8;font-weight:900}
+    .dhp-bar{height:14px;border-radius:8px;background:#0b120c;border:1px solid rgba(255,255,255,.1);overflow:hidden;margin:8px 0 4px}
+    .dhp-fill{height:100%;background:linear-gradient(90deg,#8eb42d,#dcf47a);box-shadow:0 0 12px rgba(200,230,120,.5);transition:width .6s}
+    .dhp-xp{font-size:10px;color:#9aa392;text-align:right;letter-spacing:1px}
+    .dhp-note{font-size:10px;color:#8a9683;letter-spacing:.5px;margin:4px 0 2px;line-height:1.5}
+    .dhp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+    .dhp-tier{border:1px solid rgba(226,182,90,.3);border-radius:11px;padding:10px;background:rgba(13,20,40,.85);position:relative;overflow:hidden;transition:.15s}
+    .dhp-tier.locked{opacity:.5;filter:grayscale(.5)}
+    .dhp-tier.ready{border-color:#c7ff3d;box-shadow:0 0 14px rgba(199,255,61,.22);animation:dhx-pulse 1.8s ease-in-out infinite}
+    .dhp-tier.claimed{border-color:rgba(140,200,120,.5);background:rgba(20,40,20,.7)}
+    .dhp-tier.epic{border-color:rgba(199,125,255,.55);background:linear-gradient(160deg,rgba(60,30,80,.8),rgba(20,10,30,.9))}
+    .dhp-tier b{display:block;font-size:11px;letter-spacing:1px;color:#e8ecdf}
+    .dhp-tier .rw{font-size:12px;font-weight:900;color:#ffd453;line-height:1.3;margin-top:2px}
+    .dhp-tier button{width:100%;margin-top:7px;border:0;border-radius:7px;padding:7px;font-weight:900;font-size:10px;cursor:pointer;
+      background:linear-gradient(180deg,#dcf47a,#8eb42d);color:#101a0a;letter-spacing:1px}
+    .dhp-tier button:disabled{background:rgba(255,255,255,.1);color:#8a9683;cursor:default}
+    .dhp-emotes{font-size:26px;text-align:center;letter-spacing:12px;color:#f3e4b8;margin:6px 0}
+    .dhp-final{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .dhp-final .dhp-tier{background:linear-gradient(160deg,rgba(90,60,20,.6),rgba(20,14,6,.9))}
+    `;
+    document.head.appendChild(st);
+  }
+  function confetti(x, y) {
+    const colors = ['#c7ff3d', '#ffd453', '#3dd6ff', '#ff5d7a', '#c77dff'];
+    for (let i = 0; i < 26; i++) {
+      const c = document.createElement('div'); c.className = 'dhx-confetti';
+      c.style.left = x + 'px'; c.style.top = y + 'px';
+      c.style.background = colors[i % colors.length];
+      const dx = (Math.random() - 0.5) * 320, dy = (Math.random() * -260) - 40;
+      c.style.setProperty('--dx', dx + 'px'); c.style.setProperty('--dy', dy + 'px');
+      document.body.appendChild(c); setTimeout(() => c.remove(), 1400);
+    }
+  }
   const iv = setInterval(() => {
     const menu = document.getElementById('screen-menu');
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-extras-btn')) return;
     clearInterval(iv);
     const btn = document.createElement('button');
     btn.id = 'dh-extras-btn'; btn.type = 'button'; btn.textContent = '◎ Ruleta';
-    btn.style.cssText = 'position:absolute;top:132px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    btn.style.cssText = 'position:absolute;top:96px;right:12px;z-index:8;box-sizing:border-box;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
     menu.appendChild(btn);
+    // premios con probabilidad real (%)
+    const PRIZES = [
+      { t: '20 monedas', c: '#8ee63a', p: 17, amount: 20 },
+      { t: '50 monedas', c: '#ffd453', p: 17, amount: 50 },
+      { t: '80 monedas', c: '#3dd6ff', p: 17, amount: 80 },
+      { t: '100 monedas', c: '#ff8a3d', p: 17, amount: 100 },
+      { t: '150 monedas', c: '#c77dff', p: 16, amount: 150 },
+      { t: '200 monedas', c: '#ff5d7a', p: 16, amount: 200 }
+    ];
+    const seg = 360 / PRIZES.length;
+    const grad = (() => {
+      let stops = [];
+      PRIZES.forEach((p, i) => { stops.push(`${p.c} ${i*seg}deg ${(i+1)*seg}deg`); });
+      return `conic-gradient(${stops.join(',')})`;
+    })();
+    const totalP = PRIZES.reduce((a, b) => a + b.p, 0);
     btn.onclick = () => {
       document.getElementById('dh-extras')?.remove();
       const el = document.createElement('div');
-      el.id = 'dh-extras';
-      el.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)';
-      el.innerHTML = `<div class="dm-card" style="max-height:88vh;overflow-y:auto;text-align:center;width:min(92vw,460px)"><button id="dh-ex-x" style="background:#c7ff3d;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer;float:left">← VOLVER</button>
-        <h2 style="color:#c7ff3d">◎ RULETA DE LA SUERTE</h2>
-        <div id="dh-wheel" style="width:190px;height:190px;margin:18px auto;border-radius:50%;border:8px solid #ffd453;background:conic-gradient(#8ee63a 0 45deg,#ffd453 45deg 90deg,#3dd6ff 90deg 135deg,#ff4d5e 135deg 180deg,#b06bff 180deg 225deg,#ffb020 225deg 270deg,#2ee6a8 270deg 315deg,#f2f5fb 315deg 360deg);display:flex;align-items:center;justify-content:center;color:#0b1020;font-weight:900;font-size:28px;box-shadow:0 0 34px rgba(255,212,83,.55)">◎</div>
-        <button id="dh-spin" style="background:#c7ff3d;border:0;font-weight:900;padding:14px 34px;border-radius:6px;cursor:pointer;font-size:18px">GIRAR GRATIS</button>
-        <p id="dh-spin-msg"></p>
-        <h3 style="color:#c7ff3d">★ MASCOTA</h3><p id="dh-pet"></p>
-        <button id="dh-pet-btn" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid #2b4a3f;font-weight:900;padding:10px 20px;border-radius:6px;cursor:pointer">CAMBIAR MASCOTA</button>
-        <h3 style="color:#c7ff3d">✉ CANJEAR CÓDIGO</h3>
-        <input id="dh-code" placeholder="Código" style="padding:12px;border-radius:6px;border:1px solid #2b4a3f;background:#0d1428;color:#fff;text-align:center">
-        <button id="dh-code-btn" style="background:#c7ff3d;border:0;font-weight:900;padding:12px 20px;border-radius:6px;cursor:pointer">CANJEAR</button>
-        <p id="dh-code-msg"></p>
-        <h3 style="color:#c7ff3d">★ EVENTOS</h3><div id="dh-events"><p>Cargando…</p></div></div>`;
+      el.id = 'dh-extras'; el.className = 'dhx-overlay';
+      el.innerHTML = `<div class="dhx-card">
+        <button class="dhx-x" id="dh-ex-x">✕</button>
+        <div class="dhx-title">◎ RULETA DE LA SUERTE</div>
+        <div class="dhx-sub">Un giro gratis al día. El premio lo da el servidor.</div><div style="text-align:center;margin:-6px 0 10px"><span style="display:inline-block;background:linear-gradient(135deg,#ff4d6d,#ffb03d);color:#1a0d08;font-weight:900;font-size:12px;letter-spacing:1px;padding:4px 12px;border-radius:20px">1 GIRO GRATIS AL DÍA</span></div>
+        <div class="dhx-wheel-wrap">
+          <div class="dhx-pointer"></div>
+          <div class="dhx-wheel idle" id="dh-wheel" style="background:${grad};--seg:${seg}deg"></div>
+          <div class="dhx-hub">GIRA</div>
+        </div>
+        <div class="dhx-legend">${PRIZES.map(p => `<div class="dhx-prize"><span class="nm"><i style="background:${p.c}"></i>${p.t}</span><b>${p.p}%</b></div>`).join('')}</div>
+        <button class="dhx-primary" id="dh-spin">GIRAR</button>
+        <p class="dhx-msg" id="dh-spin-msg"></p>
+        <div class="dhx-sec">MASCOTA</div>
+        <div class="dhx-pet"><span id="dh-pet"></span><button class="dhx-mini" id="dh-pet-btn">CAMBIAR</button></div>
+        <div class="dhx-sec">CANJEAR CÓDIGO</div>
+        <div class="dhx-row"><input class="dhx-input" id="dh-code" placeholder="CÓDIGO"><button class="dhx-mini" id="dh-code-btn">CANJEAR</button></div>
+        <p class="dhx-msg" id="dh-code-msg"></p>
+        <div class="dhx-sec">EVENTOS</div>
+        <div id="dh-events"><p style="font-size:12px;color:#8a9683">Cargando…</p></div>
+      </div>`;
       document.body.appendChild(el);
       el.querySelector('#dh-ex-x').onclick = () => el.remove();
       const pets = ['Perro callejero', 'Cuervo', 'Lobo', 'Búho'];
@@ -694,11 +833,52 @@ async function claimRewardServer(payload) {
       const showPet = () => { el.querySelector('#dh-pet').textContent = pets[pet % pets.length] + ' te acompaña en el lobby.'; };
       showPet();
       el.querySelector('#dh-pet-btn').onclick = () => { pet++; localStorage.setItem('dh.pet', pet); showPet(); };
-      el.querySelector('#dh-spin').onclick = async () => {
-        el.querySelector('#dh-wheel').style.transition = 'transform 1.2s';
-        el.querySelector('#dh-wheel').style.transform = 'rotate(' + (720 + Math.random() * 360) + 'deg)';
-        try { const d = await claimRewardServer({ type: 'wheel' }); setTimeout(() => { el.querySelector('#dh-spin-msg').textContent = '¡Ganaste ' + d.added + ' monedas!'; }, 1250); }
-        catch (e) { el.querySelector('#dh-spin-msg').textContent = e.message; }
+      const wheel = el.querySelector('#dh-wheel');
+      const spinBtn = el.querySelector('#dh-spin');
+      let spinning = false, rot = 0;
+      let spins = 0;
+      const todayKey = new Date().toISOString().slice(0, 10);
+      try {
+        const savedDate = localStorage.getItem('dh.wheelDate') || '';
+        if (savedDate === todayKey) {
+          spins = Number(localStorage.getItem('dh.wheelSpins') || 0) || 0;
+        } else {
+          spins = 0;
+          localStorage.setItem('dh.wheelSpins', '0');
+          localStorage.setItem('dh.wheelDate', todayKey);
+        }
+      } catch (e) { spins = 0; }
+      const refreshCost = () => { spinBtn.innerHTML = spins >= 1 ? 'YA GIRASTE HOY' : 'GIRAR GRATIS'; spinBtn.disabled = spins >= 1; };
+      refreshCost();
+      const pickPrize = () => {
+        let r = Math.random() * totalP;
+        for (let i = 0; i < PRIZES.length; i++) { if (r < PRIZES[i].p) return i; r -= PRIZES[i].p; }
+        return 0;
+      };
+      spinBtn.onclick = async () => {
+        if (spinning || spins >= 1) return;
+        spinning = true; spinBtn.disabled = true; wheel.classList.remove('idle');
+        el.querySelector('#dh-spin-msg').textContent = '';
+        el.querySelector('#dh-spin-msg').classList.remove('win');
+        try {
+          const d = await claimRewardServer({ type: 'wheel' });
+          const idx = Math.max(0, PRIZES.findIndex((p) => p.amount === d.added));
+          const center = idx * seg + seg / 2;
+          rot += 360 * 6 + (360 - center) - (rot % 360);
+          wheel.style.transform = 'rotate(' + rot + 'deg)';
+          setTimeout(() => {
+            const m = el.querySelector('#dh-spin-msg');
+            m.innerHTML = '¡Ganaste <b style="color:#ffd453">' + d.added + ' monedas</b>!';
+            m.classList.add('win');
+            confetti(innerWidth / 2, innerHeight / 2);
+            spins = 1;
+            try { localStorage.setItem('dh.wheelSpins', '1'); localStorage.setItem('dh.wheelDate', todayKey); } catch (e2) {}
+            spinning = false; refreshCost();
+          }, 4300);
+        } catch (e) {
+          const m = el.querySelector('#dh-spin-msg');
+          m.textContent = e.message; spinning = false; spins = 1; refreshCost();
+        }
       };
       el.querySelector('#dh-code-btn').onclick = async () => {
         const code = el.querySelector('#dh-code').value.trim().toUpperCase();
@@ -707,51 +887,599 @@ async function claimRewardServer(payload) {
       };
       fetch(getApiBase() + '/api/events').then((r) => r.json()).then((d) => {
         const box = el.querySelector('#dh-events'); if (!box) return;
-        box.textContent=''; if ((d.events||[]).length) { for (const e of d.events) { const p=document.createElement('p'); const b=document.createElement('b'); b.textContent=e.title||''; p.append(b, document.createTextNode(' — '+(e.description||'')+' ★'+(Number(e.gold)||0))); box.appendChild(p); } } else box.textContent='Sin eventos activos. Créarlos desde tu app Admin.';
+        box.textContent = '';
+        if ((d.events || []).length) {
+          for (const e of d.events) {
+            const p = document.createElement('p'); const b = document.createElement('b');
+            b.textContent = e.title || ''; p.append(b, document.createTextNode(' ' + (e.desc || '')));
+            p.style.cssText = 'font-size:12px;color:#c5ccbd;border-left:2px solid #d9ad54;padding-left:8px;margin:6px 0';
+            box.appendChild(p);
+          }
+        } else { box.innerHTML = '<p style="font-size:12px;color:#8a9683">Sin eventos activos.</p>'; }
       }).catch(() => {});
     };
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
 })();
 
-// Pase de temporada con niveles y recompensas reclamables
+// Pase de temporada: 10 niveles, recompensa del servidor (nivel x 50 monedas)
 (function dhPass() {
+  const COIN_CAP = 100000;
+  function rewardFor(i) { return { type: 'coins', label: (i * 50) + ' monedas', amount: i * 50 }; }
   const iv = setInterval(() => {
     const menu = document.getElementById('screen-menu');
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-pass-btn')) return;
     clearInterval(iv);
     const btn = document.createElement('button');
     btn.id = 'dh-pass-btn'; btn.type = 'button'; btn.textContent = '★ Pase';
-    btn.style.cssText = 'position:absolute;top:172px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    btn.style.cssText = 'position:absolute;top:140px;right:12px;z-index:8;box-sizing:border-box;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
     menu.appendChild(btn);
     btn.onclick = () => {
       document.getElementById('dh-pass')?.remove();
       let xp = 0;
       try { xp = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').bonusXp || 0); } catch (e) {}
-      const level = Math.min(50, Math.floor(xp / 200) + 1);
+      const level = Math.min(10, Math.floor(xp / 200) + 1);
+      const intoLevel = xp % 200;
+      const pct = level >= 10 ? 100 : Math.min(100, Math.round(intoLevel / 200 * 100));
       const claimed = JSON.parse(localStorage.getItem('dh.passClaimed') || '[]');
       const el = document.createElement('div');
-      el.id = 'dh-pass';
-      el.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)';
-      let rows = '';
+      el.id = 'dh-pass'; el.className = 'dhx-overlay';
+      let tiers = '';
       for (let i = 1; i <= 10; i++) {
-        const reward = i * 50;
-        const can = level >= i && !claimed.includes(i);
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(245,185,33,.4);border-radius:6px;padding:12px;margin:8px 0;background:rgba(13,20,40,.9)"><span><b>Nivel ${i}</b> · ● ${reward}</span><button data-lv="${i}" ${can ? '' : 'disabled'} style="background:${can ? '#f5b921' : '#555'};border:0;font-weight:900;padding:10px 18px;border-radius:6px;cursor:pointer">${claimed.includes(i) ? 'RECLAMADO' : can ? 'RECLAMAR' : 'BLOQUEADO'}</button></div>`;
+        const rw = rewardFor(i);
+        const isClaimed = claimed.includes(i);
+        const ready = level >= i && !isClaimed;
+        const cls = isClaimed ? 'claimed' : ready ? 'ready' : 'locked';
+        const state = isClaimed ? 'RECLAMADO' : ready ? 'RECLAMAR' : 'BLOQUEADO';
+        tiers += `<div class="dhp-tier ${cls}"><b>NIVEL ${i}</b><div class="rw">${rw.label}</div>
+          <button data-lv="${i}" ${(!ready) ? 'disabled' : ''}>${state}</button></div>`;
       }
-      el.innerHTML = `<div class="dm-card" style="max-height:88vh;overflow-y:auto;width:min(92vw,460px)"><button id="dh-pass-x" style="background:#c7ff3d;border:0;font-weight:900;padding:8px 16px;border-radius:4px;cursor:pointer">← VOLVER</button>
-        <h2 style="color:#c7ff3d;text-align:center">★ PASE DE TEMPORADA</h2>
-        <p style="text-align:center">Tu nivel: <b style="color:#c7ff3d">${level}</b> · XP ${xp}</p>${rows}
-        <h3 style="color:#c7ff3d">★ EMOTES</h3><p style="font-size:30px;text-align:center;letter-spacing:14px">★ ◎ ▲ ● ✚ ♪</p>
-        <h3 style="color:#c7ff3d">◎ LABORATORIO</h3><p>Mejora tus armas jugando: cada nivel de pase da monedas para cofres y equipo.</p></div>`;
+      let finals = '';
+      el.innerHTML = `<div class="dhx-card">
+        <button class="dhx-x" id="dh-pass-x">✕</button>
+        <div class="dhp-head">
+          <div><div class="dhp-badge">TEMPORADA 1</div>
+            <div class="dhp-lvl">${level}<small> / 10</small></div></div>
+          <div style="text-align:right;font-size:11px;color:#9aa392">XP TOTAL<br><b style="color:#f3e4b8;font-size:15px">${xp}</b></div>
+        </div>
+        <div class="dhp-bar"><div class="dhp-fill" style="width:${pct}%"></div></div>
+        <div class="dhp-xp">${level >= 10 ? 'NIVEL MÁXIMO ALCANZADO' : intoLevel + ' / 200 XP para el nivel ' + (level + 1)}</div>
+        <div class="dhp-note">Recompensa por nivel: nivel x 50 monedas, pagadas por el servidor</div>
+        <div class="dhx-sec">RECOMPENSAS 1 - 10</div>
+        <div class="dhp-grid">${tiers}</div>
+        
+        <p style="font-size:11px;color:#8a9683;margin:6px 0 2px;line-height:1.5">Los niveles del pase suben con la XP que ganas en partidas y misiones. Las monedas de cada partida (máx. 250) y de cada misión (máx. 100) van a tu cartera.</p><div class="dhx-sec">EMOTES</div>
+        <div class="dhp-emotes">★ ◎ ▲ ● ✚ ♪</div>
+        <div class="dhx-sec">LABORATORIO</div>
+        <p style="font-size:12px;color:#b7c3b4;line-height:1.5">Mejora tus armas jugando: cada nivel del pase entrega monedas para cofres y equipo. Cada nivel reclamado entrega sus monedas desde el servidor.</p>
+      </div>`;
       document.body.appendChild(el);
       el.querySelector('#dh-pass-x').onclick = () => el.remove();
       el.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-lv]'); if (!b || b.disabled) return;
-        const lv = Number(b.dataset.lv); b.disabled = true;
-        try { await claimRewardServer({ type: 'pass', level: lv }); claimed.push(lv); localStorage.setItem('dh.passClaimed', JSON.stringify(claimed)); b.textContent = 'RECLAMADO'; b.style.background = '#555'; }
-        catch (err) { b.textContent = err.message; }
+        const lv = Number(b.dataset.lv); b.disabled = true; b.textContent = '...';
+        try {
+          await claimRewardServer({ type: 'pass', level: lv });
+          claimed.push(lv); localStorage.setItem('dh.passClaimed', JSON.stringify(claimed));
+          b.textContent = 'RECLAMADO'; b.closest('.dhp-tier').classList.remove('ready'); b.closest('.dhp-tier').classList.add('claimed');
+          confetti(innerWidth / 2, innerHeight / 2);
+        } catch (err) { b.textContent = err.message; b.disabled = false; }
       });
+    };
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
+
+// Tienda: todas las armas por categoría, skins y mejoras (límite 100,000)
+(function dhShop() {
+  const CAP = 100000;
+  const OWN_KEY = 'dh.shopOwned';
+  const MAIL_KEY = 'dh.mailClaim';
+  const WEAPONS = [{"id": "m1911", "n": "M1911", "cls": "Pistola"}, {"id": "glock_17", "n": "Glock 17", "cls": "Pistola"}, {"id": "glock_19x", "n": "Glock 19X", "cls": "Pistola"}, {"id": "beretta_92fs", "n": "Beretta 92FS", "cls": "Pistola"}, {"id": "sig_p226", "n": "SIG P226", "cls": "Pistola"}, {"id": "sig_p320", "n": "SIG P320", "cls": "Pistola"}, {"id": "colt_python__357", "n": "Colt Python .357", "cls": "Pistola"}, {"id": "desert_eagle__50_ae", "n": "Desert Eagle .50 AE", "cls": "Pistola"}, {"id": "fn_five_seven", "n": "FN Five-seveN", "cls": "Pistola"}, {"id": "hk_usp__45", "n": "HK USP .45", "cls": "Pistola"}, {"id": "walther_ppk", "n": "Walther PPK", "cls": "Pistola"}, {"id": "cz_75b", "n": "CZ 75B", "cls": "Pistola"}, {"id": "smith_and_wesson_mandp9", "n": "Smith & Wesson M&P9", "cls": "Pistola"}, {"id": "taurus_raging_bull__44", "n": "Taurus Raging Bull .44", "cls": "Pistola"}, {"id": "makarov_pm", "n": "Makarov PM", "cls": "Pistola"}, {"id": "tt_33_tokarev", "n": "TT-33 Tokarev", "cls": "Pistola"}, {"id": "browning_hi_power", "n": "Browning Hi-Power", "cls": "Pistola"}, {"id": "ruger_gp100", "n": "Ruger GP100", "cls": "Pistola"}, {"id": "hk_p30", "n": "HK P30", "cls": "Pistola"}, {"id": "glock_18c_auto", "n": "Glock 18C Auto", "cls": "Pistola"}, {"id": "beretta_m9a3", "n": "Beretta M9A3", "cls": "Pistola"}, {"id": "chiappa_rhino_60ds", "n": "Chiappa Rhino 60DS", "cls": "Pistola"}, {"id": "fn_509_tactical", "n": "FN 509 Tactical", "cls": "Pistola"}, {"id": "springfield_xd_m", "n": "Springfield XD-M", "cls": "Pistola"}, {"id": "kel_tec_pmr_30", "n": "Kel-Tec PMR-30", "cls": "Pistola"}, {"id": "mp5a3", "n": "MP5A3", "cls": "Subfusil"}, {"id": "mp7a1", "n": "MP7A1", "cls": "Subfusil"}, {"id": "p90", "n": "P90", "cls": "Subfusil"}, {"id": "kriss_vector__45", "n": "KRISS Vector .45", "cls": "Subfusil"}, {"id": "ump_45", "n": "UMP-45", "cls": "Subfusil"}, {"id": "mac_10", "n": "MAC-10", "cls": "Subfusil"}, {"id": "uzi_9mm", "n": "Uzi 9mm", "cls": "Subfusil"}, {"id": "cz_scorpion_evo_3", "n": "CZ Scorpion Evo 3", "cls": "Subfusil"}, {"id": "sig_mpx", "n": "SIG MPX", "cls": "Subfusil"}, {"id": "pp_19_vityaz", "n": "PP-19 Vityaz", "cls": "Subfusil"}, {"id": "ppsh_41", "n": "PPSh-41", "cls": "Subfusil"}, {"id": "thompson_m1a1", "n": "Thompson M1A1", "cls": "Subfusil"}, {"id": "bandt_mp9", "n": "B&T MP9", "cls": "Subfusil"}, {"id": "colt_9mm_smg", "n": "Colt 9mm SMG", "cls": "Subfusil"}, {"id": "spectre_m4", "n": "Spectre M4", "cls": "Subfusil"}, {"id": "calico_m960", "n": "Calico M960", "cls": "Subfusil"}, {"id": "walther_mpk", "n": "Walther MPK", "cls": "Subfusil"}, {"id": "sterling_l2a3", "n": "Sterling L2A3", "cls": "Subfusil"}, {"id": "beretta_mx4_storm", "n": "Beretta Mx4 Storm", "cls": "Subfusil"}, {"id": "pp_2000", "n": "PP-2000", "cls": "Subfusil"}, {"id": "fn_scar_sc", "n": "FN SCAR-SC", "cls": "Subfusil"}, {"id": "apc9_pro", "n": "APC9 PRO", "cls": "Subfusil"}, {"id": "ar_15", "n": "AR-15", "cls": "Fusil"}, {"id": "m4a1_carbine", "n": "M4A1 Carbine", "cls": "Fusil"}, {"id": "ak_47", "n": "AK-47", "cls": "Fusil"}, {"id": "ak_74m", "n": "AK-74M", "cls": "Fusil"}, {"id": "ak_12", "n": "AK-12", "cls": "Fusil"}, {"id": "fn_scar_l", "n": "FN SCAR-L", "cls": "Fusil"}, {"id": "fn_scar_h_7_62", "n": "FN SCAR-H 7.62", "cls": "Fusil"}, {"id": "hk416", "n": "HK416", "cls": "Fusil"}, {"id": "steyr_aug_a3", "n": "Steyr AUG A3", "cls": "Fusil"}, {"id": "iwi_tavor_tar_21", "n": "IWI Tavor TAR-21", "cls": "Fusil"}, {"id": "g36c", "n": "G36C", "cls": "Fusil"}, {"id": "famas_f1", "n": "FAMAS F1", "cls": "Fusil"}, {"id": "sig_mcx_virtus", "n": "SIG MCX Virtus", "cls": "Fusil"}, {"id": "cz_805_bren", "n": "CZ 805 BREN", "cls": "Fusil"}, {"id": "galil_ace_22", "n": "Galil ACE 22", "cls": "Fusil"}, {"id": "as_val_9x39mm", "n": "AS Val 9x39mm", "cls": "Fusil"}, {"id": "honey_badger__300", "n": "Honey Badger .300", "cls": "Fusil"}, {"id": "m16a4", "n": "M16A4", "cls": "Fusil"}, {"id": "sa80_l85a2", "n": "SA80 L85A2", "cls": "Fusil"}, {"id": "fn_f2000", "n": "FN F2000", "cls": "Fusil"}, {"id": "qbz_95", "n": "QBZ-95", "cls": "Fusil"}, {"id": "beretta_arx160", "n": "Beretta ARX160", "cls": "Fusil"}, {"id": "hk_g3a3", "n": "HK G3A3", "cls": "Fusil"}, {"id": "fn_fal_7_62", "n": "FN FAL 7.62", "cls": "Fusil"}, {"id": "m14_tactical", "n": "M14 Tactical", "cls": "Fusil"}, {"id": "acr_bushmaster", "n": "ACR Bushmaster", "cls": "Fusil"}, {"id": "remington_r5_rgp", "n": "Remington R5 RGP", "cls": "Fusil"}, {"id": "desert_tech_mdr", "n": "Desert Tech MDR", "cls": "Fusil"}, {"id": "m870", "n": "M870", "cls": "Escopeta"}, {"id": "mossberg_590_shockwave", "n": "Mossberg 590 Shockwave", "cls": "Escopeta"}, {"id": "benelli_m4_super_90", "n": "Benelli M4 Super 90", "cls": "Escopeta"}, {"id": "spas_12", "n": "SPAS-12", "cls": "Escopeta"}, {"id": "saiga_12", "n": "Saiga-12", "cls": "Escopeta"}, {"id": "aa_12_automática", "n": "AA-12 Automática", "cls": "Escopeta"}, {"id": "winchester_model_1897", "n": "Winchester Model 1897", "cls": "Escopeta"}, {"id": "kel_tec_ksg", "n": "Kel-Tec KSG", "cls": "Escopeta"}, {"id": "dp_12_doble_cañón", "n": "DP-12 Doble Cañón", "cls": "Escopeta"}, {"id": "origin_12", "n": "Origin-12", "cls": "Escopeta"}, {"id": "remington_11_87", "n": "Remington 11-87", "cls": "Escopeta"}, {"id": "browning_auto_5", "n": "Browning Auto-5", "cls": "Escopeta"}, {"id": "fabarm_stf_12", "n": "FABARM STF 12", "cls": "Escopeta"}, {"id": "uts_15", "n": "UTS-15", "cls": "Escopeta"}, {"id": "striker_12_armsel", "n": "Striker 12 Armsel", "cls": "Escopeta"}, {"id": "beretta_1301_tactical", "n": "Beretta 1301 Tactical", "cls": "Escopeta"}, {"id": "pancor_jackhammer", "n": "Pancor Jackhammer", "cls": "Escopeta"}, {"id": "stoeger_m3000", "n": "Stoeger M3000", "cls": "Escopeta"}, {"id": "franchi_spas_15", "n": "Franchi SPAS-15", "cls": "Escopeta"}, {"id": "super_shorty_12g", "n": "Super-Shorty 12G", "cls": "Escopeta"}, {"id": "barrett_m82a1__50", "n": "Barrett M82A1 .50", "cls": "Francotirador"}, {"id": "awm__338_lapua", "n": "AWM .338 Lapua", "cls": "Francotirador"}, {"id": "cheytac_m200_intervention", "n": "CheyTac M200 Intervention", "cls": "Francotirador"}, {"id": "remington_700", "n": "Remington 700", "cls": "Francotirador"}, {"id": "m40a5", "n": "M40A5", "cls": "Francotirador"}, {"id": "svd_dragunov", "n": "SVD Dragunov", "cls": "Francotirador"}, {"id": "knight's_sr_25", "n": "Knight's SR-25", "cls": "Francotirador"}, {"id": "m24_sws", "n": "M24 SWS", "cls": "Francotirador"}, {"id": "dvl_10_saboteur", "n": "DVL-10 Saboteur", "cls": "Francotirador"}, {"id": "sv_98", "n": "SV-98", "cls": "Francotirador"}, {"id": "steyr_ssg_08", "n": "Steyr SSG 08", "cls": "Francotirador"}, {"id": "vss_vintorez", "n": "VSS Vintorez", "cls": "Francotirador"}, {"id": "mk_14_ebr", "n": "Mk 14 EBR", "cls": "Francotirador"}, {"id": "m110_sass", "n": "M110 SASS", "cls": "Francotirador"}, {"id": "heckler_and_koch_psg1", "n": "Heckler & Koch PSG1", "cls": "Francotirador"}, {"id": "desert_tech_srs", "n": "Desert Tech SRS", "cls": "Francotirador"}, {"id": "sako_trg_42", "n": "Sako TRG-42", "cls": "Francotirador"}, {"id": "walther_wa2000", "n": "Walther WA2000", "cls": "Francotirador"}, {"id": "osv_96_12_7mm", "n": "OSV-96 12.7mm", "cls": "Francotirador"}, {"id": "g28_dmr", "n": "G28 DMR", "cls": "Francotirador"}, {"id": "scar_20s", "n": "SCAR-20S", "cls": "Francotirador"}, {"id": "mosin_nagant_m91_30", "n": "Mosin-Nagant M91/30", "cls": "Francotirador"}, {"id": "m249_saw", "n": "M249 SAW", "cls": "Ametralladora"}, {"id": "m240b", "n": "M240B", "cls": "Ametralladora"}, {"id": "pkm", "n": "PKM", "cls": "Ametralladora"}, {"id": "rpk_74", "n": "RPK-74", "cls": "Ametralladora"}, {"id": "mg42", "n": "MG42", "cls": "Ametralladora"}, {"id": "mg3", "n": "MG3", "cls": "Ametralladora"}, {"id": "m60e4", "n": "M60E4", "cls": "Ametralladora"}, {"id": "negev_ng7", "n": "Negev NG7", "cls": "Ametralladora"}, {"id": "ultimax_100", "n": "Ultimax 100", "cls": "Ametralladora"}, {"id": "stoner_96_lmg", "n": "Stoner 96 LMG", "cls": "Ametralladora"}, {"id": "fn_minimi_7_62", "n": "FN Minimi 7.62", "cls": "Ametralladora"}, {"id": "hk21", "n": "HK21", "cls": "Ametralladora"}, {"id": "qjy_88", "n": "QJY-88", "cls": "Ametralladora"}, {"id": "pecheneg_bullpup", "n": "Pecheneg Bullpup", "cls": "Ametralladora"}, {"id": "minigun_m134_micro", "n": "Minigun M134 Micro", "cls": "Ametralladora"}];
+  const PRICE = { 'Pistola': 700, 'Subfusil': 1400, 'Escopeta': 1700, 'Fusil': 2400, 'Francotirador': 2800, 'Ametralladora': 3200 };
+  if (!document.getElementById('dh-shop-style')) {
+    const st = document.createElement('style'); st.id = 'dh-shop-style';
+    st.textContent = `
+    .dhs-tabs{display:flex;gap:6px;margin:6px 0 12px;overflow-x:auto;padding-bottom:4px}
+    .dhs-tab{flex:0 0 auto;padding:9px 12px;border:1px solid rgba(226,182,90,.3);background:rgba(255,255,255,.04);
+      color:#c5ccbd;border-radius:9px;font-weight:900;font-size:10px;letter-spacing:1px;cursor:pointer;white-space:nowrap}
+    .dhs-tab.on{background:linear-gradient(180deg,#dcf47a,#8eb42d);color:#101a0a;border-color:transparent}
+    .dhs-balance{text-align:center;font-size:12px;color:#9aa392;margin-bottom:8px}
+    .dhs-balance b{color:#ffd453;font-size:16px}
+    .dhs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .dhs-item{border:1px solid rgba(226,182,90,.28);border-radius:11px;padding:10px;background:rgba(13,20,40,.85)}
+    .dhs-item.owned{border-color:rgba(140,200,120,.5);background:rgba(20,40,20,.7)}
+    .dhs-item b{display:block;font-size:12px;color:#e8ecdf;line-height:1.2}
+    .dhs-item small{display:block;font-size:9px;color:#8a9683;letter-spacing:.5px;margin-top:2px}
+    .dhs-item .pr{font-size:13px;font-weight:900;color:#ffd453;margin:3px 0 6px}
+    .dhs-item button{width:100%;border:0;border-radius:7px;padding:8px;font-weight:900;font-size:10px;cursor:pointer;
+      background:linear-gradient(180deg,#dcf47a,#8eb42d);color:#101a0a;letter-spacing:1px}
+    .dhs-item button:disabled{background:rgba(255,255,255,.1);color:#8a9683;cursor:default}
+    .dhs-mail{background:rgba(255,255,255,.05);border:1px solid rgba(226,182,90,.25);border-radius:10px;
+      padding:12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#c5ccbd;margin-top:6px}
+    .dhs-cap{font-size:10px;color:#8a9683;text-align:center;margin-top:8px}
+    `;
+    document.head.appendChild(st);
+  }
+  const getCoins = () => {
+    const l = window.game && window.game.lobby;
+    if (l && typeof l.coins === 'number') return l.coins;
+    try { return Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').coins || 0); } catch (e) { return 0; }
+  };
+  const setCoins = (n) => {
+    n = Math.max(0, Math.min(CAP, Math.floor(n)));
+    const l = window.game && window.game.lobby;
+    if (l && l.setCoins) { l.setCoins(n); return; }
+    try { const w = JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}'); w.coins = n; localStorage.setItem('cloneXit.rewardWallet.v1', JSON.stringify(w)); } catch (e) {}
+  };
+  // Categorías de armas agrupadas por tipo
+  const CATS = {};
+  const GROUP = [
+    { key: 'Pistolas', cls: 'Pistola' },
+    { key: 'Subfusiles', cls: 'Subfusil' },
+    { key: 'Escopetas', cls: 'Escopeta' },
+    { key: 'Fusiles', cls: 'Fusil' },
+    { key: 'Francotiradores', cls: 'Francotirador' },
+    { key: 'Ametralladoras', cls: 'Ametralladora' }
+  ];
+  for (const g of GROUP) CATS[g.key] = WEAPONS.filter((w) => w.cls === g.cls).map((w) => ({ id: w.id, n: w.n, sub: w.cls, p: PRICE[w.cls] || 1500 }));
+  CATS['Skins'] = [
+    { id: 's_surv', n: 'Skin Superviviente', sub: 'Skin', p: 1200 },
+    { id: 's_mil', n: 'Skin Militar', sub: 'Skin', p: 1600 },
+    { id: 's_zombie', n: 'Skin Zombi élite', sub: 'Skin', p: 2200 },
+    { id: 's_legend', n: 'Skin Leyenda', sub: 'Skin', p: 5000 }
+  ];
+  CATS['Mejoras'] = [
+    { id: 'u_hp', n: '+Vida máxima', sub: 'Mejora', p: 1000 },
+    { id: 'u_spd', n: '+Velocidad', sub: 'Mejora', p: 900 },
+    { id: 'u_mag', n: '+Cargador', sub: 'Mejora', p: 1400 },
+    { id: 'u_dmg', n: '+Daño', sub: 'Mejora', p: 2000 }
+  ];
+  const TAB_ORDER = ['Pistolas', 'Subfusiles', 'Escopetas', 'Fusiles', 'Francotiradores', 'Ametralladoras', 'Skins', 'Mejoras'];
+
+  const STATS = [
+    { key: 'vida', label: 'Vida máxima', max: 10, base: 600, growth: 1.6, desc: '+5 de vida por nivel' },
+    { key: 'velocidad', label: 'Velocidad', max: 10, base: 550, growth: 1.6, desc: '+2% de velocidad por nivel' },
+    { key: 'dano', label: 'Daño', max: 10, base: 800, growth: 1.7, desc: '+3% de daño por nivel' },
+    { key: 'resistencia', label: 'Resistencia', max: 10, base: 700, growth: 1.6, desc: '+2% de resistencia al daño' },
+    { key: 'municion', label: 'Munición', max: 10, base: 500, growth: 1.5, desc: '+10% de reserva por nivel' },
+    { key: 'estamina', label: 'Estamina', max: 10, base: 500, growth: 1.5, desc: '+5 de estamina por nivel' }
+  ];
+  const STAT_KEY = 'dh.statLevels';
+  const getLevels = () => { try { return JSON.parse(localStorage.getItem(STAT_KEY) || '{}'); } catch (e) { return {}; } };
+  const saveLevels = (l) => { try { localStorage.setItem(STAT_KEY, JSON.stringify(l)); } catch (e) {} };
+  const costFor = (s, lv) => Math.round(s.base * Math.pow(s.growth, lv));
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('dh-shop-btn')) return;
+    clearInterval(iv);
+    const btn = document.createElement('button');
+    btn.id = 'dh-shop-btn'; btn.type = 'button'; btn.textContent = '◈ Tienda';
+    btn.style.cssText = 'position:absolute;top:184px;right:12px;z-index:8;box-sizing:border-box;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    menu.appendChild(btn);
+    btn.onclick = () => {
+      document.getElementById('dh-shop')?.remove();
+      let owned = [];
+      try { owned = JSON.parse(localStorage.getItem(OWN_KEY) || '[]'); } catch (e) { owned = []; }
+      const el = document.createElement('div');
+      el.id = 'dh-shop'; el.className = 'dhx-overlay';
+      let tab = 'Pistolas';
+      const render = () => {
+        const coins = getCoins();
+        let grid = '';
+        if (tab === 'Mejoras') {
+          const levels = getLevels();
+          grid = STATS.map((s) => {
+            const lv = levels[s.key] || 0;
+            const maxed = lv >= s.max;
+            const cost = costFor(s, lv);
+            const can = coins >= cost;
+            const dots = Array.from({ length: s.max }, (_, i) => `<i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:2px;background:${i < lv ? '#c7ff3d' : 'rgba(255,255,255,.15)'}"></i>`).join('');
+            return `<div class="dhs-item ${maxed ? 'owned' : ''}"><b>${s.label}</b><small>Nivel ${lv}/${s.max} · ${s.desc}</small>
+              <div style="margin:4px 0">${dots}</div>
+              <div class="pr">${maxed ? 'MÁXIMO' : '◉ ' + cost.toLocaleString()}</div>
+              <button data-stat="${s.key}" ${maxed || !can ? 'disabled' : ''}>${maxed ? 'AL MÁXIMO' : can ? 'MEJORAR' : 'SIN SALDO'}</button></div>`;
+          }).join('');
+        } else {
+          const list = CATS[tab] || [];
+          grid = list.map((it) => {
+            const has = owned.includes(it.id);
+            const can = coins >= it.p;
+            return `<div class="dhs-item ${has ? 'owned' : ''}"><b>${it.n}</b><small>${it.sub}</small><div class="pr">◉ ${it.p.toLocaleString()}</div>
+              <button data-buy="${it.id}" ${has || !can ? 'disabled' : ''}>${has ? 'COMPRADO' : can ? 'COMPRAR' : 'SIN SALDO'}</button></div>`;
+          }).join('');
+        }
+        el.innerHTML = `<div class="dhx-card">
+          <button class="dhx-x" id="dh-shop-x">✕</button>
+          <div class="dhx-title">◈ TIENDA</div>
+          <div class="dhs-balance">Tu saldo: <b>◉ ${coins.toLocaleString()}</b> / ${CAP.toLocaleString()}</div>
+          <div class="dhs-tabs">${TAB_ORDER.map((t) => `<div class="dhs-tab ${tab===t?'on':''}" data-tab="${t}">${t.toUpperCase()}</div>`).join('')}</div>
+          <div class="dhs-grid">${grid}</div>
+          <div class="dhx-sec">CORREO</div>
+          <div class="dhs-mail"><span>Recompensa diaria por correo</span><button class="dhx-mini" id="dh-mail-btn">RECLAMAR +250</button></div>
+          <div class="dhs-cap">Las monedas nunca superan el límite de ${CAP.toLocaleString()}.</div>
+        </div>`;
+        el.querySelector('#dh-shop-x').onclick = () => el.remove();
+        el.querySelectorAll('[data-tab]').forEach((t) => t.onclick = () => { tab = t.dataset.tab; render(); });
+        el.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
+          const id = b.dataset.buy;
+          const it = Object.values(CATS).flat().find((x) => x.id === id);
+          const coins2 = getCoins();
+          if (owned.includes(id) || coins2 < it.p) return;
+          setCoins(coins2 - it.p); owned.push(id);
+          try { localStorage.setItem(OWN_KEY, JSON.stringify(owned)); } catch (e) {}
+          render();
+        });
+        el.querySelectorAll('[data-stat]').forEach((b) => b.onclick = () => {
+          const key = b.dataset.stat;
+          const s = STATS.find((x) => x.key === key); if (!s) return;
+          const levels = getLevels();
+          const lv = levels[key] || 0;
+          if (lv >= s.max) return;
+          const cost = costFor(s, lv);
+          const coins2 = getCoins();
+          if (coins2 < cost) return;
+          setCoins(coins2 - cost);
+          levels[key] = lv + 1; saveLevels(levels);
+          render();
+        });
+        const mailBtn = el.querySelector('#dh-mail-btn');
+        const today = new Date().toISOString().slice(0, 10);
+        let claimed = '';
+        try { claimed = localStorage.getItem(MAIL_KEY) || ''; } catch (e) {}
+        if (claimed === today) { mailBtn.textContent = 'RECLAMADO'; mailBtn.disabled = true; }
+        else mailBtn.onclick = () => {
+          mailBtn.textContent = 'REVISA TU CORREO EN CENTRO';
+          try { localStorage.setItem(MAIL_KEY, today); } catch (e) {}
+          render();
+        };
+      };
+      document.body.appendChild(el);
+      render();
+    };
+  }, 800);
+  setTimeout(() => clearInterval(iv), 120000);
+})();
+
+// Mejoras del editor de perfil y de la vista del perfil
+(function dhProfilePolish() {
+  if (!document.getElementById('dh-prof-style')) {
+    const st = document.createElement('style'); st.id = 'dh-prof-style';
+    st.textContent = `
+    .pf-msg.ok{color:#8fd46a!important}
+    .pf-msg.bad{color:#ff6b6b!important}
+    #pf-bio-count{display:block;text-align:right;font-size:10px;color:#8a9683;margin-top:2px}
+    #screen-profile .pf-field input:focus,#screen-profile .pf-field textarea:focus{outline:1px solid rgba(199,255,61,.5);box-shadow:0 0 0 2px rgba(199,255,61,.15)}
+    .p2-card{border-radius:18px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+    .p2-tabs{position:sticky;top:0;z-index:3;backdrop-filter:blur(6px)}
+    .p2-stat{border:1px solid rgba(226,182,90,.25);border-radius:10px;background:rgba(255,255,255,.03);padding:8px}
+    .p2-stat b{color:#f3e4b8}
+    `;
+    document.head.appendChild(st);
+  }
+  function polish() {
+    const bio = document.getElementById('pf-bio');
+    if (bio && !document.getElementById('pf-bio-count')) {
+      const c = document.createElement('em'); c.id = 'pf-bio-count'; c.className = 'pf-msg';
+      bio.insertAdjacentElement('afterend', c);
+      const upd = () => { c.textContent = bio.value.length + ' / 140'; };
+      bio.addEventListener('input', upd); upd();
+    }
+    const nick = document.getElementById('pf-nick-input');
+    if (nick && !nick.dataset.polished) {
+      nick.dataset.polished = '1';
+      const msg = document.getElementById('pf-nick-msg');
+      nick.addEventListener('input', () => {
+        const v = nick.value.trim();
+        const ok = /^[A-Za-z0-9_.-]{3,16}$/.test(v);
+        if (msg) {
+          msg.textContent = ok ? 'Apodo válido' : 'Debe tener 3-16 caracteres: letras, números, _ . -';
+          msg.classList.toggle('ok', ok);
+          msg.classList.toggle('bad', !ok && v.length > 0);
+        }
+      });
+    }
+    const name = document.getElementById('pf-name-input');
+    if (name && !name.dataset.polished) {
+      name.dataset.polished = '1';
+      const msg = document.getElementById('pf-name-msg');
+      name.addEventListener('input', () => {
+        const v = name.value.trim();
+        const ok = v.length >= 2 && v.length <= 24;
+        if (msg) {
+          msg.textContent = ok ? 'Nombre válido' : 'El nombre debe tener entre 2 y 24 caracteres';
+          msg.classList.toggle('ok', ok);
+          msg.classList.toggle('bad', !ok && v.length > 0);
+        }
+      });
+    }
+  }
+  const iv = setInterval(polish, 900);
+  setTimeout(() => clearInterval(iv), 120000);
+  document.addEventListener('click', () => setTimeout(polish, 120), true);
+})();
+
+// Barra de progreso y detalle visual en la tarjeta del clan
+(function dhClanPolish() {
+  function enhance() {
+    const card = document.getElementById('clan-status-card');
+    const lvl = document.getElementById('clan-my-level');
+    if (!card || !lvl) return;
+    if (card.querySelector('.dh-clan-bar')) {
+      const fill = card.querySelector('.dh-clan-bar i');
+      const m = /(\d+)/.exec(lvl.textContent || '');
+      const n = m ? Number(m[1]) : 1;
+      if (fill) fill.style.width = Math.min(100, ((n % 5) / 5 * 100) || 100) + '%';
+      return;
+    }
+    const m = /(\d+)/.exec(lvl.textContent || '');
+    const n = m ? Number(m[1]) : 1;
+    const pct = Math.min(100, ((n % 5) / 5) * 100) || 100;
+    const bar = document.createElement('div'); bar.className = 'dh-clan-bar';
+    bar.innerHTML = '<i style="width:' + pct + '%"></i>';
+    const label = document.createElement('div'); label.className = 'dh-clan-bar-label';
+    label.textContent = 'Progreso al siguiente nivel de clan';
+    card.appendChild(bar); card.appendChild(label);
+  }
+  const iv = setInterval(() => {
+    if (document.getElementById('screen-clans')?.classList.contains('active')) enhance();
+  }, 900);
+  setTimeout(() => clearInterval(iv), 120000);
+  document.addEventListener('click', () => setTimeout(enhance, 200), true);
+})();
+
+// Lista visual de miembros del clan (avatares, rol y aporte)
+(function dhClanMembers() {
+  if (!document.getElementById('dh-clan-members-style')) {
+    const st = document.createElement('style'); st.id = 'dh-clan-members-style';
+    st.textContent = `
+    #clan-members-card{margin-top:14px;border-radius:16px;overflow:hidden;
+      background:linear-gradient(160deg,rgba(20,28,20,.96),rgba(8,12,10,.98));
+      border:1px solid rgba(199,255,61,.18);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+    #clan-members-card .lead-filter-bar{padding:12px 16px;background:linear-gradient(90deg,rgba(199,255,61,.1),transparent);
+      border-bottom:1px solid rgba(199,255,61,.15);font-weight:900;letter-spacing:1px}
+    .dh-member{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;
+      padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .dh-member:last-child{border-bottom:0}
+    .dh-member:hover{background:rgba(199,255,61,.04)}
+    .dh-mav{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-weight:900;color:#101a0a;background:linear-gradient(135deg,#c7ff3d,#7a9a2a);font-size:15px;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+    .dh-member.leader .dh-mav{background:linear-gradient(135deg,#ffd453,#c98a1a)}
+    .dh-mname{font-size:13px;font-weight:800;color:#e8ecdf;line-height:1.2}
+    .dh-mrole{display:inline-block;font-size:9px;letter-spacing:1px;font-weight:900;padding:1px 7px;border-radius:20px;margin-top:2px}
+    .dh-mrole.leader{background:rgba(255,212,83,.16);color:#ffd453;border:1px solid rgba(255,212,83,.4)}
+    .dh-mrole.officer{background:rgba(125,200,255,.14);color:#7dc8ff;border:1px solid rgba(125,200,255,.35)}
+    .dh-mrole.member{background:rgba(255,255,255,.08);color:#b7c3b4;border:1px solid rgba(255,255,255,.12)}
+    .dh-mpts{font-size:11px;color:#9aa392;text-align:right}
+    .dh-mpts b{display:block;color:#c7ff3d;font-size:13px}
+    .dh-mbar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:4px;overflow:hidden}
+    .dh-mbar i{display:block;height:100%;background:linear-gradient(90deg,#8eb42d,#c7ff3d)}
+    `;
+    document.head.appendChild(st);
+  }
+  function paint() {
+    const status = document.getElementById('clan-status-card');
+    if (!status) return;
+    let card = document.getElementById('clan-members-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'clan-members-card'; card.className = 'leaderboard-card';
+      card.innerHTML = '<div class="lead-filter-bar"><span>MIEMBROS DEL CLAN</span><span id="clan-members-count" style="margin-left:auto;color:#c7ff3d"></span></div><div id="clan-members-rows"></div>';
+      status.insertAdjacentElement('afterend', card);
+    }
+    const lobby = window.game && window.game.lobby;
+    const clan = lobby && lobby._serverMyClan;
+    const me = lobby && lobby.identity ? lobby.identity.nick : 'Tú';
+    const rowsEl = card.querySelector('#clan-members-rows');
+    const countEl = card.querySelector('#clan-members-count');
+    let members = (clan && Array.isArray(clan.members) && clan.members.length) ? clan.members : null;
+    if (!members) {
+      const total = clan ? (Number(clan.count) || 1) : 1;
+      members = [{ nick: me, role: 'leader', points: 0 }];
+      for (let i = 1; i < total; i++) members.push({ nick: 'Miembro ' + (i + 1), role: 'member', points: 0 });
+    }
+    const maxPts = Math.max(1, ...members.map((m) => Number(m.points ?? m.contribution ?? 0)));
+    rowsEl.innerHTML = members.map((m) => {
+      const role = (m.role || 'member').toLowerCase();
+      const roleLabel = role === 'leader' ? 'LÍDER' : (role === 'officer' || role === 'oficial') ? 'OFICIAL' : 'MIEMBRO';
+      const roleCls = role === 'leader' ? 'leader' : (role === 'officer' || role === 'oficial') ? 'officer' : 'member';
+      const nick = m.nick || m.name || 'Jugador';
+      const pts = Number(m.points ?? m.contribution ?? 0);
+      const pct = Math.round(pts / maxPts * 100);
+      return `<div class="dh-member ${roleCls}">
+        <div class="dh-mav">${String(nick).slice(0, 1).toUpperCase()}</div>
+        <div><div class="dh-mname">${String(nick).slice(0, 16)}</div>
+          <span class="dh-mrole ${roleCls}">${roleLabel}</span></div>
+        <div class="dh-mpts"><b>${pts.toLocaleString()}</b>aporte
+          <div class="dh-mbar"><i style="width:${pct}%"></i></div></div>
+      </div>`;
+    }).join('');
+    if (countEl) countEl.textContent = members.length + ' / ' + (Number(clan && clan.max) || 10);
+  }
+  const iv = setInterval(() => {
+    if (document.getElementById('screen-clans')?.classList.contains('active')) paint();
+  }, 900);
+  setTimeout(() => clearInterval(iv), 120000);
+  document.addEventListener('click', () => setTimeout(paint, 250), true);
+})();
+
+// Ranking global de clanes con filtros por nivel
+(function dhClanRanking() {
+  if (!document.getElementById('dh-clan-rank-style')) {
+    const st = document.createElement('style'); st.id = 'dh-clan-rank-style';
+    st.textContent = `
+    #clan-rank-card{margin-top:14px;border-radius:16px;overflow:hidden;
+      background:linear-gradient(160deg,rgba(26,22,12,.96),rgba(10,9,6,.98));
+      border:1px solid rgba(255,212,83,.25);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+    #clan-rank-card .lead-filter-bar{padding:12px 16px;background:linear-gradient(90deg,rgba(255,212,83,.12),transparent);
+      border-bottom:1px solid rgba(255,212,83,.2);font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .dh-rank-filters{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}
+    .dh-rank-filter{font-size:9px;font-weight:900;letter-spacing:.5px;padding:3px 8px;border-radius:20px;cursor:pointer;
+      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#b7c3b4}
+    .dh-rank-filter.on{background:linear-gradient(180deg,#dcf47a,#8eb42d);color:#101a0a;border-color:transparent}
+    .dh-rank-row{display:grid;grid-template-columns:44px 1fr auto auto;gap:10px;align-items:center;
+      padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .dh-rank-row:last-child{border-bottom:0}
+    .dh-rank-row:hover{background:rgba(255,212,83,.05)}
+    .dh-rank-row.mine{background:rgba(199,255,61,.08);border-left:3px solid #c7ff3d}
+    .dh-rank-pos{font-size:16px;font-weight:900;color:#8a9683;text-align:center}
+    .dh-rank-row.top1 .dh-rank-pos{color:#ffd453}
+    .dh-rank-row.top2 .dh-rank-pos{color:#cfd8dc}
+    .dh-rank-row.top3 .dh-rank-pos{color:#cd8b4a}
+    .dh-rank-tag{display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+      border-radius:6px;padding:1px 6px;font-size:10px;font-weight:900;color:#c7ff3d;margin-right:6px}
+    .dh-rank-name{font-size:13px;font-weight:800;color:#e8ecdf}
+    .dh-rank-sub{font-size:10px;color:#8a9683;margin-top:2px}
+    .dh-rank-lv{font-size:11px;color:#ffd453;font-weight:900}
+    .dh-rank-sc{text-align:right;font-size:11px;color:#9aa392}
+    .dh-rank-sc b{display:block;color:#c7ff3d;font-size:13px}
+    `;
+    document.head.appendChild(st);
+  }
+  const FILTERS = [
+    { id: 'all', label: 'TODOS', test: () => true },
+    { id: 'a', label: 'NV 1-5', test: (lv) => lv >= 1 && lv <= 5 },
+    { id: 'b', label: 'NV 6-10', test: (lv) => lv >= 6 && lv <= 10 },
+    { id: 'c', label: 'NV 11-20', test: (lv) => lv >= 11 && lv <= 20 },
+    { id: 'd', label: 'NV 21+', test: (lv) => lv >= 21 }
+  ];
+  let filter = 'all';
+  function score(c) {
+    const lv = Number(c.level) || 1; const cnt = Number(c.count) || 0; const buff = c.buff ? 1 : 0;
+    return lv * 1000 + cnt * 100 + buff * 50;
+  }
+  function paint() {
+    const status = document.getElementById('clan-status-card');
+    if (!status) return;
+    let card = document.getElementById('clan-rank-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'clan-rank-card'; card.className = 'leaderboard-card';
+      card.innerHTML = '<div class="lead-filter-bar"><span>◆ RANKING GLOBAL DE CLANES</span><div class="dh-rank-filters"></div></div><div id="clan-rank-rows"></div>';
+      const after = document.getElementById('clan-members-card') || status;
+      after.insertAdjacentElement('afterend', card);
+    }
+    const lobby = window.game && window.game.lobby;
+    const clans = (lobby && Array.isArray(lobby._serverClans)) ? lobby._serverClans.slice() : [];
+    const mine = lobby && lobby._serverMyClan;
+    const fbar = card.querySelector('.dh-rank-filters');
+    if (fbar && !fbar.dataset.built) {
+      fbar.dataset.built = '1';
+      fbar.innerHTML = FILTERS.map((fl) => `<span class="dh-rank-filter ${fl.id === filter ? 'on' : ''}" data-filter="${fl.id}">${fl.label}</span>`).join('');
+      fbar.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+        filter = b.dataset.filter;
+        fbar.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x.dataset.filter === filter));
+        paint();
+      }));
+    }
+    const rowsEl = card.querySelector('#clan-rank-rows');
+    if (!clans.length) {
+      rowsEl.innerHTML = '<div class="dh-rank-row"><div class="dh-rank-pos">—</div><div class="dh-rank-name">Sin clanes en el ranking todavía.</div></div>';
+      return;
+    }
+    const fl = FILTERS.find((x) => x.id === filter) || FILTERS[0];
+    const list = clans.filter((c) => fl.test(Number(c.level) || 1)).sort((a, b) => score(b) - score(a));
+    rowsEl.innerHTML = list.slice(0, 60).map((c, i) => {
+      const lv = Number(c.level) || 1; const cnt = Number(c.count) || 0; const max = Number(c.max) || 10;
+      const isMine = mine && String(c.id) === String(mine.id);
+      const posCls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+      return `<div class="dh-rank-row ${posCls} ${isMine ? 'mine' : ''}">
+        <div class="dh-rank-pos">${i + 1}</div>
+        <div><div class="dh-rank-name"><span class="dh-rank-tag">[${String(c.tag || 'CLAN').slice(0, 6)}]</span>${String(c.name || 'Clan').slice(0, 24)}</div>
+          <div class="dh-rank-sub">${cnt}/${max} miembros · ${String(c.buff || 'Sin ventaja').slice(0, 28)}</div></div>
+        <div class="dh-rank-lv">NV. ${lv}</div>
+        <div class="dh-rank-sc"><b>${score(c).toLocaleString()}</b>puntos</div>
+      </div>`;
+    }).join('') || '<div class="dh-rank-row"><div class="dh-rank-pos">—</div><div class="dh-rank-name">Ningún clan en este rango de nivel.</div></div>';
+  }
+  const iv = setInterval(() => { if (document.getElementById('screen-clans')?.classList.contains('active')) paint(); }, 900);
+  setTimeout(() => clearInterval(iv), 120000);
+  document.addEventListener('click', () => setTimeout(paint, 300), true);
+})();
+
+// Recompensas semanales del clan
+(function dhClanWeekly() {
+  const KEY = 'dh.clanWeekly';
+  const week = () => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + Math.ceil((((t - y0) / 86400000) + 1) / 7); };
+  const MILESTONES = [
+    { pts: 1000, coins: 300 }, { pts: 2500, coins: 600 }, { pts: 5000, coins: 1200 }, { pts: 10000, coins: 2500 }
+  ];
+  function state() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function paint() {
+    const status = document.getElementById('clan-status-card'); if (!status) return;
+    let card = document.getElementById('clan-weekly-card');
+    if (!card) {
+      card = document.createElement('div'); card.id = 'clan-weekly-card'; card.className = 'leaderboard-card';
+      card.style.cssText = 'margin-top:14px;border-radius:16px;border:1px solid rgba(125,200,255,.25);background:linear-gradient(160deg,rgba(16,24,32,.96),rgba(8,10,12,.98));overflow:hidden';
+      const after = document.getElementById('clan-rank-card') || status;
+      after.insertAdjacentElement('afterend', card);
+    }
+    const s = state(); const wk = week();
+    if (s.week !== wk) { s.week = wk; s.pts = 0; s.claimed = []; save(s); }
+    const pts = s.pts || 0;
+    const rows = MILESTONES.map((m, i) => {
+      const done = pts >= m.pts; const claimed = (s.claimed || []).includes(i);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.06)">
+        <span style="font-size:12px;color:#c5ccbd">${m.pts.toLocaleString()} puntos </span>
+        <button data-claim="${i}" ${(!done || claimed) ? 'disabled' : ''} style="border:0;border-radius:7px;padding:6px 12px;font-weight:900;font-size:10px;cursor:pointer;${claimed ? 'background:rgba(255,255,255,.1);color:#8a9683' : done ? 'background:linear-gradient(180deg,#dcf47a,#8eb42d);color:#101a0a' : 'background:rgba(255,255,255,.06);color:#8a9683'}">${claimed ? 'RECLAMADO' : done ? 'RECLAMAR' : 'BLOQUEADO'}</button></div>`;
+    }).join('');
+    card.innerHTML = `<div class="lead-filter-bar" style="padding:12px 16px;border-bottom:1px solid rgba(125,200,255,.2);font-weight:900;letter-spacing:1px;color:#cfe6ff">◆ RECOMPENSAS SEMANALES DEL CLAN</div>
+      <div style="padding:10px 14px;font-size:11px;color:#9aa392">Puntos de clan esta semana: <b style="color:#7dc8ff">${pts.toLocaleString()}</b></div>
+      ${rows}`;
+    card.querySelectorAll('[data-claim]').forEach((b) => b.onclick = () => {
+      const i = Number(b.dataset.claim); const m = MILESTONES[i];
+      if (!m || pts < m.pts || (s.claimed || []).includes(i)) return;
+      s.claimed = (s.claimed || []).concat(i); save(s);
+      paint();
+    });
+  }
+  const iv = setInterval(() => { if (document.getElementById('screen-clans')?.classList.contains('active')) paint(); }, 900);
+  setTimeout(() => clearInterval(iv), 120000);
+  document.addEventListener('click', () => setTimeout(paint, 300), true);
+})();
+
+// Sección de historial de batallas
+(function dhBattleHistory() {
+  const KEY = 'dh.battleLog';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const log = (entry) => { const l = read(); l.unshift(entry); localStorage.setItem(KEY, JSON.stringify(l.slice(0, 30)));
+    try { const wk = (() => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + Math.ceil((((t - y0) / 86400000) + 1) / 7); })();
+      const cs = JSON.parse(localStorage.getItem('dh.clanWeekly') || '{}');
+      if (cs.week !== wk) { cs.week = wk; cs.pts = 0; cs.claimed = []; }
+      cs.pts = (cs.pts || 0) + (entry.result === 'victoria' ? 250 : 100);
+      localStorage.setItem('dh.clanWeekly', JSON.stringify(cs)); } catch (e) {} };
+  window.dhLogBattle = log;
+  // Registrar victorias y derrotas al pulsar los botones finales
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('#btn-retry, #btn-victory-continue, #screen-victory .btn');
+    if (!t) return;
+    const isVictory = !!document.querySelector('#screen-victory.active');
+    const text = (document.getElementById(isVictory ? 'victory-stats' : 'gameover-stats')?.textContent || '').slice(0, 120);
+    log({ result: isVictory ? 'victoria' : 'derrota', text, date: new Date().toISOString() });
+  }, true);
+  const iv = setInterval(() => {
+    const menu = document.getElementById('screen-menu');
+    if (!menu || !menu.classList.contains('active') || document.getElementById('dh-bhist-btn')) return;
+    clearInterval(iv);
+    const btn = document.createElement('button');
+    btn.id = 'dh-bhist-btn'; btn.type = 'button'; btn.textContent = '▤ Historial';
+    btn.style.cssText = 'position:absolute;top:228px;right:12px;z-index:8;box-sizing:border-box;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#fff;padding:6px 14px;border-radius:20px;font-weight:900;cursor:pointer';
+    menu.appendChild(btn);
+    btn.onclick = () => {
+      document.getElementById('dh-bhist')?.remove();
+      const el = document.createElement('div'); el.id = 'dh-bhist'; el.className = 'dhx-overlay';
+      const list = read();
+      const rows = list.length ? list.map((b) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:10px;border-radius:10px;margin-bottom:6px;background:rgba(255,255,255,.04);border-left:3px solid ${b.result === 'victoria' ? '#c7ff3d' : '#ff6b6b'}">
+        <div><b style="color:${b.result === 'victoria' ? '#c7ff3d' : '#ff8a8a'}">${b.result.toUpperCase()}</b>
+          <div style="font-size:11px;color:#9aa392">${new Date(b.date).toLocaleString()}</div></div>
+        <div style="font-size:11px;color:#c5ccbd;text-align:right;max-width:55%">${String(b.text || '').slice(0, 60)}</div>
+      </div>`).join('') : '<p style="color:#8a9683;font-size:12px;text-align:center">Aún no hay batallas registradas. Juega una partida.</p>';
+      el.innerHTML = `<div class="dhx-card"><button class="dhx-x" id="dh-bhist-x">✕</button>
+        <div class="dhx-title">▤ HISTORIAL DE BATALLAS</div>
+        <div class="dhx-sub">Tus últimas partidas</div>${rows}</div>`;
+      document.body.appendChild(el);
+      el.querySelector('#dh-bhist-x').onclick = () => el.remove();
     };
   }, 800);
   setTimeout(() => clearInterval(iv), 120000);
