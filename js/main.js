@@ -4938,7 +4938,7 @@ class DeadHorizon {
       return;
     }
     if (this.spectator && this.spectator.active) this.spectator.update(dt);
-    this.world.update(this.player.position, dt, this.camera);
+    this.world.update(this.player.position, dt);
     if (this.state === 'menu') {
       const prompt = document.getElementById('interact-prompt');
       if (prompt) prompt.classList.remove('show');

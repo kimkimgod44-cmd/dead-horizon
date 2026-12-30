@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { rotatedAabbExtents } from './collider-aabb.mjs';
 import { CONFIG } from './config.js';
 import { buildLandmarks } from './landmarks.js';
-import { buildMapaOriginal, MAP_ZONES } from './mapa-original.js';
 import { applyWind, noiseCanvases, shoreFoamData, WIND, WIND_K } from './wind.js';
 import { terrainH, activeMap, mapUrban, isWaterAt, SEA_LEVEL, zoneNameAt, mapInfo, reliefMask } from './terrain.js';
 const IMG_MAP = activeMap() !== 'original';
@@ -13,7 +12,10 @@ const WORLD_HALF = CHUNK_SIZE * CHUNK_GRID / 2;
 const VIEW_RADIUS = 3;
 const textureCache = new Map();
 const materialCache = new Map();
-const LANDMARK_ZONES = MAP_ZONES.filter((z) => z.clear).map((z) => ({ x: z.x, z: z.z, r: z.r * 0.92 }));
+const LANDMARK_ZONES = [
+  { x: 480, z: -520, r: 250 },
+  { x: -520, z: 520, r: 190 }
+];
 
 function mulberry32(seed) {
   return function () {
@@ -1347,10 +1349,13 @@ export function buildWorld(scene) {
         if (isWaterAt(x, z)) return 'MAR ABIERTO';
         return (zoneNameAt(x, z) || 'TIERRAS DEL INTERIOR').toUpperCase();
       }
-      let best = null, bd = 1e9;
-      for (const zn of MAP_ZONES) { const d = Math.hypot(x - zn.x, z - zn.z); if (d < zn.r && d < bd) { bd = d; best = zn.n; } }
-      if (best) return best;
-      return Math.hypot(x, z) > 620 ? 'NATURALEZA · 500 KM2' : 'AFUERAS DE LA CAPITAL';
+      if (Math.hypot(x - 480, z + 520) < 240) return 'AEROPUERTO · ZONA RESTRINGIDA';
+      if (Math.hypot(x + 520, z - 520) < 180) return 'BASE MILITAR';
+      const distance = Math.hypot(x, z);
+      if (distance < 230) return 'CENTRO URBANO';
+      if (x < -280 && z > 100) return 'DISTRITO INDUSTRIAL';
+      if (distance > 620) return 'BOSQUE PERIFÉRICO';
+      return 'AFUERAS';
     }
 
     get loadedElements() {
@@ -1362,7 +1367,6 @@ export function buildWorld(scene) {
 
   const streaming = new StreamingWorld();
   const landmarks = { turrets: [], jets: [], zones: [] };
-  let mapaOriginal = null;
   let generated = false, generating = null;
   const nextFrame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
 
@@ -1383,7 +1387,6 @@ export function buildWorld(scene) {
         onProgress(0.9, 'Colocando puntos de interés…');
         await nextFrame();
         try { Object.assign(landmarks, buildLandmarks(scene, streaming)); } catch (error) { console.warn('landmarks:', error); }
-        try { mapaOriginal = buildMapaOriginal(scene, streaming, zombieSpawns); } catch (error) { console.warn('mapa-original:', error); }
       }
       generated = true;
       onProgress(1, 'Mundo listo');
@@ -1404,8 +1407,7 @@ export function buildWorld(scene) {
     landmarks,
     worldSize: WORLD_HALF * 2,
     chunkSize: CHUNK_SIZE,
-    update: (position, dt, camera) => { streaming.update(position, dt); if (mapaOriginal) mapaOriginal.update(position, dt, camera); },
-    get mapaOriginal() { return mapaOriginal; },
+    update: (position, dt) => streaming.update(position, dt),
     getZone: (x, z) => streaming.getZone(x, z),
     getSurface: (x, z) => streaming.getSurface(x, z),
     getWater: (x, z) => streaming.getWater(x, z),
