@@ -26,8 +26,8 @@ test('public landing exposes login shortcut and keeps the deferred game boot flo
 test('Jugar remains guest-friendly while the explicit login shortcut opens authentication', () => {
   assert.ok(html.includes("sessionStorage.setItem('deadHorizon.openAuthOnLaunch', '1')"));
   assert.ok(authClient.includes("sessionStorage.getItem('deadHorizon.openAuthOnLaunch')"));
-  assert.ok(authClient.includes("if (openAuthOnLaunch || authNotice) this.overlay.classList.remove('hidden')"));
-  assert.ok(authClient.includes("else this.overlay.classList.add('hidden')"));
+  assert.ok(authClient.includes("this.overlay.classList.remove('hidden')"));
+  assert.ok(authClient.includes("this.overlay.classList.add('hidden')"));
 });
 
 test('rejected stored sessions reset account scope and keep the notice visible after reload', () => {

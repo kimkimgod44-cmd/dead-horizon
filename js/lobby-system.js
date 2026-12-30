@@ -923,7 +923,7 @@ export class LobbySystem {
     const ex = this.profileExtra;
     const banner = BANNERS.find((b) => b.id === ex.banner) || BANNERS[0];
     const bEl = document.getElementById('pf-banner');
-    if (bEl) bEl.style.background = banner.img ? `url('${banner.img}') center/cover no-repeat, ${banner.css}` : banner.css;
+    if (bEl) bEl.style.background = banner.img ? `url('${banner.img}') center/cover no-repeat #111` : banner.css;
     const desc = document.getElementById('pf-bio');
     if (desc && document.activeElement !== desc) desc.value = ex.bio || '';
     const picker = document.getElementById('pf-banner-picker');
