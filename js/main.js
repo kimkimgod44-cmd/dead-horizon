@@ -5719,6 +5719,58 @@ class DeadHorizon {
           }
         }
       }
+      // ===== Peso de escena (solo diagnóstico) + resolución dinámica =====
+      if (document.body.classList.contains('diagnostic-mode')) {
+        const info = this.renderer && this.renderer.info ? this.renderer.info.render : null;
+        const calls = info ? info.calls : 0;
+        const tris = info ? info.triangles : 0;
+        const zc = this.zombies && this.zombies.zombies ? this.zombies.zombies.length : 0;
+        const cells = this.urban && this.urban.cells ? this.urban.cells.size : 0;
+        const weight = Math.round(calls * 1.2 + tris / 18000 + zc * 3 + cells * 6);
+        if (!this._plwEls) {
+          this._plwEls = {
+            calls: document.getElementById('plw-calls'), tris: document.getElementById('plw-tris'),
+            zombies: document.getElementById('plw-zombies'), cells: document.getElementById('plw-cells'),
+            level: document.getElementById('plw-level')
+          };
+        }
+        const setW = (elW, v) => { if (elW && elW.textContent !== v) elW.textContent = v; };
+        setW(this._plwEls.calls, String(calls));
+        setW(this._plwEls.tris, tris >= 1000 ? Math.round(tris / 1000) + 'k' : String(tris));
+        setW(this._plwEls.zombies, String(zc));
+        setW(this._plwEls.cells, String(cells));
+        if (this._plwEls.level) {
+          const lvl = weight > 900 ? 'PESADO' : weight > 500 ? 'MEDIO' : 'LIGERO';
+          setW(this._plwEls.level, lvl + ' · ' + weight);
+          this._plwEls.level.style.color = weight > 900 ? '#ff4d5e' : weight > 500 ? '#ffb020' : '#c7ff3d';
+        }
+      }
+      // Resolución dinámica: escala sobre la resolución elegida en Ajustes
+      // (graphicsRatio), baja si FPS < 30 dos lecturas seguidas y recupera
+      // sobre 52. Al apagarla se restaura la resolución de Ajustes.
+      if (this.renderer && this.graphicsRatio) {
+        this._dynScale = this._dynScale == null ? 1 : this._dynScale;
+        if (this.dynamicResolution === false) {
+          this._dynLow = 0;
+          if (this._dynScale !== 1) {
+            this._dynScale = 1;
+            this.renderer.setPixelRatio(this.graphicsRatio);
+          }
+        } else {
+          if (fps < 30) {
+            this._dynLow = (this._dynLow || 0) + 1;
+            if (this._dynLow >= 2 && this._dynScale > 0.62) {
+              this._dynScale = Math.max(0.6, this._dynScale - 0.1);
+              this._dynLow = 0;
+            }
+          } else {
+            this._dynLow = 0;
+            if (fps > 52 && this._dynScale < 1) this._dynScale = Math.min(1, this._dynScale + 0.05);
+          }
+          const target = Math.max(0.4, this.graphicsRatio * this._dynScale);
+          if (Math.abs(this.renderer.getPixelRatio() - target) > 0.01) this.renderer.setPixelRatio(target);
+        }
+      }
       el.classList.toggle('warn', fps < 45 && fps >= 25);
       el.classList.toggle('bad', fps < 25);
       const th = this.fpsThreshold ?? 20;

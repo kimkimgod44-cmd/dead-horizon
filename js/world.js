@@ -757,12 +757,12 @@ export function buildWorld(scene) {
   moon.position.set(-48, 70, 26);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
-  moon.shadow.camera.left = -72;
-  moon.shadow.camera.right = 72;
-  moon.shadow.camera.top = 72;
-  moon.shadow.camera.bottom = -72;
+  moon.shadow.camera.left = -54;
+  moon.shadow.camera.right = 54;
+  moon.shadow.camera.top = 54;
+  moon.shadow.camera.bottom = -54;
   moon.shadow.camera.near = 10;
-  moon.shadow.camera.far = 180;
+  moon.shadow.camera.far = 140;
   moon.shadow.bias = -0.0005;
     moon.shadow.normalBias = 0.6;
   scene.add(moon);

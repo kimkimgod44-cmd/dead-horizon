@@ -776,7 +776,9 @@ export class ZombieManager {
     this.updateProjectiles(dt);
     this.updateGlow(dt);
 
+    const frameDt = dt;
     for (const z of this.zombies) {
+      dt = frameDt;
       const model = z.model;
       if (z.state === 'dead') {
         z.deadTimer += dt;
@@ -786,14 +788,22 @@ export class ZombieManager {
         if (model.userData.uxEyes) model.userData.uxEyes.color.setRGB(0.02, 0, 0);
         continue;
       }
-      // Zombies lejos y sin perseguir: piensan 1 de cada 4 fotogramas
+      // Zombies lejos (>45 m) y sin perseguir: IA 5 veces por segundo.
+      // Se acumula el dt saltado para que al actualizar se muevan lo que
+      // toca (antes avanzaban a 1/4 de velocidad por pensar 1 de 4 frames).
       if (z.state !== 'chase' && z.state !== 'attack') {
         const fdx = this.player.position.x - model.position.x;
         const fdz = this.player.position.z - model.position.z;
         if (fdx * fdx + fdz * fdz > 2025) {
-          z._farTick = (z._farTick || 0) + 1;
-          if (z._farTick % 4 !== 0) continue;
+          z._farAcc = (z._farAcc || 0) + frameDt;
+          if (z._farAcc < 0.2) continue;
+          dt = Math.min(z._farAcc, 0.35);
+          z._farAcc = 0;
+        } else {
+          z._farAcc = 0;
         }
+      } else {
+        z._farAcc = 0;
       }
       if (z.bleedTime > 0) {
         const frameTime = Number.isFinite(dt) && dt > 0 ? dt : 0;

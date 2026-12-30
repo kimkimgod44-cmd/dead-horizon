@@ -3253,3 +3253,16 @@ body.diagnostic-mode .perf-live {
     touch-action: manipulation;
   }
 }
+.perf-weight{display:none}
+body.diagnostic-mode .perf-weight{
+  display:block!important; position:fixed; top:64px; left:8px; z-index:70;
+  background:rgba(10,14,12,.9); border:1px solid rgba(199,255,61,.25);
+  border-radius:10px; padding:8px 10px; min-width:170px;
+}
+.perf-weight .pw-head{display:flex;justify-content:space-between;align-items:center;
+  font-size:9px;font-weight:900;letter-spacing:.5px;color:#9aa392;margin-bottom:6px}
+.perf-weight .pw-head b{font-size:10px;color:#c7ff3d}
+.perf-weight .pw-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.perf-weight .pw-grid div{background:rgba(255,255,255,.04);border-radius:6px;padding:4px 6px}
+.perf-weight .pw-grid small{display:block;font-size:7px;color:#7f8a76;letter-spacing:.5px}
+.perf-weight .pw-grid b{font-size:12px;color:#e8ecdf}
