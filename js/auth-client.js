@@ -59,6 +59,7 @@ export class AuthClient {
       if (this.form) this.form.style.display = 'none';
       this.showMessage('Comprobando tu sesion...', false);
     }
+    if (!this.token) document.body.classList.add('auth-ready');
     if (authNotice) this.showMessage(authNotice);
     new MutationObserver(() => {
       if (!this.authed && this.overlay.classList.contains('hidden')) this.overlay.classList.remove('hidden');

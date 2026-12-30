@@ -406,3 +406,7 @@ body:has(#cinematic-overlay.active) #hud,body:has(#cinematic-overlay.active) .to
  .touch-actions{transform:scale(.86);transform-origin:bottom right}
 }
 #dh-pass-btn~#dh-pass-btn,#dh-wheel-btn~#dh-wheel-btn{display:none!important}
+
+/* Login no parpadea con sesión */
+#modal-auth .auth-form{visibility:hidden}
+body.auth-ready #modal-auth .auth-form{visibility:visible}
