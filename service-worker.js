@@ -1,4 +1,4 @@
-const VERSION='dh-v62-183-armas-detalle-realismo-2026-12-30';
+const VERSION='dh-v62-184-agarre-manos-vacias-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

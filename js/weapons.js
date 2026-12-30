@@ -42,6 +42,7 @@ export class WeaponSystem {
     this.loadout = this.readLoadout();
     this.levels = this.readLevels();
     this.currentIndex = Math.max(0, this.weapons.findIndex((x) => x.id === this.loadout[0]));
+    this.holstered = false; // true = arma guardada, manos vacías (sin arma a la mano)
     this.cooldown = 0;
     this.reloadTimer = 0;
     this.models = {};
@@ -162,7 +163,30 @@ export class WeaponSystem {
   }
 
   get canFire() {
-    return this.cooldown <= 0 && this.reloadTimer <= 0 && this.current.ammo > 0 && this.player.alive;
+    return !this.holstered && this.cooldown <= 0 && this.reloadTimer <= 0 && this.current.ammo > 0 && this.player.alive;
+  }
+
+  // Guardar el arma: manos vacías, sin arma visible en mano ni espalda.
+  holster() {
+    if (this.holstered) return false;
+    this.holstered = true;
+    this.reloadTimer = 0;
+    this.player.weaponParts = null;
+    this.player.weaponBox = null;
+    if (this.player.setUnarmed) this.player.setUnarmed(true);
+    else if (this.player.weaponMount) {
+      while (this.player.weaponMount.children.length) this.player.weaponMount.remove(this.player.weaponMount.children[0]);
+    }
+    return true;
+  }
+
+  // Volver a sacar el arma actual a la mano.
+  drawCurrent() {
+    if (!this.holstered) return false;
+    this.holstered = false;
+    if (this.player.setUnarmed) this.player.setUnarmed(false);
+    this.attachCurrent();
+    return true;
   }
 
   get isReloading() {
@@ -223,6 +247,12 @@ export class WeaponSystem {
   }
 
   attachCurrent() {
+    if (this.holstered) { // guardada: nada en la mano aunque se reintente adjuntar
+      this.player.weaponParts = null;
+      if (this.player.setUnarmed) this.player.setUnarmed(true);
+      return;
+    }
+    if (this.player.setUnarmed) this.player.setUnarmed(false);
     if (this.player.setWeaponClass) this.player.setWeaponClass(this.current.class, this.current.id);
     const source = this.models[this.current.id];
     if (!source) return;
@@ -274,7 +304,10 @@ export class WeaponSystem {
   }
 
   switchTo(index) {
-    if (index < 0 || index >= this.weapons.length || index === this.currentIndex) return false;
+    if (index < 0 || index >= this.weapons.length) return false;
+    if (index === this.currentIndex && !this.holstered) return false;
+    this.holstered = false;
+    if (this.player.setUnarmed) this.player.setUnarmed(false);
     this.currentIndex = index;
     this.cooldown = 0.22;
     this.reloadTimer = 0;
@@ -308,6 +341,7 @@ export class WeaponSystem {
   }
 
   reload() {
+    if (this.holstered) return false; // sin arma a la mano no se recarga aire
     const weapon = this.current;
     const stats = this.currentStats;
     if (this.reloadTimer > 0 || weapon.ammo >= stats.magazine || weapon.reserveAmmo <= 0 || !this.player.alive) return false;
@@ -321,6 +355,7 @@ export class WeaponSystem {
   exportData() {
     return {
       currentIndex: this.currentIndex,
+      holstered: this.holstered,
       weapons: this.weapons.map((weapon) => ({
         id: weapon.id,
         ammo: weapon.ammo,
@@ -333,6 +368,7 @@ export class WeaponSystem {
   importData(data) {
     if (!data) return;
     if (Number.isInteger(data.currentIndex)) this.currentIndex = Math.max(0, Math.min(this.weapons.length - 1, data.currentIndex));
+    this.holstered = data.holstered === true; // partidas viejas sin el campo: arma en mano, como antes
     if (Array.isArray(data.weapons)) {
       for (const saved of data.weapons) {
         const weapon = this.weapons.find((item) => item.id === saved.id);
@@ -357,6 +393,7 @@ export class WeaponSystem {
   }
 
   reset() {
+    this.holstered = false;
     this.currentIndex = this.slotIndex(0);
     this.cooldown = 0;
     this.reloadTimer = 0;

@@ -1681,8 +1681,11 @@ class DeadHorizon {
         this.switchWeapon(Number(e.code.slice(-1)) - 1);
       }
       if (this.state === 'playing' && e.code === 'Digit4') this.equipMelee();
+      if (this.state === 'playing' && (e.code === 'Digit5' || e.code === 'Digit0')) this.toggleUnarmed();
       if (this.state === 'playing' && e.code === 'KeyC') this.cycleMelee();
-      if (this.state === 'playing' && e.code === 'KeyG' && !this.bases.buildMode) this.meleeAttack(true);
+      if (this.state === 'playing' && e.code === 'KeyG' && !this.bases.buildMode) {
+        if (this.unarmedNow()) this.fistAttack(true); else this.meleeAttack(true);
+      }
     });
     document.querySelectorAll('[data-weapon]').forEach((btn) => {
       btn.addEventListener('click', () => this.switchWeapon(Number(btn.dataset.weapon)));
@@ -1690,9 +1693,12 @@ class DeadHorizon {
     document.querySelectorAll('[data-melee]').forEach((btn) => {
       btn.addEventListener('click', () => this.equipMelee());
     });
+    document.querySelectorAll('[data-unarmed]').forEach((btn) => {
+      btn.addEventListener('click', () => this.toggleUnarmed());
+    });
     document.getElementById('btn-melee-heavy')?.addEventListener('pointerdown', (event) => {
       event.preventDefault();
-      this.meleeAttack(true);
+      if (this.unarmedNow()) this.fistAttack(true); else this.meleeAttack(true);
     });
     document.addEventListener('pointerdown', (event) => {
       if (event.target.closest('.screen button')) this.audio.uiClick();
@@ -2953,8 +2959,37 @@ class DeadHorizon {
     this.updateHUD();
   }
 
+  // Sin arma a la mano: ni de fuego ni cuerpo a cuerpo equipada.
+  unarmedNow() { return !this.melee.active && this.weapons.holstered; }
+
+  // Guardar el arma a manos vacías y volver a sacarla (botón 5 MANOS,
+  // tecla 5/0, o tocar otra vez la ranura del arma que ya llevas).
+  toggleUnarmed() {
+    if (!this.player.alive || this.drivingVehicle) return;
+    if (this.unarmedNow()) {
+      this.weapons.drawCurrent();
+      this.player.playAction('draw', this.player.weaponPose().draw);
+      this.audio.weaponSwitch();
+      this.inventoryUI.showToast(`${this.weapons.current.name} en mano.`, 1800);
+    } else {
+      if (this.melee.active) { this.melee.deactivate(); this.hud.classList.remove('melee'); }
+      this.weapons.holster();
+      if (this.sights && this.sights.aiming) this.sights.toggleAim(false);
+      this.player.playAction('holster', 0.55);
+      this.audio.weaponSwitch();
+      this.inventoryUI.showToast('Manos vacías. F golpear · G golpe fuerte · Q bloquear · 5 sacar arma.', 2600);
+    }
+    this.input.actions.fire = false;
+    this.updateHUD();
+  }
+
   switchWeapon(index) {
     const wasMelee = this.melee.active;
+    // Tocar otra vez la ranura del arma en mano la guarda (manos vacías).
+    if (!wasMelee && !this.weapons.holstered && this.weapons.slotIndex(index) === this.weapons.currentIndex) {
+      this.toggleUnarmed();
+      return;
+    }
     if (wasMelee) {
       this.melee.deactivate();
       this.hud.classList.remove('melee');
@@ -2970,6 +3005,7 @@ class DeadHorizon {
 
   equipMelee() {
     if (!this.player.alive || this.drivingVehicle) return;
+    this.weapons.holstered = true; // el arma de fuego queda guardada mientras va la de cuerpo a cuerpo
     this.melee.equip(); this.player.playAction('draw',0.65);
     this.audio.weaponSwitch();
     this.hud.classList.add('melee');
@@ -2980,6 +3016,7 @@ class DeadHorizon {
 
   cycleMelee() {
     if (!this.player.alive || this.drivingVehicle) return;
+    this.weapons.holstered = true;
     this.melee.cycle();
     this.hud.classList.add('melee');
     this.inventoryUI.showToast(`Arma cuerpo a cuerpo: ${this.melee.current.name}.`, 2000);
@@ -3018,9 +3055,50 @@ class DeadHorizon {
     }
   }
 
+  // Puñetazo a manos vacías: mismo combo/bloqueo que cuerpo a cuerpo, sin arma.
+  fistAttack(heavy = false) {
+    if (!this.unarmedNow() || !this.player.alive || this.drivingVehicle) return;
+    const now = performance.now() / 1000;
+    if (now < (this._fistCdUntil || 0)) return;
+    const cost = heavy ? 14 : 6;
+    if (this.player.stamina < cost) return;
+    this.player.stamina = Math.max(0, this.player.stamina - cost);
+    this._fistCdUntil = now + (heavy ? 0.72 : 0.36);
+    this._fistCombo = heavy ? 0 : ((this._fistCombo || 0) + 1) % 3;
+    const combo = heavy ? 0 : this._fistCombo;
+    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    this.player.group.rotation.y = this.yaw + Math.PI;
+    this.player.triggerCombatAction(heavy, combo, heavy ? 0.72 : 0.36);
+    this.audio?.meleeSwing?.(heavy);
+    const range = heavy ? 2.0 : 1.85;
+    const damage = (heavy ? 24 : 13) * (1 + combo * 0.16) * (this.player.meleeMult || 1);
+    let hitAny = false;
+    for (const zombie of this.zombies.zombies) {
+      if (zombie.state === 'dead') continue;
+      const dx = zombie.model.position.x - this.player.position.x;
+      const dz = zombie.model.position.z - this.player.position.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance > range + 0.4) continue;
+      const dot = (dx / (distance || 1)) * forward.x + (dz / (distance || 1)) * forward.z;
+      if (dot < Math.cos(1.15 / 2)) continue;
+      const direction = new THREE.Vector3(dx, 0, dz).normalize();
+      this.zombies.damage(zombie, damage, {
+        zone: 'torso', direction,
+        point: zombie.model.position.clone().setY(1.1),
+        stagger: heavy ? 1.0 : 0.4, bleed: 0
+      });
+      zombie.model.position.addScaledVector(direction, heavy ? 0.3 : 0.12);
+      hitAny = true;
+      break; // un puño, un infectado
+    }
+    if (hitAny) { this.showHitMarker(false); this.shakeTime = Math.max(this.shakeTime, heavy ? 0.1 : 0.05); }
+    this.updateHUD();
+  }
+
   shoot() {
     this._tutFired = true;
     if (!this.player.alive) return;
+    if (this.unarmedNow()) { this.fistAttack(false); return; }
     if (this.input.actions.reload) {
       this.reload();
       return;
@@ -3259,6 +3337,7 @@ class DeadHorizon {
   }
 
   reload() {
+    if (this.unarmedNow()) { this.fistAttack(true); return; } // recargar sin arma = golpe fuerte, sin aire
     if (this.weapons.reload()) {
       this._reloadStage = 0;
       this.updateHUD();
@@ -3394,6 +3473,12 @@ class DeadHorizon {
       if (combo) combo.textContent = this.melee.comboTimer > 0 && this.melee.comboStep > 0 ? `COMBO ×${this.melee.comboStep + 1}` : '';
       document.getElementById('melee-name').textContent = melee.name;
       document.getElementById('melee-class').textContent = this.melee.blocking ? 'GUARDIA ACTIVA' : melee.class.toUpperCase();
+    } else if (this.unarmedNow()) {
+      if (ammoLabel) ammoLabel.textContent = 'SIN ARMA';
+      document.getElementById('ammo-text').textContent = '○';
+      document.getElementById('ammo-reserve').textContent = '';
+      document.getElementById('weapon-name').textContent = 'Manos vacías';
+      document.getElementById('weapon-class').textContent = 'Puños';
     } else {
       if (ammoLabel) ammoLabel.textContent = 'MUNICIÓN';
       document.getElementById('ammo-text').textContent = this.weapons.isReloading ? '···' : weapon.ammo;
@@ -3407,11 +3492,15 @@ class DeadHorizon {
       const lvl = w ? this.weapons.levelOf(w.id) : 0;
       const label = w ? `<b>${index + 1}</b> ${w.name}${lvl ? ' <i class="wlv">Nv' + lvl + '</i>' : ''}` : '';
       if (btn.dataset.lbl !== label) { btn.dataset.lbl = label; btn.innerHTML = label; }
-      btn.classList.toggle('active', !this.melee.active && w && w === this.weapons.current);
+      btn.classList.toggle('active', !this.melee.active && !this.weapons.holstered && w && w === this.weapons.current);
     });
     document.querySelectorAll('[data-melee]').forEach((btn) => {
       btn.classList.toggle('active', this.melee.active);
     });
+    document.querySelectorAll('[data-unarmed]').forEach((btn) => {
+      btn.classList.toggle('active', this.unarmedNow());
+    });
+    this.hud.classList.toggle('unarmed', this.unarmedNow());
     document.getElementById('kill-text').textContent = this.zombies.kills;
     const alive = this.zombies.aliveCount;
     const tracker = this.missions?.tracker;
@@ -4834,7 +4923,8 @@ class DeadHorizon {
       return;
     }
     this.player.reloadProgress = this.weapons.reloadProgress;
-    this.player.aiming = !!(this.sights && this.sights.aiming) && !this.melee.active;
+    this.player.aiming = !!(this.sights && this.sights.aiming) && !this.melee.active && !this.unarmedNow();
+    if (this.unarmedNow() && this.sights && this.sights.aiming) this.sights.toggleAim(false);
     {
       const rp = this.weapons.reloadProgress;
       if (rp <= 0) this._reloadStage = 0;
@@ -5127,6 +5217,15 @@ class DeadHorizon {
 
     this.buildCooldown = Math.max(0, this.buildCooldown - dt);
     this.melee.update(dt, this.input.actions.block && this.melee.active && !this.bases.buildMode);
+    if (this.unarmedNow()) {
+      // Bloqueo con los puños en guardia, igual que con arma cuerpo a cuerpo.
+      const blocking = Boolean(this.input.actions.block && this.player.alive && this.player.stamina > 0 && !this.bases.buildMode);
+      this.player.isBlocking = blocking;
+      if (blocking) {
+        this.player.stamina = Math.max(0, this.player.stamina - 6 * dt);
+        this.player.blockReduction = 0.62;
+      } else this.player.blockReduction = 0;
+    }
     if (this.bases.buildMode) {
       this.bases.updateGhost(this.player.position, this.player.group.rotation.y);
       if (this.input.actions.reload) {

@@ -143,7 +143,17 @@ export class MeleeSystem {
 
   attach() {
     if (this.visual) this.player.weaponMount?.remove(this.visual);
-    this.visual = makeWeaponMesh(this.current);
+    // La malla se construye con la hoja hacia -Z y el arma de fuego hacia +Z;
+    // se gira media vuelta y se centra la empuñadura en la palma.
+    const gripZ = { knife: 0.15, machete: 0.17, bat: 0.10, axe: 0.12 }[this.current.id] ?? 0.14;
+    const inner = makeWeaponMesh(this.current);
+    inner.position.set(0, 0, 0);
+    inner.rotation.set(0, Math.PI, 0);
+    inner.position.z = gripZ;
+    this.visual = new THREE.Group();
+    this.visual.name = 'MeleeHolder';
+    this.visual.add(inner);
+    if (this.player.setUnarmed) this.player.setUnarmed(false);
     if (this.player.setWeaponClass) this.player.setWeaponClass('Cuerpo a cuerpo', this.current.id);
     this.player.attachWeapon(this.visual);
   }
@@ -222,11 +232,11 @@ export class MeleeSystem {
         const progress = 1 - this.swingTime / (this.swingDuration || 1);
         const swing = Math.sin(progress * Math.PI);
         this.visual.rotation.z = -swing * (this.swingTime > this.swingDuration * 0.5 ? 0.9 : 0.25);
-        this.visual.rotation.x = -0.35 + swing * 1.15;
+        this.visual.rotation.x = swing * 1.15;
       }
     } else if (this.visual) {
       this.visual.rotation.z *= Math.pow(0.001, dt);
-      this.visual.rotation.x += (-0.35 - this.visual.rotation.x) * Math.min(1, dt * 10);
+      this.visual.rotation.x += (0 - this.visual.rotation.x) * Math.min(1, dt * 10);
     }
 
     this.blocking = Boolean(blocking && this.active && this.player.alive && this.player.stamina > 0);

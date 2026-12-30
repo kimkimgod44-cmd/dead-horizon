@@ -525,7 +525,7 @@ body:not(.mobile) #mobile-controls{display:none!important}
 #hud.melee #melee-hint{display:block}
 #hud.melee #horde-hud{top:246px}
 .mobile-only,.melee-only{display:none!important}
-#hud.melee .melee-only{display:inline-flex!important}
+#hud.melee .melee-only,#hud.unarmed .melee-only{display:inline-flex!important}
 @media (max-width:760px){
   #melee-hud{right:14px;top:120px;width:118px;padding:6px 8px}
   #melee-hud strong{font-size:11px}

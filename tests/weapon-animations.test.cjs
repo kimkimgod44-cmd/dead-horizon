@@ -31,3 +31,27 @@ test('detalle y realismo: piezas moviles del arma y casquillo', () => {
     assert.ok(player.toLowerCase().includes(token.toLowerCase()), token);
   assert.ok(weapons.includes('weaponParts'));
 });
+test('agarre: ancla con cañón al frente y poses medidas por clase', () => {
+  // Con -PI/2 el cañón apuntaba hacia atrás y el arma quedaba boca abajo.
+  assert.ok(player.includes('weaponMount.rotation.set(Math.PI/2,0,0)'));
+  assert.ok(!player.includes('weaponMount.rotation.set(-Math.PI/2'));
+  for (const token of ['yawR', 'yawL', 'torsoY:0.55', 'mount:[0,-0.29,0.28]'])
+    assert.ok(player.includes(token), token);
+  // Leo/Kai/Aria/Elfa conservan su modelo: el GLB genérico no les quita las poses
+  assert.ok(player.includes('parts?.v7) return false'));
+});
+test('sin arma: guardar a manos vacías y mismas animaciones', () => {
+  const index = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  for (const token of ['setUnarmed', 'applyUnarmedPose', 'applyFistGuard', 'relaxFingers', "'holster'"])
+    assert.ok(player.includes(token), token);
+  for (const token of ['holstered', 'holster()', 'drawCurrent()', 'data.holstered === true'])
+    assert.ok(weapons.includes(token), token);
+  // sin arma no se dispara, no se recarga aire y no se apunta con mira
+  assert.ok(weapons.includes('!this.holstered && this.cooldown'));
+  assert.ok(weapons.includes('if (this.holstered) return false; // sin arma'));
+  for (const token of ['toggleUnarmed', 'unarmedNow', 'fistAttack', 'Manos vacías', 'data-unarmed'])
+    assert.ok(main.includes(token) || index.includes(token), token);
+  assert.ok(index.includes('data-unarmed="1"'));
+  // cuerpo a cuerpo centrado en la palma y hoja al frente
+  assert.ok(melee.includes('Math.PI, 0') && melee.includes('gripZ'));
+});
