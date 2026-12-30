@@ -238,7 +238,7 @@ export class WeaponSystem {
     try {
       model.updateMatrixWorld(true);
       const pbox = new THREE.Box3().setFromObject(model);
-      holder.add(buildClassKit(this.current, pbox));
+      const kit = buildClassKit(this.current, pbox); holder.add(kit); this.player.weaponParts = kit.userData.parts; this.player.weaponBox = kit.userData.box;
     } catch (error) { /* el modelo base sigue funcionando */ }
     for (const slot of MOD_SLOTS) {
       const modId = this.current.mods[slot];

@@ -20,3 +20,14 @@ test('animaciones por tipo de arma: sostener, apuntar, disparar, recargar, cambi
   assert.ok(weapons.includes('setWeaponClass(this.current.class'));
   assert.ok(melee.includes("setWeaponClass('Cuerpo a cuerpo'"));
 });
+test('detalle y realismo: piezas moviles del arma y casquillo', () => {
+  const kit = fs.readFileSync(path.join(__dirname, '../js/pixel-arsenal.js'), 'utf8');
+  for (const token of ["part('slide'","part('pump'","part('bolt'","part('magazine'","part('belt'","part('charge'","part('shell'",
+    'Puerto de expulsión','selector de fuego','Guardamonte','Freno de boca','correa','Bípode','Guardamanos ventilado','Empuñadura estriada'])
+    assert.ok(kit.includes(token), token);
+  // escopeta sin riel/alza optica: solo punto de mira
+  assert.ok(kit.includes("cls !== 'Escopeta'"));
+  for (const token of ['animateWeaponParts','curlFingers','Casquillo expulsado','balanceo'])
+    assert.ok(player.toLowerCase().includes(token.toLowerCase()), token);
+  assert.ok(weapons.includes('weaponParts'));
+});

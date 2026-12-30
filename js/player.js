@@ -334,6 +334,14 @@ export class Player {
         if (parts.foreR) parts.foreR.rotation.x -= cyc * 0.22;
       }
     }
+    if (aim > 0) {
+      const swayT = this.walkTime * 1.35;
+      const swayAmp = (this.weaponClass === 'Francotirador' ? 0.016 : 0.010) * aim;
+      parts.arms[1].rotation.x += Math.sin(swayT) * swayAmp;
+      parts.arms[1].rotation.z += Math.sin(swayT * 0.5) * swayAmp * 0.8;
+      parts.arms[0].rotation.x += Math.sin(swayT) * swayAmp * 0.8;
+    }
+    this.curlFingers(parts);
     parts.torso.rotation.y = pose.torsoY * (0.55 + aim * 0.65);
     if (parts.head) {
       parts.head.rotation.z = pose.headZ * aim;
@@ -416,6 +424,64 @@ export class Player {
       parts.legs[1].rotation.x = -stride * 0.35;
     }
     this.model.position.y = moving ? Math.abs(Math.sin(this.walkTime)) * 0.02 : 0;
+  }
+
+  curlFingers(parts) {
+    const grip = { 'Pistola': [1, 0.95], 'Ametralladora': [1, 0.8], 'Francotirador': [0.95, 0.55] }[this.weaponClass] || [1, 0.85];
+    [[parts.handR, grip[0]], [parts.handL, grip[1]]].forEach(([hand, c]) => {
+      if (!hand?.userData?.fingers) return;
+      hand.userData.fingers.forEach(([a, b], i) => {
+        const v = 1 + 0.06 * (i - 1.5);
+        a.rotation.x = -(0.10 + c * 1.15) * v;
+        b.rotation.x = -(0.10 + c * 1.25) * v;
+      });
+      if (hand.userData.thumb) hand.userData.thumb.rotation.x = -0.35 - c * 0.5;
+    });
+  }
+  // Piezas reales del arma: corredera, bomba, cerrojo, palanca, cargador,
+  // cinta y casquillo expulsado, sincronizadas con disparo y recarga.
+  animateWeaponParts() {
+    const parts = this.weaponParts; if (!parts) return;
+    const box = this.weaponBox || { L: 0.5, H: 0.15, W: 0.06 };
+    const cycP = this.cycleTimer > 0 ? 1 - this.cycleTimer / (this.cycleDur || 1) : 0;
+    const cyc = Math.sin(Math.min(1, Math.max(0, cycP)) * Math.PI);
+    const kick = Math.min(1, this.recoilKick * 2.2);
+    const r = this.reloadProgress;
+    const seg = (a, b) => { const x = Math.min(1, Math.max(0, (r - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const set = (o, dx, dy, dz, rz = 0) => { if (!o) return; const b = o.userData.base; o.position.set(b.x + dx, b.y + dy, b.z + dz); if (rz) o.rotation.z = rz; };
+    // Corredera/palanca retroceden al disparar y al montar en recarga
+    const rack = r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.78) / 0.18)) * Math.PI) : 0;
+    set(parts.slide, 0, 0, -box.L * 0.09 * Math.max(kick, rack));
+    set(parts.charge, 0, 0, -box.L * 0.07 * Math.max(kick * 0.8, rack));
+    // Bomba de escopeta tras el disparo y al final de recargar
+    const pumpAmt = this.weaponClass === 'Escopeta' ? Math.max(cyc, r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.8) / 0.18)) * Math.PI) : 0) : 0;
+    set(parts.pump, 0, 0, -box.L * 0.11 * pumpAmt);
+    // Cerrojo: sube, retrocede y vuelve
+    if (parts.bolt) {
+      const boltAmt = Math.max(cyc, r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.66) / 0.3)) * Math.PI) : 0);
+      set(parts.bolt, box.W * 0.1 * boltAmt, box.H * 0.08 * boltAmt, -box.L * 0.1 * boltAmt, -0.7 * boltAmt);
+    }
+    // Cargador sale y entra en la recarga (no escopeta)
+    if (parts.magazine) {
+      const magOut = r > 0 ? seg(0.14, 0.4) - seg(0.46, 0.7) : 0;
+      set(parts.magazine, 0, -box.H * 0.85 * magOut, -box.L * 0.02 * magOut);
+      parts.magazine.visible = magOut < 0.92;
+    }
+    // Cinta de ametralladora avanza al disparar y se recoloca al recargar
+    if (parts.belt) {
+      const feed = kick * 0.5 + (r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.5) / 0.35)) * Math.PI) * 0.6 : 0);
+      set(parts.belt, -box.W * 0.12 * feed, -box.H * 0.1 * feed, box.L * 0.03 * feed);
+    }
+    // Casquillo expulsado con arco y giro
+    if (parts.shell) {
+      const sp = this.cycleTimer > 0 ? cycP : (kick > 0.25 ? 1 - kick : 1);
+      if (sp < 0.85 && (this.cycleTimer > 0 || kick > 0.25)) {
+        parts.shell.visible = true;
+        const b = parts.shell.userData.base;
+        parts.shell.position.set(b.x + box.W * 1.6 * sp, b.y + box.H * (1.1 * sp - 1.7 * sp * sp), b.z - box.L * 0.05 * sp);
+        parts.shell.rotation.set(sp * 9, 0, sp * 6);
+      } else parts.shell.visible = false;
+    }
   }
   triggerRecoil(amount = 0.22) {
     amount *= this.weaponPose().recoil;
@@ -544,6 +610,7 @@ export class Player {
 
     this.group.position.copy(this.position);
     this.animate(dt, moving, wantSprint);
+    this.animateWeaponParts();
     this.crouchAmt += ((this.crouching ? 1 : 0) - this.crouchAmt) * Math.min(1, dt * 9);
     if (this.crouchAmt < 0.002) this.crouchAmt = 0;
     if (this.crouchAmt > 0 || this._crouchApplied) {
