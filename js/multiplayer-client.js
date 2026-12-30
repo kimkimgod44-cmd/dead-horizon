@@ -306,6 +306,15 @@ export class MultiplayerClient {
   }
 
   handleMessage(msg) {
+    if (msg.type === 'server_full') {
+      // Servidor lleno (100 jugadores): avisar una vez por minuto, sin inundar.
+      const now = Date.now();
+      if (!this._serverFullAt || now - this._serverFullAt > 60000) {
+        this._serverFullAt = now;
+        this.emit('room_error', { error: msg.error || 'Servidor lleno: ya hay 100 jugadores conectados. Intenta en unos minutos.' });
+      }
+      return;
+    }
     if (msg.type === 'room_invite') {
       this._showInvite(msg.from, msg.code);
       return;

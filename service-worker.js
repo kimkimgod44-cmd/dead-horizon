@@ -1,4 +1,4 @@
-const VERSION='dh-v62-187-limpieza-ui-pro-2026-12-30';
+const VERSION='dh-v62-188-limite-100-jugadores-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
