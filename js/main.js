@@ -2962,7 +2962,7 @@ class DeadHorizon {
     const changed = this.weapons.switchTo(this.weapons.slotIndex(index));
     if (wasMelee && !changed) this.weapons.attachCurrent();
     if (changed || wasMelee) {
-      this.player.playAction('draw',0.65); this.audio.weaponSwitch();
+      this.player.playAction('draw', this.player.weaponPose().draw); this.audio.weaponSwitch();
       this.input.actions.fire = false;
       this.updateHUD();
     }
@@ -4834,6 +4834,7 @@ class DeadHorizon {
       return;
     }
     this.player.reloadProgress = this.weapons.reloadProgress;
+    this.player.aiming = !!(this.sights && this.sights.aiming) && !this.melee.active;
     {
       const rp = this.weapons.reloadProgress;
       if (rp <= 0) this._reloadStage = 0;

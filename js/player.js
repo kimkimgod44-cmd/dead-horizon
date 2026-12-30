@@ -48,7 +48,7 @@ export class Player {
     this.windVec = null;
     this.crouching = false;
     this.crouchAmt = 0;
-    this.reloadProgress = 0; this.pickupAnimTimer=0; this.grabAnimTimer=0; this.aiming=false;
+    this.reloadProgress = 0; this.pickupAnimTimer=0; this.grabAnimTimer=0; this.aiming=false; this.weaponClass='Fusil'; this.weaponId=''; this.cycleTimer=0; this.cycleDur=0;
     this.attackAnimTimer = 0;
     this.attackAnimDuration = 0;
     this.attackHeavy = false;
@@ -244,8 +244,14 @@ export class Player {
       case 'eat': R.rotation.set(-2.25*k,0,-0.35*k); L.rotation.set(-0.8,0,0.35); if(H)H.rotation.x=0.18*k; break;
       case 'drink': case 'water': R.rotation.set(-2.5*k,0,-0.25*k); L.rotation.set(-0.6,0,0.3); if(H)H.rotation.x=-0.35*k; break;
       case 'throw': T.rotation.y=-0.5*k+0.7*Math.max(0,p-0.45); R.rotation.x=-2.6*k+2.2*Math.max(0,p-0.45); L.rotation.x=-0.7; break;
-      case 'draw': case 'grab': R.rotation.set(-0.4-1.0*k,0,-0.7*k); L.rotation.set(-0.5-0.8*k,0,0.45*k); bend(0.12); break;
-      case 'hold': R.rotation.set(-1.25,0,-0.14); L.rotation.set(-1.12,0,0.3); break;
+      case 'draw': case 'grab': { const pose=this.weaponPose(); const fromHip=this.weaponClass==='Pistola'; const heavy=this.weaponClass==='Ametralladora'||this.weaponClass==='Francotirador';
+        // Pistola sale de la cadera; armas largas bajan del hombro/espalda; las pesadas a dos manos.
+        R.rotation.set((fromHip?-0.25:-2.15)*(1-k)+pose.holdR[0]*k,0,(fromHip?-0.85:-0.35)*(1-k)+pose.holdR[1]*k);
+        L.rotation.set((heavy?-1.9:-0.45)*(1-k)+pose.holdL[0]*k,0,0.55*(1-k)+pose.holdL[1]*k);
+        if(parts.foreR)parts.foreR.rotation.x=-0.9*(1-k)+pose.foreR*k;
+        if(parts.foreL)parts.foreL.rotation.x=-0.9*(1-k)+pose.foreL*k;
+        T.rotation.y=pose.torsoY*k-0.3*Math.sin(p*Math.PI); bend(heavy?0.22:0.10); break; }
+      case 'hold': this.applyHoldPose(parts,0,0,0,false); break;
       case 'interact': case 'open': R.rotation.set(-1.35*k,0,-0.2); L.rotation.set(-0.65*k,0,0.25); bend(0.22); break;
       case 'revive': bend(0.95); R.rotation.x=-1.2+0.25*s; L.rotation.x=-1.2-0.25*s; break;
       case 'wave': R.rotation.set(-2.7,0,-0.5+0.45*s); L.rotation.x=-0.25; break;
@@ -253,9 +259,9 @@ export class Player {
       case 'pose': T.rotation.y=-0.35*k; R.rotation.set(-1.45,0,-0.55); L.rotation.set(-0.45,0,0.85); break;
       case 'spin': T.rotation.y=p*Math.PI*2; R.rotation.set(-1.5,0,-1.1); L.rotation.set(-1.5,0,1.1); break;
       case 'bleed': bend(0.45); R.rotation.set(-1.4,0,-0.8); L.rotation.set(-1.2,0,0.75); break;
-      case 'shoot': R.rotation.set(-1.5-this.recoilKick,0,-0.12); L.rotation.set(-1.42,0,0.2); if(parts.foreR)parts.foreR.rotation.x=-0.12; if(parts.foreL)parts.foreL.rotation.x=-0.18; break;
-      case 'aim': case 'sights': R.rotation.set(-1.52,0,-0.1); L.rotation.set(-1.48,0,0.16); if(H)H.rotation.x=-0.06; if(parts.foreR)parts.foreR.rotation.x=-0.08; if(parts.foreL)parts.foreL.rotation.x=-0.12; break;
-      case 'reload': R.rotation.set(-1.15+0.35*k,0,-0.15); L.rotation.set(-1.0-0.7*Math.sin(p*Math.PI*2),0,0.35); if(H)H.rotation.x=0.16*k; break;
+      case 'shoot': this.applyHoldPose(parts,0.65,0,0,false); break;
+      case 'aim': case 'sights': this.applyHoldPose(parts,1,0,0,false); break;
+      case 'reload': this.applyReloadPose(parts,p,false); break;
       case 'pickup': bend(0.75); R.rotation.set(-0.5-1.0*k,0,-0.25); L.rotation.set(-0.45-0.7*k,0,0.3); break;
       case 'block': R.rotation.set(-1.55,0,-0.45); L.rotation.set(-1.55,0,0.45); if(parts.foreR)parts.foreR.rotation.x=-1.15; if(parts.foreL)parts.foreL.rotation.x=-1.15; break;
       case 'crouch': bend(0.5); parts.legs[0].rotation.x=0.75*k; parts.legs[1].rotation.x=-0.55*k; R.rotation.x=-1.2; L.rotation.x=-1.05; break;
@@ -267,7 +273,154 @@ export class Player {
     if(a.t<=0)this.actionAnim=null;
     return true;
   }
+
+  // ===== Animaciones por tipo de arma (Leo/Kai/Aria/Elfa y resto) =====
+  // Cada clase se sostiene distinto: pistola a dos manos al centro, subfusil
+  // compacto al hombro, fusil con mano en guardamanos, escopeta en la bomba,
+  // francotirador con mejilla en la culata y ametralladora baja desde la cadera.
+  static WEAPON_POSES = {
+    'Pistola':        { holdR:[-1.32,-0.04], holdL:[-1.30,0.10], foreR:-0.10, foreL:-0.16, torsoY:-0.04, headZ:0,    recoil:0.75, draw:0.45, mount:[0,-0.08,0.10] },
+    'Subfusil':       { holdR:[-1.30,-0.14], holdL:[-1.34,0.24], foreR:-0.22, foreL:-0.34, torsoY:-0.14, headZ:0.04, recoil:0.55, draw:0.55, mount:[0,-0.10,0.05] },
+    'Fusil':          { holdR:[-1.28,-0.12], holdL:[-1.22,0.34], foreR:-0.28, foreL:-0.18, torsoY:-0.16, headZ:0.05, recoil:1.0,  draw:0.70, mount:[0,-0.10,0.02] },
+    'Escopeta':       { holdR:[-1.26,-0.14], holdL:[-1.18,0.38], foreR:-0.30, foreL:-0.12, torsoY:-0.18, headZ:0.05, recoil:1.55, draw:0.75, mount:[0,-0.11,0.02] },
+    'Francotirador':  { holdR:[-1.34,-0.10], holdL:[-1.05,0.28], foreR:-0.34, foreL:-0.62, torsoY:-0.22, headZ:0.14, recoil:1.8,  draw:0.90, mount:[0,-0.09,0.0] },
+    'Ametralladora':  { holdR:[-1.02,-0.20], holdL:[-1.28,0.30], foreR:-0.48, foreL:-0.30, torsoY:-0.10, headZ:0.03, recoil:0.9,  draw:1.0,  mount:[0,-0.14,0.04] },
+    'Cuerpo a cuerpo':{ holdR:[-0.95,-0.30], holdL:[-0.85,0.35], foreR:-0.55, foreL:-0.60, torsoY:-0.08, headZ:0,    recoil:0.4,  draw:0.5,  mount:[0,-0.10,0.06] },
+  };
+  weaponPose() { return Player.WEAPON_POSES[this.weaponClass] || Player.WEAPON_POSES['Fusil']; }
+  setWeaponClass(cls, id) {
+    if (cls) this.weaponClass = cls;
+    if (id !== undefined) this.weaponId = id;
+    const pose = this.weaponPose();
+    if (this.weaponMount && this.model?.userData?.parts?.handR) {
+      this.weaponMount.position.set(pose.mount[0], pose.mount[1], pose.mount[2]);
+    }
+    return pose.draw;
+  }
+  // Pose de sostener/apuntar según clase. aimAmt 0=cadera/lista, 1=mira.
+  applyHoldPose(parts, aimAmt, breathe, stride, sprinting) {
+    const pose = this.weaponPose();
+    const aim = aimAmt;
+    const lift = aim * (this.weaponClass === 'Ametralladora' ? 0.30 : 0.20);
+    const sway = sprinting ? stride * 0.20 : stride * 0.10;
+    const bob = breathe * 0.02 * (1 - aim * 0.75);
+    parts.arms[1].rotation.x = pose.holdR[0] - lift - bob - this.recoilKick * 1.15 + (sprinting ? 0.34 + sway : sway * 0.4);
+    parts.arms[1].rotation.z = pose.holdR[1] - this.recoilKick * 0.18 - aim * 0.03;
+    parts.arms[1].rotation.y = -aim * 0.06;
+    if (sprinting && this.weaponClass !== 'Pistola') {
+      // Corriendo el arma va al pecho/cadera, mano izquierda bracea.
+      parts.arms[0].rotation.x = -stride * 0.82 - 0.45;
+      parts.arms[0].rotation.z = 0.28;
+      if (parts.foreL) parts.foreL.rotation.x = -0.7;
+    } else {
+      parts.arms[0].rotation.x = pose.holdL[0] - lift + bob + sway * 0.3;
+      parts.arms[0].rotation.z = pose.holdL[1] - aim * (this.weaponClass === 'Pistola' ? 0.02 : 0.08);
+      parts.arms[0].rotation.y = aim * 0.05;
+      if (parts.foreL) parts.foreL.rotation.x = pose.foreL - aim * 0.08;
+    }
+    if (parts.foreR) parts.foreR.rotation.x = pose.foreR - aim * 0.10 + this.recoilKick * 0.35;
+    if (this.cycleTimer > 0) {
+      const cp = 1 - this.cycleTimer / (this.cycleDur || 1);
+      const cyc = Math.sin(Math.min(1, Math.max(0, cp)) * Math.PI);
+      if (this.weaponClass === 'Escopeta') { // bomba: mano izquierda va y viene
+        parts.arms[0].rotation.x += cyc * 0.38;
+        if (parts.foreL) parts.foreL.rotation.x += cyc * 0.55;
+      } else if (this.weaponClass === 'Francotirador') { // cerrojo con la derecha
+        parts.arms[1].rotation.x += cyc * 0.42;
+        parts.arms[1].rotation.z -= cyc * 0.28;
+        if (parts.foreR) parts.foreR.rotation.x -= cyc * 0.85;
+      } else if (this.weaponClass === 'Pistola') { // corredera: sacudida corta
+        parts.arms[1].rotation.x += cyc * 0.10;
+        if (parts.foreR) parts.foreR.rotation.x -= cyc * 0.22;
+      }
+    }
+    parts.torso.rotation.y = pose.torsoY * (0.55 + aim * 0.65);
+    if (parts.head) {
+      parts.head.rotation.z = pose.headZ * aim;
+      parts.head.rotation.x = 0.02 - aim * 0.07 + this.recoilKick * 0.10;
+      parts.head.rotation.y = -pose.torsoY * aim * 0.55;
+    }
+  }
+  // Recarga según clase: pistola cargador+corredera, escopeta cartucho a
+  // cartucho+bomba, francotirador cargador+cerrojo, ametralladora caja/cinta,
+  // subfusil/fusil cargador+palanca.
+  applyReloadPose(parts, r, moving) {
+    const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    const seg = (a, b) => ease((r - a) / (b - a));
+    const pulse = (a, b) => Math.sin(Math.min(1, Math.max(0, (r - a) / (b - a))) * Math.PI);
+    const pose = this.weaponPose();
+    const down = seg(0, 0.16) - seg(0.86, 1);
+    let armLx, armLz, foreL, armRx = pose.holdR[0] + down * 0.42, foreR = pose.foreR - 0.35 * down;
+    switch (this.weaponClass) {
+      case 'Pistola': {
+        const mag = seg(0.14, 0.38) - seg(0.42, 0.62);
+        const rack = pulse(0.70, 0.94);
+        armLx = pose.holdL[0] + down * 0.25 - mag * 0.85 + rack * 0.55;
+        armLz = 0.30 - mag * 0.22;
+        foreL = -0.25 - 0.95 * mag + 0.75 * rack;
+        armRx += rack * 0.12; foreR -= rack * 0.2;
+        break;
+      }
+      case 'Escopeta': {
+        // Cartucho a cartucho: la mano izquierda va y viene bajo el receptor.
+        const shells = Math.abs(Math.sin(Math.min(1, Math.max(0, (r - 0.12) / 0.58)) * Math.PI * 3));
+        const pump = pulse(0.78, 0.98);
+        armLx = pose.holdL[0] + down * 0.35 - shells * 0.62 + pump * 0.30;
+        armLz = 0.36 - shells * 0.18;
+        foreL = -0.15 - 0.85 * shells + 0.55 * pump;
+        armRx += pump * 0.18;
+        break;
+      }
+      case 'Francotirador': {
+        const mag = seg(0.12, 0.36) - seg(0.40, 0.60);
+        const bolt = pulse(0.66, 0.96);
+        armLx = pose.holdL[0] + down * 0.2 - mag * 0.7;
+        armLz = 0.30 - mag * 0.15;
+        foreL = pose.foreL - 0.7 * mag;
+        // La derecha suelta la empuñadura y trabaja el cerrojo.
+        armRx += bolt * 0.55; foreR = pose.foreR - 1.05 * bolt;
+        parts.arms[1].rotation.z = pose.holdR[1] - bolt * 0.35;
+        break;
+      }
+      case 'Ametralladora': {
+        const box_ = seg(0.12, 0.42) - seg(0.48, 0.78);
+        const cover = pulse(0.78, 0.97);
+        armLx = pose.holdL[0] + down * 0.45 - box_ * 0.55 + cover * 0.65;
+        armLz = 0.42 - box_ * 0.25;
+        foreL = -0.3 - 0.8 * box_ + 0.6 * cover;
+        armRx += down * 0.25; foreR -= 0.3 * down;
+        break;
+      }
+      default: { // Fusil y Subfusil
+        const mag = seg(0.16, 0.42) - seg(0.46, 0.68);
+        const slap = pulse(0.68, 0.82);
+        const rack = pulse(0.82, 0.97);
+        armLx = pose.holdL[0] + down * 0.3 - mag * 0.78 + slap * 0.5 - rack * 0.3;
+        armLz = 0.34 - mag * 0.3;
+        foreL = -0.3 - 0.9 * mag + 0.55 * slap;
+        armRx += slap * 0.08;
+      }
+    }
+    parts.arms[1].rotation.x = armRx;
+    if (this.weaponClass !== 'Francotirador') parts.arms[1].rotation.z = pose.holdR[1] - down * 0.16;
+    parts.arms[0].rotation.x = armLx;
+    parts.arms[0].rotation.z = armLz;
+    if (parts.foreR) parts.foreR.rotation.x = foreR;
+    if (parts.foreL) parts.foreL.rotation.x = foreL;
+    parts.torso.rotation.x = 0.08 * down;
+    parts.torso.rotation.y = pose.torsoY * 0.6;
+    if (parts.head) { parts.head.rotation.x = 0.14 * down; parts.head.rotation.z = 0; }
+    if (moving) {
+      const stride = Math.sin(this.walkTime);
+      parts.legs[0].rotation.x = stride * 0.35;
+      parts.legs[1].rotation.x = -stride * 0.35;
+    }
+    this.model.position.y = moving ? Math.abs(Math.sin(this.walkTime)) * 0.02 : 0;
+  }
   triggerRecoil(amount = 0.22) {
+    amount *= this.weaponPose().recoil;
+    const cyc = { 'Escopeta': 0.5, 'Francotirador': 0.85, 'Pistola': 0.22 }[this.weaponClass];
+    if (cyc) { this.cycleDur = cyc; this.cycleTimer = cyc; }
     this.recoilKick = Math.min(0.45, this.recoilKick + amount);
   }
 
@@ -413,6 +566,7 @@ export class Player {
 
     // Reducir retroceso del disparo gradualmente
     this.recoilKick = Math.max(0, this.recoilKick - dt * 2.8);
+    this.cycleTimer = Math.max(0, this.cycleTimer - dt);
 
     // Estado en el aire (salto / caída)
     if (!this.grounded) {
@@ -506,30 +660,10 @@ export class Player {
     }
 
     if(this.pickupAnimTimer>0||this.grabAnimTimer>0){const t=Math.max(this.pickupAnimTimer,this.grabAnimTimer);this.pickupAnimTimer=Math.max(0,this.pickupAnimTimer-dt);this.grabAnimTimer=Math.max(0,this.grabAnimTimer-dt);const k=Math.sin(Math.min(1,t/0.6)*Math.PI);parts.torso.rotation.x=k*0.55;parts.arms[1].rotation.x=-0.4-k*0.9;parts.arms[0].rotation.x=-0.3-k*0.5;if(parts.head)parts.head.rotation.x=k*0.3;return;}
-    if(this.aiming){parts.arms[1].rotation.x=-1.5-this.recoilKick;parts.arms[0].rotation.x=-1.45;parts.arms[0].rotation.z=0.18;parts.head.rotation.x=-0.05;parts.torso.rotation.y=-0.12;if(parts.foreR)parts.foreR.rotation.x=-0.08;if(parts.foreL)parts.foreL.rotation.x=-0.14;return;}
-    if (this.reloadProgress > 0 && this.reloadProgress < 1) {
-      const r = this.reloadProgress;
-      const ease = (x) => x * x * (3 - 2 * x);
-      const seg = (a, b) => ease(Math.min(1, Math.max(0, (r - a) / (b - a))));
-      const down = seg(0, 0.2) - seg(0.8, 1);
-      const mag = seg(0.2, 0.45) - seg(0.45, 0.7);
-      const slap = Math.sin(Math.min(1, Math.max(0, (r - 0.7) / 0.12)) * Math.PI);
-      const rack = Math.sin(Math.min(1, Math.max(0, (r - 0.82) / 0.14)) * Math.PI);
-      parts.arms[1].rotation.x = -1.28 + down * 0.45 + slap * 0.1;
-      parts.arms[1].rotation.z = -0.12 - down * 0.18;
-      parts.arms[0].rotation.x = -1.15 + down * 0.3 - mag * 0.75 + slap * 0.5 - rack * 0.25;
-      parts.arms[0].rotation.z = 0.32 - mag * 0.35;
-      parts.torso.rotation.x += (0.07 * down - parts.torso.rotation.x) * smoothRate;
-      if (parts.head) parts.head.rotation.x = 0.1 * down;
-      if(parts.foreR)parts.foreR.rotation.x=-0.25-0.4*down; if(parts.foreL)parts.foreL.rotation.x=-0.3-0.9*mag+0.5*slap;
-      if (moving) {
-        const stride = Math.sin(this.walkTime);
-        parts.legs[0].rotation.x = stride * 0.35;
-        parts.legs[1].rotation.x = -stride * 0.35;
-      }
-      this.model.position.y = moving ? Math.abs(Math.sin(this.walkTime)) * 0.02 : 0;
-      return;
-    }
+    if(this.aiming){this.applyHoldPose(parts,1,Math.sin(this.walkTime*0.85),moving?Math.sin(this.walkTime):0,false);
+      if(moving){const stride=Math.sin(this.walkTime);parts.legs[0].rotation.x=stride*0.38;parts.legs[1].rotation.x=-stride*0.38;this.model.position.y=Math.abs(Math.sin(this.walkTime))*0.016;}
+      return;}
+    if (this.reloadProgress > 0 && this.reloadProgress < 1) { this.applyReloadPose(parts, this.reloadProgress, moving); return; }
 
     if (!moving) {
       // === ANIMACIÓN IDLE: Respiración fluida y postura táctica lista para disparar ===
@@ -545,23 +679,7 @@ export class Player {
       parts.legs[0].rotation.z = 0.04;
       parts.legs[1].rotation.z = -0.04;
 
-      // Brazo derecho: apunta al frente sosteniendo el arma con estabilidad + retroceso
-      const targetArmR_X = -1.28 - breathe * 0.02 - this.recoilKick * 1.2;
-      const targetArmR_Z = -0.12 - this.recoilKick * 0.2;
-      parts.arms[1].rotation.x += (targetArmR_X - parts.arms[1].rotation.x) * smoothRate;
-      parts.arms[1].rotation.z += (targetArmR_Z - parts.arms[1].rotation.z) * smoothRate;
-
-      // Brazo izquierdo: mano de apoyo en guardamanos o empuñadura táctica
-      const targetArmL_X = -1.15 + breathe * 0.015;
-      const targetArmL_Z = 0.32;
-      parts.arms[0].rotation.x += (targetArmL_X - parts.arms[0].rotation.x) * smoothRate;
-      parts.arms[0].rotation.z += (targetArmL_Z - parts.arms[0].rotation.z) * smoothRate;
-
-      // Cabeza atenta al frente
-      if (parts.head) {
-        parts.head.rotation.y = Math.sin(this.walkTime * 0.3) * 0.05;
-        parts.head.rotation.x = 0.02;
-      }
+      this.applyHoldPose(parts, 0, breathe, 0, false);
 
       this.model.position.y = Math.sin(this.walkTime * 0.85) * 0.012;
 
@@ -579,13 +697,7 @@ export class Player {
       parts.torso.rotation.x += (0.16 - parts.torso.rotation.x) * smoothRate;
       parts.torso.rotation.z = Math.sin(this.walkTime * 0.5) * 0.04;
 
-      // Brazo izquierdo bracea dinámicamente con el paso
-      parts.arms[0].rotation.x = -stride * 0.82 - 0.45;
-      parts.arms[0].rotation.z = 0.28;
-
-      // Brazo derecho sujeta firmemente el arma cerca del pecho en carrera táctica
-      parts.arms[1].rotation.x = -0.92 + stride * 0.22 - this.recoilKick;
-      parts.arms[1].rotation.z = -0.18;
+      this.applyHoldPose(parts, 0, 0, stride, true);
 
       // Rebote vertical rítmico del cuerpo al correr
       this.model.position.y = Math.abs(Math.sin(this.walkTime)) * 0.048;
@@ -604,14 +716,7 @@ export class Player {
       parts.torso.rotation.x += (0.05 - parts.torso.rotation.x) * smoothRate;
       parts.torso.rotation.z = Math.sin(this.walkTime * 0.5) * 0.025;
 
-      // Brazo izquierdo acompaña suavemente la marcha
-      parts.arms[0].rotation.x = -stride * 0.45 - 0.55;
-      parts.arms[0].rotation.z = 0.22;
-
-      // Brazo derecho mantiene encare del arma hacia el punto de mira
-      parts.arms[1].rotation.x = -1.22 + stride * 0.12 - this.recoilKick;
-      parts.arms[1].rotation.z = -0.12;
-
+      this.applyHoldPose(parts, 0, 0, stride, false);
 
       this.model.position.y = Math.abs(Math.sin(this.walkTime)) * 0.026;
     }

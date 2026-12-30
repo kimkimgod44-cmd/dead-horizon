@@ -223,6 +223,7 @@ export class WeaponSystem {
   }
 
   attachCurrent() {
+    if (this.player.setWeaponClass) this.player.setWeaponClass(this.current.class, this.current.id);
     const source = this.models[this.current.id];
     if (!source) return;
     const holder = new THREE.Group();

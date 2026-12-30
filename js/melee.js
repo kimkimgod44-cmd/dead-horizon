@@ -144,6 +144,7 @@ export class MeleeSystem {
   attach() {
     if (this.visual) this.player.weaponMount?.remove(this.visual);
     this.visual = makeWeaponMesh(this.current);
+    if (this.player.setWeaponClass) this.player.setWeaponClass('Cuerpo a cuerpo', this.current.id);
     this.player.attachWeapon(this.visual);
   }
 

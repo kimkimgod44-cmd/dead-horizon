@@ -1,4 +1,4 @@
-const VERSION='dh-v62-181-base-reforzada-2026-12-30';
+const VERSION='dh-v62-182-animaciones-armas-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
