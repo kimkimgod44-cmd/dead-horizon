@@ -1,4 +1,4 @@
-const VERSION='dh-v62-170-iconos-nuevos-2026-12-29';
+const VERSION='dh-v62-171-login-original-2026-12-29';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
