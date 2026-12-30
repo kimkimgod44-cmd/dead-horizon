@@ -94,3 +94,4 @@ button.dh-gold232{position:relative;border:2px solid #b8862f!important;border-ra
 button.dh-gold232::before{content:var(--dh-icon,"★");display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-right:6px;border-radius:50%;border:2px solid #d9a441;background:radial-gradient(circle,#6b4d16,#241a08);color:#ffd76a;box-shadow:0 0 10px rgba(255,190,60,.9),inset 0 0 6px #000;font-size:14px;vertical-align:middle}
 button.dh-gold232:active{transform:translateY(2px);filter:brightness(.85)}
 button.dh-gold232:disabled{filter:grayscale(.7);opacity:.55;box-shadow:none!important}
+button.dh-gold232::before{content:""!important;background-image:var(--dh-icon-img)!important;background-size:78% 78%!important;background-repeat:no-repeat!important;background-position:center!important;background-color:radial-gradient(circle,#6b4d16,#241a08)}
