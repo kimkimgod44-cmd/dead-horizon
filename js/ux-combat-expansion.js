@@ -116,7 +116,7 @@ export function initCombatExpansion(game) {
       if (game.depth3?.showToast) game.depth3.showToast('Sin minas disponibles.', 2000);
       return;
     }
-    mineStock--;
+    mineStock--; if(player.playAction)player.playAction('mine',1.1);
     const mesh = new THREE.Mesh(mineGeo, mineMat);
     const pp = player.position;
     mesh.position.set(pp.x, terrainH(pp.x, pp.z) + 0.04, pp.z);

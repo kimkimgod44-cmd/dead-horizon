@@ -3,6 +3,7 @@ import { SURVIVORS } from './survivors-data.js';
 import { ZOMBIE_TYPES } from './config.js';
 import { addRealism } from './realism.js';
 import { fixMaterials, decorateSurvivor } from './detail-pack.js';
+import { createV7Survivor } from './personajes-v7.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...extra });
 
@@ -294,7 +295,8 @@ function createStyledSurvivor(kind) {
 
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
-  if (['leo','kai','aria','elfa','oficinista','demonia','urbano','tactico'].includes(gender)) return pixelate8bit(createStyledSurvivor(gender));
+  if (['leo','kai','aria','elfa'].includes(gender)) return createV7Survivor(gender);
+  if (['oficinista','demonia','urbano','tactico'].includes(gender)) return pixelate8bit(createStyledSurvivor(gender));
   const apoc = SURV_KIND[gender];
   if (apoc && SURVIVORS[apoc]) return pixelate8bit(createApocalypseSurvivor(apoc, gender));
   const group = new THREE.Group();

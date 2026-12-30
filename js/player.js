@@ -32,8 +32,9 @@ export class Player {
     this.activeAnimation = null;
     this.weaponMount = new THREE.Group();
     this.weaponMount.name = 'WeaponMountFallback';
-    this.weaponMount.position.set(0.05, -0.72, 0.10); this.weaponMount.rotation.set(0,0,0);
-    this.model.userData.parts.arms[1].add(this.weaponMount);
+    const _parts=this.model.userData.parts;
+    if(_parts.handR){this.weaponMount.position.set(0,-0.10,0.06);this.weaponMount.rotation.set(-Math.PI/2,0,0);this.weaponMount.scale.setScalar(2.5);_parts.handR.add(this.weaponMount);}
+    else{this.weaponMount.position.set(0.05,-0.72,0.10);this.weaponMount.rotation.set(0,0,0);_parts.arms[1].add(this.weaponMount);}
     this.visualModel = this.model;
     this.armor = 0;
     this.sprintMultiplier = 1;
@@ -234,6 +235,8 @@ export class Player {
     const R=parts.arms[1],L=parts.arms[0],T=parts.torso,H=parts.head;
     T.rotation.set(0,0,0); if(H)H.rotation.set(0,0,0);
     const bend=(x)=>{T.rotation.x=x*k; if(H)H.rotation.x=x*0.55*k;};
+    if(parts.foreR)parts.foreR.rotation.x=-0.35-0.45*k; if(parts.foreL)parts.foreL.rotation.x=-0.35-0.45*k;
+    if(parts.calfL)parts.calfL.rotation.x=0.25*k; if(parts.calfR)parts.calfR.rotation.x=0.25*k;
     switch(a.name){
       case 'mine': case 'placeMine': bend(0.85); R.rotation.set(-0.5-0.9*k,-0.2*k,-0.25); L.rotation.set(-0.45-0.85*k,0.2*k,0.3); parts.legs[0].rotation.x=0.45*k; parts.legs[1].rotation.x=-0.35*k; break;
       case 'build': case 'repair': case 'craft': bend(0.35); R.rotation.x=-1.1+s*0.55; L.rotation.x=-0.9-s*0.35; break;
@@ -250,6 +253,15 @@ export class Player {
       case 'pose': T.rotation.y=-0.35*k; R.rotation.set(-1.45,0,-0.55); L.rotation.set(-0.45,0,0.85); break;
       case 'spin': T.rotation.y=p*Math.PI*2; R.rotation.set(-1.5,0,-1.1); L.rotation.set(-1.5,0,1.1); break;
       case 'bleed': bend(0.45); R.rotation.set(-1.4,0,-0.8); L.rotation.set(-1.2,0,0.75); break;
+      case 'shoot': R.rotation.set(-1.5-this.recoilKick,0,-0.12); L.rotation.set(-1.42,0,0.2); if(parts.foreR)parts.foreR.rotation.x=-0.12; if(parts.foreL)parts.foreL.rotation.x=-0.18; break;
+      case 'aim': case 'sights': R.rotation.set(-1.52,0,-0.1); L.rotation.set(-1.48,0,0.16); if(H)H.rotation.x=-0.06; if(parts.foreR)parts.foreR.rotation.x=-0.08; if(parts.foreL)parts.foreL.rotation.x=-0.12; break;
+      case 'reload': R.rotation.set(-1.15+0.35*k,0,-0.15); L.rotation.set(-1.0-0.7*Math.sin(p*Math.PI*2),0,0.35); if(H)H.rotation.x=0.16*k; break;
+      case 'pickup': bend(0.75); R.rotation.set(-0.5-1.0*k,0,-0.25); L.rotation.set(-0.45-0.7*k,0,0.3); break;
+      case 'block': R.rotation.set(-1.55,0,-0.45); L.rotation.set(-1.55,0,0.45); if(parts.foreR)parts.foreR.rotation.x=-1.15; if(parts.foreL)parts.foreL.rotation.x=-1.15; break;
+      case 'crouch': bend(0.5); parts.legs[0].rotation.x=0.75*k; parts.legs[1].rotation.x=-0.55*k; R.rotation.x=-1.2; L.rotation.x=-1.05; break;
+      case 'swim': T.rotation.x=0.55; R.rotation.x=-2.4+1.4*s; L.rotation.x=-2.4-1.4*s; parts.legs[0].rotation.x=0.6*s; parts.legs[1].rotation.x=-0.6*s; break;
+      case 'drive': T.rotation.x=0.08; R.rotation.set(-1.05,0,-0.45); L.rotation.set(-1.05,0,0.45); parts.legs[0].rotation.x=0.85; parts.legs[1].rotation.x=0.85; break;
+      case 'jump': R.rotation.x=-0.8-0.5*k; L.rotation.x=-0.8+0.3*k; parts.legs[0].rotation.x=0.42*k; parts.legs[1].rotation.x=0.25*k; break;
       default: return false;
     }
     if(a.t<=0)this.actionAnim=null;
@@ -494,7 +506,7 @@ export class Player {
     }
 
     if(this.pickupAnimTimer>0||this.grabAnimTimer>0){const t=Math.max(this.pickupAnimTimer,this.grabAnimTimer);this.pickupAnimTimer=Math.max(0,this.pickupAnimTimer-dt);this.grabAnimTimer=Math.max(0,this.grabAnimTimer-dt);const k=Math.sin(Math.min(1,t/0.6)*Math.PI);parts.torso.rotation.x=k*0.55;parts.arms[1].rotation.x=-0.4-k*0.9;parts.arms[0].rotation.x=-0.3-k*0.5;if(parts.head)parts.head.rotation.x=k*0.3;return;}
-    if(this.aiming){parts.arms[1].rotation.x=-1.5-this.recoilKick;parts.arms[0].rotation.x=-1.45;parts.arms[0].rotation.z=0.18;parts.head.rotation.x=-0.05;parts.torso.rotation.y=-0.12;return;}
+    if(this.aiming){parts.arms[1].rotation.x=-1.5-this.recoilKick;parts.arms[0].rotation.x=-1.45;parts.arms[0].rotation.z=0.18;parts.head.rotation.x=-0.05;parts.torso.rotation.y=-0.12;if(parts.foreR)parts.foreR.rotation.x=-0.08;if(parts.foreL)parts.foreL.rotation.x=-0.14;return;}
     if (this.reloadProgress > 0 && this.reloadProgress < 1) {
       const r = this.reloadProgress;
       const ease = (x) => x * x * (3 - 2 * x);
@@ -509,6 +521,7 @@ export class Player {
       parts.arms[0].rotation.z = 0.32 - mag * 0.35;
       parts.torso.rotation.x += (0.07 * down - parts.torso.rotation.x) * smoothRate;
       if (parts.head) parts.head.rotation.x = 0.1 * down;
+      if(parts.foreR)parts.foreR.rotation.x=-0.25-0.4*down; if(parts.foreL)parts.foreL.rotation.x=-0.3-0.9*mag+0.5*slap;
       if (moving) {
         const stride = Math.sin(this.walkTime);
         parts.legs[0].rotation.x = stride * 0.35;
