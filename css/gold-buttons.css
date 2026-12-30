@@ -95,3 +95,4 @@ button.dh-gold232:not(#btn-login-web):not(.auth-tab):not(#btn-auth-submit):not(#
 button.dh-gold232:not(#btn-login-web):not(.auth-tab):not(#btn-auth-submit):not(#btn-auth-github):active{transform:translateY(2px);filter:brightness(.85)}
 button.dh-gold232:not(#btn-login-web):not(.auth-tab):not(#btn-auth-submit):not(#btn-auth-github):disabled{filter:grayscale(.7);opacity:.55;box-shadow:none!important}
 button.dh-gold232:not(#btn-login-web):not(.auth-tab):not(#btn-auth-submit):not(#btn-auth-github)::before{content:""!important;background-image:var(--dh-icon-img)!important;background-size:78% 78%!important;background-repeat:no-repeat!important;background-position:center!important;background-color:radial-gradient(circle,#6b4d16,#241a08)}
+.dh-yumi-icon::before{width:34px!important;height:34px!important;border:none!important;background-size:contain!important;background-color:transparent!important;box-shadow:none!important}
