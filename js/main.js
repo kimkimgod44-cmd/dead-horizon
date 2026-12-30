@@ -2723,6 +2723,9 @@ class DeadHorizon {
     } else if (this.nightCrate && this.nightCrate.nearby()) {
       text = this.nightCrate.label();
       visible = true;
+    } else if (this.bases && this.bases.nearbyAction(this.player.position)) {
+      text = this.bases.nearbyAction(this.player.position).label;
+      visible = true;
     } else if (this.baseStations && this.baseStations.nearby()) {
       text = this.baseStations.label(this.baseStations.nearby());
       visible = true;
@@ -2741,6 +2744,7 @@ class DeadHorizon {
     else if (vehicle) this.enterVehicle();
     else if (loot) { this.player.pickupAnimTimer=0.6; this.player.playAction('grab',0.6); this.loot.lootNearest(); }
     else if (this.nightCrate && this.nightCrate.nearby()) this.nightCrate.take();
+    else if (this.bases && this.bases.nearbyAction(this.player.position)) this.bases.useNearbyAction(this.player.position);
     else if (this.baseStations && this.baseStations.nearby()) this.baseStations.use(this.baseStations.nearby());
   }
 

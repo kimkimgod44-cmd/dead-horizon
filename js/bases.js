@@ -32,6 +32,18 @@ export const BUILD_TYPES = {
   mine: {
     name: 'Mina explosiva', icon: '◎', cost: { scrap: 5, electronics: 2 }, health: 120, trap: true, noCollider: true, oneShot: true,
     desc: 'Explota al primer infectado que se acerca. Daño en área de 4,5 metros.'
+  },
+  door: {
+    name: 'Puerta con código', icon: '▦', cost: { wood: 5, scrap: 6, electronics: 2 }, health: 950,
+    desc: 'Puerta reforzada. Al usarla por primera vez eliges un código de 4 números.'
+  },
+  chest: {
+    name: 'Cofre seguro', icon: '▣', cost: { wood: 6, scrap: 8 }, health: 700,
+    desc: 'Guarda y retira materiales. Comparte el almacén seguro de la base.'
+  },
+  lamp: {
+    name: 'Foco de base', icon: '●', cost: { scrap: 4, electronics: 2 }, health: 320,
+    desc: 'Luz fuerte para la noche. Úsalo cerca para encenderlo o apagarlo.'
   }
 };
 
@@ -89,6 +101,16 @@ export function buildStructureMesh(type) {
     brace.position.y = 1.45;
     brace.rotation.z = -0.18;
     group.add(brace);
+    // Refuerzo visible: placas de metal remachadas por ambas caras
+    const plateMat = new THREE.MeshStandardMaterial({ color: '#59625c', roughness: 0.42, metalness: 0.78 });
+    for (const side of [-0.14, 0.14]) for (const y of [0.55, 1.55]) {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.34, 0.05), plateMat);
+      plate.position.set(0, y, side); plate.castShadow = true; group.add(plate);
+      for (const x of [-1.02, -0.34, 0.34, 1.02]) {
+        const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), metal);
+        rivet.position.set(x, y, side + Math.sign(side) * 0.045); group.add(rivet);
+      }
+    }
   } else if (type === 'barricade') {
     const wood = woodMat();
     for (let i = 0; i < 3; i++) {
@@ -158,6 +180,39 @@ export function buildStructureMesh(type) {
     head.add(lens);
     group.add(head);
     group.userData.turretHead = head;
+  }
+
+  else if (type === 'door') {
+    const frame = metalMat();
+    for (const x of [-1.18, 1.18]) { const post=new THREE.Mesh(new THREE.BoxGeometry(0.22,2.35,0.28),frame); post.position.set(x,1.17,0); post.castShadow=true; group.add(post); }
+    const top=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.24,0.3),frame); top.position.y=2.35; group.add(top);
+    const leaf=new THREE.Group(); leaf.position.set(-1.05,0,0);
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(2.1,2.15,0.14),new THREE.MeshStandardMaterial({color:'#4c5750',roughness:0.45,metalness:0.75}));
+    panel.position.set(1.05,1.12,0); panel.castShadow=true; leaf.add(panel);
+    for(const y of [0.45,1.12,1.8]){const bar=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.16,0.06),frame);bar.position.set(1.05,y,0.11);leaf.add(bar);}
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.46,0.08),new THREE.MeshStandardMaterial({color:'#202622',roughness:0.5,metalness:0.4}));
+    pad.position.set(1.78,1.25,0.14); leaf.add(pad);
+    const screen=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.12,0.02),new THREE.MeshBasicMaterial({color:'#7dff9a'}));
+    screen.position.set(1.78,1.39,0.19); leaf.add(screen);
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++){const k=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.055,0.02),new THREE.MeshBasicMaterial({color:'#ffd453'}));k.position.set(1.7+c*0.08,1.24-r*0.09,0.19);leaf.add(k);}
+    group.add(leaf); group.userData.doorLeaf=leaf; group.userData.doorScreen=screen;
+  } else if (type === 'chest') {
+    const body=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.95,1.05),new THREE.MeshStandardMaterial({color:'#5a4630',roughness:0.75,metalness:0.25}));
+    body.position.y=0.5; body.castShadow=true; group.add(body);
+    const lid=new THREE.Group(); lid.position.set(0,0.98,-0.52);
+    const lidMesh=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.18,1.12),metalMat()); lidMesh.position.set(0,0.09,0.52); lidMesh.castShadow=true; lid.add(lidMesh); group.add(lid);
+    for(const x of [-0.65,0,0.65]){const strap=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.02,1.1),metalMat());strap.position.set(x,0.52,0);group.add(strap);}
+    const lock=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.42,0.1),new THREE.MeshStandardMaterial({color:'#c9a227',roughness:0.35,metalness:0.85}));
+    lock.position.set(0,0.78,0.58); group.add(lock);
+    const glow=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.06,0.02),new THREE.MeshBasicMaterial({color:'#7dff9a'})); glow.position.set(0,0.78,0.64); group.add(glow);
+    group.userData.chestLid=lid;
+  } else if (type === 'lamp') {
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,3.1,8),metalMat()); pole.position.y=1.55; pole.castShadow=true; group.add(pole);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.55,0.25,10),metalMat()); base.position.y=0.13; group.add(base);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.42,0.42),metalMat()); head.position.y=3.25; head.castShadow=true; group.add(head);
+    const bulb=new THREE.Mesh(new THREE.BoxGeometry(0.56,0.28,0.04),new THREE.MeshBasicMaterial({color:'#fff0b8'})); bulb.position.set(0,3.25,0.23); group.add(bulb);
+    const light=new THREE.PointLight('#ffe2a0',2.4,20,2); light.position.set(0,3.2,0.4); group.add(light);
+    group.userData.lampLight=light; group.userData.lampBulb=bulb;
   }
   return group;
 }
@@ -1093,13 +1148,150 @@ export class BaseManager {
 
   }
 
+
+  attachHealthBar(structure) {
+    const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#1c211d', transparent: true, opacity: 0.82, depthTest: false }));
+    bg.scale.set(1.7, 0.16, 1); bg.position.y = structure.type === 'lamp' ? 3.85 : 2.75; bg.visible = false;
+    const fg = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#7dff9a', transparent: true, opacity: 0.95, depthTest: false }));
+    fg.scale.set(1.6, 0.1, 1); fg.position.set(0, bg.position.y, 0.01); fg.visible = false;
+    structure.group.add(bg); structure.group.add(fg);
+    structure.healthBg = bg; structure.healthFg = fg;
+    this.refreshHealthBar(structure);
+  }
+  refreshHealthBar(structure) {
+    if (!structure.healthFg) return;
+    const ratio = Math.max(0, Math.min(1, structure.health / Math.max(1, structure.maxHealth)));
+    const show = ratio < 0.999;
+    structure.healthBg.visible = show; structure.healthFg.visible = show;
+    structure.healthFg.scale.x = Math.max(0.02, 1.6 * ratio);
+    structure.healthFg.position.x = -(1.6 - structure.healthFg.scale.x) / 2;
+    structure.healthFg.material.color.set(ratio > 0.55 ? '#7dff9a' : ratio > 0.28 ? '#ffd453' : '#ff5d4a');
+  }
+  applyLevelVisual(structure) {
+    const old = structure.group.getObjectByName('dh-level-plates');
+    if (old) structure.group.remove(old);
+    if (!structure.level) return;
+    const g = new THREE.Group(); g.name = 'dh-level-plates';
+    const mat = new THREE.MeshStandardMaterial({ color: structure.level >= 3 ? '#c9a227' : '#778078', roughness: 0.38, metalness: 0.82 });
+    for (let i = 0; i < structure.level; i++) {
+      const y = 0.35 + i * 0.55;
+      for (const side of [-0.2, 0.2]) {
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.2, 0.06), mat);
+        plate.position.set(0, y, side); plate.castShadow = true; g.add(plate);
+      }
+    }
+    structure.group.add(g);
+  }
+  nearbyAction(position) {
+    if (!position || this.buildMode) return null;
+    let best = null, bestD = 3.6;
+    for (const st of this.structures) {
+      if (st.trap) continue;
+      const d = Math.hypot(position.x - st.x, position.z - st.z);
+      if (d < bestD) { best = st; bestD = d; }
+    }
+    if (!best) return null;
+    const name = (BUILD_TYPES[best.type]?.name) || best.type;
+    if (best.type === 'door') return { structure: best, label: best.open ? 'Cerrar puerta con código' : (best.code ? 'Abrir puerta con código' : 'Crear código de la puerta') };
+    if (best.type === 'chest') return { structure: best, label: 'Usar cofre seguro (guardar / retirar materiales)' };
+    if (best.type === 'lamp') return { structure: best, label: best.lampOn === false ? 'Encender foco de base' : 'Apagar foco de base' };
+    if (best.health < best.maxHealth * 0.999) {
+      const cost = this.repairCost(best);
+      return { structure: best, label: `Reparar ${name} (${Math.ceil(best.health)}/${best.maxHealth}) · ${cost.scrap} chatarra${cost.wood ? ` + ${cost.wood} madera` : ''}` };
+    }
+    if (!best.fixed && (best.level || 0) < 3 && ['wall','barricade','turret','door','chest'].includes(best.type)) {
+      return { structure: best, label: `Reforzar ${name} a nivel ${(best.level || 0) + 1} · ${4 + (best.level || 0) * 3} chatarra` };
+    }
+    return null;
+  }
+  repairCost(st) {
+    const missing = Math.max(0, st.maxHealth - st.health);
+    return { scrap: Math.max(1, Math.ceil(missing / 180)), wood: ['wall','barricade','door','chest'].includes(st.type) ? Math.max(1, Math.ceil(missing / 260)) : 0 };
+  }
+  useNearbyAction(position) {
+    const action = this.nearbyAction(position);
+    if (!action) return false;
+    const st = action.structure;
+    if (this.player?.playAction) this.player.playAction(st.type === 'chest' ? 'interact' : 'repair', 0.8);
+    if (st.type === 'door') return this.useDoor(st);
+    if (st.type === 'chest') return this.useChest(st);
+    if (st.type === 'lamp') {
+      st.lampOn = st.lampOn === false;
+      const light = st.group.userData.lampLight, bulb = st.group.userData.lampBulb;
+      if (light) light.intensity = st.lampOn ? 2.4 : 0;
+      if (bulb) bulb.material.color.set(st.lampOn ? '#fff0b8' : '#596057');
+      this.onToast?.(st.lampOn ? '● Foco encendido.' : '● Foco apagado.');
+      return true;
+    }
+    if (st.health < st.maxHealth * 0.999) {
+      const cost = this.repairCost(st);
+      if (this.inventory.count('scrap') < cost.scrap || (cost.wood && this.inventory.count('wood') < cost.wood)) {
+        this.onToast?.(`Faltan materiales para reparar: ${cost.scrap} chatarra${cost.wood ? ` y ${cost.wood} madera` : ''}.`);
+        return true;
+      }
+      this.inventory.removeItem('scrap', cost.scrap);
+      if (cost.wood) this.inventory.removeItem('wood', cost.wood);
+      st.health = st.maxHealth; this.refreshHealthBar(st);
+      this.onToast?.(`▲ ${BUILD_TYPES[st.type]?.name || 'Estructura'} reparado al 100%.`);
+      return true;
+    }
+    const level = (st.level || 0) + 1, cost = 4 + (st.level || 0) * 3;
+    if (this.inventory.count('scrap') < cost) { this.onToast?.(`Faltan ${cost} de chatarra para reforzar.`); return true; }
+    this.inventory.removeItem('scrap', cost);
+    st.level = level;
+    st.maxHealth = Math.round((BUILD_TYPES[st.type]?.health || st.maxHealth) * (1 + level * 0.45));
+    st.health = st.maxHealth;
+    this.applyLevelVisual(st); this.refreshHealthBar(st);
+    this.onToast?.(`▲ Reforzado a nivel ${level}: placas visibles y vida ${st.maxHealth}.`);
+    return true;
+  }
+  useDoor(st) {
+    if (st.open) { st.open = false; st.openTimer = 0; this.onToast?.('Puerta cerrada.'); return true; }
+    const ask = st.code ? 'Escribe el código de 4 números de la puerta:' : 'Crea el código de 4 números de tu puerta:';
+    const entered = window.prompt(ask, '');
+    if (entered === null) return true;
+    const code = String(entered).replace(/\D/g, '').slice(0, 4);
+    if (code.length !== 4) { this.onToast?.('El código debe tener 4 números.'); return true; }
+    if (!st.code) { st.code = code; this.onToast?.('● Código guardado. No lo olvides.'); }
+    else if (code !== st.code) {
+      const screen = st.group.userData.doorScreen; if (screen) screen.material.color.set('#ff5d4a');
+      this.onToast?.('Código incorrecto.');
+      return true;
+    }
+    st.open = true; st.openTimer = 7;
+    const screen = st.group.userData.doorScreen; if (screen) screen.material.color.set('#7dff9a');
+    this.onToast?.('● Puerta abierta por 7 segundos.');
+    return true;
+  }
+  useChest(st) {
+    const K = 'deadHorizon.stash.v1';
+    let stash = {};
+    try { stash = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { stash = {}; }
+    const mine = {};
+    for (const slot of this.inventory.slots || []) if (slot && ITEMS[slot.id]?.type === 'material') mine[slot.id] = (mine[slot.id] || 0) + slot.qty;
+    const lid = st.group.userData.chestLid; if (lid) lid.rotation.x = -0.75;
+    setTimeout(() => { if (lid) lid.rotation.x = 0; }, 1200);
+    if (Object.keys(mine).length) {
+      let n = 0;
+      for (const [id, q] of Object.entries(mine)) { this.inventory.removeItem(id, q); stash[id] = (stash[id] || 0) + q; n += q; }
+      try { localStorage.setItem(K, JSON.stringify(stash)); } catch (e) {}
+      this.onToast?.(`▣ Cofre seguro: guardaste ${n} materiales.`);
+    } else if (Object.values(stash).reduce((a, n) => a + n, 0) > 0) {
+      let n = 0;
+      for (const [id, q] of Object.entries(stash)) { const added = this.inventory.addItem(id, q); if (added > 0) { stash[id] -= added; n += added; if (stash[id] <= 0) delete stash[id]; } }
+      try { localStorage.setItem(K, JSON.stringify(stash)); } catch (e) {}
+      this.onToast?.(n ? `▣ Cofre seguro: retiraste ${n} materiales.` : 'No tienes espacio ni peso libre en la mochila.');
+    } else this.onToast?.('El cofre seguro está vacío. Lleva materiales para guardarlos.');
+    return true;
+  }
+
   reset() {
-    for (const structure of this.structures) {
+    for (const structure of this.structures.filter((s) => !s.fixed)) {
       this.scene.remove(structure.group);
       const index = this.colliders.indexOf(structure.box);
       if (index !== -1) this.colliders.splice(index, 1);
     }
-    this.structures = [];
+    this.structures = this.structures.filter((s) => s.fixed);
     for (const shelter of this.shelters) shelter.discovered = false;
     this.currentShelter = null;
   }
@@ -1241,7 +1433,9 @@ export class BaseManager {
       cooldown: 0,
       trap: Boolean(def.trap)
     };
+    structure.level = 0; structure.lampOn = true;
     group.userData.structure = structure;
+    this.attachHealthBar(structure);
     this.structures.push(structure);
     if (this.player?.playAction) this.player.playAction(this.selectedType==='mine'?'mine':'build', this.selectedType==='mine'?1.1:0.9);
     if (this.onBuild) this.onBuild(structure, def);
@@ -1251,6 +1445,7 @@ export class BaseManager {
 
   damageStructure(structure, amount) {
     structure.health -= amount * (structure.fixed ? 0.35 : 0.6);
+    this.refreshHealthBar(structure);
     if (structure.health <= 0) this.destroyStructure(structure);
   }
 
@@ -1331,6 +1526,18 @@ export class BaseManager {
 
     for (const structure of this.structures) {
       if (!structure.group.parent) continue;
+      if (structure.type === 'door') {
+        if (structure.open) { structure.openTimer = (structure.openTimer || 0) - dt; if (structure.openTimer <= 0) structure.open = false; }
+        const leaf = structure.group.userData.doorLeaf;
+        if (leaf) leaf.rotation.y += ((structure.open ? -1.85 : 0) - leaf.rotation.y) * Math.min(1, dt * 7);
+        const idx = this.colliders.indexOf(structure.box);
+        if (structure.open && idx !== -1) this.colliders.splice(idx, 1);
+        if (!structure.open && idx === -1 && Math.abs(leaf?.rotation.y || 0) < 0.25) this.colliders.push(structure.box);
+      }
+      if (structure.type === 'lamp' && structure.lampOn !== false) {
+        const light = structure.group.userData.lampLight;
+        if (light) light.intensity = 2.3 + Math.sin(performance.now() * 0.01 + structure.x) * 0.12;
+      }
       if (structure.type === 'campfire') {
         if (Math.hypot(playerPosition.x - structure.x, playerPosition.z - structure.z) < 4.5 && this.player.health < 100) {
           this.player.heal(4 * dt);
@@ -1401,7 +1608,7 @@ export class BaseManager {
 
   exportData() {
     return {
-      built: this.structures.filter((s) => !s.fixed).map((s) => ({ type: s.type, x: s.x, z: s.z, rotation: s.rotation, health: s.health })),
+      built: this.structures.filter((s) => !s.fixed).map((s) => ({ type: s.type, x: s.x, z: s.z, rotation: s.rotation, health: s.health, level: s.level || 0, code: s.code || null, lampOn: s.lampOn !== false })),
       shelters: this.shelters.map((s) => ({ id: s.id, discovered: s.discovered }))
     };
   }
@@ -1424,7 +1631,9 @@ export class BaseManager {
         const rotation = Number(saved.rotation);
         const health = Number(saved.health);
         const safeRotation = Number.isFinite(rotation) ? rotation : 0;
-        const safeHealth = Number.isFinite(health) ? Math.max(1, Math.min(def.health, health)) : def.health;
+        const level = Math.max(0, Math.min(3, Math.floor(Number(saved.level) || 0)));
+        const maxHealth = Math.round(def.health * (1 + level * 0.45));
+        const safeHealth = Number.isFinite(health) ? Math.max(1, Math.min(maxHealth, health)) : maxHealth;
         const group = buildStructureMesh(saved.type);
         group.position.set(x, 0, z);
         group.rotation.y = safeRotation;
@@ -1433,7 +1642,7 @@ export class BaseManager {
           new THREE.Vector3(x - 1.25, 0, z - 1.25),
           new THREE.Vector3(x + 1.25, 2.2, z + 1.25)
         );
-        this.colliders.push(box);
+        if (!def.noCollider) this.colliders.push(box);
         const structure = {
           id: ++this.structureId,
           type: saved.type,
@@ -1441,12 +1650,19 @@ export class BaseManager {
           z,
           rotation: safeRotation,
           health: safeHealth,
-          maxHealth: def.health,
+          maxHealth,
+          level,
+          code: typeof saved.code === 'string' && /^\d{4}$/.test(saved.code) ? saved.code : null,
+          lampOn: saved.lampOn !== false,
+          trap: Boolean(def.trap),
           group,
           box,
           cooldown: 0
         };
         group.userData.structure = structure;
+        this.attachHealthBar(structure);
+        this.applyLevelVisual(structure);
+        if (structure.type === 'lamp' && !structure.lampOn) { const l = group.userData.lampLight; if (l) l.intensity = 0; const b = group.userData.lampBulb; if (b) b.material.color.set('#596057'); }
         this.structures.push(structure);
       }
     }
