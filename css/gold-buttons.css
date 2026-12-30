@@ -1,0 +1,90 @@
+/* Botones pixel realista dorado: marco metal remaches, brillo oro */
+.lb-btn i{color:transparent!important;background-size:contain;background-repeat:no-repeat;background-position:center;width:42px!important;height:42px!important;display:block;margin:0 auto;filter:drop-shadow(0 0 8px rgba(255,180,40,.75))!important}
+.touch-btn,.car-btn{background-size:72%!important;background-repeat:no-repeat!important;background-position:center!important;border-radius:50%!important;box-shadow:0 0 14px rgba(255,180,40,.55),inset 0 0 0 2px rgba(255,200,80,.35)!important}
+.touch-btn[data-action=fire]{background-image:url('../assets/buttons/btn_gameplay_fire_hover.png')!important}
+.touch-btn[data-action=jump]{background-image:url('../assets/buttons/btn_gameplay_jump_hover.png')!important}
+.touch-btn[data-action=sprint]{background-image:url('../assets/buttons/btn_gameplay_run_hover.png')!important}
+.touch-btn[data-action=reload]{background-image:url('../assets/buttons/btn_gameplay_reload_hover.png')!important}
+.touch-btn[data-action=interact]{background-image:url('../assets/buttons/btn_gameplay_use_hover.png')!important}
+.touch-btn[data-action=block]{background-image:url('../assets/buttons/btn_combat_shield_hover.png')!important}
+button:active{filter:brightness(1.18)} button:disabled{filter:grayscale(.7);opacity:.55}
+#btn-play i{background-image:url('../assets/buttons/btn_menu_play_hover.png')}
+#btn-play.touch-btn,#btn-play.car-btn{background-image:url('../assets/buttons/btn_menu_play_hover.png')!important}
+#btn-settings i{background-image:url('../assets/buttons/btn_settings_gear_hover.png')}
+#btn-settings.touch-btn,#btn-settings.car-btn{background-image:url('../assets/buttons/btn_settings_gear_hover.png')!important}
+#btn-shop i{background-image:url('../assets/buttons/btn_shop_bag_hover.png')}
+#btn-shop.touch-btn,#btn-shop.car-btn{background-image:url('../assets/buttons/btn_shop_bag_hover.png')!important}
+#btn-friends i{background-image:url('../assets/buttons/btn_social_friends_hover.png')}
+#btn-friends.touch-btn,#btn-friends.car-btn{background-image:url('../assets/buttons/btn_social_friends_hover.png')!important}
+#btn-clans i{background-image:url('../assets/buttons/btn_social_clan_hover.png')}
+#btn-clans.touch-btn,#btn-clans.car-btn{background-image:url('../assets/buttons/btn_social_clan_hover.png')!important}
+#btn-profile i{background-image:url('../assets/buttons/btn_social_profile_hover.png')}
+#btn-profile.touch-btn,#btn-profile.car-btn{background-image:url('../assets/buttons/btn_social_profile_hover.png')!important}
+#btn-stats i{background-image:url('../assets/buttons/btn_menu_quests_hover.png')}
+#btn-stats.touch-btn,#btn-stats.car-btn{background-image:url('../assets/buttons/btn_menu_quests_hover.png')!important}
+#btn-skills i{background-image:url('../assets/buttons/btn_combat_sword_hover.png')}
+#btn-skills.touch-btn,#btn-skills.car-btn{background-image:url('../assets/buttons/btn_combat_sword_hover.png')!important}
+#btn-achievements i{background-image:url('../assets/buttons/btn_shop_ticket_hover.png')}
+#btn-achievements.touch-btn,#btn-achievements.car-btn{background-image:url('../assets/buttons/btn_shop_ticket_hover.png')!important}
+#btn-rank i{background-image:url('../assets/buttons/btn_combat_shield_hover.png')}
+#btn-rank.touch-btn,#btn-rank.car-btn{background-image:url('../assets/buttons/btn_combat_shield_hover.png')!important}
+#btn-weapons i{background-image:url('../assets/buttons/btn_inventory_weapon_hover.png')}
+#btn-weapons.touch-btn,#btn-weapons.car-btn{background-image:url('../assets/buttons/btn_inventory_weapon_hover.png')!important}
+#btn-character i{background-image:url('../assets/buttons/btn_menu_character_hover.png')}
+#btn-character.touch-btn,#btn-character.car-btn{background-image:url('../assets/buttons/btn_menu_character_hover.png')!important}
+#btn-inventory i{background-image:url('../assets/buttons/btn_inventory_backpack_hover.png')}
+#btn-inventory.touch-btn,#btn-inventory.car-btn{background-image:url('../assets/buttons/btn_inventory_backpack_hover.png')!important}
+#btn-missions i{background-image:url('../assets/buttons/btn_menu_quests_hover.png')}
+#btn-missions.touch-btn,#btn-missions.car-btn{background-image:url('../assets/buttons/btn_menu_quests_hover.png')!important}
+#btn-saves i{background-image:url('../assets/buttons/btn_menu_save_hover.png')}
+#btn-saves.touch-btn,#btn-saves.car-btn{background-image:url('../assets/buttons/btn_menu_save_hover.png')!important}
+#btn-leaderboard i{background-image:url('../assets/buttons/btn_combat_shield_hover.png')}
+#btn-leaderboard.touch-btn,#btn-leaderboard.car-btn{background-image:url('../assets/buttons/btn_combat_shield_hover.png')!important}
+#btn-open-chat i{background-image:url('../assets/buttons/btn_social_chat_hover.png')}
+#btn-open-chat.touch-btn,#btn-open-chat.car-btn{background-image:url('../assets/buttons/btn_social_chat_hover.png')!important}
+#btn-open-daily i{background-image:url('../assets/buttons/btn_shop_chest_hover.png')}
+#btn-open-daily.touch-btn,#btn-open-daily.car-btn{background-image:url('../assets/buttons/btn_shop_chest_hover.png')!important}
+#btn-training i{background-image:url('../assets/buttons/btn_gameplay_aim_hover.png')}
+#btn-training.touch-btn,#btn-training.car-btn{background-image:url('../assets/buttons/btn_gameplay_aim_hover.png')!important}
+#btn-radio-menu i{background-image:url('../assets/buttons/btn_settings_music_hover.png')}
+#btn-radio-menu.touch-btn,#btn-radio-menu.car-btn{background-image:url('../assets/buttons/btn_settings_music_hover.png')!important}
+#btn-lobby i{background-image:url('../assets/buttons/btn_menu_continue_hover.png')}
+#btn-lobby.touch-btn,#btn-lobby.car-btn{background-image:url('../assets/buttons/btn_menu_continue_hover.png')!important}
+#btn-pause i{background-image:url('../assets/buttons/btn_gameplay_pause_hover.png')}
+#btn-pause.touch-btn,#btn-pause.car-btn{background-image:url('../assets/buttons/btn_gameplay_pause_hover.png')!important}
+#btn-map-hud i{background-image:url('../assets/buttons/btn_menu_map_hover.png')}
+#btn-map-hud.touch-btn,#btn-map-hud.car-btn{background-image:url('../assets/buttons/btn_menu_map_hover.png')!important}
+#btn-inventory-hud i{background-image:url('../assets/buttons/btn_inventory_backpack_hover.png')}
+#btn-inventory-hud.touch-btn,#btn-inventory-hud.car-btn{background-image:url('../assets/buttons/btn_inventory_backpack_hover.png')!important}
+#btn-missions-hud i{background-image:url('../assets/buttons/btn_menu_quests_hover.png')}
+#btn-missions-hud.touch-btn,#btn-missions-hud.car-btn{background-image:url('../assets/buttons/btn_menu_quests_hover.png')!important}
+#btn-radio-hud i{background-image:url('../assets/buttons/btn_settings_music_hover.png')}
+#btn-radio-hud.touch-btn,#btn-radio-hud.car-btn{background-image:url('../assets/buttons/btn_settings_music_hover.png')!important}
+#btn-quick-mute i{background-image:url('../assets/buttons/btn_settings_audio_hover.png')}
+#btn-quick-mute.touch-btn,#btn-quick-mute.car-btn{background-image:url('../assets/buttons/btn_settings_audio_hover.png')!important}
+#btn-create-room i{background-image:url('../assets/buttons/btn_social_friends_hover.png')}
+#btn-create-room.touch-btn,#btn-create-room.car-btn{background-image:url('../assets/buttons/btn_social_friends_hover.png')!important}
+#btn-join-room i{background-image:url('../assets/buttons/btn_menu_play_hover.png')}
+#btn-join-room.touch-btn,#btn-join-room.car-btn{background-image:url('../assets/buttons/btn_menu_play_hover.png')!important}
+#btn-room-start i{background-image:url('../assets/buttons/btn_menu_play_hover.png')}
+#btn-room-start.touch-btn,#btn-room-start.car-btn{background-image:url('../assets/buttons/btn_menu_play_hover.png')!important}
+#btn-melee-heavy i{background-image:url('../assets/buttons/btn_combat_sword_hover.png')}
+#btn-melee-heavy.touch-btn,#btn-melee-heavy.car-btn{background-image:url('../assets/buttons/btn_combat_sword_hover.png')!important}
+#car-turbo i{background-image:url('../assets/buttons/btn_gameplay_run_hover.png')}
+#car-turbo.touch-btn,#car-turbo.car-btn{background-image:url('../assets/buttons/btn_gameplay_run_hover.png')!important}
+#btn-car-exit-touch i{background-image:url('../assets/buttons/btn_menu_exit_hover.png')}
+#btn-car-exit-touch.touch-btn,#btn-car-exit-touch.car-btn{background-image:url('../assets/buttons/btn_menu_exit_hover.png')!important}
+#btn-exit-vehicle i{background-image:url('../assets/buttons/btn_menu_exit_hover.png')}
+#btn-exit-vehicle.touch-btn,#btn-exit-vehicle.car-btn{background-image:url('../assets/buttons/btn_menu_exit_hover.png')!important}
+#btn-resume i{background-image:url('../assets/buttons/btn_menu_play_hover.png')}
+#btn-resume.touch-btn,#btn-resume.car-btn{background-image:url('../assets/buttons/btn_menu_play_hover.png')!important}
+#btn-retry i{background-image:url('../assets/buttons/btn_menu_continue_hover.png')}
+#btn-retry.touch-btn,#btn-retry.car-btn{background-image:url('../assets/buttons/btn_menu_continue_hover.png')!important}
+#btn-logout i{background-image:url('../assets/buttons/btn_menu_exit_hover.png')}
+#btn-logout.touch-btn,#btn-logout.car-btn{background-image:url('../assets/buttons/btn_menu_exit_hover.png')!important}
+#btn-install i{background-image:url('../assets/buttons/btn_inventory_key_hover.png')}
+#btn-install.touch-btn,#btn-install.car-btn{background-image:url('../assets/buttons/btn_inventory_key_hover.png')!important}
+#btn-copy-id i{background-image:url('../assets/buttons/btn_social_profile_hover.png')}
+#btn-copy-id.touch-btn,#btn-copy-id.car-btn{background-image:url('../assets/buttons/btn_social_profile_hover.png')!important}
+#btn-show-tutorial i{background-image:url('../assets/buttons/btn_menu_quests_hover.png')}
+#btn-show-tutorial.touch-btn,#btn-show-tutorial.car-btn{background-image:url('../assets/buttons/btn_menu_quests_hover.png')!important}
