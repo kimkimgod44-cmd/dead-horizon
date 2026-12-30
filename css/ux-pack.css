@@ -1151,7 +1151,7 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 
 /* v62.32: recompensa diaria 7 dias estilo FF */
 #ff-daily{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(4,8,20,.78)}
-#ff-daily .box{background:linear-gradient(180deg,#1a2440,#0d1428);border:2px solid #f5b921;border-radius:6px;padding:22px;text-align:center;color:#fff;max-width:92vw}
+#ff-daily .box{position:relative;background:linear-gradient(180deg,#1a2440,#0d1428);border:2px solid #f5b921;border-radius:6px;padding:22px;text-align:center;color:#fff;max-width:92vw}
 #ff-daily h2{color:#ffd83d;letter-spacing:2px;margin:0 0 4px}
 #ff-daily .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:16px 0}
 #ff-daily .day{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.25);border-radius:4px;padding:10px 4px;font-size:12px}
@@ -1405,3 +1405,8 @@ img[src*="items"]{image-rendering:pixelated}
 #screen-settings .setting strong{color:#e8ecdf}
 #screen-settings .setting small{color:#9aa392}
 #screen-settings select,#screen-settings input[type="range"]{border-radius:8px}
+
+#ff-daily .ff-daily-close{position:absolute;top:8px;right:8px;width:38px;height:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:18px;line-height:1;cursor:pointer;z-index:2}
+#ff-daily .ff-daily-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#ff-daily .ff-daily-later{background:rgba(255,255,255,.14);color:#fff}
+#ff-daily .ff-daily-msg{color:#ffb3b3;font-size:13px;margin:0 0 12px}

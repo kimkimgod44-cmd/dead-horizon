@@ -31,10 +31,11 @@ var RULES=[
 [/misiones|missions/i,'misiones'],[/mapa|map/i,'mapa'],
 [/mochila|inventario|inventory/i,'mochila'],[/pausa|pause/i,'pausa'],
 [/correr|run|sprint/i,'correr'],[/fuego|fire|dispar/i,'fuego'],
+[/ux-ld-skip|btn-skip-cinematic|saltar cinematica/i,'siguiente'],
 [/saltar|jump/i,'saltar'],[/recargar|reload/i,'recargar'],
 [/golpe|heavy/i,'golpe'],[/bloquear|block/i,'bloquear'],[/usar|use|interact/i,'usar']
 ];
-function isAuth(b){return !!(b.closest('#modal-auth')||b.closest('#screen-loading')||b.id==='btn-login-web'||b.id==='btn-web'||b.id==='btn-simular'||b.classList.contains('auth-tab')||b.classList.contains('auth-gh'));}
+function isAuth(b){return !!(b.classList.contains('ff-daily-close')||b.closest('#modal-auth')||b.closest('#screen-loading')||b.id==='btn-login-web'||b.id==='btn-web'||b.id==='btn-simular'||b.classList.contains('auth-tab')||b.classList.contains('auth-gh'));}
 function apply(){document.querySelectorAll('button').forEach(function(b){
  if(isAuth(b)||b.dataset.dhYumi)return;
  var t=(b.id+' '+(b.getAttribute('aria-label')||'')+' '+b.textContent).toLowerCase();

@@ -502,11 +502,17 @@ async function claimRewardServer(payload) {
     const done = st.claimed.includes(day);
     const el = document.createElement('div');
     el.id = 'ff-daily';
-    el.innerHTML = `<div class="box"><h2>RECOMPENSA DIARIA</h2><small>Se reinicia cada semana · no se puede reclamar dos veces</small>
+    el.innerHTML = `<div class="box"><button type="button" class="ff-daily-close" aria-label="Cerrar recompensa diaria">✕</button><h2>RECOMPENSA DIARIA</h2><small>Se reinicia cada semana · no se puede reclamar dos veces</small>
       <div class="days">${REWARDS.map((r, i) => `<div class="day ${(i < day || st.claimed.includes(i)) ? 'done' : i === day ? 'today' : ''}"><b>●</b>Día ${i + 1}<br>${r}</div>`).join('')}</div>
-      <button type="button" ${done ? 'disabled' : ''}>${done ? 'YA RECLAMADO' : 'RECLAMAR'}</button></div>`;
+      <p class="ff-daily-msg" hidden></p>
+      <div class="ff-daily-actions"><button type="button" class="ff-daily-claim" ${done ? 'disabled' : ''}>${done ? 'YA RECLAMADO' : 'RECLAMAR'}</button><button type="button" class="ff-daily-later">CERRAR</button></div></div>`;
     document.body.appendChild(el);
-    const btn = el.querySelector('button');
+    const closeDaily = () => el.remove();
+    el.querySelector('.ff-daily-close').onclick = closeDaily;
+    el.querySelector('.ff-daily-later').onclick = closeDaily;
+    el.addEventListener('click', (ev) => { if (ev.target === el) closeDaily(); });
+    const btn = el.querySelector('.ff-daily-claim');
+    const msg = el.querySelector('.ff-daily-msg');
     if (done) { btn.disabled = true; }
     btn.onclick = async () => {
       if (st.claimed.includes(day)) { btn.textContent = 'YA RECLAMADO'; btn.disabled = true; return; }
@@ -519,9 +525,24 @@ async function claimRewardServer(payload) {
         st.day = Math.max(st.day, day + 1);
         st.last = today();
         localStorage.setItem('dh.daily7', JSON.stringify(st));
-      } catch (e) { btn.disabled = false; btn.textContent = 'REINTENTAR'; return; }
-      el.querySelector('.box').innerHTML = `<h2>★ FELICIDADES</h2><p>Ganaste <b>● ${added} monedas</b></p><button type="button">OK</button>`;
-      el.querySelector('button').onclick = () => el.remove();
+      } catch (e) {
+        const m = String((e && e.message) || '');
+        if (/ya|reclamad|duplicad/i.test(m)) {
+          if (!st.claimed.includes(day)) st.claimed.push(day);
+          st.day = Math.max(st.day, day + 1); st.last = today();
+          try { localStorage.setItem('dh.daily7', JSON.stringify(st)); } catch (err) {}
+          btn.textContent = 'YA RECLAMADO'; btn.disabled = true;
+          msg.textContent = 'Esta recompensa ya estaba reclamada. Puedes cerrar.';
+        } else {
+          btn.disabled = false; btn.textContent = 'REINTENTAR';
+          msg.textContent = 'No se pudo reclamar. Reintenta o cierra y vuelve luego.';
+        }
+        msg.hidden = false;
+        return;
+      }
+      el.querySelector('.box').innerHTML = `<button type="button" class="ff-daily-close" aria-label="Cerrar recompensa diaria">✕</button><h2>★ FELICIDADES</h2><p>Ganaste <b>● ${added} monedas</b></p><button type="button" class="ff-daily-ok">OK</button>`;
+      el.querySelector('.ff-daily-close').onclick = closeDaily;
+      el.querySelector('.ff-daily-ok').onclick = closeDaily;
     };
   };
   const iv = setInterval(() => {

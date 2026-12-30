@@ -1,4 +1,4 @@
-const VERSION='dh-v62-185-arsenal-armas-tienda-2026-12-30';
+const VERSION='dh-v62-186-saltar-diaria-cerrar-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
