@@ -2380,8 +2380,8 @@ class DeadHorizon {
     this.input.enabled = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
-    this.showScreen('missions');
     this.renderMissions();
+    this.showScreen('missions');
   }
 
   closeMissions() {
@@ -2422,40 +2422,33 @@ class DeadHorizon {
   renderMissions() {
     const list = document.getElementById('mission-list');
     if (!list) return;
-    list.innerHTML = '';
-    MISSIONS.forEach((mission, index) => {
-      const completed = this.missions.completed.includes(mission.id);
-      const active = this.missions.active?.id === mission.id;
-      const locked = index > this.missions.index;
-      const card = document.createElement('div');
-      card.className = 'mission-card' + (active ? ' active' : '') + (completed ? ' completed' : '') + (locked ? ' locked' : '');
-      const rewards = mission.rewards.map((r) => `${ITEMS[r.id].icon}${r.qty}`).join(' ');
-      let progressHtml = '';
-      if (active) {
-        const percent = Math.min(100, (this.missions.progress / mission.target) * 100);
-        progressHtml = `<div class="mission-progress-mini"><i style="width:${percent}%"></i></div>`;
-      }
-      card.innerHTML = `
-        <div class="mission-index">${String(index + 1).padStart(2, '0')}</div>
-        <div class="mission-text">
-          <strong>${mission.title}</strong>
-          <p>${mission.desc}</p>
-          ${progressHtml}
-        </div>
-        <div class="mission-reward">
-          <small>${completed ? 'COMPLETADA' : active ? 'EN CURSO' : locked ? 'BLOQUEADA' : 'PENDIENTE'}</small>
-          <span>${rewards}</span>
-        </div>`;
-      list.appendChild(card);
-    });
-    const count = document.getElementById('mission-count');
-    if (count) count.textContent = `${this.missions.completed.length} / ${MISSIONS.length}`;
-    const shelters = document.getElementById('mission-shelters');
-    if (shelters) shelters.textContent = `${this.bases.shelters.filter((s) => s.discovered).length} / ${this.bases.shelters.length}`;
-    const built = document.getElementById('mission-built');
-    if (built) built.textContent = this.bases.totalBuilt;
-    const wave = document.getElementById('mission-wave');
-    if (wave) wave.textContent = this.zombies.hordeWave;
+    const sheltersDone = this.bases.shelters.filter((sh) => sh.discovered).length;
+    const sig = [this.missions.index, this.missions.progress, this.missions.completed.join(','),
+      sheltersDone, this.bases.shelters.length, this.bases.totalBuilt, this.zombies.hordeWave].join('|');
+    if (sig !== this._missionsSig) {
+      this._missionsSig = sig;
+      list.innerHTML = MISSIONS.map((mission, index) => {
+        const completed = this.missions.completed.includes(mission.id);
+        const active = this.missions.active?.id === mission.id;
+        const locked = index > this.missions.index;
+        const rewards = mission.rewards.map((r) => `${ITEMS[r.id].icon}${r.qty}`).join(' ');
+        const percent = active ? Math.min(100, (this.missions.progress / mission.target) * 100) : 0;
+        return `<div class="mission-card${active ? ' active' : ''}${completed ? ' completed' : ''}${locked ? ' locked' : ''}">`
+          + `<div class="mission-index">${String(index + 1).padStart(2, '0')}</div>`
+          + `<div class="mission-text"><strong>${mission.title}</strong><p>${mission.desc}</p>`
+          + (active ? `<div class="mission-progress-mini"><i style="width:${percent}%"></i></div>` : '')
+          + `</div><div class="mission-reward"><small>${completed ? 'COMPLETADA' : active ? 'EN CURSO' : locked ? 'BLOQUEADA' : 'PENDIENTE'}</small><span>${rewards}</span></div></div>`;
+      }).join('');
+    }
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      const text = String(value);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    setText('mission-count', `${this.missions.completed.length} / ${MISSIONS.length}`);
+    setText('mission-shelters', `${sheltersDone} / ${this.bases.shelters.length}`);
+    setText('mission-built', this.bases.totalBuilt);
+    setText('mission-wave', this.zombies.hordeWave);
   }
 
   updateShelterTag() {
@@ -4810,6 +4803,12 @@ class DeadHorizon {
     }
     this.updateCollisionDebug(dt);
     if (this.state === 'paused') return;
+    if (this.state === 'missions' && this.missionReturnState !== 'playing') {
+      // Diario abierto desde el lobby: panel opaco, el mundo espera (igual que menu).
+      this.music.setIntensity(0.06);
+      this.music.update(dt, false);
+      return;
+    }
     if (this.state === 'menu') {
       // Lobby: solo se actualiza lo del lobby. El mundo y sus sistemas esperan a que se elija jugar.
       if (this.lobby) this.lobby.tick(dt);
@@ -5488,6 +5487,10 @@ class DeadHorizon {
       return;
     }
     this._menuBlank = false;
+    if (this.state === 'missions') {
+      this.updateFps(dt);
+      return;
+    }
     if (this.state === 'menu' && document.querySelector('.panel-screen.active')) {
       this.updateFps(dt);
       return;

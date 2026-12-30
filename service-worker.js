@@ -1,4 +1,4 @@
-const VERSION='dh-v62-176-mundo-anterior-2026-12-29';
+const VERSION='dh-v62-177-misiones-sin-congelar-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
