@@ -297,7 +297,7 @@ class DeadHorizon {
     try { applyShopLoadout(); } catch (e) { /* tienda */ }
     this.weapons = new WeaponSystem(this.player, this.audio);
     this.melee = new MeleeSystem(this.player, this.audio);
-    this.player.loadGLB('assets/models/survivor.glb').then(() => this.weapons.attachCurrent());
+    this.weapons.attachCurrent();
     this.spatial = new SpatialAudio(this.scene, this.camera);
     this.spatial.occlusionFn = (pos) => this.computeOcclusion(pos);
     this.effects = new EffectsSystem(this.scene, this.camera, document.getElementById('damage-layer'));
@@ -1085,8 +1085,6 @@ class DeadHorizon {
         this.duoAlertSound = duoAlertBox.checked;
         try { localStorage.setItem('deadHorizon.duoAlertSound', duoAlertBox.checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
         if (this.duoAlertSound) this.audio.duoAlert();
-        const dbadge = document.getElementById('duo-muted-badge');
-        if (dbadge) dbadge.classList.toggle('show', !this.duoAlertSound);
       });
     }
     document.addEventListener('click', (e) => {
@@ -1097,13 +1095,9 @@ class DeadHorizon {
       if (box) box.checked = this.duoAlertSound;
       const btn = document.getElementById('duo-mute-btn');
       if (btn) btn.textContent = this.duoAlertSound ? '♪' : '♪';
-      const badge = document.getElementById('duo-muted-badge');
-      if (badge) badge.classList.toggle('show', !this.duoAlertSound);
       if (this.duoAlertSound) this.audio.duoAlert();
       this.depth3?.showToast(this.duoAlertSound ? 'Alerta de dúo activada.' : 'Alerta de dúo silenciada.', 2200);
     });
-    const startBadge = document.getElementById('duo-muted-badge');
-    if (startBadge) startBadge.classList.toggle('show', !this.duoAlertSound);
     const duoDist = document.getElementById('opt-duo-dist');
     const duoDistVal = document.getElementById('opt-duo-dist-val');
     if (duoDist) {
@@ -3663,8 +3657,6 @@ class DeadHorizon {
           this._duoAlertTimer = d > (this.duoAlertDist || 60) * 1.8 ? 6 : 11;
           if (this.duoAlertSound) this.audio.duoAlert(d > (this.duoAlertDist || 60) * 1.8);
           distEl.classList.add('far');
-        const badge = document.getElementById('duo-muted-badge');
-        if (badge) badge.classList.toggle('show', !this.duoAlertSound);
         if (!this._duoFarNotified) {
             this._duoFarNotified = true;
             this.depth3?.showToast('TU COMPAÑERO DE DÚO SE ALEJÓ: vuelve hacia él antes de perderlo de vista.', 4200);

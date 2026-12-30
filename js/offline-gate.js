@@ -8,7 +8,7 @@
     'btn-create-room','btn-join-room','btn-room-start','btn-room-rejoin','btn-room-copy',
     'btn-room-share','btn-clan-create','btn-clan-leave','btn-clan-chat-send','btn-start-clan-war',
     'btn-fr-add','btn-fr-copy','btn-insp-add-friend','btn-insp-invite-duo','btn-match-chat-toggle',
-    'btn-shop-daily-claim','btn-claim-squad-reward','btn-crate-claim','btn-sync-stats',
+    'btn-shop-daily-claim','btn-crate-claim','btn-sync-stats',
     'btn-save-bio','btn-save-profile','btn-logout','btn-login-web','btn-auth-submit','btn-auth-github',
     'btn-discord','btn-web','dh-pass-btn','dh-extras-btn','dh-hub-btn','dh-squad-btn',
     'lpc-pass','dh-spin','dh-code-btn','dh-pet-btn','btn-adopt-legacy','btn-conflict-cloud'

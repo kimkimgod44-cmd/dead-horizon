@@ -69,24 +69,7 @@
     const n = $('#px-banner-name'); if (n) n.textContent = bannerName(id);
   }
 
-  const gearMap = { nv: 'nv_scope', sup: 'suppressor_kit' };
   function paintShop() {
-    $$('#shop-gear-grid [data-gear-buy]').forEach((btn) => {
-      const card = btn.closest('div[style]');
-      const art = card && card.firstElementChild;
-      if (!art) return;
-      const item = gearMap[btn.dataset.gearBuy];
-      art.classList.add('px-shop-pixel');
-      if (item) {
-        art.dataset.pixelItem = item;
-        art.style.fontSize = '0';
-        art.style.backgroundImage = `url('assets/pixel-items/${item}.png')`;
-        art.style.backgroundSize = '46px 46px';
-        art.style.backgroundPosition = 'center';
-        art.style.backgroundRepeat = 'no-repeat';
-        art.style.imageRendering = 'pixelated';
-      }
-    });
     $$('#shop-grid .wp-icon').forEach((el) => {
       el.classList.add('px-shop-art');
       if (el.style.backgroundImage.includes('url(')) el.style.backgroundSize = 'cover';

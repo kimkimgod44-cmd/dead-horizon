@@ -2115,9 +2115,8 @@ export class LobbySystem {
     return promise;
   }
 
-  _renderGear() {
-    const grid = document.getElementById('shop-gear-grid');
-    if (!grid) return;
+  // Equipo táctico como datos (sin tienda vieja oculta): la vista nueva lo pinta.
+  _gearItems() {
     const auth = this.game?.auth;
     const token = auth?.token;
     const user = auth?.user;
@@ -2135,65 +2134,48 @@ export class LobbySystem {
         desc: 'Sirve para todas las armas de fuego. Activo: el ruido de los disparos baja un 70 % y el daño un 8 %. También se encuentra en cajas y se fabrica en la mesa de trabajo.',
         activate: () => { if (fm && !fm.unlocked) fm.unlockSuppressor(); return !!fm?.unlocked; }, msg: '¡Silenciador instalado! Actívalo con el botón ♪ en partida.' }
     ];
-
     if (validSession && !state && !this._serverShopStatePromise) {
-      this._ensureServerShopState(token).then(() => this._renderGear()).catch((err) => {
+      this._ensureServerShopState(token).then(() => this.renderShop()).catch((err) => {
         console.warn('No se pudo cargar el estado de la tienda:', err);
-        if (this.game?.auth?.token === token) {
-          this._paintServerShopBalance(null, 'SIN CONEXIÓN');
-          grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo conectar con la tienda. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-shop-retry>REINTENTAR</button>';
-          grid.querySelector('[data-shop-retry]')?.addEventListener('click', () => {
-            this._ensureServerShopState(token, true).then(() => this._renderGear()).catch(() => this._renderGear());
-          });
-        }
+        if (this.game?.auth?.token === token) this._paintServerShopBalance(null, 'SIN CONEXIÓN');
       });
     }
-
     const canBuy = validSession && !!state;
-    grid.innerHTML = GEAR.map((it) => {
-      const owned = it.owned;
-      const label = owned ? 'DESBLOQUEADO ✓' : loading ? 'CARGANDO…' : !validSession ? 'INICIA SESIÓN' : !state ? 'NO DISPONIBLE' : 'COMPRAR';
-      return `<div style="background:#131c18;border:1px solid ${owned ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-      <div style="height:55px;border-radius:8px;background:${it.bg};border:1px solid ${it.color}55;display:grid;place-items:center;font-size:26px;color:${it.color};">${it.icon}</div>
-      <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${it.name}</strong>
-      <small style="color:#8c9d8c;font-size:10px;">${it.desc}</small></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
-        <span style="color:#ffd453;font-size:12px;font-weight:700;">◉ ${it.price}</span>
-        <button class="btn primary" data-gear-buy="${it.id}" type="button" style="font-size:10px;padding:5px 12px;" ${owned || !canBuy ? 'disabled' : ''}>${label}</button>
-      </div></div>`;
-    }).join('');
-
-    grid.querySelectorAll('[data-gear-buy]').forEach((btn) => btn.addEventListener('click', async () => {
-      const it = GEAR.find((x) => x.id === btn.dataset.gearBuy);
-      if (!it || it.owned || btn.disabled || btn.dataset.pending === '1') return;
-      const purchaseToken = this.game?.auth?.token;
-      if (!purchaseToken || purchaseToken !== token || !this._serverShopState) {
-        this.game?.depth3?.showToast?.('La tienda no está sincronizada. Vuelve a intentarlo.', 3000);
-        return;
-      }
-      btn.dataset.pending = '1';
-      btn.disabled = true;
-      btn.textContent = 'PROCESANDO…';
-      try {
-        // El servidor decide precio, saldo y propiedad; el cliente solo envía el ID del artículo.
-        const result = await buyShopItem(it.id, { apiBase: this.apiBase, token: purchaseToken });
-        if (this.game?.auth?.token !== purchaseToken) return;
-        this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...this._serverShopState.owned, result.itemId])] };
-        this._paintServerShopBalance(result.coins);
-        if (!it.activate()) throw new Error('Compra confirmada, pero el equipo no pudo activarse localmente. Vuelve a abrir el inventario.');
-        this._renderGear();
-        this.game?.depth3?.showToast?.(it.msg, 4000);
-      } catch (err) {
-        if (this.game?.auth?.token === purchaseToken) {
-          this.game?.depth3?.showToast?.(err.message || 'No se pudo completar la compra.', 3500);
-          this._renderGear();
+    return GEAR.map((it) => ({
+      key: 'gear:' + it.id, cat: 'equipo', icon: it.icon, art: it.bg,
+      pixel: ({ nv: 'nv_scope', sup: 'suppressor_kit' })[it.id] || null,
+      color: it.color, name: it.name, desc: it.desc, price: it.price,
+      label: it.owned ? 'DESBLOQUEADO ✓' : loading ? 'CARGANDO…' : !validSession ? 'INICIA SESIÓN' : !state ? 'NO DISPONIBLE' : 'COMPRAR',
+      state: it.owned ? 'owned' : 'buy',
+      action: async (btn) => {
+        if (it.owned || !canBuy || btn.dataset.pending === '1') return;
+        const purchaseToken = this.game?.auth?.token;
+        if (!purchaseToken || purchaseToken !== token || !this._serverShopState) {
+          this.game?.depth3?.showToast?.('La tienda no está sincronizada. Vuelve a intentarlo.', 3000);
+          return;
+        }
+        btn.dataset.pending = '1'; btn.disabled = true; btn.textContent = 'PROCESANDO…';
+        try {
+          // El servidor decide precio, saldo y propiedad; el cliente solo envía el ID.
+          const result = await buyShopItem(it.id, { apiBase: this.apiBase, token: purchaseToken });
+          if (this.game?.auth?.token !== purchaseToken) return;
+          this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...this._serverShopState.owned, result.itemId])] };
+          this._paintServerShopBalance(result.coins);
+          if (!it.activate()) throw new Error('Compra confirmada, pero el equipo no pudo activarse localmente. Vuelve a abrir el inventario.');
+          this.renderShop();
+          this.game?.depth3?.showToast?.(it.msg, 4000);
+        } catch (err) {
+          if (this.game?.auth?.token === purchaseToken) {
+            this.game?.depth3?.showToast?.(err.message || 'No se pudo completar la compra.', 3500);
+            this.renderShop();
+          }
         }
       }
     }));
   }
 
   renderShop() {
-    this._renderShopLegacy();
+    this._prepareShop();
     try { this._renderShopView(); } catch (err) { console.warn('Vista de tienda no disponible', err); }
   }
 
@@ -2201,42 +2183,8 @@ export class LobbySystem {
   _renderShopView() {
     const grid = document.getElementById('shop-grid');
     if (!grid) return;
-    const items = [];
-    const txt = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent.trim() : ''; };
-    // Cofres
-    document.querySelectorAll('#shop-legacy .btn-open-crate').forEach((btn) => {
-      const card = btn.closest('div[style*="background:#131c18"]');
-      if (!card) return;
-      items.push({
-        key: 'crate:' + btn.dataset.crate, cat: 'cofres', icon: card.firstElementChild ? card.firstElementChild.textContent.trim() : '▣', art: null,
-        name: txt(card, 'strong'), desc: txt(card, 'small'), price: parseInt(btn.dataset.price, 10), label: 'ABRIR', state: 'buy', btn
-      });
-    });
-    // Banners de perfil
-    document.querySelectorAll('#shop-legacy #shop-items-grid > div').forEach((card) => {
-      const btn = card.querySelector('button');
-      const art = card.firstElementChild && card.firstElementChild.style ? card.firstElementChild.style.background : '';
-      const priceTxt = txt(card, 'span');
-      const price = parseInt((priceTxt.match(/\d+/) || ['0'])[0], 10);
-      const lbl = btn ? btn.textContent.trim() : '';
-      items.push({
-        key: 'banner:' + (btn ? btn.dataset.bannerId : txt(card, 'strong')), cat: 'banners', icon: '●', art,
-        name: txt(card, 'strong'), desc: txt(card, 'small'), price, label: lbl || 'COMPRAR',
-        state: btn && btn.classList.contains('btn-shop-equip') ? (/EQUIPADO/.test(lbl) ? 'equipped' : 'owned') : 'buy', btn
-      });
-    });
-    // Equipo táctico
-    document.querySelectorAll('#shop-legacy #shop-gear-grid > div').forEach((card) => {
-      const btn = card.querySelector('button');
-      const artEl = card.firstElementChild;
-      const price = parseInt((txt(card, 'span').match(/\d+/) || ['0'])[0], 10);
-      items.push({
-        key: 'gear:' + (btn ? btn.dataset.gearBuy : txt(card, 'strong')), cat: 'equipo', icon: artEl ? artEl.textContent.trim() : '◉', art: artEl ? artEl.style.background : '',
-        pixel: ({ nv: 'nv_scope', sup: 'suppressor_kit' })[btn ? btn.dataset.gearBuy : ''] || null,
-        color: artEl ? artEl.style.color : '', name: txt(card, 'strong'), desc: txt(card, 'small'), price,
-        label: btn ? btn.textContent.trim() : 'COMPRAR', state: btn && btn.disabled ? 'owned' : 'buy', btn
-      });
-    });
+    const data = this._shopData || { crates: [], banners: [], gear: [] };
+    const items = [...data.crates, ...data.banners, ...data.gear];
     // Armas: las 132 del arsenal, compra por servidor con la moneda única
     for (const w of this.allWeapons()) {
       if (w.melee) continue;
@@ -2247,7 +2195,7 @@ export class LobbySystem {
         name: w.name, desc: `${w.cls} · Daño ${w.damage} · Cargador ${w.mag}`,
         price: this.weaponPrice(w.id),
         label: slot >= 0 ? 'EN RANURA ' + (slot + 1) : own ? 'EQUIPAR' : 'COMPRAR',
-        state: slot >= 0 ? 'equipped' : own ? 'owned' : 'buy', btn: null
+        state: slot >= 0 ? 'equipped' : own ? 'owned' : 'buy', action: null
       });
     }
     const TABS = [['armas', 'Armas'], ['cofres', 'Cofres'], ['banners', 'Banners'], ['equipo', 'Equipo']];
@@ -2274,7 +2222,7 @@ export class LobbySystem {
       document.getElementById('shop-stage-price').innerHTML = sel.state === 'buy' ? `<i class="px-ico coin"></i>${Number(sel.price) || 0}` : (sel.state === 'equipped' ? 'EQUIPADO ✓' : 'YA LO TIENES ✓');
       const b = document.getElementById('shop-stage-btn');
       b.textContent = sel.label;
-      b.disabled = sel.state === 'equipped' || (sel.cat === 'equipo' && sel.state === 'owned');
+      b.disabled = sel.state === 'equipped' || (sel.cat === 'equipo' && sel.state === 'owned') || sel.label === 'INICIA SESIÓN' || sel.label === 'CARGANDO…' || sel.label === 'NO DISPONIBLE';
       b.onclick = () => {
         if (b.disabled) return;
         if (sel.cat === 'armas') {
@@ -2286,7 +2234,7 @@ export class LobbySystem {
           }
           return;
         }
-        if (sel.btn) sel.btn.click();
+        if (sel.action) sel.action(b);
       };
     } else {
       art.style.background = 'radial-gradient(circle at 50% 40%, rgba(60,90,70,0.45), rgba(8,12,10,0.4))';
@@ -2311,11 +2259,10 @@ export class LobbySystem {
     };
   }
 
-  _renderShopLegacy() {
-    this._renderGear();
+  // Prepara cofres, banners y equipo como datos para la vista nueva (sin DOM oculto).
+  _prepareShop() {
     const el = document.getElementById('shop-coins-val');
     if (el) el.innerHTML = `<i class="px-ico coin"></i>${this.coins} · COFRES Y ARMAS`;
-
     const K_UNLOCKED_BANNERS = 'cloneXit.unlockedBanners.v1';
     const fallbackCatalog = [
       { id: 'neon', name: 'Cyberpunk Neón', price: 200, category: 'banner', css: 'url(assets/banners/img02.jpg) center/cover no-repeat', description: 'Estilo nocturno de alta tecnología para tu perfil.' },
@@ -2354,9 +2301,6 @@ export class LobbySystem {
       { id: 'bnr13', name: 'Banner 13', price: 280, category: 'banner', css: 'url(assets/banners/dd2e2e46c87549f1de41f022d674bc20.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (13).' },
       { id: 'bnr14', name: 'Banner 14', price: 320, category: 'banner', css: 'url(assets/banners/f595688479cf14043641680a32aacb66.webp) center/cover no-repeat', description: 'Diseño exclusivo banner para tu perfil (14).' },
     ];
-    const grid = document.getElementById('shop-items-grid');
-    if (!grid) return;
-
     const auth = this.game?.auth;
     const token = auth?.token;
     const validSession = !!token && token !== 'test-local' && !auth?.user?.isTest;
@@ -2366,210 +2310,37 @@ export class LobbySystem {
     const currentCatalog = validSession && this._serverShopCatalogToken === token && this._serverShopCatalogScope === scope
       ? this._serverShopCatalog : null;
     const catalog = (currentCatalog || fallbackCatalog).filter((item) => item.category === 'banner');
-
+    const crates = [
+      { key: 'crate:common', cat: 'cofres', icon: '●', art: null, name: 'Caja de Suministros', desc: 'Contiene vendajes, munición común y piezas de chatarra.', price: 120, label: 'ABRIR', state: 'buy', action: () => this._openCrate('common', 120) },
+      { key: 'crate:military', cat: 'cofres', icon: '★', art: null, name: 'Cofre Militar Élite', desc: 'Posibilidad alta de munición 5.56, botiquines de trauma y planos raros.', price: 280, label: 'ABRIR', state: 'buy', action: () => this._openCrate('military', 280) },
+      { key: 'crate:legendary', cat: 'cofres', icon: '★', art: null, name: 'Cofre Legendario Secreto', desc: 'Lote masivo de recursos, banners míticos y granadas especiales.', price: 500, label: 'ABRIR', state: 'buy', action: () => this._openCrate('legendary', 500) }
+    ];
+    const gear = this._gearItems();
     if (validSession && (!currentState || !currentCatalog)) {
-      grid.innerHTML = '<p style="color:#9da99e;font-size:12px;">Sincronizando banners y saldo con el servidor…</p>';
-      Promise.all([this._ensureServerShopState(token), this._ensureServerShopCatalog(token)]).then(() => {
-        if (this._token() !== token || accountScope() !== scope) return;
-        this._renderShopLegacy();
-        this._renderShopView();
-      }).catch((err) => {
-        if (this._token() !== token || accountScope() !== scope) return;
-        grid.innerHTML = '<p style="color:#c9a9a0;font-size:12px;">No se pudo cargar la tienda sincronizada. Revisa tu conexión e inténtalo de nuevo.</p><button type="button" class="btn" data-banner-retry>REINTENTAR</button>';
-        grid.querySelector('[data-banner-retry]')?.addEventListener('click', () => {
-          Promise.all([this._ensureServerShopState(token, true), this._ensureServerShopCatalog(token, true)])
-            .then(() => { if (this._token() === token && accountScope() === scope) { this._renderShopLegacy(); this._renderShopView(); } })
-            .catch(() => {});
-        });
+      this._shopData = { crates, banners: [], gear };
+      if (!this._shopSyncPromise) {
+        this._shopSyncPromise = Promise.all([this._ensureServerShopState(token), this._ensureServerShopCatalog(token)])
+          .then(() => { if (this._token() === token && accountScope() === scope) this.renderShop(); })
+          .catch(() => { if (this._token() === token && accountScope() === scope) this.game?.depth3?.showToast?.('No se pudo cargar la tienda sincronizada. Revisa tu conexión.', 3500); })
+          .finally(() => { this._shopSyncPromise = null; });
+      }
+    } else {
+      const owned = new Set(currentState?.owned || []);
+      const equipped = currentState?.banner || 'default';
+      const banners = catalog.map((item) => {
+        const isOwned = owned.has(item.id);
+        const isEquipped = equipped === item.id;
+        const canAct = validSession && !!currentState;
+        return {
+          key: 'banner:' + item.id, cat: 'banners', icon: '●', art: item.css || 'linear-gradient(120deg,#18221d,#39483e)',
+          name: item.name, desc: item.description || '', price: item.price,
+          label: isOwned ? (isEquipped ? 'EQUIPADO ✓' : 'EQUIPAR') : (validSession ? 'COMPRAR' : 'INICIA SESIÓN'),
+          state: isEquipped ? 'equipped' : isOwned ? 'owned' : 'buy',
+          action: !canAct || isEquipped ? null : (btn) => isOwned ? this._equipBanner(item.id, btn) : this._buyBanner(item.id, btn, K_UNLOCKED_BANNERS)
+        };
       });
-      return;
+      this._shopData = { crates, banners, gear };
     }
-
-    const owned = new Set(currentState?.owned || []);
-    const equipped = currentState?.banner || 'default';
-    grid.innerHTML = catalog.map((item) => {
-      const isOwned = owned.has(item.id);
-      const isEquipped = equipped === item.id;
-      const canAct = validSession && !!currentState;
-      const button = isOwned
-        ? `<button class="btn ${isEquipped ? 'primary' : ''} btn-shop-equip" data-banner-id="${esc(item.id)}" type="button" style="font-size:10px;padding:5px 12px;" ${!canAct || isEquipped ? 'disabled' : ''}>${isEquipped ? 'EQUIPADO ✓' : 'EQUIPAR'}</button>`
-        : `<button class="btn primary btn-shop-buy" data-banner-id="${esc(item.id)}" data-price="${item.price}" type="button" style="font-size:10px;padding:5px 12px;" ${!canAct ? 'disabled' : ''}>${validSession ? 'COMPRAR' : 'INICIA SESIÓN'}</button>`;
-      return `
-        <div style="background:#131c18;border:1px solid ${isEquipped ? '#c7ff3d' : 'rgba(255,255,255,0.1)'};border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="height:55px;border-radius:8px;background:${esc(item.css || 'linear-gradient(120deg,#18221d,#39483e)')};border:1px solid rgba(255,255,255,0.2);"></div>
-          <div><strong style="color:#f1f5ee;font-size:13px;display:block;">${esc(item.name)}</strong>
-            <small style="color:#8c9d8c;font-size:10px;">${esc(item.description || '')}</small></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
-            <span style="color:#ffd453;font-size:12px;font-weight:700;">◉ ${item.price}</span>
-            ${button}
-          </div>
-        </div>`;
-    }).join('');
-
-    grid.querySelectorAll('.btn-shop-buy').forEach((btn) => btn.addEventListener('click', async (event) => {
-      const id = event.currentTarget.dataset.bannerId;
-      const purchaseToken = this.game?.auth?.token;
-      const purchaseScope = accountScope();
-      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, purchaseToken, purchaseScope);
-      if (!isCurrentSession() || !this._serverShopState || event.currentTarget.disabled) return;
-      event.currentTarget.disabled = true;
-      event.currentTarget.textContent = 'PROCESANDO…';
-      try {
-        const result = await buyShopItem(id, { apiBase: this.apiBase, token: purchaseToken });
-        if (!isCurrentSession()) return;
-        this._serverShopState = {
-          ...this._serverShopState,
-          coins: result.coins,
-          owned: [...new Set([...this._serverShopState.owned, result.itemId])]
-        };
-        this._paintServerShopBalance(result.coins);
-        try {
-          const equippedResult = await equipShopBanner(id, { apiBase: this.apiBase, token: purchaseToken });
-          if (!isCurrentSession()) return;
-          this._serverShopState = { ...this._serverShopState, banner: equippedResult.banner };
-          this.profileExtra.banner = equippedResult.banner;
-          writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
-          const unlocked = [...new Set(['default', ...this._serverShopState.owned.filter((itemId) => itemId !== 'nv' && itemId !== 'sup')])];
-          writeJSON(K_UNLOCKED_BANNERS, unlocked);
-          this.game?.depth3?.showToast?.(`¡Banner ${id} comprado y equipado!`, 4000);
-        } catch (equipError) {
-          this.game?.depth3?.showToast?.('Compra confirmada. El banner quedó en tu colección, pero no se pudo equipar.', 4000);
-        }
-        this._renderShopLegacy();
-        this._renderShopView();
-        this.renderProfileExtra();
-      } catch (err) {
-        if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo comprar el banner.', 3500);
-        if (isCurrentSession()) { this._renderShopLegacy(); this._renderShopView(); }
-      }
-    }));
-
-    grid.querySelectorAll('.btn-shop-equip').forEach((btn) => btn.addEventListener('click', async (event) => {
-      const id = event.currentTarget.dataset.bannerId;
-      const equipToken = this.game?.auth?.token;
-      const equipScope = accountScope();
-      const isCurrentSession = createSessionGuard(() => this._token(), accountScope, equipToken, equipScope);
-      if (!isCurrentSession() || event.currentTarget.disabled) return;
-      event.currentTarget.disabled = true;
-      try {
-        const result = await equipShopBanner(id, { apiBase: this.apiBase, token: equipToken });
-        if (!isCurrentSession()) return;
-        this._serverShopState = { ...this._serverShopState, banner: result.banner };
-        this.profileExtra.banner = result.banner;
-        writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
-        this._renderShopLegacy();
-        this._renderShopView();
-        this.renderProfileExtra();
-        this.game?.depth3?.showToast?.('Banner equipado en tu perfil.', 2500);
-      } catch (err) {
-        if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo equipar el banner.', 3500);
-        if (isCurrentSession()) { this._renderShopLegacy(); this._renderShopView(); }
-      }
-    }));
-
-    // Apertura interactiva de cofres sorpresa
-    document.querySelectorAll('.btn-open-crate').forEach((btn) => {
-      btn.onclick = async (e) => {
-        const type = e.currentTarget.dataset.crate;
-        const price = parseInt(e.currentTarget.dataset.price, 10);
-        const inv = this.game?.inventory;
-        if (!inv || typeof inv.addItemsOnce !== 'function') {
-          this.game?.depth3?.showToast?.('El inventario no está disponible. No se realizó el cobro.', 3000);
-          return;
-        }
-        const balance = this.coins;
-        if (balance < price) {
-          this.game?.depth3?.showToast(`Necesitas ${price} monedas para abrir este cofre.`, 3000);
-          return;
-        }
-        const crateReceipt = `crate:${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
-        let rewards = [];
-        try {
-          const token = this.game?.auth?.token || localStorage.getItem('deadHorizon.authToken');
-          const r = await fetch(this.apiBase + '/api/chests/open', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ type }) });
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(d.error || 'No se pudo abrir el cofre.');
-          crateItems.push(...d.items);
-          rewards = d.items.map((i) => `+${i.qty} ${i.id}`);
-          if (titleEl) titleEl.textContent = type === 'common' ? 'CAJA DE SUMINISTROS' : type === 'military' ? 'COFRE MILITAR ELITE' : 'COFRE LEGENDARIO';
-          this.setCoins(d.coins);
-        } catch (err) {
-          this.game?.depth3?.showToast?.(err.message, 3500);
-          return;
-        }
-        if (!inv.addItemsOnce(crateItems, crateReceipt)) {
-          this.game?.depth3?.showToast?.('El cofre se cobro en servidor pero el botin no se guardo localmente. Contacta con soporte.', 4500);
-          return;
-        }
-
-        if (modal) modal.style.display = 'flex';
-
-        // Aplicar clase de rareza al contenedor de la tarjeta
-        const card = modal?.querySelector('.crate-card');
-        if (card) {
-          card.classList.remove('rarity-common', 'rarity-military', 'rarity-legendary');
-          card.classList.add(`rarity-${type}`);
-        }
-
-        // Fase 1: Cofre cerrado temblando con chasquido de cerrojo
-        const chestIco = document.getElementById('crate-anim-icon');
-        const rays = document.getElementById('crate-rays');
-        const phaseLbl = document.getElementById('crate-phase-label');
-        const descEl = document.getElementById('crate-reward-desc');
-        const claimBtn = document.getElementById('btn-crate-claim');
-
-        // Iconos de caja cerrada diferenciados por rareza
-        const closedIcon = type === 'legendary' ? '◉' : (type === 'military' ? '●' : '▣');
-        const rarityBadge = type === 'legendary' ? '★ LEGENDARIO MÍTICO' : (type === 'military' ? '★ ÉLITE MILITAR' : '● COMÚN TÁCTICO');
-        const rarityColor = type === 'legendary' ? '#ffd453' : (type === 'military' ? '#c7ff3d' : '#7fe0c0');
-
-        if (chestIco) {
-          chestIco.textContent = closedIcon;
-          chestIco.className = 'crate-chest crate-shaking';
-        }
-        if (phaseLbl) {
-          phaseLbl.textContent = `FORZANDO CERROJO · ${rarityBadge}`;
-          phaseLbl.style.color = rarityColor;
-        }
-        if (rays) rays.style.display = 'none';
-        if (phaseLbl) phaseLbl.textContent = 'FORZANDO CERROJO…';
-        if (descEl) descEl.textContent = 'Rompiendo precintos de seguridad militar…';
-        if (itemsEl) itemsEl.style.display = 'none';
-        if (claimBtn) claimBtn.style.display = 'none';
-
-        // Sonido de fricción / clic de cerrojo
-        if (this.game?.audio?.noiseBurst) {
-          this.game.audio.noiseBurst(0.12, 600, 1.8, 0.2);
-          setTimeout(() => this.game?.audio?.noiseBurst(0.14, 900, 1.8, 0.22), 350);
-        }
-
-        // Fase 2: Apertura triunfal a los 900 ms con destello dorado
-        setTimeout(() => {
-          if (chestIco) {
-            chestIco.textContent = type === 'legendary' ? '★' : (type === 'military' ? '★' : '★');
-            chestIco.className = 'crate-chest crate-burst-anim';
-          }
-          if (rays) rays.style.display = 'block';
-          if (phaseLbl) phaseLbl.textContent = '¡BOTÍN DESBLOQUEADO!';
-          if (descEl) descEl.textContent = 'Suministros transferidos a tu mochila:';
-          if (itemsEl) {
-            itemsEl.innerHTML = rewards.map((r) => `<div>✓ ${esc(r)}</div>`).join('');
-            itemsEl.style.display = 'flex';
-          }
-          if (claimBtn) claimBtn.style.display = 'inline-block';
-
-          // Fanfarria sonora de apertura
-          if (this.game?.audio?.noiseBurst) {
-            this.game.audio.noiseBurst(0.38, 1400, 2.2, 0.35);
-          }
-        }, 900);
-
-        document.getElementById('btn-crate-claim').onclick = () => {
-          if (modal) modal.style.display = 'none';
-        };
-      };
-    });
-
     // Recompensa diaria de monedas: el servidor controla el día y el saldo.
     const claimBtn = document.getElementById('btn-shop-daily-claim');
     if (claimBtn) {
@@ -2588,11 +2359,7 @@ export class LobbySystem {
         try {
           const result = await claimDailyShopCoins({ apiBase: this.apiBase, token: claimToken });
           if (!isCurrentSession()) return;
-          this._serverShopState = {
-            ...this._serverShopState,
-            coins: result.coins,
-            dailyClaimedToday: true
-          };
+          this._serverShopState = { ...this._serverShopState, coins: result.coins, dailyClaimedToday: true };
           this._paintServerShopBalance(result.coins);
           this.renderShop();
           this.game?.depth3?.showToast?.(`◉ ¡Reclamaste +${result.added} monedas diarias!`, 3500);
@@ -2603,6 +2370,133 @@ export class LobbySystem {
         }
       };
     }
+  }
+
+  async _buyBanner(id, btn, K_UNLOCKED_BANNERS) {
+    const purchaseToken = this.game?.auth?.token;
+    const purchaseScope = accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, purchaseToken, purchaseScope);
+    if (!isCurrentSession() || !this._serverShopState || btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = 'PROCESANDO…';
+    try {
+      const result = await buyShopItem(id, { apiBase: this.apiBase, token: purchaseToken });
+      if (!isCurrentSession()) return;
+      this._serverShopState = {
+        ...this._serverShopState,
+        coins: result.coins,
+        owned: [...new Set([...this._serverShopState.owned, result.itemId])]
+      };
+      this._paintServerShopBalance(result.coins);
+      try {
+        const equippedResult = await equipShopBanner(id, { apiBase: this.apiBase, token: purchaseToken });
+        if (!isCurrentSession()) return;
+        this._serverShopState = { ...this._serverShopState, banner: equippedResult.banner };
+        this.profileExtra.banner = equippedResult.banner;
+        writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+        const unlocked = [...new Set(['default', ...this._serverShopState.owned.filter((itemId) => itemId !== 'nv' && itemId !== 'sup')])];
+        writeJSON(K_UNLOCKED_BANNERS, unlocked);
+        this.game?.depth3?.showToast?.(`¡Banner ${id} comprado y equipado!`, 4000);
+      } catch (equipError) {
+        this.game?.depth3?.showToast?.('Compra confirmada. El banner quedó en tu colección, pero no se pudo equipar.', 4000);
+      }
+      this.renderShop();
+      this.renderProfileExtra();
+    } catch (err) {
+      if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo comprar el banner.', 3500);
+      if (isCurrentSession()) this.renderShop();
+    }
+  }
+
+  async _equipBanner(id, btn) {
+    const equipToken = this.game?.auth?.token;
+    const equipScope = accountScope();
+    const isCurrentSession = createSessionGuard(() => this._token(), accountScope, equipToken, equipScope);
+    if (!isCurrentSession() || btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const result = await equipShopBanner(id, { apiBase: this.apiBase, token: equipToken });
+      if (!isCurrentSession()) return;
+      this._serverShopState = { ...this._serverShopState, banner: result.banner };
+      this.profileExtra.banner = result.banner;
+      writeJSON('cloneXit.profileExtra.v1', this.profileExtra);
+      this.renderShop();
+      this.renderProfileExtra();
+      this.game?.depth3?.showToast?.('Banner equipado en tu perfil.', 2500);
+    } catch (err) {
+      if (isCurrentSession()) this.game?.depth3?.showToast?.(err.message || 'No se pudo equipar el banner.', 3500);
+      if (isCurrentSession()) this.renderShop();
+    }
+  }
+
+  async _openCrate(type, price) {
+    const inv = this.game?.inventory;
+    if (!inv || typeof inv.addItemsOnce !== 'function') {
+      this.game?.depth3?.showToast?.('El inventario no está disponible. No se realizó el cobro.', 3000);
+      return;
+    }
+    if (this.coins < price) {
+      this.game?.depth3?.showToast(`Necesitas ${price} monedas para abrir este cofre.`, 3000);
+      return;
+    }
+    const modal = document.getElementById('crate-reward-modal');
+    const titleEl = document.getElementById('crate-reward-title');
+    const itemsEl = document.getElementById('crate-reward-items');
+    const crateItems = [];
+    const crateReceipt = `crate:${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
+    let rewards = [];
+    try {
+      const token = this.game?.auth?.token || localStorage.getItem('deadHorizon.authToken');
+      const r = await fetch(this.apiBase + '/api/chests/open', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ type }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se pudo abrir el cofre.');
+      crateItems.push(...d.items);
+      rewards = d.items.map((i) => `+${i.qty} ${i.id}`);
+      if (titleEl) titleEl.textContent = type === 'common' ? 'CAJA DE SUMINISTROS' : type === 'military' ? 'COFRE MILITAR ELITE' : 'COFRE LEGENDARIO';
+      this.setCoins(d.coins);
+    } catch (err) {
+      this.game?.depth3?.showToast?.(err.message, 3500);
+      return;
+    }
+    if (!inv.addItemsOnce(crateItems, crateReceipt)) {
+      this.game?.depth3?.showToast?.('El cofre se cobro en servidor pero el botin no se guardo localmente. Contacta con soporte.', 4500);
+      return;
+    }
+    if (modal) modal.style.display = 'flex';
+    const card = modal?.querySelector('.crate-card');
+    if (card) {
+      card.classList.remove('rarity-common', 'rarity-military', 'rarity-legendary');
+      card.classList.add(`rarity-${type}`);
+    }
+    const chestIco = document.getElementById('crate-anim-icon');
+    const rays = document.getElementById('crate-rays');
+    const phaseLbl = document.getElementById('crate-phase-label');
+    const descEl = document.getElementById('crate-reward-desc');
+    const claimBtn = document.getElementById('btn-crate-claim');
+    const closedIcon = type === 'legendary' ? '◉' : (type === 'military' ? '●' : '▣');
+    const rarityBadge = type === 'legendary' ? '★ LEGENDARIO MÍTICO' : (type === 'military' ? '★ ÉLITE MILITAR' : '● COMÚN TÁCTICO');
+    const rarityColor = type === 'legendary' ? '#ffd453' : (type === 'military' ? '#c7ff3d' : '#7fe0c0');
+    if (chestIco) { chestIco.textContent = closedIcon; chestIco.className = 'crate-chest crate-shaking'; }
+    if (phaseLbl) { phaseLbl.textContent = `FORZANDO CERROJO · ${rarityBadge}`; phaseLbl.style.color = rarityColor; }
+    if (rays) rays.style.display = 'none';
+    if (descEl) descEl.textContent = 'Rompiendo precintos de seguridad militar…';
+    if (itemsEl) itemsEl.style.display = 'none';
+    if (claimBtn) claimBtn.style.display = 'none';
+    if (this.game?.audio?.noiseBurst) {
+      this.game.audio.noiseBurst(0.12, 600, 1.8, 0.2);
+      setTimeout(() => this.game?.audio?.noiseBurst(0.14, 900, 1.8, 0.22), 350);
+    }
+    setTimeout(() => {
+      if (chestIco) { chestIco.textContent = '★'; chestIco.className = 'crate-chest crate-burst-anim'; }
+      if (rays) rays.style.display = 'block';
+      if (phaseLbl) phaseLbl.textContent = '¡BOTÍN DESBLOQUEADO!';
+      if (descEl) descEl.textContent = 'Suministros transferidos a tu mochila:';
+      if (itemsEl) { itemsEl.innerHTML = rewards.map((r) => `<div>✓ ${esc(r)}</div>`).join(''); itemsEl.style.display = 'flex'; }
+      if (claimBtn) claimBtn.style.display = 'inline-block';
+      if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.38, 1400, 2.2, 0.35);
+    }, 900);
+    const claim = document.getElementById('btn-crate-claim');
+    if (claim) claim.onclick = () => { if (modal) modal.style.display = 'none'; };
   }
 
   renderClans() {

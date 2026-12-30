@@ -19,7 +19,6 @@
 #screen-menu.lobby-screen .lb-top{height:var(--tb)!important;padding:0 12px!important;border-bottom:1px solid rgba(200,255,69,.16)!important;
   background:linear-gradient(180deg,rgba(2,5,5,.96),rgba(4,8,8,.72) 70%,rgba(4,8,8,0))!important}
 #screen-menu.lobby-screen .lb-top-right{gap:6px!important;flex-wrap:nowrap!important;min-width:0}
-#screen-menu.lobby-screen #ff-coins{display:none!important}
 #screen-menu.lobby-screen .menu-status{display:none!important}
 #screen-menu.lobby-screen #lb-fx-toggle{width:30px;height:30px;padding:0!important;display:grid;place-items:center;margin:0 0 0 2px!important;border-radius:4px!important}
 #screen-menu.lobby-screen .mode-badge,#screen-menu.lobby-screen #net-status{font-size:9px!important;padding:4px 8px!important;white-space:nowrap}
@@ -102,9 +101,7 @@
   #lp-dock-r{left:calc(var(--col) + 12px);right:calc(var(--col) + 12px);justify-content:center}
   #screen-menu.lobby-screen #lp-dock-r #lb-map-btn{display:none!important}
   #screen-menu.lobby-screen .lb-center{bottom:calc(var(--dock) + 190px)!important}
-}
-/* ocultar restos del diseño anterior que flotaban sin sitio */
-#screen-menu.lobby-screen #lb-friends,#screen-menu.lobby-screen .lb-quick-strip,#screen-menu.lobby-screen .ux-rail{display:none!important}
+}#screen-menu.lobby-screen .lb-quick-strip,#screen-menu.lobby-screen .ux-rail{display:none!important}
 
 /* Pantallas medianas en horizontal: la placa pasa a la izquierda del dock y el pase se oculta */
 @media(max-width:1000px) and (orientation:landscape){
@@ -307,14 +304,11 @@ body:has(.screen.active:not(#screen-menu)) #dh-team{display:none!important}
 @media(max-width:640px){#screen-settings.panel-screen.active{grid-template-columns:118px 1fr}}
 
 /* Mira limpia: nada de paneles sobre la óptica (video Yumi 2026-12-29) */
-body.is-aiming :is(#mission-hud,#shelter-tag,#duo-muted-badge,#mp-compass,#few-players,#mp-player-list,#dh-alarm,#threat-pill,#mood-bar,#combo-pill,#interact-prompt){display:none!important;pointer-events:none!important}
-/* Sin miras antiguas: una sola retícula, sin arte viejo ni crosshair encima */
-#scope-overlay .scope-custom-art{display:none!important}
+body.is-aiming :is(#mission-hud,#shelter-tag,#mp-compass,#few-players,#mp-player-list,#dh-alarm,#combo-pill,#interact-prompt){display:none!important;pointer-events:none!important}
+/* Sin miras antiguas: una sola retícula{display:none!important}
 body.scope-on .crosshair,body.scope-on #crosshair{display:none!important}
 
-/* ===== HUD pixel art (Yumi 2026-12-29): sin emojis, botones cuadrados ===== */
-#duo-muted-badge{display:none!important}
-#ux-radar{display:none!important}
+/* ===== HUD pixel art (Yumi 2026-12-29): sin emojis{display:none!important}
 #mission-hud{transform:scale(.82);transform-origin:top left;opacity:.92}
 #mp-player-list{transform:scale(.85);transform-origin:top left;opacity:.92}
 #death-hud,#horde-hud{transform:scale(.85);transform-origin:top right}
@@ -347,20 +341,14 @@ body.scope-on .crosshair,body.scope-on #crosshair{display:none!important}
   #screen-friends .fr-main .fr-list{max-height:calc(100dvh - 230px)}
 }
 #screen-profile #pf-banner{height:clamp(72px,22dvh,150px)!important}
-#build-tag{z-index:20!important}
-body:has(.modal-backdrop.show) #build-tag{display:none!important}
+body:has(.modal-backdrop.show) {display:none!important}
 /* HUD sin duplicados también en vertical (ChatGPT) */
 @media (orientation:portrait){#vitals-panel,#kill-counter{display:none!important}}
 
 /* HUD compacto 2026-12-29 */
-#mission-hud,#shelter-tag,#threat-pill,#combo-pill{transform:scale(.82);transform-origin:top center}
-#kill-feed,#horde-hud{transform:scale(.85);transform-origin:top right}
-#minimap-wrap,#ux-minimap{transform:scale(.85);transform-origin:top left}
-
-/* Auditoría ChatGPT 2026-12-29: scroll y contraste */
-#profile-panel,.profile-panel,#roulette-panel,.gallery-grid{overflow-y:auto!important;max-height:92dvh}
+#mission-hud,#shelter-tag,#combo-pill{transform:scale(.82);transform-origin:top center}#horde-hud{transform:scale(.85);transform-origin:top right}
+#minimap-wrap{transform:scale(.85);transform-origin:top left}.profile-panel,.gallery-grid{overflow-y:auto!important;max-height:92dvh}
 .profile-panel *,.profile-side *{color:#e8ecf4}
-#profile-panel .side button{color:#dbe4f5!important}
 
 /* Perfil capturas 2026-12-29 */
 .p2-tabs button{color:#f2f5fb!important;background:rgba(30,42,66,.92)!important;opacity:1!important}
@@ -379,8 +367,7 @@ body.lefty-mode .touch-actions{right:auto!important;left:18px!important}
 
 /* HUD capturas Isla 2026-12-29: menos encimado */
 #mission-hud{max-width:44vw!important}
-#horde-hud,#kill-feed{max-width:30vw!important}
-.touch-actions{transform:scale(.92);transform-origin:bottom right}
+#horde-hud{max-width:30vw!important}
 
 /* Misiones ligero */
 #screen-missions{backdrop-filter:none!important}
@@ -394,18 +381,14 @@ body:has(#cinematic-overlay.active) #hud,body:has(#cinematic-overlay.active) .to
 
 /* HUD limpio captura Yumi */
 #mission-hud,#horde-hud{transform:scale(.85);transform-origin:top left}
-#dh-realismo-chip{max-width:52vw!important;font-size:11px!important}
 
 /* v62.159 HUD vertical ordenado, sin duplicados */
 @media (orientation:portrait){
  #depth-hud,#world-hud,#base-hud{width:44vw!important;max-height:38vh;overflow:auto;font-size:9px!important}
  #mission-hud{top:64px!important;left:6px!important;max-width:42vw!important}
  #horde-hud{top:64px!important;right:6px!important;max-width:34vw!important}
- #dh-realismo{bottom:150px!important;max-width:54vw!important}
- #tutorial-pill,.tutorial-pill{bottom:210px!important}
- .touch-actions{transform:scale(.86);transform-origin:bottom right}
 }
-#dh-pass-btn~#dh-pass-btn,#dh-wheel-btn~#dh-wheel-btn{display:none!important}
+#dh-pass-btn~#dh-pass-btn{display:none!important}
 
 /* Login no parpadea con sesión */
 #modal-auth .auth-form{visibility:hidden}
@@ -417,3 +400,11 @@ body.auth-ready #modal-auth .auth-form{visibility:visible}
 #dh-offline-banner{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9998;background:#0d1815;color:#c7ff3d;border:1px solid #2b4a3f;border-radius:999px;padding:5px 14px;font:700 11px system-ui;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 #dh-offline-toast{position:fixed;bottom:76px;left:50%;transform:translate(-50%,16px);z-index:9999;background:#0d1815;color:#fff;border:1px solid #c7ff3d;border-radius:10px;padding:10px 16px;font:700 13px system-ui;max-width:min(92vw,460px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #dh-offline-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* HUD landscape: una sola regla por elemento */
+#dh-realismo{width:250px;max-width:250px;z-index:30}
+#dh-realismo:not(.dh-open) #dh-realismo-btns,#dh-realismo:not(.dh-open) #dh-realismo2-btns{display:none!important}
+#dh-realismo.dh-open #dh-realismo-btns,#dh-realismo.dh-open #dh-realismo2-btns{display:flex!important}
+@media (orientation:landscape){
+ .touch-actions{transform:scale(0.82);transform-origin:bottom right;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+}

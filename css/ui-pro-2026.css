@@ -1,0 +1,37 @@
+/* Dead Horizon - UI PRO 2026 (Perplexity, cargar al final; sin pisar botones dorados de Yumi) */
+:root{--dh-coin:url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff0a8%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23ffc83a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c47a10%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2226%22%20fill%3D%22url%28%23g%29%22%20stroke%3D%22%234a2a06%22%20stroke-width%3D%223%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2218%22%20fill%3D%22none%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M36%2022c-6-3-12%200-11%205%201%205%2012%204%2012%2010%200%205-7%207-13%203M31%2017v30%22%20fill%3D%22none%22%20stroke%3D%22%234a2a06%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");--dh-check:url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M12%2034l14%2014%2026-30%22%20fill%3D%22none%22%20stroke%3D%22%235be37d%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E");--dh-gold1:#fff0a8;--dh-gold2:#ffc83a;--dh-gold3:#c47a10;--dh-ink:#0b1020;--dh-panel:#121a33}
+button{-webkit-tap-highlight-color:transparent;transition:transform .12s ease,filter .15s ease,box-shadow .2s ease}
+button:active:not(:disabled){transform:scale(.95)}
+button:focus-visible{outline:2px solid var(--dh-gold2);outline-offset:3px}
+button.dh-pro-icon::before{width:36px!important;height:36px!important;background-size:contain!important;background-color:transparent!important;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(255,190,40,.35))!important;transition:transform .15s ease,filter .15s ease}
+button.dh-pro-icon:hover::before{transform:scale(1.12) rotate(-3deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(255,210,80,.8))!important}
+/* Recompensa diaria */
+#ff-daily{backdrop-filter:blur(6px);background:radial-gradient(circle at 50% 40%,rgba(30,40,80,.75),rgba(3,6,16,.92))!important;animation:dhFade .25s ease}
+#ff-daily .box{width:min(94vw,720px);background:linear-gradient(180deg,#1b2650,#0b1226 70%)!important;border:2px solid transparent!important;border-radius:16px!important;box-shadow:0 0 0 2px #f5b921,0 0 40px rgba(245,185,33,.35),0 20px 60px rgba(0,0,0,.7);padding:26px 22px!important;animation:dhPop .3s cubic-bezier(.2,1.4,.4,1)}
+#ff-daily h2{font-size:clamp(24px,4.4vw,38px);letter-spacing:4px!important;background:linear-gradient(180deg,#fff3b0,#ffb700);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none;filter:drop-shadow(0 2px 0 #6b3d00)}
+#ff-daily small{color:#aab6dd;letter-spacing:.5px}
+#ff-daily .days{gap:10px!important;margin:20px 0!important}
+#ff-daily .day{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px!important;padding:12px 4px!important;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03))!important;border:1px solid rgba(255,255,255,.2)!important;font-weight:700;color:#dfe6ff}
+#ff-daily .day b{width:34px;height:34px;display:grid;place-items:center;font-size:0!important;border-radius:50%;background:center/78% no-repeat var(--dh-coin);margin-bottom:4px;filter:drop-shadow(0 2px 3px #000)}
+#ff-daily .day.today{border-color:#ffc83a!important;background:linear-gradient(180deg,rgba(255,200,58,.35),rgba(255,200,58,.08))!important;box-shadow:0 0 18px rgba(255,200,58,.55);animation:dhPulse 1.6s infinite;transform:translateY(-4px)}
+#ff-daily .day.done{opacity:.6}
+#ff-daily .day.done::after{content:"";position:absolute;inset:0;border-radius:12px;background:rgba(0,0,0,.45) center/42% no-repeat var(--dh-check)}
+#ff-daily .day:last-child{border-color:#ff7a5a!important}
+#ff-daily button:not(.ff-daily-close){border-radius:12px!important;min-width:150px;font-size:16px!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 0 #8a4f00,0 10px 20px rgba(0,0,0,.5)}
+#ff-daily button:not(.ff-daily-close):active{transform:translateY(4px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 1px 0 #8a4f00}
+#ff-daily button:disabled{filter:grayscale(.85) brightness(.7);box-shadow:none}
+#ff-daily .ff-daily-close{border:1px solid rgba(255,255,255,.3)!important;background:rgba(255,255,255,.1)!important}
+#ff-daily .ff-daily-close::before,#ff-daily .ff-daily-claim::before,#ff-daily .ff-daily-later::before{display:none!important}
+@keyframes dhFade{from{opacity:0}to{opacity:1}}
+@keyframes dhPop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+@keyframes dhPulse{50%{box-shadow:0 0 28px rgba(255,200,58,.9)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Fila inferior y columnas del lobby: se quedan las placas doradas de Yumi con sus medidas. */
+/* Iconos viejos fuera: solo se ve el set nuevo */
+button.dh-pro-icon>i,button.dh-pro-icon>svg,button.dh-pro-icon>.icon,button.dh-pro-icon>.btn-icon{display:none!important}
+.touch-btn.dh-pro-icon,.car-btn.dh-pro-icon{background-image:none!important}
+button.dh-pro-icon::before{content:""!important;display:block;background-image:var(--dh-icon-img)!important;background-repeat:no-repeat!important;background-position:center!important}
+
+#ff-daily .ff-daily-close::before{display:block!important;width:22px!important;height:22px!important;margin:auto}
+#ff-daily .ff-daily-close{display:grid!important;place-items:center}

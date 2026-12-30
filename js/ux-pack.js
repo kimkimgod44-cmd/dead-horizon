@@ -80,7 +80,7 @@ function fixChat(g) {
 
 // ---------------------------------------------------------------- 2. HUD SIN CHOQUES
 function hudLayout(g) {
-  const MOV = ['#btn-view-toggle', '#btn-flashlight', '#btn-crouch', '#btn-firemode', '#btn-suppress', '#sight-controls', '.btn-mp-quick', '.btn-mp-emote', '#build-bar', '#ux-garage', '#ux-quick', '#ux-pills', '#ux-radar', '#ux-feed'];
+  const MOV = ['#btn-view-toggle', '#btn-flashlight', '#btn-crouch', '#btn-firemode', '#btn-suppress', '#sight-controls', '.btn-mp-quick', '.btn-mp-emote', '#build-bar', '#ux-garage', '#ux-quick', '#ux-pills',  '#ux-feed'];
   const TEMP = ['#toast', '#dh-toast', '#match-chat-peek', '#combo-pill', '#scope-exit', '#boss-bar'];
   const vis = (el) => { if (!el || el.hidden) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.05; };
   let busy = false, last = 0, timer = 0;
@@ -345,7 +345,7 @@ initMapSize();
 let G = null, baseXZ = null;
 const waitGame = (prog) => new Promise((res) => { const t0 = performance.now(); const t = setInterval(() => { const g = window.__cloneXit; prog(Math.min(0.95, (performance.now() - t0) / 12000)); if ((g && g.lobby && g.lobby.net && g.screens && g.camera && g.zombies && g.vehicles && g.bases) || performance.now() - t0 > 25000) { clearInterval(t); G = g; res(); } }, 200); });
 const feat = (label, fn) => ({ label, run: async () => { if (window.__diag) window.__diag.step(label); if (G) fn(G); } });
-const MODELS = ['assets/models/survivor.glb', 'assets/models/pistol.glb', 'assets/models/rifle.glb', 'assets/models/shotgun.glb', 'models/zombie_caminante.glb', 'models/zombie_corredor.glb', 'models/perro_callejero.glb', 'models/cuervo.glb', 'models/coche_abandonado.glb', 'models/contenedor_basura.glb', 'models/poste_luz.glb'];
+const MODELS = ['assets/models/pistol.glb', 'assets/models/rifle.glb', 'assets/models/shotgun.glb', 'models/zombie_caminante.glb', 'models/zombie_corredor.glb', 'models/contenedor_basura.glb'];
 const IMGS = ['assets/banners/img04.jpg', 'assets/banners/img09.jpg', 'assets/banners/img03.jpg', 'assets/banners/img17.jpg', 'assets/banners/img05.jpg', 'assets/avatars/icono-1.webp', 'assets/avatars/icono-2.webp', 'assets/avatars/marco-dorado.webp', 'assets/bienvenida.webp'];
 // ---------------------------------------------------------------------------------------------
 // Carga por fases (lenta y suave): 1) arranque + login, 2) lobby (10 s tras elegir gráficos), 3) partida (solo el mapa elegido)
@@ -570,23 +570,6 @@ async function claimRewardServer(payload) {
   setTimeout(() => clearInterval(iv), 120000);
 })();
 
-// Monedas visibles arriba en el lobby, estilo FF
-(function ffCoins() {
-  const iv = setInterval(() => {
-    const menu = document.getElementById('screen-menu');
-    if (!menu || !menu.classList.contains('active')) return;
-    let coins = 0;
-    try { coins = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').coins || 0); } catch (e) {}
-    let el = document.getElementById('ff-coins');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'ff-coins';
-      el.style.cssText = 'position:absolute;top:10px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#c7ff3d;padding:6px 14px;border-radius:20px;font-weight:900';
-      menu.appendChild(el);
-    }
-    el.textContent = `● ${coins}`;
-  }, 1500);
-})();
 
 // Centro DH: Historial, Eventos y Notificaciones con datos reales
 (function dhHub() {
