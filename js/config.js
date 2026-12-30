@@ -27,9 +27,9 @@ export const CHARACTERS = [
   },
   {
     id: 'student_female',
-    name: 'Aoi (Demonia)',
+    name: 'Elfa (Pixel)',
     role: 'Superviviente Ágil',
-    desc: 'Pelo rubio, cuernitos y abrigo negro. Ágil, silenciosa y con gran velocidad.',
+    desc: 'Elfa pixel art: pelo rubio largo, orejas puntiagudas, suéter verde y abrigo negro.',
     gender: 'demonia',
     hairColor: '#36241b',
     shirt: '#f2cf41',

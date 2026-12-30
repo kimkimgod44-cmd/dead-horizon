@@ -2737,7 +2737,7 @@ class DeadHorizon {
     } else if (this.drivingVehicle) this.exitVehicle();
     else if (jet) this.enterJet();
     else if (vehicle) this.enterVehicle();
-    else if (loot) this.loot.lootNearest();
+    else if (loot) { this.player.pickupAnimTimer=0.6; this.loot.lootNearest(); }
     else if (this.nightCrate && this.nightCrate.nearby()) this.nightCrate.take();
     else if (this.baseStations && this.baseStations.nearby()) this.baseStations.use(this.baseStations.nearby());
   }

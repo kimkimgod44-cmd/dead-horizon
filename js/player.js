@@ -47,7 +47,7 @@ export class Player {
     this.windVec = null;
     this.crouching = false;
     this.crouchAmt = 0;
-    this.reloadProgress = 0;
+    this.reloadProgress = 0; this.pickupAnimTimer=0; this.grabAnimTimer=0; this.aiming=false;
     this.attackAnimTimer = 0;
     this.attackAnimDuration = 0;
     this.attackHeavy = false;
@@ -462,6 +462,8 @@ export class Player {
       return;
     }
 
+    if(this.pickupAnimTimer>0||this.grabAnimTimer>0){const t=Math.max(this.pickupAnimTimer,this.grabAnimTimer);this.pickupAnimTimer=Math.max(0,this.pickupAnimTimer-dt);this.grabAnimTimer=Math.max(0,this.grabAnimTimer-dt);const k=Math.sin(Math.min(1,t/0.6)*Math.PI);parts.torso.rotation.x=k*0.55;parts.arms[1].rotation.x=-0.4-k*0.9;parts.arms[0].rotation.x=-0.3-k*0.5;if(parts.head)parts.head.rotation.x=k*0.3;return;}
+    if(this.aiming){parts.arms[1].rotation.x=-1.5-this.recoilKick;parts.arms[0].rotation.x=-1.45;parts.arms[0].rotation.z=0.18;parts.head.rotation.x=-0.05;parts.torso.rotation.y=-0.12;return;}
     if (this.reloadProgress > 0 && this.reloadProgress < 1) {
       const r = this.reloadProgress;
       const ease = (x) => x * x * (3 - 2 * x);
