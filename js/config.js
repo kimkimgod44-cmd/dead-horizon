@@ -15,10 +15,10 @@ export const CONFIG = {
 export const CHARACTERS = [
   {
     id: 'fighter_male',
-    name: 'Ren (Oficinista)',
-    role: 'Sobreviviente de oficina',
-    desc: 'Camisa arremangada y corbata verde. Nadie esperaba que durara tanto en el apocalipsis.',
-    gender: 'oficinista',
+    name: 'Leo',
+    role: 'Atletico',
+    desc: 'Personaje pixel art nuevo: atletico, rapido y directo en combate.',
+    gender: 'leo',
     hairColor: '#2b211a',
     shirt: '#c42b2b',
     pants: '#b82424',
@@ -27,10 +27,10 @@ export const CHARACTERS = [
   },
   {
     id: 'student_female',
-    name: 'Elfa (Pixel)',
+    name: 'Elfa',
     role: 'Superviviente Ágil',
     desc: 'Elfa pixel art: pelo rubio largo, orejas puntiagudas, suéter verde y abrigo negro.',
-    gender: 'demonia',
+    gender: 'elfa',
     hairColor: '#36241b',
     shirt: '#f2cf41',
     pants: '#4b5a3a',
@@ -39,10 +39,10 @@ export const CHARACTERS = [
   },
   {
     id: 'soldier',
-    name: 'Kane (Urbano)',
-    role: 'Superviviente Urbano',
-    desc: 'Playera negra, pantalón gris ancho y tenis. Fuerte y directo en combate.',
-    gender: 'urbano',
+    name: 'Kai',
+    role: 'Urbano',
+    desc: 'Personaje pixel art nuevo: urbano, sigiloso y fuerte.',
+    gender: 'kai',
     hairColor: '#1d1916',
     shirt: '#4b5142',
     pants: '#2b3028',
@@ -51,10 +51,10 @@ export const CHARACTERS = [
   }  ,
   {
     id: 'tactico',
-    name: 'Raven (Táctico)',
-    role: 'Operador táctico',
-    desc: 'Cubrebocas, chaleco y mochila. Pixel art en 3D.',
-    gender: 'tactico',
+    name: 'Aria',
+    role: 'Exploradora',
+    desc: 'Personaje pixel art nuevo: exploradora agil con chaqueta morada.',
+    gender: 'aria',
     hairColor: '#101216', shirt: '#2e3436', pants: '#262c2e', skin: '#d99a6c', accent: '#f5b921'
   }
 ];

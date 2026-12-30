@@ -222,7 +222,7 @@ function createStyledSurvivor(kind) {
       box(leg, 0.18, 0.78, 0.2, '#2b2f36', 0, -0.4, 0);
       box(leg, 0.17, 0.1, 0.3, '#6b4630', 0, -0.83, 0.05);
     }
-  } else if (kind === 'urbano') {
+  } else if (kind === 'leo' || kind === 'urbano') {
     // Chico pixel: pelo rizado cafe, playera negra, pantalon gris ancho, tenis blanco y negro
     box(torso, 0.5, 0.6, 0.28, '#1b1c1e', 0, 1.18, 0);
     box(torso, 0.46, 0.16, 0.27, '#6e7278', 0, 0.86, 0);
@@ -243,7 +243,7 @@ function createStyledSurvivor(kind) {
       box(leg, 0.2, 0.1, 0.34, '#17181d', 0, -0.84, 0.05);
       box(leg, 0.21, 0.05, 0.35, '#f2f2f2', 0, -0.9, 0.05);
     }
-  } else if (kind === 'tactico') {
+  } else if (kind === 'kai' || kind === 'aria' || kind === 'tactico') {
     box(torso, 0.5, 0.62, 0.3, '#2e3436', 0, 1.18, 0);
     box(torso, 0.44, 0.42, 0.08, '#1c2022', 0, 1.2, 0.17);
     box(torso, 0.4, 0.5, 0.14, '#3a4145', 0, 1.18, -0.22);
@@ -261,8 +261,9 @@ function createStyledSurvivor(kind) {
       box(leg, 0.2, 0.78, 0.23, '#262c2e', 0, -0.4, 0);
       box(leg, 0.19, 0.11, 0.32, '#14161a', 0, -0.84, 0.05);
     }
+    if (kind === 'aria') { box(torso,0.52,0.5,0.32,'#5b3a8c',0,1.22,0); box(head,0.42,0.85,0.1,'#24182e',0,-0.08,-0.19); for(const side of[-1,1]) box(head,0.1,0.65,0.1,'#24182e',side*0.22,-0.02,0.03); }
   } else {
-    // Chica anime: pelo rubio largo, cuernitos, orejas puntiagudas, sueter salvia, abrigo negro, medias
+    // Elfa pixel art nueva: pelo rubio largo, cuernitos, orejas puntiagudas, sueter salvia, abrigo negro, medias
     box(torso, 0.42, 0.66, 0.25, '#93a583', 0, 1.16, 0);
     box(torso, 0.46, 0.14, 0.27, '#7d8f70', 0, 0.86, 0);
     for (const side of [-1, 1]) {
@@ -286,14 +287,14 @@ function createStyledSurvivor(kind) {
       box(head, 0.06, 0.1, 0.02, '#2a2030', side * 0.08, 0.18, 0.155);
     }
   }
-  group.userData.parts = { torso, head, hair, arms, legs, pack: null, pecs: null, gender: kind };
+  const handR=new THREE.Group(); handR.position.set(0.05,-0.72,0.08); arms[1].add(handR); const handL=new THREE.Group(); handL.position.set(-0.05,-0.72,0.08); arms[0].add(handL); group.userData.parts = { torso, head, hair, arms, legs, handR, handL, pack: null, pecs: null, gender: kind };
   group.userData.noRecolor = true;
   return group;
 }
 
 export function createSurvivor(colors = {}) {
   const gender = colors.gender || 'male_athletic';
-  if (gender === 'oficinista' || gender === 'demonia' || gender === 'urbano' || gender === 'tactico') return pixelate8bit(createStyledSurvivor(gender));
+  if (['leo','kai','aria','elfa','oficinista','demonia','urbano','tactico'].includes(gender)) return pixelate8bit(createStyledSurvivor(gender));
   const apoc = SURV_KIND[gender];
   if (apoc && SURVIVORS[apoc]) return pixelate8bit(createApocalypseSurvivor(apoc, gender));
   const group = new THREE.Group();

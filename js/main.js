@@ -360,7 +360,7 @@ class DeadHorizon {
         this.inventoryUI.showToast(`Descartaste 1 × ${ITEMS[id].name}`);
       },
       onCraftStart: (recipe) => {
-        const ok = this.crafting.start(recipe);
+        const ok = this.crafting.start(recipe); if(ok) this.player.playAction('craft',1.2);
         if (!ok) this.inventoryUI.showToast('Faltan materiales o espacio en la mochila.');
         return ok;
       },
@@ -2670,7 +2670,7 @@ class DeadHorizon {
     }
     if (!this.vehicles.enterNearest()) return;
     this.input.carControls = { steer: 0, throttle: 0, turbo: false };
-    this.drivingVehicle = this.vehicles.active;
+    this.drivingVehicle = this.vehicles.active; this.player.driving=true; this.player.playAction('interact',0.7);
     if (this.audio && this.audio.startEngine) this.audio.startEngine(this.drivingVehicle.data.style || 'car');
     this.hud.classList.add('driving');
     document.body.classList.add('driving');
@@ -2737,7 +2737,7 @@ class DeadHorizon {
     } else if (this.drivingVehicle) this.exitVehicle();
     else if (jet) this.enterJet();
     else if (vehicle) this.enterVehicle();
-    else if (loot) { this.player.pickupAnimTimer=0.6; this.loot.lootNearest(); }
+    else if (loot) { this.player.pickupAnimTimer=0.6; this.player.playAction('grab',0.6); this.loot.lootNearest(); }
     else if (this.nightCrate && this.nightCrate.nearby()) this.nightCrate.take();
     else if (this.baseStations && this.baseStations.nearby()) this.baseStations.use(this.baseStations.nearby());
   }
@@ -2881,7 +2881,7 @@ class DeadHorizon {
         return;
       }
       const heal = Math.round((id === 'bandage' ? 35 : 75) * (this.player.healMult || 1));
-      this.player.heal(heal);
+      this.player.heal(heal); this.player.playAction('heal',1.1);
       if (this.skills) this.skills.onHeal();
       this.audio.heal();
       this.inventory.removeItem(id, 1);
@@ -2891,7 +2891,7 @@ class DeadHorizon {
       if (this.skills) this.skills.onEat();
       const heal = conserved ? 28 : 15;
       const stamina = conserved ? 60 : 40;
-      this.player.heal(heal);
+      this.player.heal(heal); this.player.playAction('eat',1.2);
       this.player.stamina = Math.min(100, this.player.stamina + stamina);
       this.audio.heal();
       this.inventory.removeItem(id, 1);
@@ -2900,7 +2900,7 @@ class DeadHorizon {
         : `Comiste una ración. +${heal} salud, +${stamina} resistencia.`);
     } else if (id === 'water') {
       if (this.skills) this.skills.onEat();
-      this.player.stamina = Math.min(100, this.player.stamina + 50);
+      this.player.playAction('drink',1.1); this.player.stamina = Math.min(100, this.player.stamina + 50);
       this.inventory.removeItem(id, 1);
       this.inventoryUI.showToast('Bebiste agua. +50 resistencia.');
     } else if (id === 'nv_scope') {
@@ -2956,7 +2956,7 @@ class DeadHorizon {
     const changed = this.weapons.switchTo(this.weapons.slotIndex(index));
     if (wasMelee && !changed) this.weapons.attachCurrent();
     if (changed || wasMelee) {
-      this.audio.weaponSwitch();
+      this.player.playAction('draw',0.65); this.audio.weaponSwitch();
       this.input.actions.fire = false;
       this.updateHUD();
     }
@@ -2964,7 +2964,7 @@ class DeadHorizon {
 
   equipMelee() {
     if (!this.player.alive || this.drivingVehicle) return;
-    this.melee.equip();
+    this.melee.equip(); this.player.playAction('draw',0.65);
     this.audio.weaponSwitch();
     this.hud.classList.add('melee');
     this.input.actions.fire = false;

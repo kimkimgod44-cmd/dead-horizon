@@ -1243,6 +1243,7 @@ export class BaseManager {
     };
     group.userData.structure = structure;
     this.structures.push(structure);
+    if (this.player?.playAction) this.player.playAction(this.selectedType==='mine'?'mine':'build', this.selectedType==='mine'?1.1:0.9);
     if (this.onBuild) this.onBuild(structure, def);
     this.onToast?.(`${def.name} construido.`);
     return true;

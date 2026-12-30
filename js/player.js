@@ -32,7 +32,7 @@ export class Player {
     this.activeAnimation = null;
     this.weaponMount = new THREE.Group();
     this.weaponMount.name = 'WeaponMountFallback';
-    this.weaponMount.position.set(0, -0.55, 0.05);
+    this.weaponMount.position.set(0.05, -0.72, 0.10); this.weaponMount.rotation.set(0,0,0);
     this.model.userData.parts.arms[1].add(this.weaponMount);
     this.visualModel = this.model;
     this.armor = 0;
@@ -52,7 +52,7 @@ export class Player {
     this.attackAnimDuration = 0;
     this.attackHeavy = false;
     this.attackCombo = 0;
-    this.isBlocking = false;
+    this.isBlocking = false; this.actionAnim=null; this.driving=false;
     this.currentArmR = new THREE.Vector3();
     this.currentArmL = new THREE.Vector3();
     this.currentTorsoRot = new THREE.Vector3();
@@ -227,6 +227,34 @@ export class Player {
     this.triggerRecoil(heavy ? 0.35 : 0.18);
   }
 
+  playAction(name, dur=0.8){ this.actionAnim={name,t:dur,dur}; }
+  poseAction(parts,dt){
+    const a=this.actionAnim; if(!a) return false;
+    a.t-=dt; const p=1-Math.max(0,a.t)/a.dur, k=Math.sin(p*Math.PI), s=Math.sin(p*Math.PI*2);
+    const R=parts.arms[1],L=parts.arms[0],T=parts.torso,H=parts.head;
+    T.rotation.set(0,0,0); if(H)H.rotation.set(0,0,0);
+    const bend=(x)=>{T.rotation.x=x*k; if(H)H.rotation.x=x*0.55*k;};
+    switch(a.name){
+      case 'mine': case 'placeMine': bend(0.85); R.rotation.set(-0.5-0.9*k,-0.2*k,-0.25); L.rotation.set(-0.45-0.85*k,0.2*k,0.3); parts.legs[0].rotation.x=0.45*k; parts.legs[1].rotation.x=-0.35*k; break;
+      case 'build': case 'repair': case 'craft': bend(0.35); R.rotation.x=-1.1+s*0.55; L.rotation.x=-0.9-s*0.35; break;
+      case 'heal': bend(0.18); R.rotation.set(-1.9*k,0,-0.55*k); L.rotation.set(-0.7,0,0.45); break;
+      case 'eat': R.rotation.set(-2.25*k,0,-0.35*k); L.rotation.set(-0.8,0,0.35); if(H)H.rotation.x=0.18*k; break;
+      case 'drink': case 'water': R.rotation.set(-2.5*k,0,-0.25*k); L.rotation.set(-0.6,0,0.3); if(H)H.rotation.x=-0.35*k; break;
+      case 'throw': T.rotation.y=-0.5*k+0.7*Math.max(0,p-0.45); R.rotation.x=-2.6*k+2.2*Math.max(0,p-0.45); L.rotation.x=-0.7; break;
+      case 'draw': case 'grab': R.rotation.set(-0.4-1.0*k,0,-0.7*k); L.rotation.set(-0.5-0.8*k,0,0.45*k); bend(0.12); break;
+      case 'hold': R.rotation.set(-1.25,0,-0.14); L.rotation.set(-1.12,0,0.3); break;
+      case 'interact': case 'open': R.rotation.set(-1.35*k,0,-0.2); L.rotation.set(-0.65*k,0,0.25); bend(0.22); break;
+      case 'revive': bend(0.95); R.rotation.x=-1.2+0.25*s; L.rotation.x=-1.2-0.25*s; break;
+      case 'wave': R.rotation.set(-2.7,0,-0.5+0.45*s); L.rotation.x=-0.25; break;
+      case 'dance': T.rotation.z=0.18*s; T.rotation.y=0.35*s; R.rotation.set(-2.2+0.5*s,0,-0.7); L.rotation.set(-2.2-0.5*s,0,0.7); parts.legs[0].rotation.x=0.35*s; parts.legs[1].rotation.x=-0.35*s; break;
+      case 'pose': T.rotation.y=-0.35*k; R.rotation.set(-1.45,0,-0.55); L.rotation.set(-0.45,0,0.85); break;
+      case 'spin': T.rotation.y=p*Math.PI*2; R.rotation.set(-1.5,0,-1.1); L.rotation.set(-1.5,0,1.1); break;
+      case 'bleed': bend(0.45); R.rotation.set(-1.4,0,-0.8); L.rotation.set(-1.2,0,0.75); break;
+      default: return false;
+    }
+    if(a.t<=0)this.actionAnim=null;
+    return true;
+  }
   triggerRecoil(amount = 0.22) {
     this.recoilKick = Math.min(0.45, this.recoilKick + amount);
   }
@@ -387,6 +415,9 @@ export class Player {
     }
 
     const smoothRate = Math.min(1, dt * 11);
+    if(this.driving){parts.torso.rotation.x=0.08;parts.arms[1].rotation.set(-1.05,0,-0.45);parts.arms[0].rotation.set(-1.05,0,0.45);parts.legs[0].rotation.x=0.85;parts.legs[1].rotation.x=0.85;return;}
+    if(this.inWater){const sw=Math.sin(this.walkTime*1.7);parts.torso.rotation.x=0.55;parts.arms[1].rotation.x=-2.4+sw*1.5;parts.arms[0].rotation.x=-2.4-sw*1.5;parts.legs[0].rotation.x=sw*0.65;parts.legs[1].rotation.x=-sw*0.65;this.model.position.y=Math.sin(this.walkTime*1.7)*0.05;return;}
+    if(this.poseAction(parts,dt)) return;
 
 
     // ========================================================
