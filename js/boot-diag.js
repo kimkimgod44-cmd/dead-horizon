@@ -122,14 +122,11 @@
 
   function report(r) {
     if (!r) return 'Sin datos de la sesión anterior.';
-    var esPrueba = location.hostname.indexOf('dead-horizon-web-test') === 0;
-    var bt = document.getElementById('build-tag');
-    var cabecera = esPrueba ? ['Web: PRUEBA · Costa Ceniza', 'Build: ' + (bt ? bt.textContent : 'sin etiqueta') + ' · ' + location.hostname] : [];
-    return ['DIAGNÓSTICO Dead Horizon'].concat(cabecera, ['Inicio: ' + r.start, 'Cierre normal: ' + (r.clean ? 'sí' : 'NO (se trabó o se cerró a la fuerza)'),
+    return ['DIAGNÓSTICO Dead Horizon', 'Inicio: ' + r.start, 'Cierre normal: ' + (r.clean ? 'sí' : 'NO (se trabó o se cerró a la fuerza)'),
       'Duró: ' + Math.round((r.last || 0) / 1000) + ' s', 'Último paso: ' + r.step, 'Pantalla: ' + r.screen + ' · estado: ' + r.state,
       'FPS al final: ' + r.fps + ' · memoria JS: ' + r.heap + ' MB', 'Bloqueo más largo: ' + r.maxStall + ' ms',
       'GPU: ' + r.gpu, 'Equipo: ' + r.cores + ' núcleos · ' + r.mem + ' GB · pantalla ' + r.scr + ' · x' + r.dpr, 'Navegador: ' + r.ua,
-      '--- bloqueos ---'], r.stalls.length ? r.stalls : ['(ninguno)'], ['--- últimos eventos ---'], r.ev.slice(-30)).join('\n');
+      '--- bloqueos ---'].concat(r.stalls.length ? r.stalls : ['(ninguno)'], ['--- últimos eventos ---'], r.ev.slice(-30)).join('\n');
   }
   function errorsReport() {
     if (!errs.length) return 'ERRORES\nNo hay errores registrados en este teléfono.';
