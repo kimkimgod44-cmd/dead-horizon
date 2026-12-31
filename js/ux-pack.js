@@ -138,7 +138,7 @@ function profile(g) {
   <div class="p2-body">
     <nav class="p2-tabs" id="p2-tabs">
       <button data-t="galeria" class="on">GALERÍA</button><button data-t="resumen">RESUMEN <i>›</i></button><button data-t="historial">HISTORIAL <i>›</i></button>
-      <button data-t="insignias">INSIGNIAS</button><button data-t="marcos">MARCOS</button><button data-t="sellos">SELLOS</button>
+      <button data-t="insignias">INSIGNIAS</button>
     </nav>
     <div class="p2-stage"><canvas id="p2-canvas" width="360" height="420"></canvas><div class="p2-plat"></div>
       <div class="p2-actions" id="p2-actions"></div></div>
