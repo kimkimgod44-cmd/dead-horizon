@@ -1,4 +1,4 @@
-const VERSION='dh-v62-246-overlay-portrait-saltar-2026-12-31';
+const VERSION='dh-v62-247-codigo-red-primero-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
@@ -80,19 +80,19 @@ self.addEventListener('fetch',(event)=>{
     return;
   }
   if(url.origin===self.location.origin&&isCode(url)){
-    // Código desde el almacenamiento al instante; se refresca en segundo plano.
-    // Cada versión nueva instala su propio caché, así nunca queda código viejo.
+    // v247 pruebas: codigo red-primero. Antes era cache-primero y la primera
+    // carga tras desplegar mezclaba index nuevo con JS/CSS viejos del SW
+    // anterior (saldos 0/0, overlay eterno, SALTAR invisible). La red manda;
+    // el cache solo es respaldo sin conexion.
     event.respondWith(caches.open(CACHE).then(async(cache)=>{
-      const cached=await cache.match(event.request,{ignoreSearch:true});
-      // v62.199: sin refresco en segundo plano por archivo (duplicaba el
-      // tráfico de todo el grafo de módulos). Cada versión nueva trae su
-      // propio caché VERSION y el activate borra el anterior.
-      if(cached) return cached;
-      const fresh=await fetch(event.request).then((response)=>{
-        if(response.ok) cache.put(event.request,response.clone());
-        return response;
-      }).catch(()=>null);
-      return fresh||cache.match('./index.html');
+      try{
+        const fresh=await fetch(event.request,{cache:'no-cache'});
+        if(fresh.ok) cache.put(event.request,fresh.clone());
+        return fresh;
+      }catch(e){
+        const cached=await cache.match(event.request,{ignoreSearch:true});
+        return cached||cache.match('./index.html');
+      }
     }));
     return;
   }
