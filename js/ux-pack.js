@@ -599,13 +599,13 @@ async function claimRewardServer(payload) {
       if (window.__dhServerCoins != null) coins = window.__dhServerCoins;
       const needCoins = window.__dhServerCoins == null || window.__dhServerGold == null;
       if (!window.__dhCoinsFetch || Date.now() - window.__dhCoinsFetch > (needCoins ? 3000 : 15000)) {
-        const tok = localStorage.getItem('deadHorizon.authToken');
+        const tok0 = localStorage.getItem('deadHorizon.authToken') || localStorage.getItem('dh.token'); const tok = tok0 === 'test-local' ? null : tok0;
         if (tok) {
           window.__dhCoinsFetch = Date.now();
           const pick = (d, k) => { const v = d && (d[k] ?? d.state?.[k] ?? d.user?.[k] ?? d.wallet?.[k]); return Number.isFinite(Number(v)) && v != null ? Number(v) : null; };
           fetch('https://zombi-servidor.onrender.com/api/shop/state', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
             .then((r) => r.ok ? r.json() : null).then((d) => { const v = pick(d, 'coins'); if (v != null) window.__dhServerCoins = v; const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; }).catch(() => {});
-          fetch('https://zombi-servidor.onrender.com/api/auth/me', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
+          fetch('https://zombi-servidor.onrender.com/api/mail', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
             .then((r) => r.ok ? r.json() : null).then((d) => { const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; const v = pick(d, 'coins'); if (v != null && window.__dhServerCoins == null) window.__dhServerCoins = v; }).catch(() => {});
         }
       }

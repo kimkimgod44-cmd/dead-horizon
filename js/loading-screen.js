@@ -54,7 +54,7 @@ function hide(delay = 380) {
 
 function show() {
   if (!el) return;
-  el.style.animation = 'none';
+  if (location.hostname.indexOf('dead-horizon-web-test') !== 0) el.style.animation = 'none';
   clearTimeout(hideTimer);
   el.style.display = '';
   void el.offsetWidth;
@@ -87,7 +87,7 @@ const wait = setInterval(() => {
   const ready = menuOn || (testHost && authOn) || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
   const minWait = menuOn || (performance.now() - t0) > 500;
   if (ready && minWait) { clearInterval(wait); finishBoot(); }
-  else if (testHost && tries > 90 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
+  else if (testHost && tries > 60 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
   else if (tries > 120 && !errorShown && !bootDone) {
     if (step) step.textContent = 'Está tardando más de lo normal… recarga la página';
   }

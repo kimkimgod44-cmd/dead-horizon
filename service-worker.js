@@ -1,4 +1,4 @@
-const VERSION='dh-v62-243-lobby-saldos-overlay-2026-12-31';
+const VERSION='dh-v62-244-saldos-overlay-tarjetas-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
