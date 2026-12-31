@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-// Personajes de personajes-41_1__1_0kfa.html de Yumi (Leo, Kai, Aria, Elfa), integrados solo en web de pruebas v62.231.
+// Personajes de personajes-41_1__1_0kfa.html de Yumi (Leo, Kai, Aria, Elfa), integrados solo en web de pruebas v62.232.
 // Modelo exacto personajes-3d-v7.html de Yumi (Leo, Kai, Aria, Elfa), adaptado al juego.
 // ================= UTILIDADES =================
 function mat(color, rough = 0.85) {
