@@ -657,65 +657,83 @@ function zoneBox(parent, w, h, d, mat, x, y, z) {
   m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true;
   parent.add(m); return m;
 }
-function zoneCollider(streaming, x, z, w, d, h) {
+function zoneCollider(streaming, x, z, w, d, h, baseY = 0) {
   streaming.colliders.push(new THREE.Box3(
-    new THREE.Vector3(x - w / 2, 0, z - d / 2),
-    new THREE.Vector3(x + w / 2, h, z + d / 2)));
+    new THREE.Vector3(x - w / 2, baseY - 0.5, z - d / 2),
+    new THREE.Vector3(x + w / 2, baseY + h, z + d / 2)));
 }
 function buildZoneKind(name, g, streaming) {
   const n = name.toLowerCase();
+  // En Costa Ceniza el grupo va sobre el terreno: la colisión parte de ahí, no de y=0,
+  // o en las lomas la caja quedaba bajo los pies y se atravesaba el objeto.
+  const baseY = COSTA ? g.position.y : 0;
+  const zc = (lx, lz, w, d, h) => { if (COSTA) zoneCollider(streaming, g.position.x + lx, g.position.z + lz, w, d, h, baseY); };
   if (n.includes('torre') || n.includes('centro')) {
     zoneBox(g, 22, 70, 22, ZONE_MAT.concrete, 0, 0, 0);
     zoneBox(g, 26, 3, 26, ZONE_MAT.dark, 0, 70, 0);
     zoneBox(g, 6, 12, 6, ZONE_MAT.metal, 14, 0, 10);
-    zoneCollider(streaming, g.position.x, g.position.z, 22, 22, 70);
+    zoneCollider(streaming, g.position.x, g.position.z, 22, 22, 70, baseY);
+    zc(14, 10, 6, 6, 12);
   } else if (n.includes('estadio')) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(34, 6, 10, 28), ZONE_MAT.concrete);
     ring.rotation.x = Math.PI / 2; ring.scale.set(1.4, 1, 1); ring.position.y = 5; g.add(ring);
     const field = new THREE.Mesh(new THREE.CircleGeometry(30, 28), ZONE_MAT.leaf);
     field.rotation.x = -Math.PI / 2; field.scale.set(1.4, 1, 1); field.position.y = 0.3; g.add(field);
+    if (COSTA) for (let i = 0; i < 16; i++) {
+      if (i === 12) continue; // hueco de entrada
+      const a = i / 16 * Math.PI * 2;
+      zc(Math.cos(a) * 47.6, Math.sin(a) * 34, 13, 9, 9);
+    }
   } else if (n.includes('aeropuerto')) {
     zoneBox(g, 18, 7, 26, ZONE_MAT.metal, 0, 0, 0);
     zoneBox(g, 10, 20, 10, ZONE_MAT.concrete, 16, 0, 8);
     const run = new THREE.Mesh(new THREE.PlaneGeometry(16, 80), ZONE_MAT.dark);
     run.rotation.x = -Math.PI / 2; run.position.y = 0.3; g.add(run);
-    zoneCollider(streaming, g.position.x, g.position.z, 18, 26, 7);
+    zoneCollider(streaming, g.position.x, g.position.z, 18, 26, 7, baseY);
+    zc(16, 8, 10, 10, 20);
   } else if (n.includes('puerto')) {
     for (let i = 0; i < 8; i++) zoneBox(g, 6, 4, 6, (i % 2 ? ZONE_MAT.rust : ZONE_MAT.metal), (i % 4) * 8 - 12, 0, Math.floor(i / 4) * 8 - 4);
     zoneBox(g, 3, 26, 3, ZONE_MAT.metal, 18, 0, 0);
     zoneBox(g, 18, 2, 2, ZONE_MAT.metal, 14, 24, 0);
-    zoneCollider(streaming, g.position.x, g.position.z, 34, 18, 8);
+    if (COSTA) {
+      for (let i = 0; i < 8; i++) zc((i % 4) * 8 - 12, Math.floor(i / 4) * 8 - 4, 6, 6, 4);
+      zc(18, 0, 3, 3, 26);
+    } else zoneCollider(streaming, g.position.x, g.position.z, 34, 18, 8);
   } else if (n.includes('puente')) {
     zoneBox(g, 40, 1.5, 10, ZONE_MAT.dark, 0, 6, 0);
     zoneBox(g, 4, 8, 4, ZONE_MAT.concrete, -16, 0, 0);
     zoneBox(g, 4, 8, 4, ZONE_MAT.concrete, 16, 0, 0);
+    zc(-16, 0, 4, 4, 8); zc(16, 0, 4, 4, 8);
   } else if (n.includes('fábrica') || n.includes('fabrica')) {
     zoneBox(g, 30, 12, 22, ZONE_MAT.dark, 0, 0, 0);
     zoneBox(g, 4, 32, 4, ZONE_MAT.rust, -8, 0, -6);
     zoneBox(g, 4, 32, 4, ZONE_MAT.rust, 8, 0, -6);
-    zoneCollider(streaming, g.position.x, g.position.z, 30, 22, 12);
+    zoneCollider(streaming, g.position.x, g.position.z, 30, 22, 12, baseY);
   } else if (n.includes('túnel') || n.includes('tunel')) {
     zoneBox(g, 20, 12, 6, ZONE_MAT.concrete, 0, 0, 0);
     zoneBox(g, 10, 8, 8, ZONE_MAT.dark, 0, 0, 0);
-    zoneCollider(streaming, g.position.x, g.position.z, 20, 6, 12);
+    zoneCollider(streaming, g.position.x, g.position.z, 20, 6, 12, baseY);
   } else if (n.includes('faro')) {
     zoneBox(g, 10, 30, 10, ZONE_MAT.wall, 0, 0, 0);
     zoneBox(g, 12, 4, 12, ZONE_MAT.glow, 0, 30, 0);
-    zoneCollider(streaming, g.position.x, g.position.z, 10, 10, 30);
+    zoneCollider(streaming, g.position.x, g.position.z, 10, 10, 30, baseY);
   } else if (n.includes('pueblo') || n.includes('campamento')) {
     for (let i = 0; i < 6; i++) {
       const x = (i % 3) * 10 - 10, z = Math.floor(i / 3) * 10 - 5;
       zoneBox(g, 7, 5, 7, ZONE_MAT.wall, x, 0, z);
       zoneBox(g, 8, 1.5, 8, ZONE_MAT.rust, x, 5, z);
+      zc(x, z, 7, 7, 5);
     }
   } else if (n.includes('cementerio')) {
     for (let i = 0; i < 20; i++) zoneBox(g, 1.2, 3, 0.5, ZONE_MAT.wall, (i % 10) * 4 - 18, 0, Math.floor(i / 10) * 6 - 3);
     zoneBox(g, 12, 9, 10, ZONE_MAT.concrete, 0, 0, -12);
+    zc(0, -12, 12, 10, 9);
   } else if (n.includes('bosque')) {
     for (let i = 0; i < 16; i++) {
       const x = (i % 4) * 8 - 12, z = Math.floor(i / 4) * 8 - 12;
       const tree = new THREE.Mesh(new THREE.ConeGeometry(3, 9, 6), ZONE_MAT.leaf);
       tree.position.set(x, 5, z); tree.castShadow = true; g.add(tree);
+      zc(x, z, 1.1, 1.1, 4.5);
     }
   } else if (n.includes('lago') || n.includes('playa')) {
     const w = new THREE.Mesh(new THREE.CircleGeometry(30, 28), ZONE_MAT.water);
@@ -724,13 +742,15 @@ function buildZoneKind(name, g, streaming) {
       const s = new THREE.Mesh(new THREE.CircleGeometry(44, 28), ZONE_MAT.sand);
       s.rotation.x = -Math.PI / 2; s.position.y = 0.25; g.add(s);
       zoneBox(g, 16, 4, 8, ZONE_MAT.rust, 6, 0, 14);
+      zc(6, 14, 16, 8, 4);
     }
   } else if (n.includes('barco')) {
     zoneBox(g, 8, 6, 26, ZONE_MAT.rust, 0, 0, 0);
     zoneBox(g, 2, 10, 2, ZONE_MAT.metal, 0, 6, 0);
+    zc(0, 0, 8, 26, 6);
   } else {
     zoneBox(g, 16, 10, 16, ZONE_MAT.wall, 0, 0, 0);
-    zoneCollider(streaming, g.position.x, g.position.z, 16, 16, 10);
+    zoneCollider(streaming, g.position.x, g.position.z, 16, 16, 10, baseY);
   }
 }
 function buildMapZoneLandmarks(scene, streaming) {
@@ -1068,9 +1088,12 @@ export function buildWorld(scene) {
 
       const addCollider = (x, z, w, d, h, yaw = 0) => {
         const extents = rotatedAabbExtents(w, d, yaw);
+        // Costa Ceniza: la caja parte del terreno real; con y=0, en lomas el jugador
+        // quedaba por encima de la caja y atravesaba coches, farolas y troncos.
+        const baseY = COSTA ? terrainH(x, z) : 0;
         const box = new THREE.Box3(
-          new THREE.Vector3(x - extents.x, 0, z - extents.z),
-          new THREE.Vector3(x + extents.x, h + 1.5, z + extents.z)
+          new THREE.Vector3(x - extents.x, COSTA ? baseY - 0.5 : 0, z - extents.z),
+          new THREE.Vector3(x + extents.x, COSTA ? baseY + h : h + 1.5, z + extents.z)
         );
         colliderBoxes.push(box);
         this.colliders.push(box);
@@ -1112,7 +1135,7 @@ export function buildWorld(scene) {
           if (COSTA && isWaterAt(x, z)) continue;
           const factory = makeFactory(x, z, w, d, h, rng);
           group.add(factory);
-          addCollider(x, z, w, d, h + 6);
+          addCollider(x, z, w, d, COSTA ? h + 0.5 : h + 6);
           elementCount++;
         }
       } else if (district === 'military') {
@@ -1127,7 +1150,7 @@ export function buildWorld(scene) {
           if (COSTA && isWaterAt(bx, bz)) continue;
           const barrack = makeMilitaryBarracks(bx, bz, bw, bd, bh);
           group.add(barrack);
-          addCollider(bx, bz, bw + 1.2, bd + 1.2, bh + 2);
+          addCollider(bx, bz, COSTA ? bw + 1.0 : bw + 1.2, COSTA ? bd + 1.6 : bd + 1.2, COSTA ? bh + 1.2 : bh + 2);
           elementCount++;
         }
 
@@ -1135,7 +1158,12 @@ export function buildWorld(scene) {
         for (const [tx, tz] of [[-45, -45], [45, 45]]) {
           const tower = makeWatchTower(center.x + tx, center.z + tz);
           group.add(tower);
-          addCollider(center.x + tx, center.z + tz, 4.0, 4.0, 12);
+          if (COSTA) {
+            // Solo las 4 patas: antes una caja 4x4 tapaba el paso bajo la torre.
+            for (const [lx, lz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) {
+              addCollider(center.x + tx + lx, center.z + tz + lz, 0.4, 0.4, 9.5);
+            }
+          } else addCollider(center.x + tx, center.z + tz, 4.0, 4.0, 12);
           elementCount++;
         }
       } else if (district === 'suburb') {
@@ -1209,7 +1237,7 @@ export function buildWorld(scene) {
       local.name = 'ChunkLocal';
       local.position.set(center.x, 0, center.z);
       group.add(local);
-      const placedTrees = makeTreeInstances(rng, treeCount, local, center, (tx, tz, ts) => addCollider(tx, tz, 0.9 * ts, 0.9 * ts, 6), COSTA ? (x, z) => isWaterAt(x, z) || (avoidLake && avoidLake(x, z)) : avoidLake);
+      const placedTrees = makeTreeInstances(rng, treeCount, local, center, (tx, tz, ts) => addCollider(tx, tz, (COSTA ? 0.65 : 0.9) * ts, (COSTA ? 0.65 : 0.9) * ts, 6), COSTA ? (x, z) => isWaterAt(x, z) || (avoidLake && avoidLake(x, z)) : avoidLake);
       elementCount += placedTrees;
 
       const debris = makeDebrisInstances(rng, district === 'forest' ? 26 : 60, center);
@@ -1243,7 +1271,7 @@ export function buildWorld(scene) {
         if (COSTA && isWaterAt(px, pz)) continue;
         light.position.set(px, terrainH(px, pz), pz);
         group.add(light);
-        addCollider(px, pz, 0.4, 0.4, 6.0);
+        addCollider(px, pz, COSTA ? 0.3 : 0.4, COSTA ? 0.3 : 0.4, 6.0);
         elementCount++;
       }
 
@@ -1302,11 +1330,11 @@ export function buildWorld(scene) {
         const yaw = r3 * 6.28;
         const rockCenterY = y - 0.18 * size;
         push(v, x, rockCenterY, z, size, rockHeight, rockDepth, yaw, 0.62 + r4 * 0.38);
-        if (size > 1.9 && solid < 4) {
+        if (size > (COSTA ? 1.15 : 1.9) && solid < (COSTA ? 16 : 4)) {
           solidBox(
             x, z,
-            size * 1.15,
-            rockDepth * 1.15,
+            size * (COSTA ? 1.85 : 1.15),
+            rockDepth * (COSTA ? 1.85 : 1.15),
             rockCenterY - rockHeight / 2,
             rockCenterY + rockHeight / 2,
             yaw
@@ -1338,8 +1366,8 @@ export function buildWorld(scene) {
             const yaw = Math.atan2(nx, nz) + (rng() - 0.5) * 0.8;
             const rockCenterY = y - 0.3 * size;
             push(v, px, rockCenterY, pz, rockX, rockY, rockZ, yaw, 0.55 + rng() * 0.3);
-            if (solid < 6) {
-              solidBox(px, pz, rockX * 1.5, rockZ * 1.4,
+            if (solid < (COSTA ? 24 : 6)) {
+              solidBox(px, pz, rockX * (COSTA ? 1.85 : 1.5), rockZ * (COSTA ? 1.85 : 1.4),
                 rockCenterY - rockY / 2, rockCenterY + rockY / 2, yaw);
             }
           }

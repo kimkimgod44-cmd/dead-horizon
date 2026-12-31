@@ -127,6 +127,29 @@ export function buildCostaCeniza(THREE, scene, streaming, terrainH, isWaterAt, S
   const boxes = [], cones = [], cyls = [], beacons = [];
   const tone = (base, h) => base.map((v) => v * (0.82 + h * 0.36));
   const addBox = (x, y, z, sx, sy, sz, yaw, color) => boxes.push({ x, y, z, sx, sy, sz, yaw, color });
+
+  // Colisión ajustada al tamaño visual: un objeto girado se aproxima con varias cajas
+  // AABB a lo largo de su eje largo. Una sola caja sin girar dejaba esquinas atravesables
+  // y bloqueaba aire al lado del edificio (hitbox «muy grande» y a la vez sin colisión).
+  const addCollider = (x, z, w, d, y0, y1, yaw = 0) => {
+    if (!streaming || !streaming.colliders) return;
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const longX = w >= d;
+    const longLen = longX ? w : d, shortLen = longX ? d : w;
+    const n = Math.max(1, Math.min(8, Math.round(longLen / Math.max(1.6, shortLen * 0.7))));
+    for (let i = 0; i < n; i++) {
+      const off = n === 1 ? 0 : -longLen / 2 + longLen * (i + 0.5) / n;
+      const lx = longX ? off : 0, lz = longX ? 0 : off;
+      const cx = x + lx * cos + lz * sin, cz = z - lx * sin + lz * cos;
+      const sw = longX ? longLen / n : w, sd = longX ? d : longLen / n;
+      const ex = (Math.abs(cos) * sw + Math.abs(sin) * sd) / 2;
+      const ez = (Math.abs(sin) * sw + Math.abs(cos) * sd) / 2;
+      streaming.colliders.push(new THREE.Box3(
+        new THREE.Vector3(cx - ex, y0, cz - ez),
+        new THREE.Vector3(cx + ex, y1, cz + ez)));
+    }
+  };
+
   let placeCount = 0;
   for (const p of COSTA_CENIZA.lugares) {
     if (p.tipo === 'región') continue; // las regiones ya tienen su landmark de zona
@@ -148,27 +171,33 @@ export function buildCostaCeniza(THREE, scene, streaming, terrainH, isWaterAt, S
         const bh = (p.tipo === 'ciudad' ? 9 : 5) + hash(p.id + 'h' + i) * (p.tipo === 'ciudad' ? 17 : 7);
         addBox(bx, by + bh / 2 - 0.4, bz, w, bh, d, yaw + i * 0.35, wall);
         cones.push({ x: bx, y: by + bh + 1.1, z: bz, sx: w * 0.78, sy: 2.6, sz: d * 0.78, yaw: yaw + i * 0.35 + Math.PI / 4, color: roof });
-        if (i === 0 && streaming && streaming.colliders) {
-          streaming.colliders.push(new THREE.Box3(
-            new THREE.Vector3(bx - w / 2, by - 1, bz - d / 2),
-            new THREE.Vector3(bx + w / 2, by + bh, bz + d / 2)));
-        }
+        // Todos los edificios del lugar colisionan, no solo el primero.
+        addCollider(bx, bz, w, d, by - 1, by + bh, yaw + i * 0.35);
       }
     } else if (p.tipo === 'puente') {
       addBox(x, y + 1.6, z, 26, 1.1, 6, yaw, tone([0.34, 0.33, 0.32], h2));
-      for (const s of [-9, 9]) cyls.push({ x: x + Math.cos(yaw) * s, y: y - 1, z: z - Math.sin(yaw) * s, sx: 1.1, sy: 5, sz: 1.1, yaw: 0, color: wall });
+      for (const s of [-9, 9]) {
+        const px = x + Math.cos(yaw) * s, pz = z - Math.sin(yaw) * s;
+        cyls.push({ x: px, y: y - 1, z: pz, sx: 1.1, sy: 5, sz: 1.1, yaw: 0, color: wall });
+        addCollider(px, pz, 1.15, 1.15, y - 3.5, y + 1.5);
+      }
     } else if (p.tipo === 'estación de tren') {
       addBox(x, y + 0.5, z, 24, 1, 7, yaw, tone([0.38, 0.36, 0.33], h2));
+      addCollider(x, z, 24, 7, y - 0.5, y + 1, yaw);
       addBox(x, y + 3.2, z, 11, 5.4, 7, yaw, wall);
+      addCollider(x, z, 11, 7, y, y + 5.9, yaw);
       cones.push({ x, y: y + 6.8, z, sx: 8.5, sy: 2.4, sz: 5.5, yaw: yaw + Math.PI / 4, color: roof });
     } else if (p.tipo === 'nudo vial') {
       cyls.push({ x, y: y + 2.4, z, sx: 0.22, sy: 4.8, sz: 0.22, yaw: 0, color: [0.3, 0.3, 0.3] });
+      addCollider(x, z, 0.3, 0.3, y, y + 4.8);
       addBox(x, y + 4.6, z, 4.6, 1.5, 0.18, yaw, [0.12, 0.30, 0.20]);
     } else if (p.tipo === 'geografía') {
       for (let i = 0; i < 4; i++) {
         const a = hash(p.id + i) * Math.PI * 2, r = 3 + hash(p.id + 'r' + i) * 9;
         const gx = x + Math.cos(a) * r, gz = z + Math.sin(a) * r;
         cones.push({ x: gx, y: groundY(gx, gz) + 2.2, z: gz, sx: 2.6 + h2 * 2.4, sy: 5.5 + h3 * 4, sz: 2.6 + h2 * 2.4, yaw: a, color: tone([0.20, 0.32, 0.20], h1) });
+        // Tronco del cono: colisión pequeña en el centro, no todo el follaje.
+        addCollider(gx, gz, 1.1, 1.1, groundY(gx, gz) - 0.5, groundY(gx, gz) + 3.2);
       }
     } else { // lugar de interés: edificio o torre según el nombre, con pilotes si está en el agua
       const torre = /faro|atalaya|torre|mirador/i.test(p.nombre);
@@ -177,16 +206,14 @@ export function buildCostaCeniza(THREE, scene, streaming, terrainH, isWaterAt, S
       }
       if (torre) {
         cyls.push({ x, y: y + 7, z, sx: 2.6, sy: 14, sz: 2.6, yaw: 0, color: tone([0.62, 0.58, 0.50], h2) });
+        addCollider(x, z, 2.9, 2.9, y - 0.5, y + 14);
         cones.push({ x, y: y + 15.4, z, sx: 3.2, sy: 3, sz: 3.2, yaw: 0, color: [0.55, 0.18, 0.12] });
       } else {
         const w = 8 + h2 * 8, d = 8 + h3 * 8, bh = 5 + h1 * 8;
         addBox(x, y + bh / 2 - 0.4, z, w, bh, d, yaw, wall);
         cones.push({ x, y: y + bh + 1.2, z, sx: w * 0.78, sy: 2.8, sz: d * 0.78, yaw: yaw + Math.PI / 4, color: roof });
-        if (streaming && streaming.colliders && !isWaterAt(x, z)) {
-          streaming.colliders.push(new THREE.Box3(
-            new THREE.Vector3(x - w / 2, y - 1, z - d / 2),
-            new THREE.Vector3(x + w / 2, y + bh, z + d / 2)));
-        }
+        // También en el agua (sobre pilotes): el edificio es sólido igual.
+        addCollider(x, z, w, d, y - 1, y + bh, yaw);
       }
     }
   }

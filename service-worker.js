@@ -1,4 +1,4 @@
-const VERSION='dh-v62-233-lobby-colores-sin-encimes-2026-12-31';
+const VERSION='dh-v62-234-hitboxes-costa-ceniza-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
