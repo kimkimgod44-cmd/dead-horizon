@@ -835,6 +835,13 @@ class DeadHorizon {
     window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
 
     document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
+    // Tras GUARDAR en MODOS se recarga para aplicar: entrar directo a partida, no al lobby.
+    try {
+      if (sessionStorage.getItem('dh.autoStart') === '1') {
+        sessionStorage.removeItem('dh.autoStart');
+        setTimeout(() => { if (this.state === 'menu') this.playPressed(); }, 1200);
+      }
+    } catch (e) { /* sin almacenamiento */ }
     // El botón de chat de partida lo maneja net-ui.js (un solo toggle)
     preloadGlbProps(); // carga los modelos GLB de la calle en segundo plano
     preloadZombieModels(); // modelos de zombis (si no cargan, se usan los de siempre)
