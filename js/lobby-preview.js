@@ -21,13 +21,13 @@ export class LobbyPreview {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(26, 360 / 420, 0.1, 40);
-      this.camera.position.set(0, 1.08, 4.7);
-      this.camera.lookAt(0, 0.94, 0);
+      this.camera.position.set(0, 1.02, 5.7);
+      this.camera.lookAt(0, 0.90, 0);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.3;
-      this.scene.add(new THREE.HemisphereLight('#eef4e6', '#2a2f28', 0.95));
-      const key = new THREE.DirectionalLight('#fff1d6', 2.1);
-      key.position.set(2.6, 3.6, 3.4);
+      this.renderer.toneMappingExposure = 1.18;
+      this.scene.add(new THREE.HemisphereLight('#eef4e6', '#2a2f28', 1.15));
+      const key = new THREE.DirectionalLight('#fff1d6', 2.5);
+      key.position.set(1.6, 3.2, 4.2);
       this.scene.add(key);
       const rim = new THREE.DirectionalLight('#9fe870', 0.65);
       rim.position.set(-3, 2.4, -2.6);
@@ -91,9 +91,10 @@ export class LobbyPreview {
     // Pose idle relajada (sin arma): brazos apenas separados y antebrazos
     // suaves, no el muñeco rígido con brazos pegados.
     const pp = this.model.userData && this.model.userData.parts;
-    if (pp && pp.arms) { pp.arms[0].rotation.z = 0.13; pp.arms[1].rotation.z = -0.13; }
-    if (pp && pp.foreL) pp.foreL.rotation.x = -0.18;
-    if (pp && pp.foreR) pp.foreR.rotation.x = -0.18;
+    if (pp && pp.arms) { pp.arms[0].rotation.z = -0.16; pp.arms[1].rotation.z = 0.16; }
+    if (pp && pp.foreL) pp.foreL.rotation.x = -0.06;
+    if (pp && pp.foreR) pp.foreR.rotation.x = -0.06;
+    if (pp) [pp.handL, pp.handR].forEach((h) => { if (h && h.userData.fingers) { h.userData.fingers.forEach(([a,b]) => { a.rotation.x = -0.12; b.rotation.x = -0.12; }); if (h.userData.thumb) h.userData.thumb.rotation.x = -0.35; } });
     this.model.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
     this.pivot.add(this.model);
     this.characterId = character.id; this.characterKind = kind;

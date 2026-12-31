@@ -292,8 +292,8 @@ function makeRig(cfg) {
 function skinSet(base, shade, light) { return { skinM: mat(base), skinShadeM: mat(shade), skinLightM: mat(light) }; }
 
 // ================= LEO · atletico, ropa holgada =================
-const leoTee = mat(0x18181d), leoTeeD = mat(0x0d0d11), leoTeeL = mat(0x282830);
-const leoPant = mat(0x7b7b80), leoPantD = mat(0x5b5b61), leoPantL = mat(0x8f8f96);
+const leoTee = mat(0xb3232a), leoTeeD = mat(0x7e161d), leoTeeL = mat(0xd13a40);
+const leoPant = mat(0x2e4a73), leoPantD = mat(0x1f3554), leoPantL = mat(0x40628f);
 const cfgLeo = Object.assign({
   name: 'LEO · ATLÉTICO', camY: 2.6, scale: 1.0,
   thigh: 0.95, calf: 0.95, legX: 0.31, thighW: 0.52, thighD: 0.52, calfW: 0.48, calfD: 0.48, cuffW: 0.54, cuffD: 0.54, shoeH: 0.24,
@@ -372,7 +372,7 @@ cfgLeo.decor = function (R) {
 
 // ================= KAI · delgado, sudadera y jeans =================
 const kHood = mat(0xd8732e), kHoodD = mat(0xb35a20), kHoodL = mat(0xe98b48);
-const kJeans = mat(0x2b2f3c), kJeansD = mat(0x1c1f29), kJeansL = mat(0x3d4254);
+const kJeans = mat(0x24507e), kJeansD = mat(0x17365c), kJeansL = mat(0x35679c);
 const cfgKai = Object.assign({
   name: 'KAI · DELGADO', camY: 2.75, scale: 1.0,
   thigh: 1.0, calf: 1.0, legX: 0.24, thighW: 0.35, thighD: 0.37, calfW: 0.30, calfD: 0.32, cuffW: 0.31, cuffD: 0.33, shoeH: 0.30,
@@ -461,7 +461,7 @@ cfgKai.decor = function (R) {
 
 // ================= ARIA · atletica, chaqueta de mezclilla =================
 const aTank = mat(0xf4f4f8), aTankD = mat(0xd2d2dc), aDen = mat(0x6b8fb8), aDenD = mat(0x52739a), aDenL = mat(0x86a8cf);
-const aLeg = mat(0x1b1b22), aLegD = mat(0x101015), aLegL = mat(0x2d2d38);
+const aLeg = mat(0x3b2a63), aLegD = mat(0x281c46), aLegL = mat(0x513b82);
 const cfgAria = Object.assign({
   name: 'ARIA · ATLÉTICA', camY: 2.4, scale: 1.0,
   thigh: 0.92, calf: 0.92, legX: 0.29, thighW: 0.52, thighD: 0.52, calfW: 0.33, calfD: 0.35, cuffW: 0.33, cuffD: 0.35, shoeH: 0.24, bulge: 0.14,
@@ -644,7 +644,7 @@ cfgAria.pose = (t) => ({
 // ================= ELFA · maga con capa =================
 const eBlk = mat(0x14151b), eBlkL = mat(0x23242d), eBlkM = mat(0x1b1c24);
 const eGreen = mat(0x7f9264), eGreenD = mat(0x667753), eGreenH = mat(0x6c7a63), eGreenL = mat(0x97ab7c);
-const ePat = mat(0x666b84), ePatD = mat(0x555a72);
+const ePat = mat(0x2f6f6a), ePatD = mat(0x20524e);
 const eStock = mat(0x2a2326), eStockTop = mat(0x1d181a), eBoot = mat(0x16161c), eBootL = mat(0x2b2b35), eGold = mat(0xc9a14a, 0.5);
 const ELF_KEYS = [[0.05, 1.02, 0.64], [0.28, 0.96, 0.60], [0.52, 0.70, 0.46], [0.76, 0.80, 0.50], [1.02, 0.94, 0.56], [1.16, 0.94, 0.52], [1.30, 0.86, 0.46]];
 function keyAt(keys, y, i) {
