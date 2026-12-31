@@ -133,7 +133,7 @@ var MAP=[
 [/cofre|chest|caja/,'cofre'],[/moneda|coin|oro/,'moneda'],[/radio/,'radio'],[/musica|m[uú]sica|music/,'musica'],[/sonido|audio|voz|volumen/,'sonido'],
 [/pausa|pause/,'pausa'],[/saltar cinem|skip|siguiente/,'saltar'],[/saltar|jump/,'saltar_pj'],[/recargar|reload/,'recargar'],[/correr|sprint|run/,'correr'],
 [/bloquear|block/,'bloquear'],[/golpe|heavy|atacar/,'golpe'],[/usar|use|interact|abrir/,'usar'],[/a[nñ]adir|crear|agregar|nuevo/,'mas'],
-[/volver|back|atr[aá]s/,'volver'],[/salir|abandonar|exit|menu principal|men[uú] principal/,'salir'],[/info|ayuda|help/,'info'],[/historial|history/,'misiones'],[/soporte|support/,'chat']
+[/volver|back|atr[aá]s/,'volver'],[/salir|abandonar|exit|menu principal|men[uú] principal/,'salir'],[/info|ayuda|help/,'info'],[/soporte|support/,'chat']
 ];
 var cache={};
 function uri(k){if(IMG[k])return 'url("'+IMG[k]+'")';if(cache[k])return cache[k];return cache[k]='url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+DEFS+P[k]+'</svg>')+'")';}
@@ -169,13 +169,11 @@ function applyOne(b){
   var slot=b.querySelector(':scope > i:not(.px-ico)');
   if(slot&&!slot.querySelector('img,canvas')){
     slot.classList.add('dh-icon-i');
-    b.style.setProperty('--dh-icon-img',uri(k));
     slot.style.setProperty('background-image',uri(k),'important');
     b.classList.add('dh-pro-icon');
     return;
   }
-  var pelon=[].every.call(b.children,function(c){return (c.tagName==='SPAN'&&!c.children.length)||c.classList.contains('lp-dot');});
-  if(b.children.length&&!pelon)return;
+  if(b.children.length&&!(b.children.length===1&&b.children[0].tagName==='SPAN'&&!b.children[0].children.length))return;
   b.classList.add('dh-gold232','dh-pro-icon');if(IMG[k])b.classList.add('dh-yumi-icon');
   b.style.setProperty('--dh-icon-img',uri(k));
 }

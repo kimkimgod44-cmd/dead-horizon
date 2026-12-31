@@ -48,15 +48,12 @@ function hide(delay = 380) {
     if (!el) return;
     el.classList.add('out');
     document.body.classList.add('dh-ready');
-    setTimeout(() => { if (el.classList.contains('out')) el.style.display = 'none'; }, location.hostname.indexOf('dead-horizon-web-test')===0 ? 350 : 700);
+    setTimeout(() => { if (el.classList.contains('out')) el.style.display = 'none'; }, 700);
   }, delay);
 }
 
 function show() {
   if (!el) return;
-  const testHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
-  if (!testHost) el.style.animation = 'none';
-  else { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'dhTestLoadHide .35s ease 8s forwards'; setTimeout(() => { if (mode === 'match') hide(0); }, 8000); } // v249: salida CSS a 8 s aunque el hilo este bloqueado
   clearTimeout(hideTimer);
   el.style.display = '';
   void el.offsetWidth;
@@ -64,11 +61,7 @@ function show() {
 }
 
 function finishBoot() {
-  // v241: si el lobby ya esta activo (incluido el fallback sin 3D de la web
-  // de pruebas) la carga se quita aunque hubiera error de arranque; antes
-  // errorShown + falta de __cloneXit dejaban el overlay tapando el lobby.
-  const menuOn = !!document.querySelector('#screen-menu.active');
-  if (bootDone || (errorShown && !menuOn)) return;
+  if (bootDone || errorShown) return;
   bootDone = true;
   clearInterval(stepTimer);
   if (step) step.textContent = 'Listo.';
@@ -83,17 +76,13 @@ const wait = setInterval(() => {
   const g = window.__cloneXit;
   const act = document.querySelector('.screen.active');
   // Listo cuando el juego ya mostró otra pantalla (menú, verificación gráfica…) y la de inicio dejó de estar activa
-  const menuOn = !!document.querySelector('#screen-menu.active');
-  const authOn = !!document.querySelector('#modal-auth:not(.hidden)');
-  const testHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
-  const ready = menuOn || (testHost && authOn) || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
-  const minWait = menuOn || (performance.now() - t0) > 500;
+  const ready = !!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot'));
+  const minWait = (performance.now() - t0) > 1400;
   if (ready && minWait) { clearInterval(wait); finishBoot(); }
-  else if (testHost && tries > 30 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
-  else if (tries > 120 && !errorShown && !bootDone) {
+  else if (tries > 100 && !errorShown && !bootDone) {
     if (step) step.textContent = 'Está tardando más de lo normal… recarga la página';
   }
-}, 100);
+}, 250);
 
 // Si el arranque falla, el error se ve aquí y la carga no se cierra sola
 const bootLabel = $('boot-label');

@@ -249,8 +249,7 @@ export class NetUI {
 
   renderStatus() {
     const ok = this.connected;
-    const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
-    const label = ok ? 'Conectado' : (isTestHost && navigator.onLine ? 'En línea' : 'Sin conexión');
+    const label = ok ? 'Conectado' : 'Sin conexión';
     for (const id of ['chat-conn', 'net-status', 'room-conn']) {
       const el = this.$(id);
       if (!el) continue;
@@ -259,7 +258,7 @@ export class NetUI {
       el.classList.toggle('off', !ok);
     }
     const st = this.$('lobby-room-state');
-    if (st) st.textContent = this.lobby.activeRoom ? 'En sala' : (ok ? 'Conectado' : (isTestHost && navigator.onLine ? 'En línea' : 'Desconectado'));
+    if (st) st.textContent = this.lobby.activeRoom ? 'En sala' : (ok ? 'Conectado' : 'Desconectado');
     if (this.gPanel) {
       const noFriend = this.tab === 'friends' && !this.friend;
       this.gPanel.setDisabled(!ok || noFriend, !ok ? 'Sin conexión con el servidor' : 'Elige un amigo');

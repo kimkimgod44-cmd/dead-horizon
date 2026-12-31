@@ -201,9 +201,8 @@ function buildOptic3D(id) {
 }
 
 export function mountWeaponViewer(canvas, kind, optic = null, weapon = null) {
-  const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTestHost, alpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false, stencil: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTestHost ? 1 : 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
@@ -298,7 +297,6 @@ export function mountWeaponViewer(canvas, kind, optic = null, weapon = null) {
       canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', resize);
       renderer.dispose();
-      try { renderer.forceContextLoss(); } catch (_) {}
     }
   };
 }

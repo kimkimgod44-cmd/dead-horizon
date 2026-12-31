@@ -55,8 +55,7 @@ function build() {
     set('dh.endless', sel.mode === 'endless' ? '1' : null);
     set('dh.mode', sel.mode === 'timeattack' || sel.mode === 'siege' ? sel.mode : null);
     set('dh.mod', sel.mod === 'none' ? null : sel.mod);
-    try { sessionStorage.setItem('dh.autoStart', '1'); } catch (e) {}
-    $('#gm-note').textContent = 'Guardado. Entrando a la partida…';
+    $('#gm-note').textContent = 'Guardado. Reiniciando…';
     setTimeout(() => location.reload(), 350);
   });
   el._open = () => { sel = current(); paint(); $('#gm-note').textContent = 'Se aplica al reiniciar el juego.'; el.classList.add('show'); };

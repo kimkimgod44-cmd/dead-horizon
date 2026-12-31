@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-// Personajes de personajes-41_1__1_0kfa.html de Yumi (Leo, Kai, Aria, Elfa), integrados solo en web de pruebas v62.232.
 // Modelo exacto personajes-3d-v7.html de Yumi (Leo, Kai, Aria, Elfa), adaptado al juego.
 // ================= UTILIDADES =================
 function mat(color, rough = 0.85) {
-  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02, flatShading: false });
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02, flatShading: true });
 }
 function box(w, h, d, m, x, y, z, parent, shadow = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -53,16 +52,14 @@ function addSec(R, g, o) {
   R.sec.push({
     g, sx: S(o.k || 55, o.d || 5), sz: S(o.k || 55, o.d || 5),
     gx: o.gx || 0, gb: o.gb || 0, gf: o.gf || 0, gd: o.gd || 0, gw: o.gw || 0, gl: o.gl || 0,
-    side: o.side || 1, leg: o.leg || null, cloth: !!o.cloth, anchor: !!o.anchor, lx: o.lx === undefined ? 1.2 : o.lx, lxn: o.lxn === undefined ? 0.9 : o.lxn, lz: o.lz === undefined ? 0.9 : o.lz, imp: o.imp === undefined ? 1 : o.imp,
+    side: o.side || 1, leg: o.leg || null, lx: o.lx === undefined ? 1.2 : o.lx, lxn: o.lxn === undefined ? 0.9 : o.lxn, lz: o.lz === undefined ? 0.9 : o.lz, imp: o.imp === undefined ? 1 : o.imp,
     bx: g.rotation.x, bz: g.rotation.z
   });
 }
 function addBust(R, g, o) {
-  // Ambos lados con el MISMO resorte y bien amortiguado: antes cada lado
-  // tenia k/d distintos y al saltar uno subia mas que el otro (se veia
-  // deformado/desparejo).
+  const l = o.side < 0;
   R.bust.push({ g, side: o.side, by: g.position.y, bx: g.position.x, bz: g.position.z,
-    y: S(42, 3.6), y2: S(34, 3.2), x: S(44, 4), z: S(42, 4) });
+    y: S(l ? 105 : 98, l ? 4.6 : 4.4), y2: S(55, 3.7), x: S(l ? 82 : 78, 4.2), z: S(l ? 92 : 88, 4.4) });
 }
 function addJig(R, g, o) {
   R.jig.push({ g, s: S(o.k || 120, o.d || 4.5), by: g.position.y, gain: o.gain || 1, amp: o.amp || 0.45, sc: o.sc || 0.7 });
@@ -140,7 +137,7 @@ function buildLeg(R, side) {
   box(c.cuffW, lowH, c.cuffD, c.calfM || c.pantM, 0, -lowH / 2, 0, cuff);
   box(c.cuffW + 0.02, 0.05, c.cuffD + 0.02, c.pantD, 0, -lowH + 0.025, 0, cuff, false);
   if (c.folds) box(0.03, lowH * 0.7, 0.02, c.pantD, side * 0.06, -lowH * 0.5, c.cuffD / 2 + 0.005, cuff, false);
-  if (c.cuffGain > 0) addSec(R, cuff, { cloth: true, k: 70, d: 6, gl: c.cuffGain, leg: side < 0 ? 'L' : 'R', gb: c.cuffGain * 0.3, gf: c.cuffGain * 0.4, side, imp: 0.4 });
+  if (c.cuffGain > 0) addSec(R, cuff, { k: 70, d: 6, gl: c.cuffGain, leg: side < 0 ? 'L' : 'R', gb: c.cuffGain * 0.3, gf: c.cuffGain * 0.4, side, imp: 0.4 });
 
   const sh = c.shoe;
   const sg = new THREE.Group();
@@ -154,7 +151,6 @@ function buildLeg(R, side) {
   for (let i = 0; i < 3; i++) box(sh.w * 0.55, 0.025, 0.04, sh.lace, 0, c.shoeH * 0.70, z0 + 0.10 - i * 0.09, sg, false);
   box(sh.w * 0.2, c.shoeH * 0.5, 0.03, sh.accent, side * sh.w * 0.46, c.shoeH * 0.5, z0 - 0.05, sg, false);
   leg.userData.calf = calf;
-  leg.userData.shoe = sg;
   return leg;
 }
 
@@ -292,8 +288,8 @@ function makeRig(cfg) {
 function skinSet(base, shade, light) { return { skinM: mat(base), skinShadeM: mat(shade), skinLightM: mat(light) }; }
 
 // ================= LEO · atletico, ropa holgada =================
-const leoTee = mat(0xe0232e), leoTeeD = mat(0xa81620), leoTeeL = mat(0xf04a4a);
-const leoPant = mat(0x2f6fd0), leoPantD = mat(0x1f4f9e), leoPantL = mat(0x4f8fe8);
+const leoTee = mat(0x18181d), leoTeeD = mat(0x0d0d11), leoTeeL = mat(0x282830);
+const leoPant = mat(0x7b7b80), leoPantD = mat(0x5b5b61), leoPantL = mat(0x8f8f96);
 const cfgLeo = Object.assign({
   name: 'LEO · ATLÉTICO', camY: 2.6, scale: 1.0,
   thigh: 0.95, calf: 0.95, legX: 0.31, thighW: 0.52, thighD: 0.52, calfW: 0.48, calfD: 0.48, cuffW: 0.54, cuffD: 0.54, shoeH: 0.24,
@@ -308,7 +304,7 @@ const cfgLeo = Object.assign({
   face: { ew: 0.22, eh: 0.15, ex: 0.24, ey: 0.58, iw: 0.13, ih: 0.13, irisM: mat(0x6a7048, 0.4), lidT: 0.075, lidM: mat(0x2a1a12),
     bw: 0.30, bt: 0.07, by: 0.73, btilt: 0.22, browM: mat(0x2a1810), mw: 0.16, my: 0.2, lipM: mat(0xae6a58) },
   style: { stride: 0.9, arm: 0.8, sway: 1.25, bob: 1.0, armOut: 0.03 }
-}, skinSet(0xf2c49b, 0xe0a878, 0xffd9b8));
+}, skinSet(0xe6b48f, 0xc78d68, 0xf3c9a9));
 cfgLeo.hair = function (R, head) {
   const c = R.cfg, g = new THREE.Group();
   head.add(g);
@@ -362,17 +358,17 @@ cfgLeo.decor = function (R) {
     g.position.set(s * 0.09, H + 0.05, 0.33);
     b.add(g);
     box(0.03, 0.32, 0.03, mat(0xdcdce2), 0, -0.16, 0, g, false);
-    addSec(R, g, { cloth: true, k: 40, d: 3.5, gb: 1.0, gf: 0.8, gx: 0.3, side: s, imp: 1.2 });
+    addSec(R, g, { k: 40, d: 3.5, gb: 1.0, gf: 0.8, gx: 0.3, side: s, imp: 1.2 });
   });
-  box(0.07, 0.07, 0.04, leoPantD, 0, H + 0.05, 0.33, b, false);
+  box(0.07, 0.07, 0.04, mat(0xdcdce2), 0, H + 0.05, 0.33, b, false);
   box(c.foreW + 0.06, 0.10, c.foreD + 0.06, mat(0x15151a), 0, -c.fore + 0.16, 0, R.armR.userData.fore, false);
   box(c.foreW + 0.07, 0.03, c.foreD + 0.07, mat(0x30303a), 0, -c.fore + 0.2, 0, R.armR.userData.fore, false);
   R.trail = [[R.armL.userData.hand, 0, -0.2, 0], [R.armR.userData.hand, 0, -0.2, 0]];
 };
 
 // ================= KAI · delgado, sudadera y jeans =================
-const kHood = mat(0xf5821f), kHoodD = mat(0xd96a10), kHoodL = mat(0xffa04d);
-const kJeans = mat(0x2f6fd0), kJeansD = mat(0x1f4f9e), kJeansL = mat(0x4f8fe8);
+const kHood = mat(0xd8732e), kHoodD = mat(0xb35a20), kHoodL = mat(0xe98b48);
+const kJeans = mat(0x2b2f3c), kJeansD = mat(0x1c1f29), kJeansL = mat(0x3d4254);
 const cfgKai = Object.assign({
   name: 'KAI · DELGADO', camY: 2.75, scale: 1.0,
   thigh: 1.0, calf: 1.0, legX: 0.24, thighW: 0.35, thighD: 0.37, calfW: 0.30, calfD: 0.32, cuffW: 0.31, cuffD: 0.33, shoeH: 0.30,
@@ -387,7 +383,7 @@ const cfgKai = Object.assign({
   face: { ew: 0.22, eh: 0.17, ex: 0.22, ey: 0.58, iw: 0.13, ih: 0.14, irisM: mat(0x4a3220, 0.4), lidT: 0.05, lidM: mat(0x2a1c14),
     bw: 0.26, bt: 0.05, by: 0.76, btilt: -0.06, browM: mat(0x15151a), mw: 0.22, my: 0.22, lipM: mat(0xa8584c), smile: 0.5 },
   style: { stride: 1.15, arm: 1.1, sway: 0.9, bob: 1.1, armOut: 0.0 }
-}, skinSet(0xe8b088, 0xd19468, 0xf7c9a3));
+}, skinSet(0xc89a72, 0xa87b57, 0xdcb08a));
 cfgKai.hair = function (R, head) {
   const c = R.cfg, g = new THREE.Group();
   head.add(g);
@@ -434,14 +430,14 @@ cfgKai.decor = function (R) {
   box(0.74, 0.34, 0.06, kHoodD, 0, -0.17, 0, pk);
   box(0.80, 0.05, 0.07, kHoodL, 0, 0, 0, pk, false);
   box(0.02, 0.26, 0.07, kHood, 0, -0.17, 0, pk, false);
-  addSec(R, pk, { cloth: true, k: 70, d: 6, gb: 0.25, gx: 0.12, imp: 0.4 });
+  addSec(R, pk, { k: 70, d: 6, gb: 0.25, gx: 0.12, imp: 0.4 });
   for (let i = 0; i < 6; i++) box(0.9, 0.018, 0.02, kHoodD, 0, H + 0.2 + i * 0.015 * 0 + 0.0, 0.0, b, false);
   const hood = new THREE.Group();
   hood.position.set(0, H + 1.42, -0.24);
   b.add(hood);
   box(0.80, 0.34, 0.30, kHood, 0, -0.05, 0, hood);
   box(0.62, 0.20, 0.22, kHoodD, 0, -0.18, 0.02, hood, false);
-  addSec(R, hood, { cloth: true, k: 55, d: 5, gx: 0.25, gb: 0.6, gf: 0.2, imp: 0.8 });
+  addSec(R, hood, { k: 55, d: 5, gx: 0.25, gb: 0.6, gf: 0.2, imp: 0.8 });
   const ring = box(0.58, 0.16, 0.50, kHoodL, 0, H + 1.43, 0.0, b, false);
   [-1, 1].forEach(s => {
     const g = new THREE.Group();
@@ -449,7 +445,7 @@ cfgKai.decor = function (R) {
     b.add(g);
     box(0.035, 0.46, 0.035, mat(0xefe6cf), 0, -0.23, 0, g, false);
     box(0.06, 0.06, 0.06, mat(0xefe6cf), 0, -0.48, 0, g, false);
-    addSec(R, g, { cloth: true, k: 35, d: 3, gb: 1.1, gf: 1.0, gx: 0.3, side: s, imp: 1.3 });
+    addSec(R, g, { k: 35, d: 3, gb: 1.1, gf: 1.0, gx: 0.3, side: s, imp: 1.3 });
   });
   for (let i = 0; i < 5; i++) {
     const w = box(0.24, 0.02, 0.02, kHoodD, -0.3 + i * 0.15, H + 0.95 - (i % 2) * 0.06, 0.285, b, false);
@@ -461,7 +457,7 @@ cfgKai.decor = function (R) {
 
 // ================= ARIA · atletica, chaqueta de mezclilla =================
 const aTank = mat(0xf4f4f8), aTankD = mat(0xd2d2dc), aDen = mat(0x6b8fb8), aDenD = mat(0x52739a), aDenL = mat(0x86a8cf);
-const aLeg = mat(0x7b4fd0), aLegD = mat(0x5b34a8), aLegL = mat(0x9a6fe8);
+const aLeg = mat(0x1b1b22), aLegD = mat(0x101015), aLegL = mat(0x2d2d38);
 const cfgAria = Object.assign({
   name: 'ARIA · ATLÉTICA', camY: 2.4, scale: 1.0,
   thigh: 0.92, calf: 0.92, legX: 0.29, thighW: 0.52, thighD: 0.52, calfW: 0.33, calfD: 0.35, cuffW: 0.33, cuffD: 0.35, shoeH: 0.24, bulge: 0.14,
@@ -476,7 +472,7 @@ const cfgAria = Object.assign({
   face: { ew: 0.26, eh: 0.22, ex: 0.22, ey: 0.54, iw: 0.17, ih: 0.19, irisM: mat(0x7a5230, 0.4), lidT: 0.05, lidM: mat(0x3a2218),
     bw: 0.24, bt: 0.04, by: 0.76, btilt: -0.12, browM: mat(0x2a170f), mw: 0.18, my: 0.20, lipM: mat(0xc4545f), lips: true, smile: 0.25, lash: true, blush: true },
   style: { stride: 1.0, arm: 0.9, sway: 1.5, bob: 1.0, armOut: 0.0 }
-}, skinSet(0xf4c39c, 0xe2a87c, 0xffdabf));
+}, skinSet(0xe2aa84, 0xc58a66, 0xf0c4a4));
 cfgAria.hair = function (R, head) {
   const c = R.cfg, g = new THREE.Group();
   head.add(g);
@@ -500,55 +496,18 @@ cfgAria.hair = function (R, head) {
   const tie = new THREE.Group();
   tie.position.set(0, c.hh * 0.86, -0.47);
   head.add(tie);
-  // Coleta recta | (pedido de Yumi): vertical hacia abajo en reposo,
-  // con sus fisicas al girar/tocar; se afina hacia la punta, con liga.
-  const sm = (col, rough) => new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: 0.02, flatShading: false });
-  const pM = sm(0x3a2218, 0.62), pD = sm(0x2a170f, 0.7), pL = sm(0x6b4530, 0.5);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.062, 12, 24), sm(0xc0405a, 0.55));
-  band.rotation.x = 1.12;
-  band.castShadow = true;
-  tie.add(band);
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), band.material);
-  knot.position.set(0, 0.06, -0.15);
-  knot.scale.set(1.15, 0.8, 0.8);
-  tie.add(knot);
-  let parent = tie, prevLen = 0;
-  const radii = [[0.20, 0.185], [0.185, 0.165], [0.165, 0.14], [0.14, 0.11], [0.11, 0.055]];
-  const lens = [0.44, 0.44, 0.42, 0.40, 0.38];
-  const curve = [0, 0, 0, 0, 0]; // reposo: recta vertical |, sin curva
-  for (let i = 0; i < 5; i++) {
-    const len = lens[i], r0 = radii[i][0], r1 = radii[i][1];
+  box(0.22, 0.22, 0.22, mat(0xc0405a), 0, 0, 0, tie, false);
+  let parent = tie, len = 0.52, w = 0.34;
+  for (let i = 0; i < 4; i++) {
     const pg = new THREE.Group();
-    pg.position.set(0, i ? -prevLen : -0.06, 0);
-    pg.rotation.x = curve[i];
+    pg.position.set(0, i ? -len : -0.08, 0);
+    pg.rotation.x = i === 0 ? 0.55 : 0.10;
     parent.add(pg);
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len + 0.12, 18, 1), i % 2 ? pD : pM);
-    seg.position.y = -len / 2 + 0.02;
-    seg.scale.z = 0.80;
-    seg.castShadow = true;
-    seg.receiveShadow = true;
-    pg.add(seg);
-    const joint = new THREE.Mesh(new THREE.SphereGeometry(r0, 18, 12), i % 2 ? pD : pM);
-    joint.scale.set(1, 0.82, 0.80);
-    joint.castShadow = true;
-    pg.add(joint);
-    [-1, 1].forEach(s => {
-      const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.020, len * 0.94, 8, 1), s < 0 ? pL : pD);
-      strand.position.set(s * r0 * 0.44, -len / 2, -r0 * 0.66);
-      strand.rotation.z = 0;
-      pg.add(strand);
-    });
-    if (i === 4) {
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 16), pD);
-      tip.position.y = -len - 0.06;
-      tip.rotation.x = Math.PI;
-      tip.scale.z = 0.80;
-      tip.castShadow = true;
-      pg.add(tip);
-      R.trail.push([pg, 0, -len, 0]);
-    }
-    addSec(R, pg, { k: 52 - i * 5, d: 4.8, gx: 0.40 + i * 0.08, gb: 0.55 + i * 0.12, gf: 0.32, gd: 0.5, side: 1, imp: 1.0, lx: i === 0 ? 0.28 : 0.46, lxn: i === 0 ? 0.42 : 0.34, lz: 0.4 });
-    parent = pg; prevLen = len;
+    box(w, len, w * 0.8, i % 2 ? hm : hd, 0, -len / 2, 0, pg);
+    box(w * 0.3, len * 0.9, 0.04, hl, 0, -len / 2, -w * 0.4, pg, false);
+    addSec(R, pg, { k: 48 - i * 4, d: 4.5, gx: 0.45 + i * 0.1, gb: 0.6 + i * 0.15, gf: 0.35, gd: 0.5, side: 1, imp: 1.0, lx: i === 0 ? 0.3 : 0.5, lxn: i === 0 ? 0.45 : 0.35, lz: 0.4 });
+    parent = pg; w *= 0.88;
+    if (i === 3) R.trail.push([pg, 0, -len, 0]);
   }
   [-1, 1].forEach(s => {
     const eg = new THREE.Group();
@@ -598,7 +557,7 @@ cfgAria.decor = function (R) {
     box(0.10, 0.05, 0.48, aDenD, 0, -0.62, 0, g, false);
     box(0.03, 0.50, 0.03, aDenL, s * 0.05, -0.30, 0.22, g, false);
     box(0.02, 0.12, 0.10, aDenD, 0, -0.18, 0.12, g, false);
-    addSec(R, g, { cloth: true, k: 55, d: 5, gx: 0.2, gb: 0.35, gf: 0.45, gd: 0.5, side: s, imp: 0.8, lx: 0.4, lxn: 0.25, lz: 0.5 });
+    addSec(R, g, { k: 55, d: 5, gx: 0.2, gb: 0.35, gf: 0.45, gd: 0.5, side: s, imp: 0.8, lx: 0.4, lxn: 0.25, lz: 0.5 });
   });
   box(1.04, 0.42, 0.14, aDen, 0, H + 1.10, -0.30, b);
   const bk = new THREE.Group();
@@ -608,7 +567,7 @@ cfgAria.decor = function (R) {
   box(0.98, 0.05, 0.14, aDenD, 0, -0.30, 0, bk, false);
   box(0.03, 0.26, 0.03, aDenL, -0.22, -0.15, -0.07, bk, false);
   box(0.03, 0.26, 0.03, aDenL, 0.22, -0.15, -0.07, bk, false);
-  addSec(R, bk, { cloth: true, k: 52, d: 5, gx: 0.30, gb: 0.45, gf: 0.1, imp: 0.9, lx: 0.45, lxn: 0.25, lz: 0.2 });
+  addSec(R, bk, { k: 52, d: 5, gx: 0.30, gb: 0.45, gf: 0.1, imp: 0.9, lx: 0.45, lxn: 0.25, lz: 0.2 });
   box(0.78, 0.13, 0.44, aDenL, 0, H + 1.34, -0.02, b, false);
   box(0.20, 0.04, 0.04, mat(0xd9a441, 0.4), 0, H + 1.12, 0.29, b, false);
   box(0.05, 0.11, 0.04, mat(0xd9a441, 0.4), 0, H + 1.05, 0.295, b, false);
@@ -642,9 +601,9 @@ cfgAria.pose = (t) => ({
 });
 
 // ================= ELFA · maga con capa =================
-const eBlk = mat(0x0f5f56), eBlkL = mat(0x14857a), eBlkM = mat(0x117068);
-const eGreen = mat(0x3fae4a), eGreenD = mat(0x2f8f3a), eGreenH = mat(0x35a047), eGreenL = mat(0x63c96e);
-const ePat = mat(0x12b5a5), ePatD = mat(0x0d8a7d);
+const eBlk = mat(0x14151b), eBlkL = mat(0x23242d), eBlkM = mat(0x1b1c24);
+const eGreen = mat(0x7f9264), eGreenD = mat(0x667753), eGreenH = mat(0x6c7a63), eGreenL = mat(0x97ab7c);
+const ePat = mat(0x666b84), ePatD = mat(0x555a72);
 const eStock = mat(0x2a2326), eStockTop = mat(0x1d181a), eBoot = mat(0x16161c), eBootL = mat(0x2b2b35), eGold = mat(0xc9a14a, 0.5);
 const ELF_KEYS = [[0.05, 1.02, 0.64], [0.28, 0.96, 0.60], [0.52, 0.70, 0.46], [0.76, 0.80, 0.50], [1.02, 0.94, 0.56], [1.16, 0.94, 0.52], [1.30, 0.86, 0.46]];
 function keyAt(keys, y, i) {
@@ -666,7 +625,7 @@ const cfgElf = Object.assign({
     bw: 0.22, bt: 0.035, by: 0.68, btilt: -0.04, browM: mat(0x9a6a22), mw: 0.10, my: 0.17, lipM: mat(0xb9686c), lash: true },
   style: { stride: 1.0, arm: 0.9, sway: 1.4, bob: 1.0, armOut: 0.0 },
   expr: { sm: 0.05, bT: 0.0, bl: 1 }
-}, skinSet(0xffd2c2, 0xf0b3a2, 0xffe4d8));
+}, skinSet(0xf3c6b6, 0xd99f92, 0xfad9cb));
 cfgElf.exprPose = (T) => { T.sm = 0.5; T.bl = 1.3; T.bYL = 0.2; T.bT = -0.1; };
 cfgElf.pose = (t) => ({
   aRabd: 1.9, aRfz: -2.35, aRflex: 0.35, aRfwd: 0.05, aRtw: 0.25,
@@ -732,52 +691,19 @@ cfgElf.decor = function (R) {
   });
   box(1.0, 0.30, 0.64, c.skinM, 0, H - 0.06, 0, b, false);
   const hem = new THREE.Group();
-  hem.position.set(0, H + 0.16, 0);
+  hem.position.set(0, H + 0.08, 0);
   b.add(hem);
-  // Falda cerrada y opaca en 360 grados (correccion urgente de Yumi):
-  // la anterior quedaba dentro de la pelvis al frente (radio z 0.319
-  // contra 0.32 de la pelvis) y se veia la piel. Ahora es una
-  // superelipse que supera pelvis (semiancho 0.50, semifondo 0.32),
-  // torso bajo (0.51 x 0.32) y muslos (exterior 0.51, frente 0.25)
-  // en toda su altura, esquinas incluidas, con doble cara.
-  const skirtMat = (col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.92, metalness: 0.02, flatShading: false, side: THREE.DoubleSide });
-  const skirtH = 0.48;
-  const shapeSkirt = (geo, h, rx0, rx1, rz0, rz1, pleats) => {
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), yy = pos.getY(i), z = pos.getZ(i);
-      const t = Math.min(1, Math.max(0, (h / 2 - yy) / h));
-      if (Math.hypot(x, z) < 0.01) continue; // centro de la tapa de cintura
-      const ang = Math.atan2(z, x);
-      const rx = rx0 + (rx1 - rx0) * Math.pow(t, 1.6);
-      const rz = rz0 + (rz1 - rz0) * Math.pow(t, 1.6);
-      const pleat = 1 + Math.sin(ang * 14) * pleats * (0.25 + 0.75 * t);
-      const ca = Math.cos(ang), sa = Math.sin(ang);
-      pos.setX(i, Math.sign(ca) * Math.pow(Math.abs(ca), 0.38) * rx * pleat);
-      pos.setZ(i, Math.sign(sa) * Math.pow(Math.abs(sa), 0.38) * rz * pleat);
-      pos.setY(i, yy);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  };
-  const geo = shapeSkirt(new THREE.CylinderGeometry(1, 1, skirtH, 64, 10, true), skirtH, 0.58, 0.68, 0.40, 0.47, 0.02);
-  const skirt = new THREE.Mesh(geo, skirtMat(0x3fae4a));
-  skirt.position.y = -skirtH / 2;
-  skirt.castShadow = true;
-  skirt.receiveShadow = true;
-  hem.add(skirt);
-  const waistGeo = shapeSkirt(new THREE.CylinderGeometry(1, 1, 0.10, 64, 1, false), 0.10, 0.585, 0.59, 0.405, 0.41, 0);
-  const waist = new THREE.Mesh(waistGeo, skirtMat(0x2f8f3a));
-  waist.position.y = H + 0.13;
-  waist.castShadow = true;
-  b.add(waist); // cintura fija al cuerpo: nunca se desplaza de lado
-  // Falda anclada (Yumi: al moverla un poco se iba de lado): resorte
-  // duro y topes cortos, gira solo tantito desde la cintura y el
-  // dobladillo se balancea sin salirse de sitio; vuelve sola al centro.
-  addSec(R, hem, { cloth: true, anchor: true, k: 85, d: 8.5, gx: 0.08, gb: 0.10, gf: 0.10, gd: 0.10, lx: 0.11, lxn: 0.11, lz: 0.11, imp: 0.3 });
+  box(1.08, 0.20, 0.68, eGreenH, 0, -0.10, 0, hem);
+  box(1.10, 0.05, 0.70, eGreenD, 0, -0.205, 0, hem, false);
+  for (let i = 0; i < 10; i++) box(0.035, 0.18, 0.03, eGreenD, -0.45 + i * 0.1, -0.10, 0.345, hem, false);
+  addSec(R, hem, { k: 65, d: 5, gx: 0.25, gb: 0.4, gf: 0.5, gd: 0.4, lx: 0.4, lxn: 0.4, lz: 0.4 });
   const dz = (y) => keyAt(ELF_KEYS, y, 2) / 2 + 0.006;
   [0.45, 0.50, 0.55, 0.60, 0.65].forEach((y, i) => box(keyAt(ELF_KEYS, y, 1) * 0.92, 0.012, 0.02, eGreenD, 0, H + y, dz(y), b, false));
   [0.85, 0.90, 0.95].forEach(y => box(keyAt(ELF_KEYS, y, 1) * 0.9, 0.012, 0.02, eGreenD, 0, H + y - 0.3, dz(y - 0.3) + 0.01, b, false));
+  box(0.40, 0.10, 0.04, ePat, 0, H + 0.22, dz(0.22) + 0.01, b, false);
+  box(0.24, 0.10, 0.04, ePat, 0, H + 0.12, dz(0.12) + 0.01, b, false);
+  box(0.12, 0.10, 0.04, ePatD, -0.31, H + 0.17, dz(0.17) + 0.01, b, false);
+  box(0.12, 0.10, 0.04, ePatD, 0.31, H + 0.17, dz(0.17) + 0.01, b, false);
   box(0.30, 0.10, 0.04, ePat, 0, H + 0.62, dz(0.62) + 0.01, b, false);
   box(0.06, 0.40, 0.03, eGreenD, 0, H + 0.45, dz(0.5), b, false);
   box(0.03, 0.9, 0.02, eGreenD, -0.46, H + 0.55, 0.0, b, false);
@@ -812,7 +738,7 @@ cfgElf.decor = function (R) {
     box(w * 0.55, 0.22, thick, eBlkM, -w * 0.18, -len - 0.08, 0, g);
     box(w * 0.40, 0.14, thick, eBlkM, w * 0.28, -len - 0.04, 0, g);
     box(w * 0.2, len * 0.8, thick + 0.02, eBlkL, w * 0.3, -len * 0.45, 0, g, false);
-    o.cloth = true; addSec(R, g, o);
+    addSec(R, g, o);
     return g;
   }
   const tL = tail(-0.27, -0.42, 0.56, 1.46, 0.13, { k: 55, d: 5, gx: 1.0, gb: 1.0, gf: 1.0, gd: 1.0, gw: 1.0, side: -1, lx: 1.1, lxn: 0.6, lz: 0.8 });
@@ -834,7 +760,7 @@ function addExtras(R) {
     R.upper.add(g);
     box(c.hem.w, 0.14, c.hem.d, c.hem.m, 0, -0.07, 0, g);
     box(c.hem.w + 0.02, 0.025, c.hem.d + 0.02, c.hem.m, 0, -0.145, 0, g, false);
-    addSec(R, g, { cloth: true, k: 50, d: 4.5, gx: 0.2, gb: 0.5, gf: 0.4, gd: 0.4, lx: 0.3, lxn: 0.3, lz: 0.3, imp: 0.8 });
+    addSec(R, g, { k: 50, d: 4.5, gx: 0.2, gb: 0.5, gf: 0.4, gd: 0.4, lx: 0.3, lxn: 0.3, lz: 0.3, imp: 0.8 });
   }
   if (c.belly) {
     const g = new THREE.Group();
@@ -850,8 +776,8 @@ export function createV7Survivor(kind){
  const R=makeRig(CFGS[kind]||cfgLeo);
  R.root.visible=true;
  R.root.scale.setScalar(0.4);
- curlHand(R.armR.userData.hand,0.12); curlHand(R.armL.userData.hand,0.12);
- R.root.userData.parts={torso:R.pivot,head:R.head,hair:null,arms:[R.armL,R.armR],legs:[R.legL,R.legR],handL:R.armL.userData.hand,handR:R.armR.userData.hand,foreL:R.armL.userData.fore,foreR:R.armR.userData.fore,calfL:R.legL.userData.calf,calfR:R.legR.userData.calf,shoeL:R.legL.userData.shoe,shoeR:R.legR.userData.shoe,pack:null,pecs:null,gender:kind,v7:true,rig:R};
+ curlHand(R.armR.userData.hand,0.9); curlHand(R.armL.userData.hand,0.55);
+ R.root.userData.parts={torso:R.pivot,head:R.head,hair:null,arms:[R.armL,R.armR],legs:[R.legL,R.legR],handL:R.armL.userData.hand,handR:R.armR.userData.hand,foreL:R.armL.userData.fore,foreR:R.armR.userData.fore,calfL:R.legL.userData.calf,calfR:R.legR.userData.calf,pack:null,pecs:null,gender:kind,v7:true,rig:R};
  R.root.userData.noRecolor=true;
  return R.root;
 }
@@ -860,7 +786,7 @@ export function createV7Survivor(kind){
 // rig pero nadie los actualizaba: el personaje se veia rigido. Este
 // actualizador los mueve con el movimiento real del modelo + respiracion
 // + parpadeo. Barato: solo resortes ya creados, sin escaneos.
-export function updateV7Physics(root, dt, t, imp) {
+export function updateV7Physics(root, dt, t) {
   const parts = root && root.userData && root.userData.parts;
   const R = parts && parts.rig;
   if (!R || !(dt > 0)) return;
@@ -877,51 +803,29 @@ export function updateV7Physics(root, dt, t, imp) {
   const fwd = clamp((P.vx * sy + P.vz * cy) * 0.14, -0.7, 0.7);   // avance: pelo/capa hacia atras
   const lat = clamp((P.vx * cy - P.vz * sy) * 0.14, -0.7, 0.7);
   const vert = clamp(P.vy * 0.10, -0.6, 0.6);
-  const spin = clamp(P.w * 0.16 + (imp?imp.spin||0:0), -0.8, 0.8);
-  const fwdI = imp?imp.fwd||0:0, latI = imp?imp.lat||0:0, vertI = imp?imp.vert||0:0;
+  const spin = clamp(P.w * 0.16, -0.8, 0.8);
   const breath = Math.sin(t * 1.7) * 0.012;
   for (const e of R.sec) {
-    step(e.sx, soft(((fwd+fwdI) * (e.gf || e.gx || 0.6) - (vert+vertI) * 0.5) * e.imp, e.lx), dt);
-    step(e.sz, soft(((lat+latI) * (e.gx || 0.6) + spin * e.side * 0.7) * e.imp, e.lz), dt);
-    e.sx.x = clamp(e.sx.x, -(e.lxn||0.4)*0.55, (e.lx||0.4)*0.55); e.sx.v = clamp(e.sx.v, -3, 3);
-    e.sz.x = clamp(e.sz.x, -(e.lz||0.4)*0.55, (e.lz||0.4)*0.55); e.sz.v = clamp(e.sz.v, -3, 3);
+    step(e.sx, soft((fwd * (e.gf || e.gx || 0.6) - vert * 0.5) * e.imp, e.lx), dt);
+    step(e.sz, soft((lat * (e.gx || 0.6) + spin * e.side * 0.7) * e.imp, e.lz), dt);
     e.g.rotation.x = e.bx + e.sx.x;
     e.g.rotation.z = e.bz + e.sz.x;
   }
   for (const b of R.bust) {
-    // Mas fisica (pedido de Yumi, otro nivel) pero sin separarse:
-    // resorte mas blando y menos amortiguado = mas recorrido, rebote
-    // con varias oscilaciones que se apagan y retraso (lag) respecto
-    // al cuerpo. Topes que mantienen la pieza solapada con el torso
-    // aunque el rebote sea mayor. Ambos lados con el mismo resorte y
-    // el mismo objetivo: rebota parejo, no se deforma desparejo.
-    step(b.y, soft(-(vert+vertI) * 0.27 + breath * 2.0, 0.155), dt);
-    step(b.y2, soft((fwd+fwdI) * 0.075, 0.065), dt);
-    step(b.x, soft((lat+latI) * 0.08 + spin * 0.05 * b.side, 0.075), dt);
-    step(b.z, soft((fwd+fwdI) * 0.095 - (vert+vertI) * 0.05, 0.09), dt);
-    b.y.x = clamp(b.y.x, -0.165, 0.165); b.y.v = clamp(b.y.v, -3.4, 3.4);
-    b.x.x = clamp(b.x.x, -0.08, 0.08); b.z.x = clamp(b.z.x, -0.05, 0.10);
-    // Contencion firme sin bajar el rebote: el resorte conserva su
-    // recorrido interno, pero la posicion final se satura dentro del
-    // torso. Asi nunca se sale por arriba, por los lados ni hacia
-    // adelante, y la parte trasera siempre queda solapada al cuerpo.
-    const rawY = b.y.x + b.y2.x * 0.5;
-    const dy = rawY >= 0 ? 0.075 * Math.tanh(rawY / 0.075)
-                         : 0.115 * Math.tanh(rawY / 0.115);
-    const dx = 0.018 * Math.tanh(b.x.x / 0.018);
-    const dz = b.z.x >= 0 ? 0.035 * Math.tanh(b.z.x / 0.035)
-                          : 0.025 * Math.tanh(b.z.x / 0.025);
-    b.g.position.set(b.bx + dx, b.by + dy, b.bz + dz);
-    b.g.scale.set(1, 1, 1); // nunca se estira ni se aplasta
+    step(b.y, soft(-vert * 0.35 + breath * 2.2, 0.16), dt);
+    step(b.y2, soft(fwd * 0.10, 0.12), dt);
+    step(b.x, soft(lat * 0.08 + spin * 0.05 * b.side, 0.12), dt);
+    step(b.z, soft(fwd * 0.12, 0.14), dt);
+    b.g.position.set(b.bx + b.x.x, b.by + b.y.x + b.y2.x * 0.4, b.bz + b.z.x);
   }
   for (const j of R.jig) {
-    step(j.s, soft(-(vert+vertI) * j.gain + breath * j.amp, j.amp), dt);
+    step(j.s, soft(-vert * j.gain + breath * j.amp, j.amp), dt);
     j.g.position.y = j.by + j.s.x * 0.25;
-    const sc = clamp(1 + j.s.x * j.sc * 0.35, 0.9, 1.1); j.g.scale.set(sc, 2 - sc > 0.6 ? 1 - j.s.x * j.sc * 0.25 : 1, sc);
+    const sc = 1 + j.s.x * j.sc * 0.35; j.g.scale.set(sc, 2 - sc > 0.6 ? 1 - j.s.x * j.sc * 0.25 : 1, sc);
   }
-  step(R.sp.squash, soft(-(vert+vertI) * 0.5, 0.35), dt);
-  const sq = clamp(1 + R.sp.squash.x * 0.02, 0.985, 1.015);
-  R.body.scale.set(1 - R.sp.squash.x * 0.012, sq, 1 - R.sp.squash.x * 0.012);
+  step(R.sp.squash, soft(-vert * 0.5, 0.35), dt);
+  const sq = 1 + R.sp.squash.x * 0.06;
+  R.body.scale.set(2 - sq > 0.85 ? 1 - R.sp.squash.x * 0.03 : 1, sq, 1 - R.sp.squash.x * 0.03);
   if (R.face && R.blink) {
     R.blink.clock += dt;
     if (R.blink.ph < 0 && R.blink.clock > R.blink.next) { R.blink.ph = 0; R.blink.clock = 0; R.blink.next = 2.2 + Math.random() * 2.6; }
@@ -930,12 +834,3 @@ export function updateV7Physics(root, dt, t, imp) {
     for (const e of R.face.eyes) { if (e.lid) e.lid.scale.y = 1 + (1 - open) * 5; }
   }
 }
-
-/* ===== Escena ===== */
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);
-camera.position.set(0,1.0,innerWidth<innerHeight?6.3:4.6);camera.lookAt(0,.84,0);
-let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){renderer=new THREE.WebGLRenderer({antialias:false,alpha:true})}
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

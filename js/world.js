@@ -5,8 +5,6 @@ import { buildLandmarks } from './landmarks.js';
 import { applyWind, noiseCanvases, shoreFoamData, WIND, WIND_K } from './wind.js';
 import { terrainH, activeMap, mapUrban, isWaterAt, SEA_LEVEL, zoneNameAt, mapInfo, reliefMask } from './terrain.js';
 const IMG_MAP = activeMap() !== 'original';
-const COSTA = activeMap() === 'costa-ceniza'; // mejoras solo web de prueba; la principal no cambia
-let costaPlaces = null;
 
 const CHUNK_SIZE = 160;
 const CHUNK_GRID = 12;
@@ -294,7 +292,7 @@ function facadeGeometry(w, h, d) {
 
 function makeBuilding(x, z, w, d, h, tone, lowDetail = false) {
   const lod = new THREE.LOD();
-  lod.position.set(x, COSTA ? terrainH(x, z) : 0, z);
+  lod.position.set(x, 0, z);
   const detailed = new THREE.Group();
 
   const wallMat = getFacadeMaterial(tone);
@@ -305,10 +303,6 @@ function makeBuilding(x, z, w, d, h, tone, lowDetail = false) {
   body.castShadow = true;
   body.receiveShadow = true;
   detailed.add(body);
-  if (COSTA) {
-    const skirt = new THREE.Mesh(UNIT_BOX, getMaterial('foundation', () => new THREE.MeshStandardMaterial({ color: '#5c6159', roughness: 0.96 })));
-    skirt.scale.set(w + 0.4, 7, d + 0.4); skirt.position.y = -3.45; detailed.add(skirt);
-  }
 
   const roofMat = getMaterial('roof', () => new THREE.MeshStandardMaterial({ color: '#1b211f', roughness: 0.95 }));
   const roof = new THREE.Mesh(ROOF_BOX, roofMat);
@@ -370,7 +364,7 @@ function makeBuilding(x, z, w, d, h, tone, lowDetail = false) {
 
 function makeFactory(x, z, w, d, h, rng) {
   const group = new THREE.Group();
-  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
+  group.position.set(x, 0, z);
   const wallMat = getMaterial('factory-wall', () => new THREE.MeshStandardMaterial({ color: '#5a5c50', roughness: 0.88, metalness: 0.08 }));
   const roofMat = getMaterial('factory-roof', () => new THREE.MeshStandardMaterial({ color: '#343934', roughness: 0.9, metalness: 0.2 }));
   const body = new THREE.Mesh(UNIT_BOX, wallMat);
@@ -535,7 +529,7 @@ function makeWatchTower(x, z) {
   searchlight.position.set(0, 11.2, 1.6);
   group.add(searchlight);
 
-  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
+  group.position.set(x, 0, z);
   return group;
 }
 
@@ -568,7 +562,7 @@ function makeMilitaryBarracks(x, z, w, d, h) {
     group.add(bagRow);
   }
 
-  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
+  group.position.set(x, 0, z);
   return group;
 }
 
@@ -591,7 +585,7 @@ function makeCollapsedBuilding(x, z, w, d, h, tone) {
   fallenSlab.castShadow = true;
   group.add(fallenSlab);
 
-  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
+  group.position.set(x, 0, z);
   return group;
 }
 
@@ -661,84 +655,65 @@ function zoneBox(parent, w, h, d, mat, x, y, z) {
   m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true;
   parent.add(m); return m;
 }
-function zoneCollider(streaming, x, z, w, d, h, baseY = 0) {
+function zoneCollider(streaming, x, z, w, d, h) {
   streaming.colliders.push(new THREE.Box3(
-    new THREE.Vector3(x - w / 2, baseY - 0.5, z - d / 2),
-    new THREE.Vector3(x + w / 2, baseY + h, z + d / 2)));
+    new THREE.Vector3(x - w / 2, 0, z - d / 2),
+    new THREE.Vector3(x + w / 2, h, z + d / 2)));
 }
 function buildZoneKind(name, g, streaming) {
   const n = name.toLowerCase();
-  // En Costa Ceniza el grupo va sobre el terreno: la colisión parte de ahí, no de y=0,
-  // o en las lomas la caja quedaba bajo los pies y se atravesaba el objeto.
-  const baseY = COSTA ? g.position.y : 0;
-  if (COSTA) zoneBox(g, 38, 10, 38, ZONE_MAT.concrete, 0, -10, 0);
-  const zc = (lx, lz, w, d, h) => { if (COSTA) zoneCollider(streaming, g.position.x + lx, g.position.z + lz, w, d, h, baseY); };
   if (n.includes('torre') || n.includes('centro')) {
     zoneBox(g, 22, 70, 22, ZONE_MAT.concrete, 0, 0, 0);
     zoneBox(g, 26, 3, 26, ZONE_MAT.dark, 0, 70, 0);
     zoneBox(g, 6, 12, 6, ZONE_MAT.metal, 14, 0, 10);
-    zoneCollider(streaming, g.position.x, g.position.z, 22, 22, 70, baseY);
-    zc(14, 10, 6, 6, 12);
+    zoneCollider(streaming, g.position.x, g.position.z, 22, 22, 70);
   } else if (n.includes('estadio')) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(34, 6, 10, 28), ZONE_MAT.concrete);
     ring.rotation.x = Math.PI / 2; ring.scale.set(1.4, 1, 1); ring.position.y = 5; g.add(ring);
     const field = new THREE.Mesh(new THREE.CircleGeometry(30, 28), ZONE_MAT.leaf);
     field.rotation.x = -Math.PI / 2; field.scale.set(1.4, 1, 1); field.position.y = 0.3; g.add(field);
-    if (COSTA) for (let i = 0; i < 16; i++) {
-      if (i === 12) continue; // hueco de entrada
-      const a = i / 16 * Math.PI * 2;
-      zc(Math.cos(a) * 47.6, Math.sin(a) * 34, 13, 9, 9);
-    }
   } else if (n.includes('aeropuerto')) {
     zoneBox(g, 18, 7, 26, ZONE_MAT.metal, 0, 0, 0);
     zoneBox(g, 10, 20, 10, ZONE_MAT.concrete, 16, 0, 8);
     const run = new THREE.Mesh(new THREE.PlaneGeometry(16, 80), ZONE_MAT.dark);
     run.rotation.x = -Math.PI / 2; run.position.y = 0.3; g.add(run);
-    zoneCollider(streaming, g.position.x, g.position.z, 18, 26, 7, baseY);
-    zc(16, 8, 10, 10, 20);
+    zoneCollider(streaming, g.position.x, g.position.z, 18, 26, 7);
   } else if (n.includes('puerto')) {
     for (let i = 0; i < 8; i++) zoneBox(g, 6, 4, 6, (i % 2 ? ZONE_MAT.rust : ZONE_MAT.metal), (i % 4) * 8 - 12, 0, Math.floor(i / 4) * 8 - 4);
     zoneBox(g, 3, 26, 3, ZONE_MAT.metal, 18, 0, 0);
     zoneBox(g, 18, 2, 2, ZONE_MAT.metal, 14, 24, 0);
-    if (COSTA) {
-      for (let i = 0; i < 8; i++) zc((i % 4) * 8 - 12, Math.floor(i / 4) * 8 - 4, 6, 6, 4);
-      zc(18, 0, 3, 3, 26);
-    } else zoneCollider(streaming, g.position.x, g.position.z, 34, 18, 8);
+    zoneCollider(streaming, g.position.x, g.position.z, 34, 18, 8);
   } else if (n.includes('puente')) {
     zoneBox(g, 40, 1.5, 10, ZONE_MAT.dark, 0, 6, 0);
     zoneBox(g, 4, 8, 4, ZONE_MAT.concrete, -16, 0, 0);
     zoneBox(g, 4, 8, 4, ZONE_MAT.concrete, 16, 0, 0);
-    zc(-16, 0, 4, 4, 8); zc(16, 0, 4, 4, 8);
   } else if (n.includes('fábrica') || n.includes('fabrica')) {
     zoneBox(g, 30, 12, 22, ZONE_MAT.dark, 0, 0, 0);
     zoneBox(g, 4, 32, 4, ZONE_MAT.rust, -8, 0, -6);
     zoneBox(g, 4, 32, 4, ZONE_MAT.rust, 8, 0, -6);
-    zoneCollider(streaming, g.position.x, g.position.z, 30, 22, 12, baseY);
+    zoneCollider(streaming, g.position.x, g.position.z, 30, 22, 12);
   } else if (n.includes('túnel') || n.includes('tunel')) {
     zoneBox(g, 20, 12, 6, ZONE_MAT.concrete, 0, 0, 0);
     zoneBox(g, 10, 8, 8, ZONE_MAT.dark, 0, 0, 0);
-    zoneCollider(streaming, g.position.x, g.position.z, 20, 6, 12, baseY);
+    zoneCollider(streaming, g.position.x, g.position.z, 20, 6, 12);
   } else if (n.includes('faro')) {
     zoneBox(g, 10, 30, 10, ZONE_MAT.wall, 0, 0, 0);
     zoneBox(g, 12, 4, 12, ZONE_MAT.glow, 0, 30, 0);
-    zoneCollider(streaming, g.position.x, g.position.z, 10, 10, 30, baseY);
+    zoneCollider(streaming, g.position.x, g.position.z, 10, 10, 30);
   } else if (n.includes('pueblo') || n.includes('campamento')) {
     for (let i = 0; i < 6; i++) {
       const x = (i % 3) * 10 - 10, z = Math.floor(i / 3) * 10 - 5;
       zoneBox(g, 7, 5, 7, ZONE_MAT.wall, x, 0, z);
       zoneBox(g, 8, 1.5, 8, ZONE_MAT.rust, x, 5, z);
-      zc(x, z, 7, 7, 5);
     }
   } else if (n.includes('cementerio')) {
     for (let i = 0; i < 20; i++) zoneBox(g, 1.2, 3, 0.5, ZONE_MAT.wall, (i % 10) * 4 - 18, 0, Math.floor(i / 10) * 6 - 3);
     zoneBox(g, 12, 9, 10, ZONE_MAT.concrete, 0, 0, -12);
-    zc(0, -12, 12, 10, 9);
   } else if (n.includes('bosque')) {
     for (let i = 0; i < 16; i++) {
       const x = (i % 4) * 8 - 12, z = Math.floor(i / 4) * 8 - 12;
       const tree = new THREE.Mesh(new THREE.ConeGeometry(3, 9, 6), ZONE_MAT.leaf);
       tree.position.set(x, 5, z); tree.castShadow = true; g.add(tree);
-      zc(x, z, 1.1, 1.1, 4.5);
     }
   } else if (n.includes('lago') || n.includes('playa')) {
     const w = new THREE.Mesh(new THREE.CircleGeometry(30, 28), ZONE_MAT.water);
@@ -747,15 +722,13 @@ function buildZoneKind(name, g, streaming) {
       const s = new THREE.Mesh(new THREE.CircleGeometry(44, 28), ZONE_MAT.sand);
       s.rotation.x = -Math.PI / 2; s.position.y = 0.25; g.add(s);
       zoneBox(g, 16, 4, 8, ZONE_MAT.rust, 6, 0, 14);
-      zc(6, 14, 16, 8, 4);
     }
   } else if (n.includes('barco')) {
     zoneBox(g, 8, 6, 26, ZONE_MAT.rust, 0, 0, 0);
     zoneBox(g, 2, 10, 2, ZONE_MAT.metal, 0, 6, 0);
-    zc(0, 0, 8, 26, 6);
   } else {
     zoneBox(g, 16, 10, 16, ZONE_MAT.wall, 0, 0, 0);
-    zoneCollider(streaming, g.position.x, g.position.z, 16, 16, 10, baseY);
+    zoneCollider(streaming, g.position.x, g.position.z, 16, 16, 10);
   }
 }
 function buildMapZoneLandmarks(scene, streaming) {
@@ -765,7 +738,7 @@ function buildMapZoneLandmarks(scene, streaming) {
   root.name = 'zone-landmarks';
   for (const z of info.zones) {
     const g = new THREE.Group();
-    g.position.set(z.x, COSTA ? Math.max(terrainH(z.x, z.z), SEA_LEVEL) : 0, z.z);
+    g.position.set(z.x, 0, z.z);
     buildZoneKind(z.n, g, streaming);
     root.add(g);
   }
@@ -779,53 +752,8 @@ export function buildWorld(scene) {
 
   const hemi = new THREE.HemisphereLight('#b9d8cc', '#6a6a52', 1.3);
   scene.add(hemi);
-  if (COSTA) {
-    // Costa Ceniza (solo prueba): luz/color/cielo/niebla con profundidad.
-    scene.background = new THREE.Color('#10181a');
-    scene.fog = new THREE.FogExp2('#1b2622', 0.0056);
-    hemi.color.set('#cfe4d8'); hemi.groundColor.set('#4a4636'); hemi.intensity = 1.45;
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(1350, 24, 14),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide, depthWrite: false, fog: false,
-        uniforms: { uTime: { value: 0 } },
-        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        fragmentShader: [
-          'varying vec3 vP; uniform float uTime;',
-          'float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }',
-          'void main(){',
-          '  vec3 d = normalize(vP); float h = clamp(d.y, -0.08, 1.0);',
-          '  vec3 horizon = vec3(0.23,0.30,0.27); vec3 mid = vec3(0.10,0.15,0.16); vec3 zen = vec3(0.03,0.05,0.08);',
-          '  vec3 col = mix(horizon, mid, smoothstep(0.0,0.28,h));',
-          '  col = mix(col, zen, smoothstep(0.25,0.85,h));',
-          '  vec3 moonDir = normalize(vec3(-0.48,0.62,0.26));',
-          '  float m = max(dot(d, moonDir), 0.0);',
-          '  col += vec3(0.75,0.82,0.72) * (pow(m, 350.0) * 0.9 + pow(m, 18.0) * 0.16);',
-          '  vec3 cell = floor(d * 220.0);',
-          '  float star = step(0.9985, hash(cell)) * smoothstep(0.15,0.6,h);',
-          '  col += vec3(0.8,0.88,0.95) * star * (0.35 + 0.3 * sin(uTime * 1.7 + hash(cell.zyx) * 40.0));',
-          '  float ash = sin(d.x * 14.0 + uTime * 0.05) * sin(d.z * 11.0 - uTime * 0.04);',
-          '  col += vec3(0.05,0.055,0.045) * smoothstep(0.02,0.35,h) * (0.5 + 0.5 * ash);',
-          '  gl_FragColor = vec4(col, 1.0); }'
-        ].join('\n')
-      })
-    );
-    sky.name = 'costa-cielo'; sky.frustumCulled = false;
-    sky.onBeforeRender = () => { sky.material.uniforms.uTime.value = performance.now() / 1000; };
-    scene.add(sky);
-    // Ceniza/polvo en el aire: puntos baratos, sin textura, deriva lenta.
-    const N = 700, pos = new Float32Array(N * 3);
-    let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    for (let i = 0; i < N; i++) { pos[i*3] = (rnd()*2-1) * 880; pos[i*3+1] = 1 + rnd() * 26; pos[i*3+2] = (rnd()*2-1) * 880; }
-    const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xcfd8c8, size: 0.55, sizeAttenuation: true, transparent: true, opacity: 0.32, depthWrite: false }));
-    dust.name = 'costa-ceniza-aire'; dust.frustumCulled = false;
-    dust.onBeforeRender = () => { const t = performance.now() / 1000; dust.position.x = Math.sin(t * 0.05) * 6; dust.position.y = Math.sin(t * 0.11) * 0.8; };
-    scene.add(dust);
-  }
 
-  const moon = new THREE.DirectionalLight(COSTA ? '#e6ecd9' : '#d9e4d6', COSTA ? 2.25 : 2.0);
+  const moon = new THREE.DirectionalLight('#d9e4d6', 2.0);
   moon.position.set(-48, 70, 26);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
@@ -1093,12 +1021,9 @@ export function buildWorld(scene) {
 
       const addCollider = (x, z, w, d, h, yaw = 0) => {
         const extents = rotatedAabbExtents(w, d, yaw);
-        // Costa Ceniza: la caja parte del terreno real; con y=0, en lomas el jugador
-        // quedaba por encima de la caja y atravesaba coches, farolas y troncos.
-        const baseY = COSTA ? terrainH(x, z) : 0;
         const box = new THREE.Box3(
-          new THREE.Vector3(x - extents.x, COSTA ? baseY - 0.5 : 0, z - extents.z),
-          new THREE.Vector3(x + extents.x, COSTA ? baseY + h : h + 1.5, z + extents.z)
+          new THREE.Vector3(x - extents.x, 0, z - extents.z),
+          new THREE.Vector3(x + extents.x, h + 1.5, z + extents.z)
         );
         colliderBoxes.push(box);
         this.colliders.push(box);
@@ -1122,7 +1047,7 @@ export function buildWorld(scene) {
           const distToSpawn = Math.hypot(x, z - 16);
           const distToVehicle = Math.hypot(x - 5.5, z - 6);
           // Asegurar retroceso mínimo de 28m del centro de la avenida para no empujar la cámara
-          if (distToSpawn > 26 && distToVehicle > 24 && Math.abs(x) > 22 && !(COSTA && isWaterAt(x, z))) {
+          if (distToSpawn > 26 && distToVehicle > 24 && Math.abs(x) > 22) {
             const b = makeBuilding(x, z, w, d, h, toneList[Math.floor(rng() * toneList.length)]);
             group.add(b);
             addCollider(x, z, w, d, h);
@@ -1137,10 +1062,9 @@ export function buildWorld(scene) {
           const h = 10 + rng() * 12;
           const x = center.x + ((i % 2 === 0 ? -1 : 1) * (28 + rng() * 20));
           const z = center.z + ((i > 1 ? 1 : -1) * (26 + rng() * 24));
-          if (COSTA && isWaterAt(x, z)) continue;
           const factory = makeFactory(x, z, w, d, h, rng);
           group.add(factory);
-          addCollider(x, z, w, d, COSTA ? h + 0.5 : h + 6);
+          addCollider(x, z, w, d, h + 6);
           elementCount++;
         }
       } else if (district === 'military') {
@@ -1152,10 +1076,9 @@ export function buildWorld(scene) {
           const bh = 5.5 + rng() * 2.5;
           const bx = center.x + (i === 0 ? -32 : 32) + (rng() - 0.5) * 8;
           const bz = center.z + (rng() - 0.5) * 44;
-          if (COSTA && isWaterAt(bx, bz)) continue;
           const barrack = makeMilitaryBarracks(bx, bz, bw, bd, bh);
           group.add(barrack);
-          addCollider(bx, bz, COSTA ? bw + 1.0 : bw + 1.2, COSTA ? bd + 1.6 : bd + 1.2, COSTA ? bh + 1.2 : bh + 2);
+          addCollider(bx, bz, bw + 1.2, bd + 1.2, bh + 2);
           elementCount++;
         }
 
@@ -1163,12 +1086,7 @@ export function buildWorld(scene) {
         for (const [tx, tz] of [[-45, -45], [45, 45]]) {
           const tower = makeWatchTower(center.x + tx, center.z + tz);
           group.add(tower);
-          if (COSTA) {
-            // Solo las 4 patas: antes una caja 4x4 tapaba el paso bajo la torre.
-            for (const [lx, lz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) {
-              addCollider(center.x + tx + lx, center.z + tz + lz, 0.4, 0.4, 9.5);
-            }
-          } else addCollider(center.x + tx, center.z + tz, 4.0, 4.0, 12);
+          addCollider(center.x + tx, center.z + tz, 4.0, 4.0, 12);
           elementCount++;
         }
       } else if (district === 'suburb') {
@@ -1185,7 +1103,7 @@ export function buildWorld(scene) {
           const h = 7 + rng() * 8;
           const x = center.x + (rng() - 0.5) * 120;
           const z = center.z + (rng() - 0.5) * 120;
-          if (Math.hypot(x, z - 16) > 26 && Math.abs(x) > 18 && !(COSTA && isWaterAt(x, z))) {
+          if (Math.hypot(x, z - 16) > 26 && Math.abs(x) > 18) {
             const b = makeBuilding(x, z, w, d, h, toneList[Math.floor(rng() * toneList.length)]);
             group.add(b);
             addCollider(x, z, w, d, h);
@@ -1242,7 +1160,7 @@ export function buildWorld(scene) {
       local.name = 'ChunkLocal';
       local.position.set(center.x, 0, center.z);
       group.add(local);
-      const placedTrees = makeTreeInstances(rng, treeCount, local, center, (tx, tz, ts) => addCollider(tx, tz, (COSTA ? 0.65 : 0.9) * ts, (COSTA ? 0.65 : 0.9) * ts, 6), COSTA ? (x, z) => isWaterAt(x, z) || (avoidLake && avoidLake(x, z)) : avoidLake);
+      const placedTrees = makeTreeInstances(rng, treeCount, local, center, (tx, tz, ts) => addCollider(tx, tz, 0.9 * ts, 0.9 * ts, 6), avoidLake);
       elementCount += placedTrees;
 
       const debris = makeDebrisInstances(rng, district === 'forest' ? 26 : 60, center);
@@ -1257,7 +1175,6 @@ export function buildWorld(scene) {
         const roadSide = rng() > 0.5;
         const cxPos = center.x + (roadSide ? (rng() > 0.5 ? 18 : -18) : (rng() - 0.5) * 60);
         const czPos = center.z + (roadSide ? (rng() - 0.5) * 60 : (rng() > 0.5 ? 18 : -18));
-        if (COSTA && isWaterAt(cxPos, czPos)) continue;
         car.position.set(cxPos, terrainH(cxPos, czPos), czPos);
         car.rotation.y = rng() * Math.PI;
         group.add(car);
@@ -1273,10 +1190,9 @@ export function buildWorld(scene) {
         const lz = -40 + l * 26 + (rng() - 0.5) * 6;
         const px = center.x + lx;
         const pz = center.z + lz;
-        if (COSTA && isWaterAt(px, pz)) continue;
         light.position.set(px, terrainH(px, pz), pz);
         group.add(light);
-        addCollider(px, pz, COSTA ? 0.3 : 0.4, COSTA ? 0.3 : 0.4, 6.0);
+        addCollider(px, pz, 0.4, 0.4, 6.0);
         elementCount++;
       }
 
@@ -1335,11 +1251,11 @@ export function buildWorld(scene) {
         const yaw = r3 * 6.28;
         const rockCenterY = y - 0.18 * size;
         push(v, x, rockCenterY, z, size, rockHeight, rockDepth, yaw, 0.62 + r4 * 0.38);
-        if (size > (COSTA ? 1.15 : 1.9) && solid < (COSTA ? 16 : 4)) {
+        if (size > 1.9 && solid < 4) {
           solidBox(
             x, z,
-            size * (COSTA ? 1.85 : 1.15),
-            rockDepth * (COSTA ? 1.85 : 1.15),
+            size * 1.15,
+            rockDepth * 1.15,
             rockCenterY - rockHeight / 2,
             rockCenterY + rockHeight / 2,
             yaw
@@ -1371,8 +1287,8 @@ export function buildWorld(scene) {
             const yaw = Math.atan2(nx, nz) + (rng() - 0.5) * 0.8;
             const rockCenterY = y - 0.3 * size;
             push(v, px, rockCenterY, pz, rockX, rockY, rockZ, yaw, 0.55 + rng() * 0.3);
-            if (solid < (COSTA ? 24 : 6)) {
-              solidBox(px, pz, rockX * (COSTA ? 1.85 : 1.5), rockZ * (COSTA ? 1.85 : 1.4),
+            if (solid < 6) {
+              solidBox(px, pz, rockX * 1.5, rockZ * 1.4,
                 rockCenterY - rockY / 2, rockCenterY + rockY / 2, yaw);
             }
           }
@@ -1539,8 +1455,7 @@ export function buildWorld(scene) {
     getZone(x, z) {
       if (IMG_MAP) {
         if (isWaterAt(x, z)) return 'MAR ABIERTO';
-        const place = COSTA && costaPlaces ? costaPlaces.costaPlaceNameAt(x, z) : null;
-        return (place || zoneNameAt(x, z) || 'TIERRAS DEL INTERIOR').toUpperCase();
+        return (zoneNameAt(x, z) || 'TIERRAS DEL INTERIOR').toUpperCase();
       }
       if (Math.hypot(x - 480, z + 520) < 240) return 'AEROPUERTO · ZONA RESTRINGIDA';
       if (Math.hypot(x + 520, z - 520) < 180) return 'BASE MILITAR';
@@ -1584,14 +1499,6 @@ export function buildWorld(scene) {
         onProgress(0.9, 'Colocando zonas del mapa…');
         await nextFrame();
         try { buildMapZoneLandmarks(scene, streaming); } catch (error) { console.warn('zonas:', error); }
-        if (COSTA) {
-          onProgress(0.94, 'Colocando lugares de Costa Ceniza…');
-          await nextFrame();
-          try {
-            costaPlaces = await import('./costa-ceniza-places.js');
-            costaPlaces.buildCostaCeniza(THREE, scene, streaming, terrainH, isWaterAt, SEA_LEVEL);
-          } catch (error) { console.warn('costa ceniza:', error); }
-        }
       }
       generated = true;
       onProgress(1, 'Mundo listo');

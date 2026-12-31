@@ -20,7 +20,7 @@
     const [dockL, dockR] = ensureDocks(menu);
 
     if (right) {
-      Object.keys(ICONS).forEach((id) => { if (id === 'dh-squad-btn' && window.__DH_TEST_NO_MAPS_MODES) { const s = document.getElementById(id); if (s) s.remove(); return; }
+      Object.keys(ICONS).forEach((id) => {
         const b = document.getElementById(id);
         if (!b || b.dataset.lp) return;
         b.dataset.lp = '1';
@@ -46,7 +46,7 @@
     buildMatch(dockR);
     buildCards(menu);
     const coins = document.getElementById('ff-coins');
-    if (coins && !window.__DH_TEST_NO_MAPS_MODES) coins.style.display = 'none'; // v242: saldos servidor visibles en pruebas
+    if (coins) coins.style.display = 'none';
   }
 
 

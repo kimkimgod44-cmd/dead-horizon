@@ -46,7 +46,7 @@ import { Spectator } from './spectator.js';
 import { buildWorld } from './world.js';
 import { Player } from './player.js';
 import { ZombieManager } from './zombie.js';
-import { InputManager, modalOpen } from './input.js';
+import { InputManager } from './input.js';
 import { AudioSystem } from './audio.js';
 import { WeaponSystem } from './weapons.js';
 import { SpatialAudio } from './spatial-audio.js';
@@ -93,15 +93,15 @@ try {
 } catch (e) { /* sin almacenamiento */ }
 
 const GRAPHICS_PRESETS = {
-  low: { label: 'Bajo', targetH: 480, dprCap: 1.15, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'FXAA', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 118, exposure: 1.08, ambient: 1.05, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
-  ultraopt: { label: 'Ultra Optimización', targetH: 320, dprCap: 0.7, maxPixels: 640 * 360, shadows: false, shadowSize: 256, drawDistance: 120, aa: 'off', textures: 'Mínimas', veg: 'Mínima', reflectMode: 'off', reflect: 0, color: 118, exposure: 1.04, ambient: 1.0, maxZombies: 10, maxParticles: 8, fogMul: 0.75 },
-  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 118, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
-  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 118, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
-  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 180, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 118, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
-  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 118, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
-  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 118, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
-  ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 118, exposure: 1.18, ambient: 1.4, hdr: true },
-  custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 118, exposure: 1.06, ambient: 1.1 }
+  low: { label: 'Bajo', targetH: 480, dprCap: 1.15, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'FXAA', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 74, exposure: 1.08, ambient: 1.05, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
+  ultraopt: { label: 'Ultra Optimización', targetH: 320, dprCap: 0.7, maxPixels: 640 * 360, shadows: false, shadowSize: 256, drawDistance: 120, aa: 'off', textures: 'Mínimas', veg: 'Mínima', reflectMode: 'off', reflect: 0, color: 70, exposure: 1.04, ambient: 1.0, maxZombies: 10, maxParticles: 8, fogMul: 0.75 },
+  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 76, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
+  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 78, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
+  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 180, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 80, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
+  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 82, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
+  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 84, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
+  ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 105, exposure: 1.18, ambient: 1.4, hdr: true },
+  custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 80, exposure: 1.06, ambient: 1.1 }
 };
 
 class DeadHorizon {
@@ -124,51 +124,11 @@ class DeadHorizon {
       }
     } catch (e) { /* usar calidad baja por defecto */ }
     const initialPreset = GRAPHICS_PRESETS[initialQuality] || GRAPHICS_PRESETS.low;
-    // v239 solo pruebas: en GPU por software, antialias/high-performance puede
-    // tumbar el arranque y dejar el lobby negro. Reintentos cada vez mas suaves
-    // y con lienzo nuevo si el contexto anterior quedo envenenado.
-    const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
-    if (isTestHost) {
-      const attempts = [
-        { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, stencil: false },
-        { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false, stencil: false, depth: true },
-        { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, stencil: false, depth: false, alpha: false }
-      ];
-      let lastError = null;
-      for (const opts of attempts) {
-        try { this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, ...opts }); lastError = null; break; }
-        catch (e) {
-          lastError = e;
-          const fresh = this.canvas.cloneNode(false);
-          this.canvas.replaceWith(fresh);
-          this.canvas = fresh;
-        }
-      }
-      if (!this.renderer) { window.__dhWebglFailed = true; throw lastError || new Error('WebGL no disponible'); }
-      this.canvas.addEventListener('webglcontextlost', (e) => {
-        e.preventDefault();
-        const fb = document.getElementById('lobby-fallback');
-        if (fb) { fb.hidden = false; fb.textContent = 'Vista 3D pausada. Esperando recuperar WebGL…'; }
-      });
-      this.canvas.addEventListener('webglcontextrestored', () => {
-        const fb = document.getElementById('lobby-fallback');
-        if (fb) fb.hidden = true;
-        try { this.renderer.setSize(window.innerWidth, window.innerHeight); } catch (_) {}
-      });
-      // v240 solo pruebas: liberar el unico contexto al salir/recargar para
-      // que una pestana vieja no agote los contextos de la siguiente carga.
-      window.addEventListener('pagehide', (e) => {
-        if (e.persisted) return;
-        try { if (this.lobby && this.lobby.preview) this.lobby.preview.dispose(); } catch (_) {}
-        try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch (_) {}
-      });
-    } else {
-      this.renderer = new THREE.WebGLRenderer({
-        canvas: this.canvas,
-        antialias: true,
-        powerPreference: 'high-performance'
-      });
-    }
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialPreset.dprCap || 1));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.graphics = initialPreset;
@@ -184,7 +144,7 @@ class DeadHorizon {
     this.lightIntensity = 1.16;
     this.ambientIntensity = 1.1;
     this.shaderIntensity = 1;
-    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -195,7 +155,6 @@ class DeadHorizon {
     this.clock = new THREE.Clock();
     this.state = 'boot';
     this.selectedCharacter = CHARACTERS[0];
-    if (window.__DH_TEST_NO_MAPS_MODES) { try { this.selectedCharacter = CHARACTERS.find((c) => c.id === localStorage.getItem('dh.test.character.v1')) || CHARACTERS[0]; } catch (e) {} }
     this.duoAlertSound = true;
     this.duoAlertDist = 60;
     try { const dd = parseInt(localStorage.getItem('deadHorizon.duoAlertDist'), 10); if (dd >= 10 && dd <= 300) this.duoAlertDist = dd; } catch (e) { /* sin almacenamiento */ }
@@ -230,8 +189,6 @@ class DeadHorizon {
     this.cinematicTime = 0;
     this.minimap = document.getElementById('minimap');
     this.mapCtx = this.minimap ? this.minimap.getContext('2d') : null;
-    this.costaMap = null; // solo web de prueba: lugares/ríos/conexiones de Costa Ceniza en los mapas
-    if (activeMap() === 'costa-ceniza') import('./costa-ceniza-places.js').then((m) => { this.costaMap = m; }).catch(() => {});
 
     this.audio = new AudioSystem();
     this.music = new CombatMusic(this.audio);
@@ -441,7 +398,7 @@ class DeadHorizon {
       this.inventoryUI.showToast(`Entraste en ${shelter.name}. Zona segura y de construcción.`, 2600);
     };
     this.bases.onTurretHit = (zombie, damage) => {
-      this.zombies.damage(zombie, damage, { zone: 'torso', credit: false });
+      this.zombies.damage(zombie, damage, { zone: 'torso' });
     };
     this.bases.onMineBlast = (at) => {
       if (this.effects && this.effects.bloodBurst) {
@@ -518,11 +475,7 @@ class DeadHorizon {
     this.setupFpsPanel();
     try {
       const storedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
-      const gl = this.renderer.getContext();
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-      const software = location.hostname.indexOf('dead-horizon-web-test') === 0 && /swiftshader|llvmpipe|software/i.test(gpu);
-      this.applyGraphicsQuality(software ? 'ultraopt' : (storedQuality || 'standard'));
+      this.applyGraphicsQuality(storedQuality || 'standard');
     } catch (error) {
       this.applyGraphicsQuality('low');
     }
@@ -653,9 +606,7 @@ class DeadHorizon {
     this._modeInit = false;
     this._gameMode = 'none';
     const inRoom = !!(this.multiplayer && this.multiplayer.currentRoom);
-    // Web de prueba: Costa Ceniza es el único mapa; salir de partida no recarga ni cambia a original.
-    const isTest = typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0;
-    if (!isTest && !inRoom && activeMap() !== 'original') {
+    if (!inRoom && activeMap() !== 'original') {
       setActiveMap('original');
       setTimeout(() => location.reload(), 250);
       return true;
@@ -711,7 +662,7 @@ class DeadHorizon {
     if (this.hudEditor?.editing) this.hudEditor.close();
     // Salir de un vehículo antes de ocultar el HUD evita dejar controles de conducción flotando.
     if (this.vehicles?.active) this.exitVehicle();
-    if (this.input) this.input.enabled = false;
+    this.input.enabled = false;
     this.hud?.classList.remove('active', 'driving', 'melee', 'building');
     document.body.classList.remove('driving', 'building', 'hud-editing');
     document.getElementById('interact-prompt')?.classList.remove('show');
@@ -734,7 +685,7 @@ class DeadHorizon {
       this.state = 'menu';
     } else {
       this.hud.classList.remove('active');
-      if (this.input) this.input.enabled = false;
+      this.input.enabled = false;
     }
   }
 
@@ -882,13 +833,6 @@ class DeadHorizon {
     window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
 
     document.getElementById('btn-play').addEventListener('click', () => this.playPressed());
-    // Tras GUARDAR en MODOS se recarga para aplicar: entrar directo a partida, no al lobby.
-    try {
-      if (sessionStorage.getItem('dh.autoStart') === '1') {
-        sessionStorage.removeItem('dh.autoStart');
-        setTimeout(() => { if (this.state === 'menu') this.playPressed(); }, 1200);
-      }
-    } catch (e) { /* sin almacenamiento */ }
     // El botón de chat de partida lo maneja net-ui.js (un solo toggle)
     preloadGlbProps(); // carga los modelos GLB de la calle en segundo plano
     preloadZombieModels(); // modelos de zombis (si no cargan, se usan los de siempre)
@@ -935,13 +879,6 @@ class DeadHorizon {
     });
     this.renderBuildPieces();
     document.getElementById('btn-character-confirm').addEventListener('click', () => {
-      if (location.hostname.includes('dead-horizon-web-test')) {
-        this.player.setCharacter({ gender: this.selectedCharacter.gender, hairColor: this.selectedCharacter.hairColor,
-          shirt: this.selectedCharacter.shirt, pants: this.selectedCharacter.pants,
-          skin: this.selectedCharacter.skin, accent: this.selectedCharacter.accent });
-        this.showScreen('menu');
-        return;
-      }
       this.player.setColors({
         shirt: this.selectedCharacter.shirt,
         pants: this.selectedCharacter.pants,
@@ -1033,7 +970,7 @@ class DeadHorizon {
       this._lastStandingShown = false;
       document.getElementById('screen-last-standing')?.classList.remove('active');
       this.state = 'playing';
-      if (this.input) this.input.enabled = true;
+      this.input.enabled = true;
       this.hud.classList.add('active');
     });
     document.getElementById('btn-last-stand-menu')?.addEventListener('click', () => {
@@ -1472,11 +1409,11 @@ class DeadHorizon {
       const q = document.getElementById('opt-quality');
       if (q) q.value = e.target.value;
       const ps = document.getElementById('pause-shadows');
-      if (ps) { ps.checked = !!(this.renderer.shadowMap && this.renderer.shadowMap.enabled); ps.disabled = !(this.graphics && this.graphics.shadows); }
+      if (ps) { ps.checked = this.renderer.shadowMap.enabled; ps.disabled = !(this.graphics && this.graphics.shadows); }
     });
     document.getElementById('pause-shadows')?.addEventListener('change', (e) => {
       this.shadowsEnabled = e.target.checked;
-      if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = e.target.checked;
+      this.renderer.shadowMap.enabled = e.target.checked;
       const s = document.getElementById('opt-shadows');
       if (s) s.checked = e.target.checked;
       this.scene.traverse((o) => { if (o.isMesh && o.material) o.material.needsUpdate = true; });
@@ -1698,7 +1635,7 @@ class DeadHorizon {
     });
     document.getElementById('opt-shadows').addEventListener('change', (e) => {
       const enabled = e.target.checked && this.graphics.shadows;
-      if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = enabled;
+      this.renderer.shadowMap.enabled = enabled;
       this.world.moon.castShadow = enabled;
       this.scene.traverse((obj) => {
         if (obj.material) obj.material.needsUpdate = true;
@@ -1781,12 +1718,11 @@ class DeadHorizon {
     grid.innerHTML = '';
     CHARACTERS.forEach((character, index) => {
       const card = document.createElement('button');
-      card.className = 'char-card' + (character.id === this.selectedCharacter.id ? ' selected' : '');
+      card.className = 'char-card' + (index === 0 ? ' selected' : '');
       card.style.setProperty('--accent', character.accent);
       card.style.setProperty('--shirt', character.shirt);
       card.style.setProperty('--pants', character.pants);
       card.style.setProperty('--skin', character.skin);
-      card.style.setProperty('--hair', character.hairColor);
       card.innerHTML = `
         <span class="char-tag">${character.role.toUpperCase()}</span>
         <div class="char-silhouette">
@@ -1800,12 +1736,11 @@ class DeadHorizon {
         document.querySelectorAll('.char-card').forEach((c) => c.classList.remove('selected'));
         card.classList.add('selected');
         this.selectedCharacter = character;
-        if (window.__DH_TEST_NO_MAPS_MODES) { try { localStorage.setItem('dh.test.character.v1', character.id); } catch (e) {} if (this.player && this.player.setCharacter) this.player.setCharacter({ gender: character.gender, hairColor: character.hairColor, shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent }); }
         document.getElementById('character-desc').textContent = character.desc;
       });
       grid.appendChild(card);
     });
-    document.getElementById('character-desc').textContent = this.selectedCharacter.desc;
+    document.getElementById('character-desc').textContent = CHARACTERS[0].desc;
   }
 
   setupResponsive() {
@@ -1824,7 +1759,7 @@ class DeadHorizon {
   // Botón de máximo rendimiento: apaga todo lo caro y baja la resolución
   enablePerformanceMode() {
     this.applyGraphicsQuality('low');
-    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.enabled = false;
     if (this.world?.moon) this.world.moon.castShadow = false;
     this.renderer.shadowMap.autoUpdate = false;
     if (this.reflections) {
@@ -1854,7 +1789,7 @@ class DeadHorizon {
     this.applyGraphicsQuality('low');
 
     // 2. Apagar sombras dinámicas
-    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.enabled = false;
     if (this.world?.moon) this.world.moon.castShadow = false;
 
     // 3. Ajustar reflejos a modo ligero
@@ -1942,7 +1877,7 @@ class DeadHorizon {
     this.applyRenderResolution();
 
     this.applyLoadDistance();
-    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = !!(this.graphics && this.graphics.shadows);
+    this.renderer.shadowMap.enabled = this.graphics.shadows;
     this.world.moon.castShadow = this.graphics.shadows;
     if (this.world.moon.shadow) {
       this.world.moon.shadow.mapSize.set(this.graphics.shadowSize, this.graphics.shadowSize);
@@ -2110,7 +2045,7 @@ class DeadHorizon {
     const info = document.getElementById('quality-info');
     if (!info || !this.renderer) return;
     const canvas = this.renderer.domElement;
-    const shadows = (this.renderer.shadowMap && this.renderer.shadowMap.enabled) ? `${this.graphics.shadowSize}px` : 'desactivadas';
+    const shadows = this.renderer.shadowMap.enabled ? `${this.graphics.shadowSize}px` : 'desactivadas';
     info.innerHTML = `<strong>${canvas.width} × ${canvas.height}</strong> · escala ${Math.round(this.graphicsRatio * 100)} % · sombras ${shadows}`;
   }
 
@@ -2131,13 +2066,13 @@ class DeadHorizon {
       this.hud.classList.add('active');
       Object.values(this.screens).forEach((s) => s.classList.remove('active'));
       this.screens.pause.classList.add('active');
-      if (this.input) this.input.enabled = false;
+      this.input.enabled = false;
     } else if (this.state === 'playing') {
       this.hud.classList.add('active');
-      if (this.input) this.input.enabled = true;
+      this.input.enabled = true;
     } else {
       this.hud.classList.remove('active');
-      if (this.input) this.input.enabled = false;
+      this.input.enabled = false;
     }
     try { this.input.joystick.x = 0; this.input.joystick.y = 0; } catch (e) { /* sin joystick */ }
   }
@@ -2199,7 +2134,6 @@ class DeadHorizon {
     if (this.professions) this.professions.applyTo(this.player, this.inventory);
     this._shopApplied = false; this._statFingerprint = null;
     try { applyShopLoadout(); applyShopToMatch(this); } catch (e) { /* tienda */ }
-    if (window.__DH_TEST_NO_MAPS_MODES && this.player && this.player.setCharacter) this.player.setCharacter({ gender: this.selectedCharacter.gender, hairColor: this.selectedCharacter.hairColor, shirt: this.selectedCharacter.shirt, pants: this.selectedCharacter.pants, skin: this.selectedCharacter.skin, accent: this.selectedCharacter.accent });
     this.renderLoadDuoPerks();
     this._profileTimer = 0;
     this.fade.classList.add('on');
@@ -2336,7 +2270,7 @@ class DeadHorizon {
           this.audio.init();
           this.music.start();
           this.music.setIntensity(0.18);
-          if (this.input) this.input.enabled = true;
+          this.input.enabled = true;
           this.input.actions.fire = false;
           this.input.actions.reload = false;
           this.fade.classList.remove('on');
@@ -2348,7 +2282,7 @@ class DeadHorizon {
             this.state = 'playing';
             this.isCinematic = false;
             this.hud.classList.add('active');
-            if (this.input) this.input.enabled = true;
+            this.input.enabled = true;
           } finally {
             clearInterval(tipTimer);
             this.fade.classList.remove('on');
@@ -2388,7 +2322,7 @@ class DeadHorizon {
     // En multijugador con 2+ jugadores la partida no se detiene para nadie
     if (this.isMultiplayerMatchLocked()) {
       if (this.state === 'playing' && force !== false) {
-        this.depth3?.showToast?.('● No puedes pausar: hay otro jugador en la partida', 2600);
+        this.depth3?.showToast?.('⛔ No puedes pausar: hay otro jugador en la partida', 2600);
         if (this.audio?.noiseBurst) this.audio.noiseBurst(0.12, 220, 1.2, 0.18);
       }
       return;
@@ -2398,7 +2332,7 @@ class DeadHorizon {
       this.state = 'paused';
       this.screens.pause.classList.add('active');
       this.refreshWeatherButtons();
-      if (this.input) this.input.enabled = false;
+      this.input.enabled = false;
       const day = document.getElementById('pause-day');
       const kills = document.getElementById('pause-kills');
       const health = document.getElementById('pause-health');
@@ -2414,12 +2348,12 @@ class DeadHorizon {
       const pq = document.getElementById('pause-quality');
       const psh2 = document.getElementById('pause-shadows');
       if (pq) pq.value = this.quality || 'standard';
-      if (psh2) { psh2.checked = !!(this.renderer.shadowMap && this.renderer.shadowMap.enabled); psh2.disabled = !(this.graphics && this.graphics.shadows); }
+      if (psh2) { psh2.checked = this.renderer.shadowMap.enabled; psh2.disabled = !(this.graphics && this.graphics.shadows); }
     } else {
       this.state = 'playing';
       this.screens.pause.classList.remove('active');
       this.hud.classList.add('active');
-      if (this.input) this.input.enabled = true;
+      this.input.enabled = true;
     }
   }
 
@@ -2457,7 +2391,7 @@ class DeadHorizon {
     if (this.state === 'dying' || this.state === 'gameover') return;
     this.missionReturnState = fromGame ? 'playing' : 'menu';
     this.state = 'missions';
-    if (this.input) this.input.enabled = false;
+    this.input.enabled = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
     this.renderMissions();
@@ -2472,7 +2406,7 @@ class DeadHorizon {
       this.music.start();
       this.music.setIntensity(0.18);
       this.hud.classList.add('active');
-      if (this.input) this.input.enabled = true;
+      this.input.enabled = true;
     } else {
       this.showScreen('menu');
     }
@@ -2511,7 +2445,7 @@ class DeadHorizon {
         const completed = this.missions.completed.includes(mission.id);
         const active = this.missions.active?.id === mission.id;
         const locked = index > this.missions.index;
-        const rewards = mission.rewards.map((r) => `${ITEMS[r.id]?.name || r.id} ×${r.qty}`).join(' · ');
+        const rewards = mission.rewards.map((r) => `${ITEMS[r.id].icon}${r.qty}`).join(' ');
         const percent = active ? Math.min(100, (this.missions.progress / mission.target) * 100) : 0;
         return `<div class="mission-card${active ? ' active' : ''}${completed ? ' completed' : ''}${locked ? ' locked' : ''}">`
           + `<div class="mission-index">${String(index + 1).padStart(2, '0')}</div>`
@@ -2599,7 +2533,7 @@ class DeadHorizon {
     if (this.state === 'dying' || this.state === 'gameover') return;
     this.saveReturnState = fromGame ? 'playing' : 'menu';
     this.state = 'saves';
-    if (this.input) this.input.enabled = false;
+    this.input.enabled = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
     this.showScreen('saves');
@@ -2612,7 +2546,7 @@ class DeadHorizon {
     if (this.saveReturnState === 'playing' && this.player.alive) {
       this.state = 'playing';
       this.hud.classList.add('active');
-      if (this.input) this.input.enabled = true;
+      this.input.enabled = true;
     } else {
       this.showScreen('menu');
     }
@@ -2637,18 +2571,13 @@ class DeadHorizon {
     this.state = 'playing';
     Object.values(this.screens).forEach((screen) => screen.classList.remove('active'));
     this.hud.classList.add('active');
-    if (this.input) this.input.enabled = true;
+    this.input.enabled = true;
     this.input.actions.fire = false;
     this.input.actions.interact = false;
 
-    const character = (window.__DH_TEST_NO_MAPS_MODES ? this.selectedCharacter : CHARACTERS.find((c) => c.id === data.player?.character)) || this.selectedCharacter;
+    const character = CHARACTERS.find((c) => c.id === data.player?.character) || this.selectedCharacter;
     this.selectedCharacter = character;
-    if (location.hostname.includes('dead-horizon-web-test')) {
-      this.player.setCharacter({ gender: character.gender, hairColor: character.hairColor,
-        shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
-    } else {
-      this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
-    }
+    this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
     try { applyShopToMatch(this); } catch (e) { /* tienda */ }
 
     const finiteOr = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -2726,7 +2655,7 @@ class DeadHorizon {
   openMap() {
     if (this.state !== 'playing') return;
     this.state = 'map';
-    if (this.input) this.input.enabled = false;
+    this.input.enabled = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
     this.showScreen('map');
@@ -2738,7 +2667,7 @@ class DeadHorizon {
     this.screens.map.classList.remove('active');
     this.hud.classList.add('active');
     this.state = 'playing';
-    if (this.input) this.input.enabled = true;
+    this.input.enabled = true;
   }
 
   enterVehicle() {
@@ -2844,39 +2773,6 @@ class DeadHorizon {
     this.camera.lookAt(look);
   }
 
-  drawCostaMap(ctx, toMap, size, labels) {
-    const m = this.costaMap; if (!m) return;
-    const d = m.COSTA_DATA, byId = new Map(d.lugares.map((p) => [p.id, p]));
-    ctx.lineWidth = labels ? 1.6 : 0.7;
-    for (const c of d.conexiones) {
-      const a = byId.get(c.origen), b = byId.get(c.destino); if (!a || !b) continue;
-      const pa = toMap(...m.costaToWorld(a.x_km, a.y_km)), pb = toMap(...m.costaToWorld(b.x_km, b.y_km));
-      ctx.strokeStyle = c.tipo === 'ferrocarril' ? 'rgba(190,170,140,.55)' : c.tipo === 'carretera' ? 'rgba(220,210,170,.5)' : 'rgba(170,160,130,.28)';
-      ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(70,170,220,.85)'; ctx.lineWidth = labels ? 3 : 1.4;
-    for (const r of d.rios) {
-      const pa = toMap(...m.costaToWorld(r.nace[0], r.nace[1])), pb = toMap(...m.costaToWorld(r.desemboca[0], r.desemboca[1]));
-      ctx.beginPath(); ctx.moveTo(pa.x, pa.y);
-      ctx.quadraticCurveTo((pa.x + pb.x) / 2 + (pb.y - pa.y) * 0.12, (pa.y + pb.y) / 2 - (pb.x - pa.x) * 0.12, pb.x, pb.y); ctx.stroke();
-      if (labels) { ctx.fillStyle = '#9fd8f2'; ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(r.nombre.toUpperCase(), (pa.x + pb.x) / 2, (pa.y + pb.y) / 2 - 4); }
-    }
-    for (const place of d.lugares) {
-      const p = toMap(...m.costaToWorld(place.x_km, place.y_km));
-      if (place.tipo === 'región') {
-        if (labels) { ctx.fillStyle = 'rgba(235,240,220,.75)'; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(place.nombre.toUpperCase(), p.x, p.y); }
-        continue;
-      }
-      ctx.fillStyle = place.peligro >= 8 ? '#ff5a32' : place.peligro >= 5 ? '#ffb21e' : '#7dff8a';
-      const r = labels ? (place.tipo === 'ciudad' ? 4.5 : 2.6) : 1.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-      if (labels && (place.tipo === 'ciudad' || place.tipo === 'zona original')) {
-        ctx.fillStyle = '#e8f2dc'; ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(place.nombre.toUpperCase(), p.x, p.y - 8);
-      }
-    }
-  }
-
   drawWorldMap() {
     const canvas = document.getElementById('world-map');
     if (!canvas) return;
@@ -2888,8 +2784,6 @@ class DeadHorizon {
     ctx.fillStyle = '#08100c';
     ctx.fillRect(0, 0, size, size);
 
-    const esCosta = activeMap() === 'costa-ceniza';
-    if (!esCosta) {
     ctx.fillStyle = 'rgba(52,72,55,.32)';
     ctx.fillRect(size * 0.18, size * 0.18, size * 0.64, size * 0.64);
     ctx.fillStyle = 'rgba(118,103,55,.18)';
@@ -2915,9 +2809,6 @@ class DeadHorizon {
     ctx.fillText('CENTRO URBANO', size / 2, size / 2 - 9);
     ctx.fillText('DISTRITO INDUSTRIAL', size * 0.18, size * 0.78);
     ctx.fillText('BOSQUE PERIFÉRICO', size * 0.82, size * 0.16);
-    } else {
-      this.drawCostaMap(ctx, toMap, size, true);
-    }
 
     for (const shelter of this.bases.shelters) {
       const sp = toMap(shelter.x, shelter.z);
@@ -2973,7 +2864,7 @@ class DeadHorizon {
     if (this.state === 'dying' || this.state === 'gameover') return;
     this.inventoryReturnState = fromGame ? 'playing' : 'menu';
     this.state = 'inventory';
-    if (this.input) this.input.enabled = false;
+    this.input.enabled = false;
     this.input.actions.fire = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
@@ -2987,7 +2878,7 @@ class DeadHorizon {
     if (this.inventoryReturnState === 'playing' && this.player.alive) {
       this.state = 'playing';
       this.hud.classList.add('active');
-      if (this.input) this.input.enabled = true;
+      this.input.enabled = true;
     } else {
       this.showScreen('menu');
     }
@@ -3601,7 +3492,7 @@ class DeadHorizon {
       const durText = document.getElementById('melee-durability-text');
       if (durText) durText.textContent = `${Math.ceil(melee.durability)} / ${melee.maxDurability}`;
       const combo = document.getElementById('melee-combo');
-      if (combo) combo.textContent = this.melee.comboTimer > 0 && this.melee.comboStep > 1 ? `COMBO ×${this.melee.comboStep}` : '';
+      if (combo) combo.textContent = this.melee.comboTimer > 0 && this.melee.comboStep > 0 ? `COMBO ×${this.melee.comboStep + 1}` : '';
       document.getElementById('melee-name').textContent = melee.name;
       document.getElementById('melee-class').textContent = this.melee.blocking ? 'GUARDIA ACTIVA' : melee.class.toUpperCase();
     } else if (this.unarmedNow()) {
@@ -3854,30 +3745,13 @@ class DeadHorizon {
       ctx.fillRect(p.x, p.y, step, step);
     }
 
-    if (activeMap() === 'costa-ceniza') {
-      this.drawCostaMap(ctx, toMap, size, false);
-    } else {
-      ctx.strokeStyle = 'rgba(215,205,160,.42)';
-      ctx.lineWidth = 1.2;
-      for (let i = 0; i <= 12; i++) {
-        const p = toMap(-960 + i * 160, 0);
-        ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, size); ctx.stroke();
-        const q = toMap(0, -960 + i * 160);
-        ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(size, q.y); ctx.stroke();
-      }
-    }
-
-    // Base y refugios en el minimapa, mismas coordenadas que en partida y mapa grande
-    if (this.bases && this.bases.shelters) {
-      for (const shelter of this.bases.shelters) {
-        const sp = toMap(shelter.x, shelter.z);
-        const half = shelter.big ? 4 : 3;
-        ctx.fillStyle = '#7ddc4a';
-        ctx.fillRect(sp.x - half, sp.y - half, half * 2, half * 2);
-        ctx.strokeStyle = '#10230a';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(sp.x - half, sp.y - half, half * 2, half * 2);
-      }
+    ctx.strokeStyle = 'rgba(215,205,160,.42)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i <= 12; i++) {
+      const p = toMap(-960 + i * 160, 0);
+      ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, size); ctx.stroke();
+      const q = toMap(0, -960 + i * 160);
+      ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(size, q.y); ctx.stroke();
     }
 
     const playerPos = toMap(this.player.position.x, this.player.position.z);
@@ -4243,7 +4117,7 @@ class DeadHorizon {
       if (z.state === 'dead') continue;
       const d = Math.hypot(z.model.position.x - to.x, z.model.position.z - to.z);
       if (d < 11) {
-        this.zombies.damage(z, 42, { stagger: 0.5, credit: false });
+        this.zombies.damage(z, 42, { stagger: 0.5 });
         if (z.state !== 'dead') z.lastKnown = z.model.position.clone();
       }
     }
@@ -4311,7 +4185,7 @@ class DeadHorizon {
             if (z.state === 'dead') continue;
             const d = Math.hypot(z.model.position.x - to.x, z.model.position.z - to.z);
             if (d < 9) {
-              this.zombies.damage(z, 46, { stagger: 0.6, credit: false });
+              this.zombies.damage(z, 46, { stagger: 0.6 });
               if (z.state !== 'dead') z.lastKnown = z.model.position.clone();
             }
           }
@@ -4377,7 +4251,7 @@ class DeadHorizon {
       const from = base.clone();
       const to = new THREE.Vector3(best.model.position.x, best.model.position.y + 1.05, best.model.position.z);
       this.spawnTracerLine(from, to);
-      this.zombies.damage(best, 26 + Math.random() * 8, { stagger: 0.18, credit: false });
+      this.zombies.damage(best, 26 + Math.random() * 8, { stagger: 0.18 });
       if (best.state !== 'dead') best.lastKnown = base.clone();
       this.audio.init();
       this.audio.shot();
@@ -4894,7 +4768,7 @@ class DeadHorizon {
     const overlay = document.getElementById('cinematic-overlay');
     if (overlay) overlay.classList.remove('active');
     this.hud.classList.add('active');
-    if (this.input) this.input.enabled = true;
+    this.input.enabled = true;
   }
 
   updateCinematic(dt) {
@@ -5215,10 +5089,8 @@ class DeadHorizon {
     // ===== TANDA 2: MODOS DE JUEGO (Contrarreloj y Asedio a la base) =====
     if (!this._modeInit) {
       this._modeInit = true;
-      // Web de prueba sin modos (Yumi): ni almacenamiento ni ?mode= pueden activarlos ahí.
-      const isTestModes = typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0;
-      try { this._gameMode = isTestModes ? 'none' : (localStorage.getItem('dh.mode') || 'none'); } catch (e) { this._gameMode = 'none'; }
-      try { const q = new URLSearchParams(location.search).get('mode'); if (!isTestModes && (q === 'timeattack' || q === 'siege')) this._gameMode = q; } catch (e) {}
+      try { this._gameMode = localStorage.getItem('dh.mode') || 'none'; } catch (e) { this._gameMode = 'none'; }
+      try { const q = new URLSearchParams(location.search).get('mode'); if (q === 'timeattack' || q === 'siege') this._gameMode = q; } catch (e) {}
       this._modeTimer = 180;
       this._modeStartKills = this.zombies?.kills || 0;
       this._modeStartWave = this.zombies?.hordeWave || 0;
@@ -5227,8 +5099,8 @@ class DeadHorizon {
       if (this._gameMode === 'siege') this.inventoryUI?.showToast('◆ ASEDIO: resiste 5 oleadas en la base', 4200);
 
       // ===== TANDA 3: MODIFICADORES DE DIFICULTAD =====
-      try { this._modifier = isTestModes ? 'none' : (localStorage.getItem('dh.mod') || 'none'); } catch (e) { this._modifier = 'none'; }
-      try { const qm = new URLSearchParams(location.search).get('mod'); if (!isTestModes && qm) this._modifier = qm; } catch (e) {}
+      try { this._modifier = localStorage.getItem('dh.mod') || 'none'; } catch (e) { this._modifier = 'none'; }
+      try { const qm = new URLSearchParams(location.search).get('mod'); if (qm) this._modifier = qm; } catch (e) {}
       if (this._modifier === 'weekly') {
         const week = Math.floor(Date.now() / (7 * 86400000));
         this._modifier = ['realistic', 'night', 'horde'][week % 3];
@@ -5237,7 +5109,7 @@ class DeadHorizon {
       if (this._modifier === 'realistic') {
         this.damageMult = 1.6;
         document.body.classList.add('dh-realistic');
-        this.inventoryUI?.showToast('● MODO REALISTA: infectados más letales, sin minimapa', 4200);
+        this.inventoryUI?.showToast('☠ MODO REALISTA: infectados más letales, sin minimapa', 4200);
       } else if (this._modifier === 'night') {
         this._nightEternal = true;
         document.body.classList.add('dh-night-eternal');
@@ -5370,9 +5242,6 @@ class DeadHorizon {
       return;
     }
 
-    // Con modal abierto (radio/chat/caja fuerte) no se dispara ni se actúa,
-    // aunque la tecla o el dedo ya vinieran apretados al abrirlo.
-    if (modalOpen()) this.input.clearActions();
     this.buildCooldown = Math.max(0, this.buildCooldown - dt);
     this.melee.update(dt, this.input.actions.block && this.melee.active && !this.bases.buildMode);
     if (this.unarmedNow()) {
@@ -5506,7 +5375,7 @@ class DeadHorizon {
   showLastStandingScreen() {
     if (this.state === 'victory' || this.state === 'gameover') return;
     this.state = 'victory';
-    if (this.input) this.input.enabled = false;
+    this.input.enabled = false;
     this.hud.classList.remove('active');
     this.music.combatSting();
     Object.values(this.screens).forEach((s) => s.classList.remove('active'));
@@ -5663,7 +5532,7 @@ class DeadHorizon {
       if (!mp.isRoomHost || !hit || !hit.id) return;
       const zombie = this.zombies.zombies.find((z) => z.id === hit.id);
       if (!zombie || zombie.state === 'dead') return;
-      this.zombies.damage(zombie, Math.min(4000, Number(hit.amount) || 0), hit.head ? { zone: 'head', credit: false } : { zone: 'torso', credit: false });
+      this.zombies.damage(zombie, Math.min(4000, Number(hit.amount) || 0), hit.head ? { zone: 'head' } : { zone: 'torso' });
     });
     mp.on('horde_state', (data) => {
       if (!data || mp.isRoomHost) return;
@@ -5722,7 +5591,7 @@ class DeadHorizon {
     if (this.revive) this.revive.onSelfUp();
     const shelter = this.bases.shelters.find((s) => s.id === 'spawn') || { x: 0, z: 16 };
     this.player.reset();
-    this.player.position.set(shelter.x, (shelter.y || 0) + 0.25, shelter.z + 2);
+    this.player.position.set(shelter.x, 0, shelter.z + 2);
     this.player.group.position.copy(this.player.position);
     this.player.health = 100;
     this.player.stamina = 100;
@@ -5730,7 +5599,7 @@ class DeadHorizon {
     this.yaw = Math.PI;
     this.pitch = 0.2;
     this.state = 'playing';
-    if (this.input) this.input.enabled = true;
+    this.input.enabled = true;
     this.hud.classList.add('active');
     this.screens.gameover.classList.remove('active');
     const notice = document.getElementById('respawn-notice');
@@ -6183,48 +6052,6 @@ const startDeadHorizon = () => {
     window.__cloneXit = new DeadHorizon();
   } catch (error) {
     console.error(error);
-    const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
-    // v240 solo pruebas: si el contexto no nacio (pestana vieja/GPU software),
-    // reintentar con lienzo nuevo tras dejar que el navegador libere el viejo.
-    if (isTestHost && window.__dhWebglFailed && (window.__dhWebglRetries || 0) < 2) {
-      window.__dhWebglRetries = (window.__dhWebglRetries || 0) + 1;
-      window.__dhWebglFailed = false;
-      const label = document.getElementById('boot-label');
-      if (label) label.textContent = 'Recuperando WebGL…';
-      const old = document.getElementById('game-canvas');
-      if (old) { const fresh = old.cloneNode(false); old.replaceWith(fresh); }
-      setTimeout(startDeadHorizon, 900);
-      return;
-    }
-    if (isTestHost) {
-      // Fallback sin 3D: lobby visible y usable para reintentar, sin pantalla
-      // negra ni error bloqueante; la version queda visible arriba.
-      const boot = document.getElementById('screen-boot');
-      if (boot) boot.classList.remove('active');
-      const menu = document.getElementById('screen-menu');
-      if (menu) menu.classList.add('active');
-      const fb = document.getElementById('lobby-fallback');
-      if (fb) {
-        fb.hidden = false;
-        fb.textContent = 'Vista 3D no disponible en este navegador. Cierra otras pestanas del juego y reintenta.';
-        if (!document.getElementById('dh-webgl-retry')) {
-          const btn = document.createElement('button');
-          btn.id = 'dh-webgl-retry'; btn.type = 'button'; btn.textContent = 'REINTENTAR';
-          btn.addEventListener('click', () => location.reload());
-          fb.appendChild(btn);
-        }
-      }
-      const cv = document.getElementById('lobby-preview');
-      if (cv) cv.style.display = 'none';
-      // v241: sin esto el overlay de carga nunca se quitaba en el fallback
-      // (loading-screen esperaba __cloneXit) y tapaba lobby y SALTAR.
-      window.__dhLobbyFallback = true;
-      try { if (window.DHLoading) window.DHLoading.hide(0); } catch (_) {}
-      const ld = document.getElementById('dh-loading');
-      if (ld) { ld.classList.add('out'); setTimeout(() => { ld.style.display = 'none'; }, 750); }
-      document.body.classList.add('dh-ready');
-      return;
-    }
     const label = document.getElementById('boot-label');
     if (label) label.textContent = 'Error al iniciar WebGL. Revisa la consola.';
   }

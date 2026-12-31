@@ -42,7 +42,7 @@ export const AVATARS = [
 export const FRAME_SRC = 'assets/avatars/marco-dorado.webp';
 export const VERIFIED_SRC = 'assets/avatars/verificado.webp';
 export const DEV_BADGE_SRC = 'assets/dev-badge-t.png';
-const DEVELOPER_NICKS = ['yuki-test', 'yuki-cuenta-test', 'yuki2prueba', 'yuki-v2-test', 'yuki2muse', 'yuki2-muse-test'];
+const DEVELOPER_NICKS = ['yuki-test', 'yuki-cuenta-test', 'yuki2prueba', 'yuki-v2-test'];
 export function isDeveloper(user) {
   if (!user) return false;
   const nick = String(user.nick || user.username || user.name || '').toLowerCase();
@@ -251,15 +251,9 @@ if (typeof document !== 'undefined' && !window.__avTipBound) {
 }
 
 const K_BADGE_CHOICE = 'dh.badgeChoice.v1';
-let _badgeUserKey = '';
-function badgeKey(user) {
-  const id = String((user && (user.playerId || user.player_id || user.id || user.nick || user.username || user.name)) || '').trim().toLowerCase();
-  return id ? K_BADGE_CHOICE + ':' + id : K_BADGE_CHOICE;
-}
 export function badgeChoice(user) {
-  _badgeUserKey = badgeKey(user);
   let saved = '';
-  try { saved = localStorage.getItem(_badgeUserKey) || ''; } catch (e) {}
+  try { saved = localStorage.getItem(K_BADGE_CHOICE) || ''; } catch (e) {}
   if (saved === 'none') return 'none';
   if (saved === 'developer' && isDeveloper(user)) return 'developer';
   if (saved === 'verified' && !isDeveloper(user) && isVerified(user)) return 'verified';
@@ -267,31 +261,6 @@ export function badgeChoice(user) {
   if (isVerified(user)) return 'verified';
   return 'none';
 }
-export function setBadgeChoice(choice, user) {
-  try { localStorage.setItem(user ? badgeKey(user) : (_badgeUserKey || K_BADGE_CHOICE), choice); } catch (e) {}
-}
-
-// La elección guardada en el servidor manda sobre la copia local: así la
-// insignia elegida sigue a la cuenta entre teléfonos. Solo se acepta una
-// insignia que la cuenta puede llevar (desarrollador, verificada con correo
-// verificado, o ninguna); cualquier otra respuesta se ignora.
-export async function syncBadgeFromServer(apiBase, user) {
-  let token = '';
-  try { token = localStorage.getItem('deadHorizon.authToken') || ''; } catch (e) {}
-  if (!apiBase || !token || token === 'test-local') return false;
-  try {
-    const res = await fetch(`${apiBase}/api/inventory`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store'
-    });
-    if (!res.ok) return false;
-    const data = await res.json().catch(() => ({}));
-    const badge = String(data.badge || '');
-    const allowed = badge === 'none' ||
-      (badge === 'developer' && isDeveloper(user)) ||
-      (badge === 'verified' && !isDeveloper(user) && data.verified === true);
-    if (!allowed) return false;
-    setBadgeChoice(badge, user);
-    return true;
-  } catch (e) { return false; }
+export function setBadgeChoice(choice) {
+  try { localStorage.setItem(K_BADGE_CHOICE, choice); } catch (e) {}
 }

@@ -10,7 +10,7 @@ export const ACHIEVEMENTS = [
   { id: 'a03', img: 'assets/ach/a03.png', tier: 'common', name: "Cargador nuevo", desc: "Recarga tu arma 10 veces", target: 10, reward: 20, get: (c) => c.t.reloads },
   { id: 'a04', img: 'assets/ach/a04.png', tier: 'common', name: "Saqueador", desc: "Abre 3 cajas del mundo", target: 3, reward: 25, get: (c) => c.t.crates },
   { id: 'a05', img: 'assets/ach/a05.png', tier: 'common', name: "Cuerpo a cuerpo", desc: "Da 15 golpes con un arma blanca", target: 15, reward: 30, get: (c) => c.t.meleeSwings },
-  { id: 'a06', img: 'assets/ach/a06.png', tier: 'common', name: "Billetera", desc: "Ten ◉ 300 Monedas", target: 300, reward: 35, fmt: (v) => '◉ ' + v, get: (c) => c.coins },
+  { id: 'a06', img: 'assets/ach/a06.png', tier: 'common', name: "Billetera", desc: "Junta ● 300 $ en total", target: 300, reward: 35, fmt: (v) => '● ' + v + ' $', get: (c) => c.t.moneyEarned },
   { id: 'a07', img: 'assets/ach/a07.png', tier: 'common', name: "Remiendo", desc: "Cúrate 2 veces con vendas, hierbas o agua", target: 2, reward: 40, get: (c) => c.t.heals },
   { id: 'a08', img: 'assets/ach/a08.png', tier: 'common', name: "Al volante", desc: "Sube a un vehículo 2 veces", target: 2, reward: 45, get: (c) => c.t.vehicleEnters },
   { id: 'a09', img: 'assets/ach/a09.png', tier: 'common', name: "Chapuzón", desc: "Métete al agua 2 veces", target: 2, reward: 50, get: (c) => c.t.swims },

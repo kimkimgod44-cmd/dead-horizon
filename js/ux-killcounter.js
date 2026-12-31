@@ -2,8 +2,6 @@
 const KEY_KC = 'ux.kills.v1';
 
 export function initKillCounter() {
-  // Web de pruebas: ya existe la caja ELIMINADOS del HUD; este panel duplicaba el contador.
-  if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) return;
   let cfg = { enabled: true, record: 0, total: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY_KC) || 'null');
@@ -19,7 +17,7 @@ export function initKillCounter() {
   document.body.appendChild(panel);
 
   const el = (id) => document.getElementById(id);
-  let last = null, streak = 0, lastKillT = 0, session = 0;
+  let last = 0, streak = 0, lastKillT = 0, session = 0;
   const save = () => { try { localStorage.setItem(KEY_KC, JSON.stringify(cfg)); } catch (_) {} };
 
   const applyCfg = () => { panel.style.display = cfg.enabled ? 'block' : 'none'; };
@@ -48,7 +46,6 @@ export function initKillCounter() {
     panel.style.opacity = inGame ? '1' : '0';
     if (!src) return;
     const v = parseInt(String(src.textContent).replace(/[^\d]/g, ''), 10) || 0;
-    if (last === null) { last = v; return; } // base: eliminados restaurados no cuentan como nuevos
     if (v > last) {
       const gained = v - last;
       session += gained;

@@ -24,11 +24,6 @@
     dot.className = 'dot'; if(el._offIco) el._offIco.style.display = bad ? 'inline-block' : 'none';
     txt.textContent = !online ? 'Sin conexión' : bad ? 'Red inestable' : mpState === 'in' ? 'En partida' : mpState === 'lobby' ? 'En sala' : 'Conectado';
     pingEl.textContent = bad ? '—' : ping === null ? '…' : `${Math.round(ping)} ms`;
-    const ns = byId('net-status');
-    if (ns && location.hostname.indexOf('dead-horizon-web-test') === 0) {
-      ns.textContent = '● ' + (!online ? 'Sin conexión' : bad ? 'Red inestable' : 'Conectado');
-      ns.classList.toggle('on', !bad); ns.classList.toggle('off', bad);
-    }
     [...bars.children].forEach((s, i) => s.classList.toggle('on', i < level));
   }
 
@@ -39,9 +34,7 @@
     try {
       const ctrl = new AbortController();
       const to = setTimeout(() => ctrl.abort(), 6000);
-      const mf = location.hostname.indexOf('dead-horizon-web-test') === 0 ? './manifest-test.webmanifest' : './manifest.webmanifest';
-      const res = await fetch(`${mf}?ping=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
-      if (!res.ok) throw new Error('ping ' + res.status);
+      await fetch(`./manifest.webmanifest?ping=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
       clearTimeout(to);
       ping = ping === null ? performance.now() - t0 : ping * 0.6 + (performance.now() - t0) * 0.4;
       failures = 0;
@@ -66,9 +59,9 @@
       if (!mp) return;
       clearInterval(hook);
       if (mp.on) {
-        mp.on('status', (s) => { mpState = s && s.connected && mp.currentRoom ? 'lobby' : 'off'; paint(); });
+        mp.on('status', (s) => { mpState = s && s.connected ? (mp.currentRoom ? 'in' : 'lobby') : 'lobby'; paint(); });
         mp.on('room_joined', () => { mpState = 'in'; paint(); });
-        mp.on('room_left', () => { mpState = 'off'; paint(); });
+        mp.on('room_left', () => { mpState = 'lobby'; paint(); });
       }
     }, 800);
   }

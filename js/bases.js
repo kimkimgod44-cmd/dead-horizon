@@ -1,11 +1,5 @@
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
-import { terrainH, SEA_LEVEL } from './terrain.js';
-
-const DH_TEST = typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0;
-// Altura del suelo donde se apoya la base: en pruebas el relieve de Costa Ceniza,
-// en principal 0 como siempre. El terreno de pruebas se aplana bajo cada refugio.
-export const baseGroundY = (x, z) => (DH_TEST ? Math.max(terrainH(x, z), SEA_LEVEL) : 0);
 
 export const SHELTERS = [
   { id: 'spawn', name: 'Base Central', x: 0, z: 16, big: true },
@@ -231,7 +225,7 @@ export class BaseManager {
     this.player = player;
     this.onBuild = onBuild;
     this.onToast = onToast;
-    this.shelters = SHELTERS.map((def) => ({ ...def, y: baseGroundY(def.x, def.z), discovered: false, group: null }));
+    this.shelters = SHELTERS.map((def) => ({ ...def, discovered: false, group: null }));
     this.structures = [];
     this.structureId = 0;
     this.buildMode = false;
@@ -249,7 +243,7 @@ export class BaseManager {
   createShelters() {
     for (const shelter of this.shelters) {
       const group = new THREE.Group();
-      group.position.set(shelter.x, shelter.y, shelter.z);
+      group.position.set(shelter.x, 0, shelter.z);
       const pad = new THREE.Mesh(
         new THREE.CylinderGeometry(11, 11, 0.18, 24),
         new THREE.MeshStandardMaterial({ color: '#555a50', roughness: 0.95 })
@@ -490,11 +484,11 @@ export class BaseManager {
     // Torreta fija con munición infinita
     const turret = (shelter, ox, oz, label) => {
       const group = buildStructureMesh('turret');
-      group.position.set(shelter.x + ox, shelter.y, shelter.z + oz);
+      group.position.set(shelter.x + ox, 0, shelter.z + oz);
       this.scene.add(group);
       const box3 = new THREE.Box3(
-        new THREE.Vector3(shelter.x + ox - 0.8, shelter.y, shelter.z + oz - 0.8),
-        new THREE.Vector3(shelter.x + ox + 0.8, shelter.y + 1.6, shelter.z + oz + 0.8)
+        new THREE.Vector3(shelter.x + ox - 0.8, 0, shelter.z + oz - 0.8),
+        new THREE.Vector3(shelter.x + ox + 0.8, 1.6, shelter.z + oz + 0.8)
       );
       this.colliders.push(box3);
       const st = {
@@ -507,7 +501,7 @@ export class BaseManager {
     };
 
     // Erizo checo: tres vigas cruzadas
-    const hedgehog = (x, z, ry, y = 0) => {
+    const hedgehog = (x, z, ry) => {
       const g = new THREE.Group();
       for (let i = 0; i < 3; i++) {
         const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.9, 0.16), dark());
@@ -515,13 +509,13 @@ export class BaseManager {
         b.castShadow = true;
         g.add(b);
       }
-      g.position.set(x, y + 0.55, z); g.rotation.y = ry || 0;
+      g.position.set(x, 0.55, z); g.rotation.y = ry || 0;
       this.scene.add(g);
       return g;
     };
 
     // Rollo de alambre de púas
-    const wireCoil = (x, z, y = 0) => {
+    const wireCoil = (x, z) => {
       const g = new THREE.Group();
       for (let i = 0; i < 5; i++) {
         const t = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.02, 4, 14), wire());
@@ -529,7 +523,7 @@ export class BaseManager {
         t.rotation.y = 0.4;
         g.add(t);
       }
-      g.position.set(x, y, z);
+      g.position.set(x, 0, z);
       this.scene.add(g);
       return g;
     };
@@ -542,7 +536,7 @@ export class BaseManager {
           // Foco de obra sobre cada torreta (sin luz dinámica: solo la carcasa encendida)
           const housing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.34),
             new THREE.MeshStandardMaterial({ color: '#8d948b', emissive: '#cfe0d2', emissiveIntensity: 0.75, roughness: 0.5 }));
-          housing.position.set(shelter.x + ax * 22.5, shelter.y + 3.4, shelter.z + az * 22.5);
+          housing.position.set(shelter.x + ax * 22.5, 3.4, shelter.z + az * 22.5);
           this.scene.add(housing);
         }
         // Alambre sobre la mitad de los tramos del muro
@@ -552,24 +546,24 @@ export class BaseManager {
           if (da < 0.25) continue;
           const x = shelter.x + Math.cos(a) * 26.5, z = shelter.z + Math.sin(a) * 26.5;
           const t = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.02, 4, 12), wire());
-          t.position.set(x, shelter.y + 2.85, z); t.rotation.set(Math.PI / 2, 0, -a);
+          t.position.set(x, 2.85, z); t.rotation.set(Math.PI / 2, 0, -a);
           this.scene.add(t);
         }
         // Erizos y alambre delante de los dos portones
         for (const side of [-1, 1]) {
-          for (const o of [-3.4, 0, 3.4]) hedgehog(shelter.x + o, shelter.z + side * 30.5, o * 0.2, shelter.y);
-          wireCoil(shelter.x - 5.6, shelter.z + side * 29.2, shelter.y);
-          wireCoil(shelter.x + 5.6, shelter.z + side * 29.2, shelter.y);
+          for (const o of [-3.4, 0, 3.4]) hedgehog(shelter.x + o, shelter.z + side * 30.5, o * 0.2);
+          wireCoil(shelter.x - 5.6, shelter.z + side * 29.2);
+          wireCoil(shelter.x + 5.6, shelter.z + side * 29.2);
           // Bloques de concreto para cerrar el paso a los vehículos
-          box(concrete(), 1.1, 1.2, 1.1, shelter.x - 2.4, shelter.y + 0.6, shelter.z + side * 28.2, 0.1);
-          box(concrete(), 1.1, 1.2, 1.1, shelter.x + 2.4, shelter.y + 0.6, shelter.z + side * 28.2, -0.1);
+          box(concrete(), 1.1, 1.2, 1.1, shelter.x - 2.4, 0.6, shelter.z + side * 28.2, 0.1);
+          box(concrete(), 1.1, 1.2, 1.1, shelter.x + 2.4, 0.6, shelter.z + side * 28.2, -0.1);
           // Minas de aproximación
           const mine = buildStructureMesh('mine');
-          mine.position.set(shelter.x, shelter.y, shelter.z + side * 33);
+          mine.position.set(shelter.x, 0, shelter.z + side * 33);
           this.scene.add(mine);
           const mb = new THREE.Box3(
-            new THREE.Vector3(shelter.x - 1.25, shelter.y, shelter.z + side * 33 - 1.25),
-            new THREE.Vector3(shelter.x + 1.25, shelter.y + 0.3, shelter.z + side * 33 + 1.25)
+            new THREE.Vector3(shelter.x - 1.25, 0, shelter.z + side * 33 - 1.25),
+            new THREE.Vector3(shelter.x + 1.25, 0.3, shelter.z + side * 33 + 1.25)
           );
           const ms = {
             id: ++this.structureId, type: 'mine', x: shelter.x, z: shelter.z + side * 33,
@@ -584,7 +578,7 @@ export class BaseManager {
           for (const s of [-1, 1]) {
             for (let r = 0; r < 2; r++) {
               for (let k = 0; k < 3; k++) {
-                box(sandbag(), 0.8, 0.26, 0.46, shelter.x + s * (4.2 + k * 0.82), shelter.y + 0.13 + r * 0.26, shelter.z + side * 24.4, (s * 0.06) + (k % 2) * 0.05);
+                box(sandbag(), 0.8, 0.26, 0.46, shelter.x + s * (4.2 + k * 0.82), 0.13 + r * 0.26, shelter.z + side * 24.4, (s * 0.06) + (k % 2) * 0.05);
               }
             }
           }
@@ -594,10 +588,10 @@ export class BaseManager {
         // Refugios pequeños: dos torretas y una línea de alambre y erizos
         turret(shelter, 7.4, 0.6, 'Este');
         turret(shelter, -6.8, -3.2, 'Oeste');
-        for (const [ox, oz] of [[-4.6, 9.4], [-1.6, 10.1], [1.6, 10.1], [4.6, 9.4]]) wireCoil(shelter.x + ox, shelter.z + oz, shelter.y);
-        for (const [ox, oz] of [[-6.2, 10.6], [0, 11.2], [6.2, 10.6]]) hedgehog(shelter.x + ox, shelter.z + oz, ox * 0.1, shelter.y);
-        for (let k = 0; k < 6; k++) box(sandbag(), 0.8, 0.26, 0.46, shelter.x - 2.5 + k * 0.82, shelter.y + 0.13, shelter.z - 9.6, 0.02);
-        for (let r = 1; r < 2; r++) box(sandbag(), 0.8, 0.26, 0.46, shelter.x - 2.1 + r * 0.82, shelter.y + 0.39, shelter.z - 9.6, 0.02);
+        for (const [ox, oz] of [[-4.6, 9.4], [-1.6, 10.1], [1.6, 10.1], [4.6, 9.4]]) wireCoil(shelter.x + ox, shelter.z + oz);
+        for (const [ox, oz] of [[-6.2, 10.6], [0, 11.2], [6.2, 10.6]]) hedgehog(shelter.x + ox, shelter.z + oz, ox * 0.1);
+        for (let k = 0; k < 6; k++) box(sandbag(), 0.8, 0.26, 0.46, shelter.x - 2.5 + k * 0.82, 0.13, shelter.z - 9.6, 0.02);
+        for (let r = 1; r < 2; r++) box(sandbag(), 0.8, 0.26, 0.46, shelter.x - 2.1 + r * 0.82, 0.39, shelter.z - 9.6, 0.02);
       }
     }
   }
@@ -675,8 +669,8 @@ export class BaseManager {
     for (const [ox, oz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) {
       add(box(wood(), 0.16, deckY, 0.16), tx + ox, deckY / 2, tz + oz, 0, (R() - 0.5) * 0.03, (R() - 0.5) * 0.03);
       this.colliders.push(new THREE.Box3(
-        new THREE.Vector3(shelter.x + tx + ox - 0.18, shelter.y, shelter.z + tz + oz - 0.18),
-        new THREE.Vector3(shelter.x + tx + ox + 0.18, shelter.y + deckY, shelter.z + tz + oz + 0.18)
+        new THREE.Vector3(shelter.x + tx + ox - 0.18, 0, shelter.z + tz + oz - 0.18),
+        new THREE.Vector3(shelter.x + tx + ox + 0.18, deckY, shelter.z + tz + oz + 0.18)
       ));
     }
     add(box(woodDark(), 2.4, 0.14, 2.4), tx, deckY + 0.07, tz);
@@ -700,8 +694,8 @@ export class BaseManager {
     add(cyl(metal(), 0.07, 0.07, 2.3, 6), wx - 1.05, 1.15, wz + 0.4);
     add(cyl(metal(), 0.07, 0.07, 1.1, 6), wx - 1.05, 0.35, wz + 0.4, 0, Math.PI / 2);
     this.colliders.push(new THREE.Box3(
-      new THREE.Vector3(shelter.x + wx - 1.3, shelter.y, shelter.z + wz - 1.3),
-      new THREE.Vector3(shelter.x + wx + 1.3, shelter.y + 2.4, shelter.z + wz + 1.3)
+      new THREE.Vector3(shelter.x + wx - 1.3, 0, shelter.z + wz - 1.3),
+      new THREE.Vector3(shelter.x + wx + 1.3, 2.4, shelter.z + wz + 1.3)
     ));
 
     // Sacos de arena alrededor de la fogata (media luna abierta hacia el centro)
@@ -755,8 +749,8 @@ export class BaseManager {
     }
     add(box(metal(), 1.9, 0.12, 0.3), vx, 0.55, vz + 1.98, 0.35);
     this.colliders.push(new THREE.Box3(
-      new THREE.Vector3(shelter.x + vx - 1.2, shelter.y, shelter.z + vz - 2.2),
-      new THREE.Vector3(shelter.x + vx + 1.2, shelter.y + 1.6, shelter.z + vz + 2.2)
+      new THREE.Vector3(shelter.x + vx - 1.2, 0, shelter.z + vz - 2.2),
+      new THREE.Vector3(shelter.x + vx + 1.2, 1.6, shelter.z + vz + 2.2)
     ));
 
     // Puesto médico: carpa blanca con cruz, camilla y cajas de vendas
@@ -901,8 +895,8 @@ export class BaseManager {
         const hx = Math.abs(Math.cos(ry)) * 1.55 + Math.abs(Math.sin(ry)) * 0.3;
         const hz = Math.abs(Math.sin(ry)) * 1.55 + Math.abs(Math.cos(ry)) * 0.3;
         this.colliders.push(new THREE.Box3(
-          new THREE.Vector3(shelter.x + x - hx, shelter.y, shelter.z + z - hz),
-          new THREE.Vector3(shelter.x + x + hx, shelter.y + 3.2, shelter.z + z + hz)
+          new THREE.Vector3(shelter.x + x - hx, 0, shelter.z + z - hz),
+          new THREE.Vector3(shelter.x + x + hx, 3.2, shelter.z + z + hz)
         ));
       }
       wall.material = i % 3 === 0 ? rust : dark;
@@ -1012,8 +1006,8 @@ export class BaseManager {
     // Colisión de las piezas grandes (torres, contenedores, depósitos y generador)
     const solid = (x, z, sx, sz, h = 2.6) => {
       this.colliders.push(new THREE.Box3(
-        new THREE.Vector3(shelter.x + x - sx / 2, shelter.y, shelter.z + z - sz / 2),
-        new THREE.Vector3(shelter.x + x + sx / 2, shelter.y + h, shelter.z + z + sz / 2)
+        new THREE.Vector3(shelter.x + x - sx / 2, 0, shelter.z + z - sz / 2),
+        new THREE.Vector3(shelter.x + x + sx / 2, h, shelter.z + z + sz / 2)
       ));
     };
     solid(-20, -20, 4.4, 4.4, 8.5);
@@ -1377,7 +1371,7 @@ export class BaseManager {
     const forward = new THREE.Vector3(Math.sin(playerRotation), 0, Math.cos(playerRotation));
     const x = Math.round((playerPosition.x + forward.x * 4.2) / 2) * 2;
     const z = Math.round((playerPosition.z + forward.z * 4.2) / 2) * 2;
-    this.ghost.position.set(x, baseGroundY(x, z), z);
+    this.ghost.position.set(x, 0, z);
     this.ghost.rotation.y = this.rotation;
 
     const inZone = this.canBuildAt(x, z);
@@ -1418,12 +1412,12 @@ export class BaseManager {
     const x = this.ghost.position.x;
     const z = this.ghost.position.z;
     const group = buildStructureMesh(this.selectedType);
-    group.position.set(x, baseGroundY(x, z), z);
+    group.position.set(x, 0, z);
     group.rotation.y = this.rotation;
     this.scene.add(group);
     const box = new THREE.Box3(
-      new THREE.Vector3(x - 1.25, baseGroundY(x, z), z - 1.25),
-      new THREE.Vector3(x + 1.25, baseGroundY(x, z) + 2.2, z + 1.25)
+      new THREE.Vector3(x - 1.25, 0, z - 1.25),
+      new THREE.Vector3(x + 1.25, 2.2, z + 1.25)
     );
     if (!def.noCollider) this.colliders.push(box);
     const structure = {
@@ -1467,7 +1461,7 @@ export class BaseManager {
 
   turretFire(structure, zombie) {
     const from = structure.group.position.clone();
-    from.y += 1.5;
+    from.y = 1.5;
     const to = zombie.model.position.clone();
     to.y += 1.0;
     const geometry = new THREE.BufferGeometry().setFromPoints([from, to]);
@@ -1485,7 +1479,7 @@ export class BaseManager {
 
   detonateMine(structure, zombies) {
     const R = 4.5;
-    const from = new THREE.Vector3(structure.x, (structure.group ? structure.group.position.y : 0) + 0.3, structure.z);
+    const from = new THREE.Vector3(structure.x, 0.3, structure.z);
     for (const zombie of zombies.zombies) {
       if (zombie.state === 'dead') continue;
       const d = Math.hypot(zombie.model.position.x - structure.x, zombie.model.position.z - structure.z);
@@ -1641,12 +1635,12 @@ export class BaseManager {
         const maxHealth = Math.round(def.health * (1 + level * 0.45));
         const safeHealth = Number.isFinite(health) ? Math.max(1, Math.min(maxHealth, health)) : maxHealth;
         const group = buildStructureMesh(saved.type);
-        group.position.set(x, baseGroundY(x, z), z);
+        group.position.set(x, 0, z);
         group.rotation.y = safeRotation;
         this.scene.add(group);
         const box = new THREE.Box3(
-          new THREE.Vector3(x - 1.25, baseGroundY(x, z), z - 1.25),
-          new THREE.Vector3(x + 1.25, baseGroundY(x, z) + 2.2, z + 1.25)
+          new THREE.Vector3(x - 1.25, 0, z - 1.25),
+          new THREE.Vector3(x + 1.25, 2.2, z + 1.25)
         );
         if (!def.noCollider) this.colliders.push(box);
         const structure = {

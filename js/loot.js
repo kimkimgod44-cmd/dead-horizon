@@ -1,5 +1,4 @@
-import { terrainH, activeMap, isWaterAt } from './terrain.js';
-const COSTA = activeMap() === 'costa-ceniza'; // botín por lugar solo en la web de prueba
+import { terrainH } from './terrain.js';
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
 
@@ -56,15 +55,6 @@ export class LootManager {
     this.crateMaterial = new THREE.MeshStandardMaterial({ color: '#5c6658', roughness: 0.62, metalness: 0.55 });
     this.bandMaterial = new THREE.MeshStandardMaterial({ color: '#a58a42', roughness: 0.5, metalness: 0.7 });
     this.glowMaterial = new THREE.MeshBasicMaterial({ color: '#c7ff3d' });
-    this.costaPlaces = null;
-    if (COSTA) {
-      import('./costa-ceniza-places.js').then((m) => {
-        this.costaPlaces = m;
-        for (const key of [...this.crates.keys()]) this.removeCell(key);
-        this.center = null;
-        this.update(this.player.position, 1);
-      }).catch(() => { /* sin lugares, botín normal */ });
-    }
     this.update(this.player.position, 1);
   }
 
@@ -120,37 +110,13 @@ export class LootManager {
     for (let i = 0; i < count; i++) {
       const id = `${key}:${i}`;
       if (this.opened.has(id)) continue;
-      let px = cx * this.chunkSize + this.chunkSize * (0.2 + rand() * 0.6);
-      let pz = cz * this.chunkSize + this.chunkSize * (0.2 + rand() * 0.6);
-      if (COSTA) { // en Costa Ceniza ningún cofre cae al agua: se reubica dentro de la celda
-        for (let t = 0; t < 8 && isWaterAt(px, pz); t++) {
-          px = cx * this.chunkSize + this.chunkSize * (0.12 + rand() * 0.76);
-          pz = cz * this.chunkSize + this.chunkSize * (0.12 + rand() * 0.76);
-        }
-        if (isWaterAt(px, pz)) continue;
-      }
+      const px = cx * this.chunkSize + this.chunkSize * (0.2 + rand() * 0.6);
+      const pz = cz * this.chunkSize + this.chunkSize * (0.2 + rand() * 0.6);
       const typeRoll = rand();
       const type = typeRoll > 0.92 ? 'mystery' : typeRoll > 0.74 ? 'military' : typeRoll > 0.52 ? 'medical' : typeRoll > 0.28 ? 'industrial' : 'residential';
       const crate = this.makeCrate(px, pz, type);
       crate.userData.id = id;
       group.add(crate);
-    }
-    if (COSTA && this.costaPlaces) {
-      // Un cofre en cada lugar de Costa Ceniza de la celda, del tipo de su botín declarado
-      for (const place of this.costaPlaces.COSTA_DATA.lugares) {
-        if (place.tipo === 'región') continue;
-        const [wx, wz] = this.costaPlaces.costaToWorld(place.x_km, place.y_km);
-        if (this.cellOf(wx, wz).cx !== cx || this.cellOf(wx, wz).cz !== cz) continue;
-        const id = 'costa:' + place.id;
-        if (this.opened.has(id) || isWaterAt(wx, wz)) continue;
-        const botin = (place.botin || '').toLowerCase();
-        const type = /arma|munición|explosivo/.test(botin) ? 'military'
-          : /medicina|botiquín|farmacia/.test(botin) ? 'medical'
-          : /material|herramienta|combustible|equipo/.test(botin) ? 'industrial' : 'residential';
-        const crate = this.makeCrate(wx + 4.5, wz + 4.5, place.peligro >= 9 ? 'mystery' : type);
-        crate.userData.id = id;
-        group.add(crate);
-      }
     }
     if (group.children.length) {
       this.scene.add(group);

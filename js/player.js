@@ -1,5 +1,4 @@
-import { terrainH, activeMap } from './terrain.js';
-const spawnY = () => (activeMap() === 'costa-ceniza' ? terrainH(0, 16) : 0);
+import { terrainH } from './terrain.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
@@ -17,7 +16,7 @@ export class Player {
     this.group.add(this.model);
     scene.add(this.group);
 
-    this.position = new THREE.Vector3(0, spawnY(), 16);
+    this.position = new THREE.Vector3(0, 0, 16);
     this.group.position.copy(this.position);
     this.velocityY = 0;
     this.grounded = true;
@@ -191,33 +190,6 @@ export class Player {
     this.activeAnimation = name;
   }
 
-  // Solo web de prueba: cambiar de personaje reconstruye el modelo
-  // (antes solo cambiaban los colores y en partida siempre eras Leo).
-  setCharacter(colors) {
-    this.colors = colors;
-    const old = this.model;
-    const mount = this.weaponMount;
-    if (mount && mount.parent) mount.parent.remove(mount);
-    const model = createSurvivor(colors);
-    this.group.remove(old);
-    this.model = model;
-    this.visualModel = model;
-    this.group.add(model);
-    const parts = model.userData.parts;
-    if (parts && parts.handR) {
-      mount.position.set(0, -0.10, 0.06);
-      mount.rotation.set(Math.PI / 2, 0, 0);
-      mount.scale.setScalar(parts.v7 ? 2.5 : 1);
-      parts.handR.add(mount);
-    } else if (parts && parts.arms && parts.arms[1]) {
-      mount.position.set(0.05, -0.72, 0.10);
-      mount.rotation.set(Math.PI / 2, 0, 0);
-      mount.scale.setScalar(1);
-      parts.arms[1].add(mount);
-    }
-    this.setWeaponClass(this.weaponClass, this.weaponId);
-  }
-
   setColors(colors) {
     this.colors = colors;
     if (!this.usingGLB) {
@@ -274,7 +246,7 @@ export class Player {
   }
 
   reset() {
-    this.position.set(0, spawnY(), 16);
+    this.position.set(0, 0, 16);
     this.group.position.copy(this.position);
     this.health = CONFIG.maxHealth + (this.bonusHealth || 0);
     this.stamina = CONFIG.maxStamina + (this.bonusStamina || 0);
@@ -572,14 +544,6 @@ export class Player {
     // Corredera/palanca retroceden al disparar y al montar en recarga
     const rack = r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.78) / 0.18)) * Math.PI) : 0;
     set(parts.slide, 0, 0, -box.L * 0.09 * Math.max(kick, rack));
-    // Minigun (solo prueba): los cañones giran al disparar y frenan al soltar
-    if (parts.slide && typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')
-        && /minigun/i.test(String(this.weaponId || ''))) {
-      const now = performance.now();
-      const dt = Math.min(0.05, (now - (this._spinT || now)) / 1000); this._spinT = now;
-      this._spinV = (this._spinV || 0) + ((kick > 0.05 ? 42 : 0) - (this._spinV || 0)) * Math.min(1, dt * 6);
-      parts.slide.rotation.x = (parts.slide.rotation.x || 0) + this._spinV * dt;
-    }
     set(parts.charge, 0, 0, -box.L * 0.07 * Math.max(kick * 0.8, rack));
     // Bomba de escopeta tras el disparo y al final de recargar
     const pumpAmt = this.weaponClass === 'Escopeta' ? Math.max(cyc, r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.8) / 0.18)) * Math.PI) : 0) : 0;
@@ -910,12 +874,6 @@ export class Player {
       // Piernas: flexión pronunciada de rodillas y zancada amplia
       parts.legs[0].rotation.x = stride * 0.88;
       parts.legs[1].rotation.x = -stride * 0.88;
-      if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) {
-        // Rodillas que flexionan al recoger la pierna (sin patinar ni flotar)
-        const bendL = Math.max(0, -stride), bendR = Math.max(0, stride);
-        if (parts.calfL) parts.calfL.rotation.x = 0.15 + bendL * 1.25;
-        if (parts.calfR) parts.calfR.rotation.x = 0.15 + bendR * 1.25;
-      }
       parts.legs[0].rotation.z = 0.02;
       parts.legs[1].rotation.z = -0.02;
 
@@ -936,11 +894,6 @@ export class Player {
       // Zancada fluida de piernas
       parts.legs[0].rotation.x = stride * 0.52;
       parts.legs[1].rotation.x = -stride * 0.52;
-      if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) {
-        const bendL = Math.max(0, -stride), bendR = Math.max(0, stride);
-        if (parts.calfL) parts.calfL.rotation.x = 0.08 + bendL * 0.85;
-        if (parts.calfR) parts.calfR.rotation.x = 0.08 + bendR * 0.85;
-      }
       parts.legs[0].rotation.z = 0.02;
       parts.legs[1].rotation.z = -0.02;
 

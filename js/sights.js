@@ -12,9 +12,9 @@ export const OPTICS = {
   scope2: { name: 'Telescópica 2×',    zoom: 2,    reticle: 'chevron', overlay: true,  desc: 'Zoom 2×: equilibrio entre campo de visión y precisión media.' },
   scope4: { name: 'Telescópica 4×',    zoom: 4,    reticle: 'chevron', overlay: true,  desc: 'Zoom 4×: ideal para disparar de lejos.' },
   scope8: { name: 'Francotirador 8×',  zoom: 8,    reticle: 'sniper',  overlay: true,  desc: 'Zoom 8×: largo alcance con retícula fina.' },
-  acog:   { name: 'Óptica Táctica ACOG', zoom: 4.5, reticle: 'acog',   overlay: true,  desc: 'Mira militar ACOG de precisión con carcasa táctica.' },
-  grid:   { name: 'Balística Sniper Pro', zoom: 8.5, reticle: 'grid',  overlay: true,  desc: 'Retícula balística profesional de largo alcance.' },
-  mildot: { name: 'Círculo Mil-Dot',   zoom: 6.0, reticle: 'mildot', overlay: true,  desc: 'Lente Mil-Dot clásico con viñeteado periférico.' },
+  acog:   { name: 'Óptica Táctica ACOG', zoom: 4.5, reticle: 'acog',   overlay: true,  scopeImg: 'assets/scopes/scope_acog.png', desc: 'Mira militar ACOG de precisión con carcasa táctica.' },
+  grid:   { name: 'Balística Sniper Pro', zoom: 8.5, reticle: 'grid',  overlay: true,  scopeImg: 'assets/scopes/scope_sniper_grid.png', desc: 'Retícula balística profesional de largo alcance.' },
+  mildot: { name: 'Círculo Mil-Dot',   zoom: 6.0, reticle: 'mildot', overlay: true,  scopeImg: 'assets/scopes/scope_mil_dot.png', desc: 'Lente Mil-Dot clásico con viñeteado periférico.' },
   night:  { name: 'Mira nocturna',     zoom: 3,    reticle: 'circle',  overlay: true,  nv: true, locked: true, desc: 'Visión nocturna 3×: ves a los infectados en la oscuridad.' }
 };
 const K_NV = 'cloneXit.nvUnlocked.v1';
@@ -92,30 +92,14 @@ export class Sights {
   save(key, v) { try { localStorage.setItem(key, v); } catch (e) { /* sin almacenamiento */ } }
   toast(t) { const d3 = this.game.depth3; if (d3 && d3.showToast) d3.showToast(t, 1800); }
 
-  // Solo web de prueba: mira y zoom máximo por clase según Yumi
-  // (pistola ^, escopeta punto rojo, subfusil/fusil x4, franco/ametralladora x8).
-  _testCls() {
-    if (typeof location === 'undefined' || !location.hostname.includes('dead-horizon-web-test')) return '';
-    return this.game.weapons && this.game.weapons.current ? this.game.weapons.current.class : '';
-  }
-  _maxZoom() {
-    const cls = this._testCls();
-    if (cls === 'Escopeta') return 1.8;
-    if (cls === 'Pistola') return 2;
-    if (cls === 'Subfusil' || cls === 'Fusil') return 4;
-    if (cls === 'Francotirador' || cls === 'Ametralladora') return 8;
-    return 99;
-  }
   get opt() {
     const o = OPTICS[this.optic] || OPTICS.iron;
-    const zoom = Math.min(this.zooms[this.optic] || o.zoom, this._maxZoom());
-    return zoom === o.zoom ? o : { ...o, zoom };
+    return this.zooms[this.optic] ? { ...o, zoom: this.zooms[this.optic] } : o;
   }
 
   setScopeZoom(id, v) {
     const r = ZOOM_RANGE[id]; if (!r) return;
-    const cap = this._testCls() ? (id === 'scope4' ? 4 : 8) : r[1];
-    this.zooms[id] = Math.round(Math.max(r[0], Math.min(cap, v)) * 2) / 2;
+    this.zooms[id] = Math.round(Math.max(r[0], Math.min(r[1], v)) * 2) / 2;
     this.save(K_ZOOMS, JSON.stringify(this.zooms));
     this.paint();
     document.dispatchEvent(new CustomEvent('cx-optic-changed', { detail: id }));
@@ -148,44 +132,12 @@ export class Sights {
     document.dispatchEvent(new CustomEvent('cx-optic-changed', { detail: id }));
     return true;
   }
-  allowedOptics() {
-    let ids = Object.keys(OPTICS).filter((k) => !this.isLocked(k));
-    const cls = this._testCls();
-    if (cls) {
-      const byClass = {
-        Pistola: ['iron', 'reddot', 'holo', 'scope2'],
-        Escopeta: ['iron', 'reddot'],
-        Subfusil: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'night'],
-        Fusil: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'acog', 'night'],
-        Francotirador: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'acog', 'mildot', 'scope8', 'grid', 'night'],
-        Ametralladora: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'acog', 'mildot', 'scope8', 'grid', 'night']
-      };
-      if (byClass[cls]) ids = ids.filter((k) => byClass[cls].includes(k));
-    }
-    return ids;
-  }
-  // Al cambiar de arma la óptica guardada puede no valer para la nueva clase:
-  // se corrige en el acto para que el zoom no se quede pegado (p. ej. 8x en escopeta).
-  enforceOpticForWeapon() {
-    const cls = this.game.weapons && this.game.weapons.current ? this.game.weapons.current.class : '';
-    if (this._opticCls === cls && this._opticIds && this._opticIds.includes(this.optic)) return;
-    this._opticCls = cls;
-    const ids = this.allowedOptics();
-    this._opticIds = ids;
-    if (ids.length && !ids.includes(this.optic)) {
-      this.optic = ids[0];
-      this.zoom = Math.min(this.zoom, this.opt.zoom);
-      this.paint();
-    }
-  }
   cycleOptic() {
-    const ids = this.allowedOptics();
-    if (!ids.includes(this.optic)) this.optic = ids[0];
+    const ids = Object.keys(OPTICS).filter((k) => !this.isLocked(k));
     this.setOptic(ids[(ids.indexOf(this.optic) + 1) % ids.length]);
     this.toast(`◎ ${this.opt.name} · ${this.opt.zoom}×`);
   }
   toggleAim(force) {
-    this.enforceOpticForWeapon();
     const g = this.game;
     if (g.state !== 'playing' || !g.player.alive || g.drivingVehicle) { this.aiming = false; this.paint(); return; }
     this.aiming = force === undefined ? !this.aiming : !!force;
@@ -340,7 +292,6 @@ export class Sights {
   }
 
   update(dt) {
-    this.enforceOpticForWeapon();
     const g = this.game;
     const alive = g.player && g.player.alive && g.state === 'playing' && !g.drivingVehicle && !g.isCinematic;
     if (!alive) {

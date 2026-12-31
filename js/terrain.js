@@ -34,13 +34,6 @@ export function reliefMask(x, z) {
 export const SEA_LEVEL = -0.5;
 const MAP_KEY = 'cloneXit.map.v1';
 const DH_TEST = typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0;
-// Solo pruebas: el terreno bajo la base y los refugios se aplana a la altura de su centro.
-// Sin esto la base (construida plana) quedaba enterrada bajo el relieve de Costa Ceniza.
-const SHELTER_FLATTEN = DH_TEST ? [
-  { x: 0, z: 16, y: 2.22, r: 34 },
-  { x: -132, z: 96, y: 0.28, r: 15 },
-  { x: 176, z: -72, y: 3.85, r: 15 }
-] : [];
 let ACTIVE = DH_TEST ? 'costa-ceniza' : 'original'; // Costa Ceniza (Perplexity) solo en la web de prueba (Yumi)
 try { const k = localStorage.getItem(MAP_KEY); if (!DH_TEST && k && MAP_DATA[k] && k !== 'costa-ceniza') ACTIVE = k; } catch (e) { /* sin almacenamiento */ }
 const decode = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
@@ -110,17 +103,6 @@ function bakeMap() {
             const t = h / CLIFF_STEP, f = t - Math.floor(t);
             h += ((Math.floor(t) + sm(0.66, 0.76, f)) * CLIFF_STEP - h) * cm;
           }
-        }
-      }
-      if (SHELTER_FLATTEN.length) {
-        let best = null, bestRatio = Infinity;
-        for (const s of SHELTER_FLATTEN) {
-          const ratio = Math.hypot(x - s.x, z - s.z) / s.r;
-          if (ratio < bestRatio) { bestRatio = ratio; best = s; }
-        }
-        if (best && bestRatio < 1.5) {
-          const t = 1 - sm(1, 1.5, bestRatio);
-          h = h * (1 - t) + best.y * t;
         }
       }
       out[j * N + i] = h;

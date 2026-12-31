@@ -1,5 +1,5 @@
 
-import { terrainH, activeMap } from './terrain.js';
+import { terrainH } from './terrain.js';
 import { populateCell, releaseCell, addHorizonSmoke } from './world-props.js';
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
@@ -285,8 +285,7 @@ export class UrbanSystems {
     // Recorta el hitbox ~0.15 m por lado: antes sobresalía del edificio y se sentía como
     // una pared invisible alrededor de las casas.
     const iw = Math.max(0.4, w - 0.3), id = Math.max(0.4, d - 0.3);
-    const baseY = activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0;
-    const box = new THREE.Box3(new THREE.Vector3(x - iw / 2, baseY - 0.5, z - id / 2), new THREE.Vector3(x + iw / 2, baseY + h, z + id / 2));
+    const box = new THREE.Box3(new THREE.Vector3(x - iw / 2, 0, z - id / 2), new THREE.Vector3(x + iw / 2, h, z + id / 2));
     this.game.world.colliders.push(box);
     cell.colliders.push(box);
     return box;
@@ -506,7 +505,7 @@ export class UrbanSystems {
         const wheel = this.mesh(g, CYL, mat('tire', '#101010'), 0.38, 0.3, 0.38, sx, 0.38, sz);
         wheel.rotation.x = Math.PI / 2;
       }
-      g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+      g.position.set(x, 0, z);
       g.rotation.y = horizontal ? 0 : Math.PI / 2;
       g.rotation.y += (rng() - 0.5) * 0.12;
       cell.group.add(g);
@@ -531,7 +530,7 @@ export class UrbanSystems {
         const m = this.mesh(g, BOX, mat('trash' + k % 4, cols[k % 4]), s, s * 0.6, s, (rng() - 0.5) * 2, s * 0.3, (rng() - 0.5) * 2);
         m.rotation.set(rng(), rng() * 3, rng());
       }
-      g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+      g.position.set(x, 0, z);
       cell.group.add(g);
       cell.trash.push({ x, z });
     }
@@ -549,7 +548,7 @@ export class UrbanSystems {
     cable.rotation.z = Math.PI / 2; cable.rotation.y = 0.6;
     const spark = this.mesh(g, BOX, new THREE.MeshBasicMaterial({ color: '#9fd8ff' }), 0.18, 0.18, 0.18, 6.8, 0.25, 2.0, false);
     spark.visible = false;
-    g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+    g.position.set(x, 0, z);
     g.rotation.y = rng() * Math.PI;
     cell.group.add(g);
     this.addCollider(cell, x, z, 3, 1, 1);
@@ -571,7 +570,7 @@ export class UrbanSystems {
     plate.scale.set(1.2, 1.2, 1); plate.position.set(0, 2.6, 0.08);
     plate.rotation.z = (rng() - 0.5) * 0.7;
     g.add(plate);
-    g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+    g.position.set(x, 0, z);
     g.rotation.y = rng() * Math.PI * 2;
     if (rng() < 0.4) g.rotation.x = 0.35;
     cell.group.add(g);
@@ -2086,7 +2085,7 @@ export class UrbanSystems {
         g.add(pivot);
         swings.push({ pivot, phase: rng() * 6 });
       }
-      g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+      g.position.set(x, 0, z);
       g.rotation.y = rng() < 0.5 ? 0 : Math.PI / 2;
       cell.group.add(g);
       this.addCollider(cell, x, z, g.rotation.y ? 0.6 : 4.2, g.rotation.y ? 4.2 : 0.6, 2.4);
@@ -2152,7 +2151,7 @@ export class UrbanSystems {
     const x = rx(), z = rz();
     if (!this.offRoad(x, z, 6) || !this.free(x, z, 11, 8, 1.5)) return;
     const g = new THREE.Group();
-    g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+    g.position.set(x, 0, z);
     cell.group.add(g);
     this.mesh(g, BOX, mat('canopy', '#6f2c25'), 10, 0.4, 6, 0, 4.4, 0);
     for (const sx of [-4.2, 4.2]) for (const sz of [-2.4, 2.4]) this.mesh(g, BOX, mat('post', '#8d8c85'), 0.3, 4.2, 0.3, sx, 2.1, sz);
@@ -2186,7 +2185,7 @@ export class UrbanSystems {
       m.rotation.set(0, rng() * 3, (rng() - 0.5) * 0.3);
       const m2 = this.mesh(g, BOX, mat('root', '#3a2c1f'), 1.4, 0.18, 0.3, 0.2, 0.08, 0.2);
       m2.rotation.y = rng() * 3;
-      g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+      g.position.set(x, 0, z);
       cell.group.add(g);
       cell.roots.push({ x, z });
     }
@@ -2199,7 +2198,7 @@ export class UrbanSystems {
     const sx = alongX ? L : Wd, sz = alongX ? Wd : L;
     if (!this.offRoad(x, z, 12) || !this.free(x, z, sx, sz, 1.5)) return;
     const g = new THREE.Group();
-    g.position.set(x, activeMap() === 'costa-ceniza' ? terrainH(x, z) : 0, z);
+    g.position.set(x, 0, z);
     cell.group.add(g);
     const rock = mat('tunnel', '#3b3a36');
     if (alongX) {

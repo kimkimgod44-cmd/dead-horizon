@@ -440,15 +440,6 @@ window.__dhLobbyPrep = (go) => {
     runLobbySteps().then(go, go);
     return;
   }
-  // v249 solo pruebas: sin overlay PREPARANDO TU LOBBY (esperaba pasos pesados
-  // hasta ~86 s en GPU software); los pasos corren en segundo plano.
-  if (location.hostname.indexOf('dead-horizon-web-test') === 0) {
-    window.__dhPrepDone = true;
-    try { sessionStorage.setItem('dh.lobbyPrepDone', '1'); } catch (e) { /* sin almacenamiento */ }
-    runLobbySteps().catch(() => {});
-    go();
-    return;
-  }
   try { sessionStorage.setItem('dh.lobbyPrepDone', '1'); } catch (e) { /* sin almacenamiento */ }
   window.__dhPrepDone = true;
   const DUR = 10000;
@@ -458,22 +449,20 @@ window.__dhLobbyPrep = (go) => {
     + '<small>Se carga poco a poco para que el teléfono no se trabe.</small></div>';
   document.body.appendChild(el);
   const fill = el.querySelector('#dh-prep-fill'), txt = el.querySelector('#dh-prep-txt'), stepEl = el.querySelector('#dh-prep-step'), btn = el.querySelector('#dh-prep-btn');
-  const t0 = performance.now(); let stepsDone = false, entered = false, timerDone = false;
-  const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
+  const t0 = performance.now(); let stepsDone = false, entered = false;
   const enter = () => { if (entered) return; entered = true; el.classList.add('off'); setTimeout(() => el.remove(), 400); go(); };
   btn.addEventListener('click', enter);
   const tick = () => {
     const el_ = performance.now() - t0, p = Math.min(1, el_ / DUR);
     fill.style.width = (p * 100).toFixed(1) + '%';
-    if (p < 1) { if (isTestHost && stepsDone) stepEl.textContent = 'Terminando de preparar…'; txt.textContent = 'CARGANDO LOBBY… ' + Math.round(p * 100) + '% · ' + Math.max(1, Math.ceil((DUR - el_) / 1000)) + ' s'; requestAnimationFrame(tick); return; }
-    timerDone = true; if (stepsDone) stepEl.textContent = 'Lobby listo';
+    if (p < 1) { txt.textContent = 'CARGANDO LOBBY… ' + Math.round(p * 100) + '% · ' + Math.max(1, Math.ceil((DUR - el_) / 1000)) + ' s'; requestAnimationFrame(tick); return; }
     if (!stepsDone) { txt.textContent = 'TERMINANDO…'; requestAnimationFrame(tick); return; }
     txt.textContent = 'ENTRAR AL LOBBY'; btn.disabled = false; btn.classList.add('ready'); setTimeout(enter, 600);
   };
   requestAnimationFrame(tick);
   runLobbySteps((label) => { stepEl.textContent = label; }).then(() => {
+    stepEl.textContent = 'Lobby listo';
     stepsDone = true;
-    stepEl.textContent = (isTestHost && !timerDone) ? 'Terminando de preparar…' : 'Lobby listo';
   });
 };
 
@@ -520,7 +509,6 @@ async function claimRewardServer(payload) {
   if (!Array.isArray(st.claimed)) st.claimed = [];
   const wk = weekKey();
   if (st.week !== wk) { st = { day: 0, last: '', week: wk, claimed: [] }; }
-  try { if (sessionStorage.getItem('dh.daily7.seen') === today()) return; } catch (e) {}
   if (st.last === today() || document.getElementById('ff-daily')) return;
   const show = () => {
     if (document.getElementById('ff-daily')) return;
@@ -533,7 +521,7 @@ async function claimRewardServer(payload) {
       <p class="ff-daily-msg" hidden></p>
       <div class="ff-daily-actions"><button type="button" class="ff-daily-claim" ${done ? 'disabled' : ''}>${done ? 'YA RECLAMADO' : 'RECLAMAR'}</button><button type="button" class="ff-daily-later">CERRAR</button></div></div>`;
     document.body.appendChild(el);
-    const closeDaily = () => { try { sessionStorage.setItem('dh.daily7.seen', today()); } catch (e) {} el.remove(); };
+    const closeDaily = () => el.remove();
     el.querySelector('.ff-daily-close').onclick = closeDaily;
     el.querySelector('.ff-daily-later').onclick = closeDaily;
     el.addEventListener('click', (ev) => { if (ev.target === el) closeDaily(); });
@@ -603,22 +591,6 @@ async function claimRewardServer(payload) {
     if (!menu || !menu.classList.contains('active')) return;
     let coins = 0;
     try { coins = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').coins || 0); } catch (e) {}
-    // v242 pruebas: saldo real del servidor (10M), no la cartera local en 0.
-    if (window.__DH_TEST_NO_MAPS_MODES) {
-      if (window.__dhServerCoins != null) coins = window.__dhServerCoins;
-      const needCoins = window.__dhServerCoins == null || window.__dhServerGold == null;
-      if (!window.__dhCoinsFetch || Date.now() - window.__dhCoinsFetch > (needCoins ? 3000 : 15000)) {
-        const tok0 = localStorage.getItem('deadHorizon.authToken') || localStorage.getItem('dh.token'); const tok = tok0 === 'test-local' ? null : tok0;
-        if (tok) {
-          window.__dhCoinsFetch = Date.now();
-          const pick = (d, k) => { const v = d && (d[k] ?? d.state?.[k] ?? d.user?.[k] ?? d.wallet?.[k]); return Number.isFinite(Number(v)) && v != null ? Number(v) : null; };
-          fetch('https://zombi-servidor.onrender.com/api/shop/state', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
-            .then((r) => r.ok ? r.json() : null).then((d) => { const v = pick(d, 'coins'); if (v != null) window.__dhServerCoins = v; }).catch(() => {}); // v249: oro solo de /api/mail
-          fetch('https://zombi-servidor.onrender.com/api/mail', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
-            .then((r) => r.ok ? r.json() : null).then((d) => { const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; }).catch(() => {}); // v249: monedas solo de /api/shop/state
-        }
-      }
-    }
     let el = document.getElementById('ff-coins');
     if (!el) {
       el = document.createElement('div');
@@ -626,7 +598,7 @@ async function claimRewardServer(payload) {
       el.style.cssText = 'position:absolute;top:10px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#c7ff3d;padding:6px 14px;border-radius:20px;font-weight:900';
       menu.appendChild(el);
     }
-    el.textContent = window.__DH_TEST_NO_MAPS_MODES ? `● ${window.__dhServerCoins == null ? '…' : coins.toLocaleString('es-MX')} · ★ ${window.__dhServerGold == null ? '…' : window.__dhServerGold.toLocaleString('es-MX')}` : `● ${coins}`;
+    el.textContent = `● ${coins}`;
   }, 1500);
 })();
 
@@ -677,7 +649,6 @@ async function claimRewardServer(payload) {
 
 // Escuadron: acceso directo a sala cooperativa (hasta 8) desde el lobby
 (function dhSquad() {
-  if (window.__DH_TEST_NO_MAPS_MODES) return; // v242: un solo SALA en pruebas
   const iv = setInterval(() => {
     const menu = document.getElementById('screen-menu');
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-squad-btn')) return;

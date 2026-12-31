@@ -1,16 +1,5 @@
 import { isTypingTarget } from './chat-ui.js';
 
-// Con un modal abierto (diagnóstico, radio, chat, caja fuerte…) ninguna tecla
-// ni botón táctil debe disparar ni ejecutar acciones de partida.
-export function modalOpen() {
-  try {
-    if (document.body && document.body.dataset && document.body.dataset.dhModal) return true;
-    const diag = document.getElementById('dh-diag-box');
-    if (diag && diag.style.display !== 'none' && diag.offsetParent !== null) return true;
-    return !!document.querySelector('.modal.open, .modal.on, .modal-backdrop.show, .vault-overlay:not([hidden]), #match-chat-body:not([hidden]), [role="dialog"]:not([hidden])');
-  } catch (_) { return false; }
-}
-
 export class InputManager {
   constructor(canvas) {
     this.canvas = canvas;
@@ -26,7 +15,6 @@ export class InputManager {
 
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
-      if (modalOpen()) { this.clearActions(); return; }
       this.keys.add(e.code);
       if (e.code === 'KeyF') this.actions.fire = true;
       if (e.code === 'KeyR') this.actions.reload = true;
@@ -61,19 +49,13 @@ export class InputManager {
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
-      // Ajustes en caché: leer localStorage en cada pointermove daba tirones.
-      const nowMs = performance.now();
-      if (!this._touchCfg || nowMs - this._touchCfgAt > 2000) {
-        this._touchCfgAt = nowMs; this._touchCfg = { sens: 1.0, smooth: 0.0, dead: 4.0 };
-        try {
-          const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
-          if (typeof s.sens === 'number') this._touchCfg.sens = s.sens / 100;
-          if (typeof s.smooth === 'number') this._touchCfg.smooth = s.smooth / 100;
-          if (typeof s.deadzone === 'number') this._touchCfg.dead = (s.deadzone / 100) * 34;
-        } catch (_) {}
-      }
-      const sens = this._touchCfg.sens;
-      const smooth = this._touchCfg.smooth;
+      let sens = 1.0;
+      let smooth = 0.0;
+      try {
+        const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
+        if (typeof s.sens === 'number') sens = s.sens / 100;
+        if (typeof s.smooth === 'number') smooth = s.smooth / 100;
+      } catch (_) {}
       const targetX = dx * sens;
       const targetY = dy * sens;
       if (smooth > 0.05) {
@@ -98,12 +80,6 @@ export class InputManager {
     this.bindCarControls();
   }
 
-  clearActions() {
-    this.actions.fire = false; this.actions.reload = false; this.actions.jump = false;
-    this.actions.interact = false; this.actions.block = false; this.actions.sprint = false;
-    this.keys.clear();
-  }
-
   bindJoystick() {
     const base = document.getElementById('joystick');
     const knob = document.getElementById('joystick-knob');
@@ -117,7 +93,11 @@ export class InputManager {
       if (e.pointerId !== active) return;
       const dx = e.clientX - center.x;
       const dy = e.clientY - center.y;
-      const dead = this._touchCfg ? this._touchCfg.dead : 4.0;
+      let dead = 4.0;
+      try {
+        const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
+        if (typeof s.deadzone === 'number') dead = (s.deadzone / 100) * 34;
+      } catch (_) {}
       const len = Math.hypot(dx, dy) || 1;
       const max = 34;
       const clamped = Math.min(len, max);
@@ -157,7 +137,6 @@ export class InputManager {
     document.querySelectorAll('[data-action]').forEach((btn) => {
       const action = btn.dataset.action;
       const press = (e) => {
-        if (modalOpen()) return;
         e.preventDefault();
         try { btn.setPointerCapture(e.pointerId); } catch (_) {}
         this.actions[action] = true;

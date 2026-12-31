@@ -1,6 +1,6 @@
 // CLONE XIT - Estaciones de la Base Central (descanso, médico, agua, armero, almacén, radio), torretas guardianas y alarma de horda
 import { ITEMS } from './items.js';
-import { buildStructureMesh, baseGroundY } from './bases.js';
+import { buildStructureMesh } from './bases.js';
 import * as THREE from 'three';
 
 const K_STASH = 'deadHorizon.stash.v1';
@@ -117,10 +117,9 @@ export class BaseStations {
       if (this._guardRespawn[key] === undefined) this._guardRespawn[key] = 0;
       else if (this._guardRespawn[key] > 0) { this._guardRespawn[key] -= 4; continue; }
       const group = buildStructureMesh('turret');
-      group.position.set(x, baseGroundY(x, z), z);
+      group.position.set(x, 0, z);
       g.scene.add(group);
-      const gy = baseGroundY(x, z);
-      const box = new THREE.Box3(new THREE.Vector3(x - 1.25, gy, z - 1.25), new THREE.Vector3(x + 1.25, gy + 2.2, z + 1.25));
+      const box = new THREE.Box3(new THREE.Vector3(x - 1.25, 0, z - 1.25), new THREE.Vector3(x + 1.25, 2.2, z + 1.25));
       g.bases.colliders.push(box);
       const structure = { id: ++g.bases.structureId, type: 'turret', x, z, rotation: 0, health: 340, maxHealth: 340, group, box, cooldown: 0, guard: true };
       group.userData.structure = structure;
