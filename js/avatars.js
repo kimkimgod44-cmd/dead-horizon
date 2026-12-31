@@ -42,7 +42,7 @@ export const AVATARS = [
 export const FRAME_SRC = 'assets/avatars/marco-dorado.webp';
 export const VERIFIED_SRC = 'assets/avatars/verificado.webp';
 export const DEV_BADGE_SRC = 'assets/dev-badge-t.png';
-const DEVELOPER_NICKS = ['yuki-test', 'yuki-cuenta-test', 'yuki2prueba', 'yuki-v2-test'];
+const DEVELOPER_NICKS = ['yuki-test', 'yuki-cuenta-test', 'yuki2prueba', 'yuki-v2-test', 'yuki2muse', 'yuki2-muse-test'];
 export function isDeveloper(user) {
   if (!user) return false;
   const nick = String(user.nick || user.username || user.name || '').toLowerCase();
