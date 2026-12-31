@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Modelo exacto personajes-3d-v7.html de Yumi (Leo, Kai, Aria, Elfa), adaptado al juego.
 // ================= UTILIDADES =================
 function mat(color, rough = 0.85) {
-  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02, flatShading: true });
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02, flatShading: false });
 }
 function box(w, h, d, m, x, y, z, parent, shadow = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -292,8 +292,8 @@ function makeRig(cfg) {
 function skinSet(base, shade, light) { return { skinM: mat(base), skinShadeM: mat(shade), skinLightM: mat(light) }; }
 
 // ================= LEO · atletico, ropa holgada =================
-const leoTee = mat(0xb3232a), leoTeeD = mat(0x7e161d), leoTeeL = mat(0xd13a40);
-const leoPant = mat(0x2e4a73), leoPantD = mat(0x1f3554), leoPantL = mat(0x40628f);
+const leoTee = mat(0xe0232e), leoTeeD = mat(0xa81620), leoTeeL = mat(0xf04a4a);
+const leoPant = mat(0x2f6fd0), leoPantD = mat(0x1f4f9e), leoPantL = mat(0x4f8fe8);
 const cfgLeo = Object.assign({
   name: 'LEO · ATLÉTICO', camY: 2.6, scale: 1.0,
   thigh: 0.95, calf: 0.95, legX: 0.31, thighW: 0.52, thighD: 0.52, calfW: 0.48, calfD: 0.48, cuffW: 0.54, cuffD: 0.54, shoeH: 0.24,
@@ -308,7 +308,7 @@ const cfgLeo = Object.assign({
   face: { ew: 0.22, eh: 0.15, ex: 0.24, ey: 0.58, iw: 0.13, ih: 0.13, irisM: mat(0x6a7048, 0.4), lidT: 0.075, lidM: mat(0x2a1a12),
     bw: 0.30, bt: 0.07, by: 0.73, btilt: 0.22, browM: mat(0x2a1810), mw: 0.16, my: 0.2, lipM: mat(0xae6a58) },
   style: { stride: 0.9, arm: 0.8, sway: 1.25, bob: 1.0, armOut: 0.03 }
-}, skinSet(0xe6b48f, 0xc78d68, 0xf3c9a9));
+}, skinSet(0xf2c49b, 0xe0a878, 0xffd9b8));
 cfgLeo.hair = function (R, head) {
   const c = R.cfg, g = new THREE.Group();
   head.add(g);
@@ -371,8 +371,8 @@ cfgLeo.decor = function (R) {
 };
 
 // ================= KAI · delgado, sudadera y jeans =================
-const kHood = mat(0xd8732e), kHoodD = mat(0xb35a20), kHoodL = mat(0xe98b48);
-const kJeans = mat(0x24507e), kJeansD = mat(0x17365c), kJeansL = mat(0x35679c);
+const kHood = mat(0xf5821f), kHoodD = mat(0xd96a10), kHoodL = mat(0xffa04d);
+const kJeans = mat(0x2f6fd0), kJeansD = mat(0x1f4f9e), kJeansL = mat(0x4f8fe8);
 const cfgKai = Object.assign({
   name: 'KAI · DELGADO', camY: 2.75, scale: 1.0,
   thigh: 1.0, calf: 1.0, legX: 0.24, thighW: 0.35, thighD: 0.37, calfW: 0.30, calfD: 0.32, cuffW: 0.31, cuffD: 0.33, shoeH: 0.30,
@@ -387,7 +387,7 @@ const cfgKai = Object.assign({
   face: { ew: 0.22, eh: 0.17, ex: 0.22, ey: 0.58, iw: 0.13, ih: 0.14, irisM: mat(0x4a3220, 0.4), lidT: 0.05, lidM: mat(0x2a1c14),
     bw: 0.26, bt: 0.05, by: 0.76, btilt: -0.06, browM: mat(0x15151a), mw: 0.22, my: 0.22, lipM: mat(0xa8584c), smile: 0.5 },
   style: { stride: 1.15, arm: 1.1, sway: 0.9, bob: 1.1, armOut: 0.0 }
-}, skinSet(0xc89a72, 0xa87b57, 0xdcb08a));
+}, skinSet(0xe8b088, 0xd19468, 0xf7c9a3));
 cfgKai.hair = function (R, head) {
   const c = R.cfg, g = new THREE.Group();
   head.add(g);
@@ -461,7 +461,7 @@ cfgKai.decor = function (R) {
 
 // ================= ARIA · atletica, chaqueta de mezclilla =================
 const aTank = mat(0xf4f4f8), aTankD = mat(0xd2d2dc), aDen = mat(0x6b8fb8), aDenD = mat(0x52739a), aDenL = mat(0x86a8cf);
-const aLeg = mat(0x3b2a63), aLegD = mat(0x281c46), aLegL = mat(0x513b82);
+const aLeg = mat(0x7b4fd0), aLegD = mat(0x5b34a8), aLegL = mat(0x9a6fe8);
 const cfgAria = Object.assign({
   name: 'ARIA · ATLÉTICA', camY: 2.4, scale: 1.0,
   thigh: 0.92, calf: 0.92, legX: 0.29, thighW: 0.52, thighD: 0.52, calfW: 0.33, calfD: 0.35, cuffW: 0.33, cuffD: 0.35, shoeH: 0.24, bulge: 0.14,
@@ -476,7 +476,7 @@ const cfgAria = Object.assign({
   face: { ew: 0.26, eh: 0.22, ex: 0.22, ey: 0.54, iw: 0.17, ih: 0.19, irisM: mat(0x7a5230, 0.4), lidT: 0.05, lidM: mat(0x3a2218),
     bw: 0.24, bt: 0.04, by: 0.76, btilt: -0.12, browM: mat(0x2a170f), mw: 0.18, my: 0.20, lipM: mat(0xc4545f), lips: true, smile: 0.25, lash: true, blush: true },
   style: { stride: 1.0, arm: 0.9, sway: 1.5, bob: 1.0, armOut: 0.0 }
-}, skinSet(0xe2aa84, 0xc58a66, 0xf0c4a4));
+}, skinSet(0xf4c39c, 0xe2a87c, 0xffdabf));
 cfgAria.hair = function (R, head) {
   const c = R.cfg, g = new THREE.Group();
   head.add(g);
@@ -642,9 +642,9 @@ cfgAria.pose = (t) => ({
 });
 
 // ================= ELFA · maga con capa =================
-const eBlk = mat(0x14151b), eBlkL = mat(0x23242d), eBlkM = mat(0x1b1c24);
-const eGreen = mat(0x7f9264), eGreenD = mat(0x667753), eGreenH = mat(0x6c7a63), eGreenL = mat(0x97ab7c);
-const ePat = mat(0x2f6f6a), ePatD = mat(0x20524e);
+const eBlk = mat(0x0f5f56), eBlkL = mat(0x14857a), eBlkM = mat(0x117068);
+const eGreen = mat(0x3fae4a), eGreenD = mat(0x2f8f3a), eGreenH = mat(0x35a047), eGreenL = mat(0x63c96e);
+const ePat = mat(0x12b5a5), ePatD = mat(0x0d8a7d);
 const eStock = mat(0x2a2326), eStockTop = mat(0x1d181a), eBoot = mat(0x16161c), eBootL = mat(0x2b2b35), eGold = mat(0xc9a14a, 0.5);
 const ELF_KEYS = [[0.05, 1.02, 0.64], [0.28, 0.96, 0.60], [0.52, 0.70, 0.46], [0.76, 0.80, 0.50], [1.02, 0.94, 0.56], [1.16, 0.94, 0.52], [1.30, 0.86, 0.46]];
 function keyAt(keys, y, i) {
@@ -666,7 +666,7 @@ const cfgElf = Object.assign({
     bw: 0.22, bt: 0.035, by: 0.68, btilt: -0.04, browM: mat(0x9a6a22), mw: 0.10, my: 0.17, lipM: mat(0xb9686c), lash: true },
   style: { stride: 1.0, arm: 0.9, sway: 1.4, bob: 1.0, armOut: 0.0 },
   expr: { sm: 0.05, bT: 0.0, bl: 1 }
-}, skinSet(0xf3c6b6, 0xd99f92, 0xfad9cb));
+}, skinSet(0xffd2c2, 0xf0b3a2, 0xffe4d8));
 cfgElf.exprPose = (T) => { T.sm = 0.5; T.bl = 1.3; T.bYL = 0.2; T.bT = -0.1; };
 cfgElf.pose = (t) => ({
   aRabd: 1.9, aRfz: -2.35, aRflex: 0.35, aRfwd: 0.05, aRtw: 0.25,
@@ -761,13 +761,13 @@ cfgElf.decor = function (R) {
     return geo;
   };
   const geo = shapeSkirt(new THREE.CylinderGeometry(1, 1, skirtH, 64, 10, true), skirtH, 0.58, 0.68, 0.40, 0.47, 0.02);
-  const skirt = new THREE.Mesh(geo, skirtMat(0x7f9264));
+  const skirt = new THREE.Mesh(geo, skirtMat(0x3fae4a));
   skirt.position.y = -skirtH / 2;
   skirt.castShadow = true;
   skirt.receiveShadow = true;
   hem.add(skirt);
   const waistGeo = shapeSkirt(new THREE.CylinderGeometry(1, 1, 0.10, 64, 1, false), 0.10, 0.585, 0.59, 0.405, 0.41, 0);
-  const waist = new THREE.Mesh(waistGeo, skirtMat(0x667753));
+  const waist = new THREE.Mesh(waistGeo, skirtMat(0x2f8f3a));
   waist.position.y = H + 0.13;
   waist.castShadow = true;
   b.add(waist); // cintura fija al cuerpo: nunca se desplaza de lado
@@ -850,7 +850,7 @@ export function createV7Survivor(kind){
  const R=makeRig(CFGS[kind]||cfgLeo);
  R.root.visible=true;
  R.root.scale.setScalar(0.4);
- curlHand(R.armR.userData.hand,0.9); curlHand(R.armL.userData.hand,0.55);
+ curlHand(R.armR.userData.hand,0.12); curlHand(R.armL.userData.hand,0.12);
  R.root.userData.parts={torso:R.pivot,head:R.head,hair:null,arms:[R.armL,R.armR],legs:[R.legL,R.legR],handL:R.armL.userData.hand,handR:R.armR.userData.hand,foreL:R.armL.userData.fore,foreR:R.armR.userData.fore,calfL:R.legL.userData.calf,calfR:R.legR.userData.calf,shoeL:R.legL.userData.shoe,shoeR:R.legR.userData.shoe,pack:null,pecs:null,gender:kind,v7:true,rig:R};
  R.root.userData.noRecolor=true;
  return R.root;

@@ -1210,7 +1210,7 @@ body.auth-locked #modal-auth{z-index:99999 !important;display:flex !important;ba
 
 /* v62.48: mejora grafica - vineta cinematografica y grado de color */
 #dh-vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 58%,rgba(5,8,16,.42) 100%)}
-canvas#game-canvas{filter:saturate(.82) contrast(1.06) brightness(1.02)}
+canvas#game-canvas{filter:saturate(1.18) contrast(1.03) brightness(1.05)}
 /* v62.60 transiciones + sin blur pesado */
 .panel-screen{backdrop-filter:none!important}
 .screen{animation:dhIn .28s ease both}
@@ -1242,7 +1242,7 @@ body:has(> .screen.active, .modal-backdrop.open) :is(#hud,#mobile-controls,#quic
 #screen-menu{background-image:linear-gradient(180deg,rgba(10,16,36,.35),rgba(5,8,20,.75)),url('../assets/lobby-official.jpg')!important;background-size:cover!important;background-position:center!important}
 /* v62.68 efectos visuales */
 #dh-vignette{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)!important}
-canvas{filter:saturate(.88) contrast(1.08) brightness(1.02)}
+canvas{filter:saturate(1.18) contrast(1.03) brightness(1.05)}
 /* v62.69 todas las interfaces */
 .panel-screen{padding:18px!important}
 .panel-screen>*{max-width:1100px;margin-left:auto;margin-right:auto;width:100%}

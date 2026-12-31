@@ -1,4 +1,4 @@
-const VERSION='dh-v62-235-base-sobre-terreno-2026-12-31';
+const VERSION='dh-v62-236-colores-lobby-ajustes-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

@@ -93,15 +93,15 @@ try {
 } catch (e) { /* sin almacenamiento */ }
 
 const GRAPHICS_PRESETS = {
-  low: { label: 'Bajo', targetH: 480, dprCap: 1.15, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'FXAA', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 74, exposure: 1.08, ambient: 1.05, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
-  ultraopt: { label: 'Ultra Optimización', targetH: 320, dprCap: 0.7, maxPixels: 640 * 360, shadows: false, shadowSize: 256, drawDistance: 120, aa: 'off', textures: 'Mínimas', veg: 'Mínima', reflectMode: 'off', reflect: 0, color: 70, exposure: 1.04, ambient: 1.0, maxZombies: 10, maxParticles: 8, fogMul: 0.75 },
-  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 76, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
-  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 78, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
-  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 180, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 80, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
-  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 82, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
-  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 84, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
-  ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 105, exposure: 1.18, ambient: 1.4, hdr: true },
-  custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 80, exposure: 1.06, ambient: 1.1 }
+  low: { label: 'Bajo', targetH: 480, dprCap: 1.15, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 220, aa: 'FXAA', textures: 'Bajas', veg: 'Baja', reflectMode: 'off', reflect: 0, color: 118, exposure: 1.08, ambient: 1.05, maxZombies: 24, maxParticles: 24, fogMul: 0.85 },
+  ultraopt: { label: 'Ultra Optimización', targetH: 320, dprCap: 0.7, maxPixels: 640 * 360, shadows: false, shadowSize: 256, drawDistance: 120, aa: 'off', textures: 'Mínimas', veg: 'Mínima', reflectMode: 'off', reflect: 0, color: 118, exposure: 1.04, ambient: 1.0, maxZombies: 10, maxParticles: 8, fogMul: 0.75 },
+  soft: { label: 'Suave', targetH: 480, dprCap: 1, maxPixels: 854 * 480, shadows: false, shadowSize: 512, drawDistance: 260, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'off', reflect: 0.25, color: 118, exposure: 1.03, ambient: 1.0, maxZombies: 32, maxParticles: 36, fogMul: 0.9 },
+  medium: { label: 'Medio', targetH: 540, dprCap: 1.1, maxPixels: 960 * 540, shadows: false, shadowSize: 768, drawDistance: 300, aa: 'FXAA', textures: 'Medias', veg: 'Media', reflectMode: 'wet', reflect: 0.45, color: 118, exposure: 1.03, ambient: 1.0, maxZombies: 44, maxParticles: 56, fogMul: 1.0 },
+  standard: { label: 'Estándar', targetH: 720, dprCap: 1.25, maxPixels: 1280 * 720, shadows: true, shadowSize: 1024, drawDistance: 180, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'wet', reflect: 0.9, color: 118, exposure: 1.06, ambient: 1.1, maxZombies: 60, maxParticles: 80, fogMul: 1.0 },
+  high: { label: 'Alto', targetH: 900, dprCap: 1.5, maxPixels: 1600 * 900, shadows: true, shadowSize: 2048, drawDistance: 420, aa: 'TAA', textures: 'Altas', veg: 'Alta', reflectMode: 'all', reflect: 1.1, color: 118, exposure: 1.1, ambient: 1.2, maxZombies: 80, maxParticles: 120, fogMul: 1.1 },
+  max: { label: 'Máximo', targetH: 1080, dprCap: 2, maxPixels: 1920 * 1080, shadows: true, shadowSize: 4096, drawDistance: 520, aa: 'TAA', textures: 'Ultra', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.3, color: 118, exposure: 1.14, ambient: 1.3, maxZombies: 100, maxParticles: 160, fogMul: 1.15 },
+  ultra4k: { label: 'Ultra 4K', targetH: 2160, dprCap: 2, maxPixels: 3840 * 2160, shadows: true, shadowSize: 4096, drawDistance: 680, aa: 'TAA HQ', textures: 'Ultra 4K', veg: 'Ultra', reflectMode: 'rtx', reflect: 1.5, color: 118, exposure: 1.18, ambient: 1.4, hdr: true },
+  custom: { label: 'Personalizado', targetH: 720, dprCap: 1.5, maxPixels: 1920 * 1080, shadows: true, shadowSize: 2048, drawDistance: 380, aa: 'FXAA', textures: 'Altas', veg: 'Media', reflectMode: 'all', reflect: 1.0, color: 118, exposure: 1.06, ambient: 1.1 }
 };
 
 class DeadHorizon {
@@ -2463,7 +2463,7 @@ class DeadHorizon {
         const completed = this.missions.completed.includes(mission.id);
         const active = this.missions.active?.id === mission.id;
         const locked = index > this.missions.index;
-        const rewards = mission.rewards.map((r) => `${ITEMS[r.id].icon}${r.qty}`).join(' ');
+        const rewards = mission.rewards.map((r) => `${ITEMS[r.id]?.name || r.id} ×${r.qty}`).join(' · ');
         const percent = active ? Math.min(100, (this.missions.progress / mission.target) * 100) : 0;
         return `<div class="mission-card${active ? ' active' : ''}${completed ? ' completed' : ''}${locked ? ' locked' : ''}">`
           + `<div class="mission-index">${String(index + 1).padStart(2, '0')}</div>`

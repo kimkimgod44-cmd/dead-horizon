@@ -21,12 +21,12 @@ export class LobbyPreview {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(26, 360 / 420, 0.1, 40);
-      this.camera.position.set(0, 1.02, 5.7);
-      this.camera.lookAt(0, 0.90, 0);
-      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.18;
-      this.scene.add(new THREE.HemisphereLight('#eef4e6', '#2a2f28', 1.15));
-      const key = new THREE.DirectionalLight('#fff1d6', 2.5);
+      this.camera.position.set(0, 0.98, 6.6);
+      this.camera.lookAt(0, 0.86, 0);
+      this.renderer.toneMapping = THREE.NeutralToneMapping;
+      this.renderer.toneMappingExposure = 1.35;
+      this.scene.add(new THREE.HemisphereLight('#ffffff', '#8a9a7a', 1.6));
+      const key = new THREE.DirectionalLight('#ffffff', 3.2);
       key.position.set(1.6, 3.2, 4.2);
       this.scene.add(key);
       const rim = new THREE.DirectionalLight('#9fe870', 0.65);
@@ -91,7 +91,7 @@ export class LobbyPreview {
     // Pose idle relajada (sin arma): brazos apenas separados y antebrazos
     // suaves, no el muñeco rígido con brazos pegados.
     const pp = this.model.userData && this.model.userData.parts;
-    if (pp && pp.arms) { pp.arms[0].rotation.z = -0.16; pp.arms[1].rotation.z = 0.16; }
+    if (pp && pp.arms) { pp.arms[0].rotation.z = -0.24; pp.arms[1].rotation.z = 0.24; }
     if (pp && pp.foreL) pp.foreL.rotation.x = -0.06;
     if (pp && pp.foreR) pp.foreR.rotation.x = -0.06;
     if (pp) [pp.handL, pp.handR].forEach((h) => { if (h && h.userData.fingers) { h.userData.fingers.forEach(([a,b]) => { a.rotation.x = -0.12; b.rotation.x = -0.12; }); if (h.userData.thumb) h.userData.thumb.rotation.x = -0.35; } });
@@ -116,7 +116,7 @@ export class LobbyPreview {
         if (!this.dragging) { this.userYaw += this.yawVel; this.yawVel *= 0.94; if (Math.abs(this.yawVel) < 0.0005) this.yawVel = 0; this.userYaw *= 0.995; }
         const swayOn = !(window.__uxAnim && window.__uxAnim.lobby3d === false);
         this.pivot.rotation.y = this.userYaw + (this.dragging || this.yawVel || !swayOn ? 0 : Math.sin(this.t * 0.55) * 0.16);
-        this.model.position.y = swayOn ? Math.sin(this.t * 1.6) * 0.012 : 0;
+        this.model.position.y = 0;
         if (parts && parts.torso) parts.torso.rotation.x = swayOn ? Math.sin(this.t * 1.6) * 0.015 : 0;
         this.model.rotation.y = this.pivot.rotation.y; updateV7Physics(this.model, dt, this.t); this.model.rotation.y = 0;
       }
