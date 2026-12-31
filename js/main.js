@@ -881,6 +881,13 @@ class DeadHorizon {
     });
     this.renderBuildPieces();
     document.getElementById('btn-character-confirm').addEventListener('click', () => {
+      if (location.hostname.includes('dead-horizon-web-test')) {
+        this.player.setCharacter({ gender: this.selectedCharacter.gender, hairColor: this.selectedCharacter.hairColor,
+          shirt: this.selectedCharacter.shirt, pants: this.selectedCharacter.pants,
+          skin: this.selectedCharacter.skin, accent: this.selectedCharacter.accent });
+        this.showScreen('menu');
+        return;
+      }
       this.player.setColors({
         shirt: this.selectedCharacter.shirt,
         pants: this.selectedCharacter.pants,
@@ -2579,7 +2586,12 @@ class DeadHorizon {
 
     const character = CHARACTERS.find((c) => c.id === data.player?.character) || this.selectedCharacter;
     this.selectedCharacter = character;
-    this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
+    if (location.hostname.includes('dead-horizon-web-test')) {
+      this.player.setCharacter({ gender: character.gender, hairColor: character.hairColor,
+        shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
+    } else {
+      this.player.setColors({ shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent });
+    }
     try { applyShopToMatch(this); } catch (e) { /* tienda */ }
 
     const finiteOr = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;

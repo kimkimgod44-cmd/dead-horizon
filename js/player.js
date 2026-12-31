@@ -190,6 +190,33 @@ export class Player {
     this.activeAnimation = name;
   }
 
+  // Solo web de prueba: cambiar de personaje reconstruye el modelo
+  // (antes solo cambiaban los colores y en partida siempre eras Leo).
+  setCharacter(colors) {
+    this.colors = colors;
+    const old = this.model;
+    const mount = this.weaponMount;
+    if (mount && mount.parent) mount.parent.remove(mount);
+    const model = createSurvivor(colors);
+    this.group.remove(old);
+    this.model = model;
+    this.visualModel = model;
+    this.group.add(model);
+    const parts = model.userData.parts;
+    if (parts && parts.handR) {
+      mount.position.set(0, -0.10, 0.06);
+      mount.rotation.set(Math.PI / 2, 0, 0);
+      mount.scale.setScalar(parts.v7 ? 2.5 : 1);
+      parts.handR.add(mount);
+    } else if (parts && parts.arms && parts.arms[1]) {
+      mount.position.set(0.05, -0.72, 0.10);
+      mount.rotation.set(Math.PI / 2, 0, 0);
+      mount.scale.setScalar(1);
+      parts.arms[1].add(mount);
+    }
+    this.setWeaponClass(this.weaponClass, this.weaponId);
+  }
+
   setColors(colors) {
     this.colors = colors;
     if (!this.usingGLB) {
