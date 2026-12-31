@@ -1,4 +1,4 @@
-const VERSION='dh-v62-204-marco-perfil-2026-12-30';
+const VERSION='dh-v62-205-insignias-usar-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

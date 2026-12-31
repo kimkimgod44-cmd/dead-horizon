@@ -214,7 +214,7 @@ function profile(g) {
       if (isDeveloper({ nick: nickLow })) mine.push(['developer', DEV_BADGE_SRC, 'DESARROLLADOR']);
       if (isVerified({ nick: nickLow, verified: d.verified })) mine.push(['verified', VERIFIED_SRC, 'VERIFICADO']);
       const chosen = d.self ? badgeChoice({ nick: nickLow, verified: d.verified }) : '';
-      const badgeCards = mine.length ? mine.map(([id, src, label]) => `<div class="badge-choice"><img src="${src}" alt="${label}"><b>${label}</b>${d.self ? `<button type="button" data-badge-choice="${id}" ${chosen === id ? 'disabled' : ''}>${chosen === id ? 'USANDO' : 'USAR'}</button>` : ''}</div>`).join('') + (d.self ? `<div class="badge-choice"><b>SIN INSIGNIA</b><button type="button" data-badge-choice="none" ${chosen === 'none' ? 'disabled' : ''}>${chosen === 'none' ? 'USANDO' : 'USAR'}</button></div>` : '') : '<small>Esta cuenta no tiene insignias especiales.</small>';
+      const badgeCards = mine.length ? mine.map(([id, src, label]) => `<div class="badge-choice"><img src="${src}" alt="${label}"><b>${label}</b>${d.self ? `<button type="button" class="badge-use-btn" data-badge-choice="${id}" ${chosen === id ? 'disabled' : ''}>${chosen === id ? 'USANDO' : 'USAR'}</button>` : ''}</div>`).join('') + (d.self ? `<div class="badge-choice"><b>SIN INSIGNIA</b><button type="button" class="badge-use-btn" data-badge-choice="none" ${chosen === 'none' ? 'disabled' : ''}>${chosen === 'none' ? 'USANDO' : 'USAR'}</button></div>` : '') : '<small>Esta cuenta no tiene insignias especiales.</small>';
       body = `<div class="p2-sec">INSIGNIAS DE LA CUENTA</div><div class="badge-choices">${badgeCards}</div><div class="p2-sec">LOGROS</div><div class="ach-pills p2-pills">${d.self && u ? u.innerHTML : '<small>Este jugador aún no comparte sus insignias. Sus números están en RESUMEN e HISTORIAL.</small>'}</div><div class="p2-sec">PENDIENTES</div><div class="ach-pills p2-pills">${d.self && p ? p.innerHTML : ''}</div>`;
     } else if (tab === 'marcos') {
       body = d.self
@@ -228,7 +228,21 @@ function profile(g) {
     card.innerHTML = head + `<div class="p2-cbody">${body}</div>`;
     paintAvatar($('p2-av'), d.avatar || 'icono-1', { verified: d.verified, developer: isDeveloper({ nick: d.nick }) });
     card.querySelectorAll('[data-av]').forEach((b) => { paintAvatar(b.querySelector('.av-slot'), b.dataset.av); b.onclick = () => { setAvatarId(b.dataset.av); lobby.renderAvatars(); g.multiplayer && g.multiplayer.sendProfile && g.multiplayer.sendProfile(); open(dataSelf()); }; });
-    card.querySelectorAll('[data-badge-choice]').forEach((b) => { b.onclick = () => { setBadgeChoice(b.dataset.badgeChoice); lobby.renderAvatars(); open(dataSelf(), 'insignias'); }; });
+    // v62.205: clic delegado (sobrevive re-render e iconos) + guarda en servidor.
+    if (!card.dataset.badgeBound) { card.dataset.badgeBound = '1';
+      card.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-badge-choice]'); if (!b || b.disabled) return;
+        e.preventDefault(); e.stopPropagation();
+        const choice = b.dataset.badgeChoice;
+        setBadgeChoice(choice);
+        try { const t = lobby._token && lobby._token();
+          if (t && lobby.apiBase) await fetch(`${lobby.apiBase}/api/profile/badge`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ badge: choice }) });
+        } catch (err) { /* queda guardado en el teléfono */ }
+        lobby.renderAvatars && lobby.renderAvatars();
+        open(dataSelf(), 'insignias');
+        lobby.toast && lobby.toast(choice === 'none' ? 'Sin insignia.' : 'Insignia en uso.');
+      });
+    }
     card.querySelectorAll('[data-ban]').forEach((b) => { b.onclick = () => { lobby.profileExtra.banner = b.dataset.ban; lobby.saveProfileExtra(); open(dataSelf(), 'sellos'); }; });
     const cp = $('p2-copy'); if (cp) cp.onclick = () => lobby.copyId && lobby.copyId('pf-save-msg');
     const eb = $('p2-edit-bio'); if (eb) eb.onclick = () => g.showScreen('profile');
