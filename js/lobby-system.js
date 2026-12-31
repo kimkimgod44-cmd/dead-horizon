@@ -20,7 +20,7 @@ import { ITEMS } from './items.js';
 import { openWeaponPreview, mountWeaponViewer } from './weapon-preview.js';
 import { OPTICS } from './sights.js';
 import { weaponKind, killsForLevel, levelFromKills, levelBonus, MAX_WEAPON_LEVEL } from './weapons.js';
-import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, isDeveloper, developerBadge, badgeChoice, syncVerified, avatarChip, setSelfNames } from './avatars.js';
+import { AVATARS, getAvatarId, setAvatarId, paintAvatar, fillChatLine, isVerified, verifiedBadge, isDeveloper, developerBadge, badgeChoice, syncVerified, syncBadgeFromServer, avatarChip, setSelfNames } from './avatars.js';
 
 const K_IDENTITY = 'cloneXit.identity.v1';
 const K_STATS = 'cloneXit.stats.v1';
@@ -289,7 +289,7 @@ export class LobbySystem {
       if (fb) fb.hidden = false;
     }
     setTimeout(() => this.verifyPending(), 2500);
-    syncVerified(this.apiBase).then(() => { if (this.built !== false) this.renderAvatars(); });
+    Promise.allSettled([syncVerified(this.apiBase), syncBadgeFromServer(this.apiBase, { nick: this._accountName() || (this.identity && this.identity.nick) })]).then(() => { if (this.built !== false) this.renderAvatars(); });
   }
 
   // ------------------------------------------------------------------ datos
@@ -406,30 +406,6 @@ export class LobbySystem {
     document.getElementById('rkup-title').textContent = (rank.name || 'SUPERVIVIENTE').toUpperCase();
     document.getElementById('rkup-level').textContent = `NIVEL DE CUENTA: ${this.levelInfo.level}`;
     modal.style.display = 'flex';
-    if (!own) {
-      const t = this._token();
-      if (t && this.apiBase) {
-        fetch(`${this.apiBase}/api/users/profile?nick=${encodeURIComponent(nick)}`, { headers: { Authorization: `Bearer ${t}` } })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data) => {
-            const prof = data && data.profile;
-            if (!prof || modal.style.display === 'none') return;
-            if (idEl) idEl.textContent = 'ID: ' + (prof.id || dash);
-            const s = prof.stats;
-            if (s && statsGrid) {
-              const kd2 = (s.kills / Math.max(1, s.deaths || 1)).toFixed(1);
-              statsGrid.innerHTML = `
-                <div class="st-card"><small>Bajas confirmadas</small><strong>☠ ${s.kills}</strong></div>
-                <div class="st-card"><small>Partidas jugadas</small><strong>▶ ${s.matches}</strong></div>
-                <div class="st-card"><small>Bajas por muerte</small><strong>● ${kd2}</strong></div>
-                <div class="st-card"><small>Mejor racha</small><strong>▲ ${s.bestStreak || 0}</strong></div>`;
-            } else if (statsGrid) {
-              statsGrid.innerHTML = '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Este jugador aún no sincroniza sus partidas.</p>';
-            }
-          })
-          .catch(() => { /* sin red: se queda como estaba */ });
-      }
-    }
     if (this.game?.audio?.noiseBurst) this.game.audio.noiseBurst(0.4, 880, 2.2, 0.35);
 
     document.getElementById('btn-rkup-close').onclick = () => {
@@ -1613,10 +1589,48 @@ export class LobbySystem {
         <div class="st-card"><small>Partidas jugadas</small><strong>▶ ${matches}</strong></div>
         <div class="st-card"><small>Bajas por muerte</small><strong>● ${kd}</strong></div>
         <div class="st-card"><small>Mejor racha</small><strong>▲ ${st ? (st.bestStreak || 0) : dash}</strong></div>
-      ` + (own ? '' : '<p style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Las estadísticas de otros jugadores aún no están disponibles.</p>');
+      ` + (own ? '' : '<p data-insp-state style="grid-column:1/-1;font-size:11px;opacity:.7;margin:4px 0 0">Cargando perfil…</p>');
     }
 
     modal.style.display = 'flex';
+
+    if (!own) {
+      const stateEl = statsGrid ? statsGrid.querySelector('[data-insp-state]') : null;
+      const fail = (msg) => {
+        if (modal.style.display === 'none') return;
+        if (idEl) idEl.textContent = 'ID: ' + dash;
+        if (stateEl) stateEl.textContent = msg;
+      };
+      const t = this._token();
+      if (!t || !this.apiBase) {
+        fail('Inicia sesión para ver el perfil de este jugador.');
+      } else {
+        fetch(`${this.apiBase}/api/users/profile?nick=${encodeURIComponent(nick)}`, { headers: { Authorization: `Bearer ${t}` }, cache: 'no-store' })
+          .then(async (r) => {
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(data.error || 'No se pudo cargar el perfil.');
+            return data;
+          })
+          .then((data) => {
+            const prof = data && data.profile;
+            if (!prof) throw new Error('No se pudo cargar el perfil.');
+            if (modal.style.display === 'none') return;
+            if (idEl) idEl.textContent = 'ID: ' + (prof.id || dash);
+            const s = prof.stats;
+            if (s && statsGrid) {
+              const kd2 = (s.kills / Math.max(1, s.deaths || 1)).toFixed(1);
+              statsGrid.innerHTML = `
+                <div class="st-card"><small>Bajas confirmadas</small><strong>☠ ${s.kills}</strong></div>
+                <div class="st-card"><small>Partidas jugadas</small><strong>▶ ${s.matches}</strong></div>
+                <div class="st-card"><small>Bajas por muerte</small><strong>● ${kd2}</strong></div>
+                <div class="st-card"><small>Mejor racha</small><strong>▲ ${s.bestStreak || 0}</strong></div>`;
+            } else if (stateEl) {
+              stateEl.textContent = 'Este jugador aún no sincroniza sus partidas.';
+            }
+          })
+          .catch((err) => fail(err && err.message ? err.message : 'No se pudo cargar el perfil.'));
+      }
+    }
 
     document.getElementById('btn-insp-close').onclick = () => { modal.style.display = 'none'; };
     document.getElementById('btn-insp-add-friend').onclick = () => {

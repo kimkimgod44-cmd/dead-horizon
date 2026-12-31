@@ -270,3 +270,28 @@ export function badgeChoice(user) {
 export function setBadgeChoice(choice, user) {
   try { localStorage.setItem(user ? badgeKey(user) : (_badgeUserKey || K_BADGE_CHOICE), choice); } catch (e) {}
 }
+
+// La elección guardada en el servidor manda sobre la copia local: así la
+// insignia elegida sigue a la cuenta entre teléfonos. Solo se acepta una
+// insignia que la cuenta puede llevar (desarrollador, verificada con correo
+// verificado, o ninguna); cualquier otra respuesta se ignora.
+export async function syncBadgeFromServer(apiBase, user) {
+  let token = '';
+  try { token = localStorage.getItem('deadHorizon.authToken') || ''; } catch (e) {}
+  if (!apiBase || !token || token === 'test-local') return false;
+  try {
+    const res = await fetch(`${apiBase}/api/inventory`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store'
+    });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => ({}));
+    const badge = String(data.badge || '');
+    const allowed = badge === 'none' ||
+      (badge === 'developer' && isDeveloper(user)) ||
+      (badge === 'verified' && !isDeveloper(user) && data.verified === true);
+    if (!allowed) return false;
+    setBadgeChoice(badge, user);
+    return true;
+  } catch (e) { return false; }
+}
