@@ -1,5 +1,8 @@
-// Dead Horizon - Iconos PRO 2026 (Perplexity): respaldo para botones sin placa/icono dorado de Yumi.
-// No toca carga ni inicio de sesion, ni pisa los botones dorados con sus medidas.
+// Dead Horizon - Iconos PRO 2026 (Perplexity, paso 2): un icono por funcion.
+// Guarda de rendimiento v62.195: el original observaba characterData y escaneaba
+// TODOS los botones en cada cambio del HUD (lag) y ocultaba los <i> de las tarjetas
+// de personaje (cuerpos invisibles). Aqui solo se procesan botones nuevos, con
+// freno de 250 ms, y nunca login/carga/personajes/banners.
 (function(){
 var S='stroke="#4a2a06" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
 var G='fill="url(#g)"', D='fill="url(#d)"', R='fill="url(#r)"', W='fill="#fff8d8" fill-opacity=".75"';
@@ -74,24 +77,58 @@ var MAP=[
 [/cofre|chest|caja/,'cofre'],[/moneda|coin|oro/,'moneda'],[/radio/,'radio'],[/musica|m[uú]sica|music/,'musica'],[/sonido|audio|voz|volumen/,'sonido'],
 [/pausa|pause/,'pausa'],[/saltar cinem|skip|siguiente/,'saltar'],[/saltar|jump/,'saltar_pj'],[/recargar|reload/,'recargar'],[/correr|sprint|run/,'correr'],
 [/bloquear|block/,'bloquear'],[/golpe|heavy|atacar/,'golpe'],[/usar|use|interact|abrir/,'usar'],[/a[nñ]adir|crear|agregar|nuevo/,'mas'],
-[/volver|back|atr[aá]s/,'volver'],[/salir|abandonar|exit|menu principal|men[uú] principal/,'salir'],[/info|ayuda|help/,'info']
+[/volver|back|atr[aá]s/,'volver'],[/salir|abandonar|exit|menu principal|men[uú] principal/,'salir'],[/info|ayuda|help/,'info'],[/soporte|support/,'chat']
 ];
 var cache={};
 function uri(k){if(cache[k])return cache[k];return cache[k]='url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+DEFS+P[k]+'</svg>')+'")';}
 function norm(s){return (s||'').toLowerCase().normalize('NFC').replace(/\s+/g,' ').trim();}
-function isAuth(b){return !!(b.closest('#modal-auth')||b.closest('#screen-loading')||b.closest('#screen-boot')||b.id==='btn-login-web'||b.id==='btn-simular'||b.classList.contains('auth-tab')||b.classList.contains('auth-gh'));}
-function pick(b){var t=norm((b.id||'')+' '+(b.className&&b.className.baseVal===undefined?b.className:'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.dataset.k||'')+' '+b.textContent);
+function skip(b){
+  if(b.closest('#modal-auth,#screen-loading,#screen-boot,#dh-landing'))return true;
+  if(b.id==='btn-login-web'||b.id==='btn-simular'||b.id==='btn-skip-cinematic'||b.id==='ux-ld-skip')return true;
+  if(b.classList.contains('auth-tab')||b.classList.contains('auth-gh')||b.classList.contains('banner-opt'))return true;
+  if(b.querySelector('.char-silhouette,img,canvas,video'))return true;
+  return false;
+}
+function pick(b){var t=norm((b.id||'')+' '+(typeof b.className==='string'?b.className:'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.dataset.k||'')+' '+b.textContent);
  for(var i=0;i<MAP.length;i++)if(MAP[i][0].test(t))return MAP[i][1];return null;}
 var GL=/[\u25A0-\u25FF\u2600-\u27BF\u2B00-\u2BFF\u2190-\u21FF\u23E9-\u23FF\u2705\u274C\u2728\u00BB\uFE0F]|[\u{1F300}-\u{1FAFF}]/gu;
-function clean(b){var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n,c=[];while(n=w.nextNode())c.push(n);
- c.forEach(function(n){var v=n.nodeValue.replace(GL,'').replace(/^\s{2,}/,' ');if(v!==n.nodeValue)n.nodeValue=v;});
- b.querySelectorAll('i,.icon,.btn-icon,svg,img.old-icon').forEach(function(e){if(!e.closest('.dh-keep'))e.style.display='none';});}
-function apply(){document.querySelectorAll('button').forEach(function(b){
- if(isAuth(b)||b.dataset.dhPlate||b.dataset.dhYumi||b.classList.contains('dh-menu-plate')||b.classList.contains('dh-yumi-icon'))return;
- if(!b.classList.contains('cerrar-x'))clean(b);
- var k=pick(b);if(!k||!P[k])return;
- if(b.dataset.dhPro===k)return;b.dataset.dhPro=k;b.classList.add('dh-gold232','dh-pro-icon');
- b.style.setProperty('--dh-icon-img',uri(k));});}
-window.DH_PRO_ICONS={names:Object.keys(P),svg:function(k){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+DEFS+P[k]+'</svg>';}};
-apply();var pending=false;new MutationObserver(function(){if(pending)return;pending=true;setTimeout(function(){pending=false;apply();},120);}).observe(document.body,{childList:true,subtree:true});
+function clean(b){
+  var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n,c=[];
+  while(n=w.nextNode())c.push(n);
+  c.forEach(function(n){var v=n.nodeValue.replace(GL,'').replace(/^\s{2,}/,' ');if(v!==n.nodeValue)n.nodeValue=v;});
+  // Solo el glifo suelto de los botones del lobby; nunca siluetas ni monedas.
+  b.querySelectorAll(':scope > i').forEach(function(e){
+    if(e.classList.contains('px-ico')||e.closest('.char-silhouette'))return;
+    e.style.display='none';
+  });
+}
+function applyOne(b){
+  if(!b||b.tagName!=='BUTTON'||skip(b)||b.dataset.dhPro)return;
+  var k=pick(b);if(!k||!P[k])return;
+  if(!b.classList.contains('cerrar-x'))clean(b);
+  b.dataset.dhPro=k;b.classList.add('dh-gold232','dh-pro-icon');
+  b.style.setProperty('--dh-icon-img',uri(k));
+}
+function applyAll(){document.querySelectorAll('button').forEach(applyOne);}
+window.DH_PRO_ICONS={names:Object.keys(P),apply:applyAll,svg:function(k){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+DEFS+P[k]+'</svg>';}};
+applyAll();
+// Solo botones NUEVOS, con freno: sin characterData no se re-escanea en partida.
+var queue=new Set(),timer=0;
+function schedule(){
+  if(timer)return;
+  timer=setTimeout(function(){
+    timer=0;var list=Array.from(queue);queue.clear();list.forEach(applyOne);
+  },250);
+}
+new MutationObserver(function(records){
+  var added=false;
+  records.forEach(function(r){
+    r.addedNodes.forEach(function(node){
+      if(node.nodeType!==1)return;
+      if(node.tagName==='BUTTON'){queue.add(node);added=true;}
+      if(node.querySelectorAll)node.querySelectorAll('button').forEach(function(b){queue.add(b);added=true;});
+    });
+  });
+  if(added)schedule();
+}).observe(document.body,{childList:true,subtree:true});
 })();

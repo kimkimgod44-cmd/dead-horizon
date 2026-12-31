@@ -24,9 +24,10 @@ test('tienda nueva con datos directos: cofres, banners, equipo y armas', () => {
   assert.ok(lobby.includes('_gearItems()'));
 });
 
-test('UI PRO revertida: rompia personajes y rendimiento (v62.189)', () => {
+test('UI PRO: paso 3 fuera; paso 2 iconos solo con guarda (v62.195)', () => {
   const html = read('index.html');
-  assert.ok(!html.includes('js/ui-icons-pro.js'));
+  assert.ok(html.includes('js/ui-icons-pro.js'));
+  assert.ok(!read('js/ui-icons-pro.js').includes('characterData:true'));
   assert.ok(!html.includes('css/ui-pro-2026.css'));
   for (const f of ['js/gold-232.js', 'js/gold-icons-yumi.js', 'js/gold-menus-yumi.js']) {
     assert.ok(!html.includes(f), f);
