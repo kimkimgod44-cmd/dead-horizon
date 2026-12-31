@@ -46,7 +46,7 @@ import { Spectator } from './spectator.js';
 import { buildWorld } from './world.js';
 import { Player } from './player.js';
 import { ZombieManager } from './zombie.js';
-import { InputManager } from './input.js';
+import { InputManager, modalOpen } from './input.js';
 import { AudioSystem } from './audio.js';
 import { WeaponSystem } from './weapons.js';
 import { SpatialAudio } from './spatial-audio.js';
@@ -2340,7 +2340,7 @@ class DeadHorizon {
     // En multijugador con 2+ jugadores la partida no se detiene para nadie
     if (this.isMultiplayerMatchLocked()) {
       if (this.state === 'playing' && force !== false) {
-        this.depth3?.showToast?.('⛔ No puedes pausar: hay otro jugador en la partida', 2600);
+        this.depth3?.showToast?.('● No puedes pausar: hay otro jugador en la partida', 2600);
         if (this.audio?.noiseBurst) this.audio.noiseBurst(0.12, 220, 1.2, 0.18);
       }
       return;
@@ -5176,7 +5176,7 @@ class DeadHorizon {
       if (this._modifier === 'realistic') {
         this.damageMult = 1.6;
         document.body.classList.add('dh-realistic');
-        this.inventoryUI?.showToast('☠ MODO REALISTA: infectados más letales, sin minimapa', 4200);
+        this.inventoryUI?.showToast('● MODO REALISTA: infectados más letales, sin minimapa', 4200);
       } else if (this._modifier === 'night') {
         this._nightEternal = true;
         document.body.classList.add('dh-night-eternal');
@@ -5309,6 +5309,9 @@ class DeadHorizon {
       return;
     }
 
+    // Con modal abierto (radio/chat/caja fuerte) no se dispara ni se actúa,
+    // aunque la tecla o el dedo ya vinieran apretados al abrirlo.
+    if (modalOpen()) this.input.clearActions();
     this.buildCooldown = Math.max(0, this.buildCooldown - dt);
     this.melee.update(dt, this.input.actions.block && this.melee.active && !this.bases.buildMode);
     if (this.unarmedNow()) {

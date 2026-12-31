@@ -7,7 +7,7 @@ export function modalOpen() {
     if (document.body && document.body.dataset && document.body.dataset.dhModal) return true;
     const diag = document.getElementById('dh-diag-box');
     if (diag && diag.style.display !== 'none' && diag.offsetParent !== null) return true;
-    return !!document.querySelector('.modal.open, .modal.on, [role="dialog"]:not([hidden])');
+    return !!document.querySelector('.modal.open, .modal.on, .modal-backdrop.show, .vault-overlay:not([hidden]), #match-chat-body:not([hidden]), [role="dialog"]:not([hidden])');
   } catch (_) { return false; }
 }
 
@@ -26,7 +26,7 @@ export class InputManager {
 
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
-      if (modalOpen()) { this.actions.fire = false; this.actions.reload = false; this.actions.jump = false; return; }
+      if (modalOpen()) { this.clearActions(); return; }
       this.keys.add(e.code);
       if (e.code === 'KeyF') this.actions.fire = true;
       if (e.code === 'KeyR') this.actions.reload = true;
@@ -96,6 +96,12 @@ export class InputManager {
     this.bindJoystick();
     this.bindActions();
     this.bindCarControls();
+  }
+
+  clearActions() {
+    this.actions.fire = false; this.actions.reload = false; this.actions.jump = false;
+    this.actions.interact = false; this.actions.block = false; this.actions.sprint = false;
+    this.keys.clear();
   }
 
   bindJoystick() {
