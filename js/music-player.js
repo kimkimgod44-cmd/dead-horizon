@@ -31,7 +31,6 @@ export class MusicPlayer {
     this._playToken = 0;
     this._loadedId = null;
     this._mode = 'direct';
-    this._blobUrl = null;
     this._watchdog = null;
     this._blocked = false;
     this._userPaused = false;
@@ -88,12 +87,6 @@ export class MusicPlayer {
     if (this._watchdog) { clearTimeout(this._watchdog); this._watchdog = null; }
   }
 
-  _releaseBlob() {
-    if (this._blobUrl) {
-      try { URL.revokeObjectURL(this._blobUrl); } catch (e) { /* sin acción */ }
-      this._blobUrl = null;
-    }
-  }
 
   _absolute(src) {
     try { return new URL(src, document.baseURI).href; } catch (e) { return src; }
@@ -117,7 +110,6 @@ export class MusicPlayer {
     this._clearWatchdog();
 
     if (this._loadedId !== track.id || this.audio.error) {
-      this._releaseBlob();
       this._mode = 'direct';
       this._loadedId = track.id;
       this.audio.src = this._absolute(track.src);
