@@ -141,6 +141,7 @@ function norm(s){return (s||'').toLowerCase().normalize('NFC').replace(/\s+/g,' 
 function skip(b){
   if(b.closest('#modal-auth,#screen-loading,#screen-boot,#dh-landing'))return true;
   if(b.id==='btn-login-web'||b.id==='btn-simular'||b.id==='btn-skip-cinematic'||b.id==='ux-ld-skip')return true;
+  if(b.id==='loot-btn'||b.id==='interior-prompt'||b.id==='scope-exit'||b.id==='interact-prompt')return true;
   if(b.classList.contains('auth-tab')||b.classList.contains('auth-gh')||b.classList.contains('banner-opt'))return true;
   if(b.querySelector('.char-silhouette,img,canvas,video'))return true;
   return false;
@@ -167,7 +168,7 @@ function applyOne(b){
   var slot=b.querySelector(':scope > i:not(.px-ico)');
   if(slot&&!slot.querySelector('img,canvas')){
     slot.classList.add('dh-icon-i');
-    slot.style.backgroundImage=uri(k);
+    slot.style.setProperty('background-image',uri(k),'important');
     b.classList.add('dh-pro-icon');
     return;
   }

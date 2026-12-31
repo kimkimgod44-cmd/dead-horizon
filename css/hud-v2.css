@@ -56,7 +56,7 @@ body:has(> .screen.active) :is(#hud,#mobile-controls,#quick-use,#combo-pill,#kil
   #interact-prompt,#vitals-panel,#kill-counter,#tension-meter,#weather-chip,#stealth-hud,
   #ux-stealth,#ux-pills,#ux-quick,#ux-garage,#dh-watch,#dh-alarm,#aim-assist-ring,
   #status-hud,#ux-fx-root,#dhx-root,#eco-bar,#players-online,#distraction-hud,
-  #dhx-shelter,#btn-firemode,#sight-controls){
+  #dhx-shelter,#btn-firemode,#sight-controls,#loot-btn,#interior-prompt,#scope-exit){
   display:none !important; pointer-events:none !important;
 }
 /* Celular horizontal: fuera los duplicados (ya están en el HUD principal) */

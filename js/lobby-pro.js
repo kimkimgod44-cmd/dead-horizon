@@ -3,7 +3,8 @@
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
-  const ICONS = { 'dh-hub-btn': ['●', 'Centro'], 'dh-squad-btn': ['⚔', 'Sala'], 'dh-extras-btn': ['●', 'Ruleta'], 'dh-pass-btn': ['<img class="pass-ico" src="assets/pass-icon-t.png" alt="">', 'Pase'] };
+  const ICONS = { 'dh-hub-btn': ['●', 'Centro'], 'dh-squad-btn': ['⚔', 'Sala'], 'dh-bhist-btn': ['▤', 'Historial'] };
+  const DUPLICADOS = ['dh-shop-btn', 'dh-extras-btn', 'dh-pass-btn']; // Tienda ya esta a la izquierda; Ruleta/Pase ya son tarjetas
 
   function ensureDocks(menu) {
     let l = $('#lp-dock-l', menu), r = $('#lp-dock-r', menu);
@@ -29,6 +30,7 @@
         right.appendChild(b);
       });
     }
+    DUPLICADOS.forEach((id) => { const b = document.getElementById(id); if (b && b.style.display !== 'none') { b.style.display = 'none'; b.setAttribute('aria-hidden', 'true'); } });
     const team = document.getElementById('dh-team');
     if (team && !team.dataset.lp) {
       team.dataset.lp = '1';

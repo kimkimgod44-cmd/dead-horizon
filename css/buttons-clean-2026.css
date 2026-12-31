@@ -24,7 +24,9 @@ html .touch-btn:active,html .car-btn:active{transform:scale(.93);filter:brightne
 /* v62.200: botones TODOS sin recorte. El icono ::before solo va en botones
    de texto pelón (ver ui-icons-pro.js) y a 20px; los botones con hueco <i>
    reciben el icono dentro de ese hueco, sin empujar el texto. */
-html button.dh-gold232{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;max-width:100%;min-width:0}
+html button.dh-gold232{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;min-width:0}
+/* v62.201: nunca revivir botones ocultos (ABRIR/MIRA en lobby) */
+html button.dh-gold232[hidden]{display:none!important}
 html button.dh-gold232>*{min-width:0}
 html i.dh-icon-i{color:transparent!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;font-style:normal!important}
 #screen-menu.lobby-screen .lb-col>.lb-btn i.dh-icon-i{width:clamp(20px,4.6vh,30px)!important;height:clamp(20px,4.6vh,30px)!important;display:block!important;margin:0 auto!important;flex:0 0 auto}
