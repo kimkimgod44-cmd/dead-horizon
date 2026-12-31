@@ -6061,5 +6061,6 @@ const startDeadHorizon = () => {
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', startDeadHorizon, { once: true });
 } else {
-  startDeadHorizon();
+  // Dejar pintar la pantalla de carga antes del constructor pesado.
+  requestAnimationFrame(() => setTimeout(startDeadHorizon, 0));
 }

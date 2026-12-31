@@ -1,4 +1,4 @@
-const VERSION='dh-v62-198-botones-limpios-v2-2026-12-30';
+const VERSION='dh-v62-199-carga-ligera-2026-12-30';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
@@ -48,16 +48,13 @@ async function rangeFromCache(event, url){
 }
 
 self.addEventListener('install',(event)=>{
+  // v62.199: NO precargar CORE/ASSETS_ALL al instalar. Eran ~170 archivos
+  // con cache:'reload' + cientos de assets compitiendo con main.js en el
+  // teléfono (diagnóstico: bloqueos 236/304/283 ms y 5 s sin responder).
+  // Solo el cascarón mínimo; el resto se guarda al usarse (runtime cache).
   event.waitUntil((async()=>{
     const shell=await caches.open(CACHE);
-    await Promise.all(CORE.map((u)=>shell.add(new Request(u,{cache:'reload'})).catch(()=>null)));
-    // Guardar todo tipo de archivo que falte (imágenes, modelos, audio, iconos…)
-    const assets=await caches.open(ASSETS);
-    const missing=[];
-    for(const u of ASSETS_ALL){ if(!(await assets.match(u,{ignoreSearch:true}))) missing.push(u); }
-    let i=0;
-    const worker=async()=>{ while(i<missing.length){ const u=missing[i++]; try{ await assets.add(new Request(u,{cache:'force-cache'})); }catch(e){ /* se guarda al usarse */ } } };
-    await Promise.all([worker(),worker(),worker(),worker()]);
+    await Promise.all(['./','./index.html','./manifest.webmanifest'].map((u)=>shell.add(new Request(u,{cache:'reload'})).catch(()=>null)));
     await self.skipWaiting();
   })());
 });
@@ -87,12 +84,14 @@ self.addEventListener('fetch',(event)=>{
     // Cada versión nueva instala su propio caché, así nunca queda código viejo.
     event.respondWith(caches.open(CACHE).then(async(cache)=>{
       const cached=await cache.match(event.request,{ignoreSearch:true});
-      const refresh=fetch(event.request,{cache:'no-cache'}).then((response)=>{
+      // v62.199: sin refresco en segundo plano por archivo (duplicaba el
+      // tráfico de todo el grafo de módulos). Cada versión nueva trae su
+      // propio caché VERSION y el activate borra el anterior.
+      if(cached) return cached;
+      const fresh=await fetch(event.request).then((response)=>{
         if(response.ok) cache.put(event.request,response.clone());
         return response;
       }).catch(()=>null);
-      if(cached){ event.waitUntil(refresh); return cached; }
-      const fresh=await refresh;
       return fresh||cache.match('./index.html');
     }));
     return;

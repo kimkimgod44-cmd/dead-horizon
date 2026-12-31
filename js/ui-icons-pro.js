@@ -167,7 +167,16 @@ function applyOne(b){
 }
 function applyAll(){document.querySelectorAll('button').forEach(applyOne);}
 window.DH_PRO_ICONS={names:Object.keys(P),apply:applyAll,svg:function(k){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+DEFS+P[k]+'</svg>';}};
-applyAll();
+// v62.199: aplicar en tandas con respiro, no 233 botones de golpe al arrancar.
+(function chunked(){
+  var all=Array.from(document.querySelectorAll('button')),i=0;
+  function slice(){
+    var end=Math.min(all.length,i+40);
+    for(;i<end;i++)applyOne(all[i]);
+    if(i<all.length)(window.requestIdleCallback||function(f){setTimeout(f,16);})(slice);
+  }
+  slice();
+})();
 // Solo botones NUEVOS, con freno: sin characterData no se re-escanea en partida.
 var queue=new Set(),timer=0;
 function schedule(){

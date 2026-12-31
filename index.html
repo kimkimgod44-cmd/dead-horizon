@@ -828,7 +828,7 @@
     var script = document.createElement('script');
     script.src = path;
     if (source.hasAttribute('data-module')) script.type = 'module';
-    script.onload = function(){ loadGame(list, i + 1, 0); };
+    script.onload = function(){ setTimeout(function(){ loadGame(list, i + 1, 0); }, 0); };
     script.onerror = function(){
       if (attempt < 1) {
         loadGame(list, i, attempt + 1);
@@ -879,7 +879,7 @@
 </script>
 
 <canvas id="game-canvas"></canvas>
-<div id="build-tag">Versión 198 · botones limpios</div>
+<div id="build-tag">Versión 199 · carga ligera</div>
 <canvas id="rain-lens"></canvas>
 
 
