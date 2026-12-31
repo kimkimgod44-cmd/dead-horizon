@@ -440,6 +440,15 @@ window.__dhLobbyPrep = (go) => {
     runLobbySteps().then(go, go);
     return;
   }
+  // v249 solo pruebas: sin overlay PREPARANDO TU LOBBY (esperaba pasos pesados
+  // hasta ~86 s en GPU software); los pasos corren en segundo plano.
+  if (location.hostname.indexOf('dead-horizon-web-test') === 0) {
+    window.__dhPrepDone = true;
+    try { sessionStorage.setItem('dh.lobbyPrepDone', '1'); } catch (e) { /* sin almacenamiento */ }
+    runLobbySteps().catch(() => {});
+    go();
+    return;
+  }
   try { sessionStorage.setItem('dh.lobbyPrepDone', '1'); } catch (e) { /* sin almacenamiento */ }
   window.__dhPrepDone = true;
   const DUR = 10000;
@@ -604,9 +613,9 @@ async function claimRewardServer(payload) {
           window.__dhCoinsFetch = Date.now();
           const pick = (d, k) => { const v = d && (d[k] ?? d.state?.[k] ?? d.user?.[k] ?? d.wallet?.[k]); return Number.isFinite(Number(v)) && v != null ? Number(v) : null; };
           fetch('https://zombi-servidor.onrender.com/api/shop/state', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
-            .then((r) => r.ok ? r.json() : null).then((d) => { const v = pick(d, 'coins'); if (v != null) window.__dhServerCoins = v; const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; }).catch(() => {});
+            .then((r) => r.ok ? r.json() : null).then((d) => { const v = pick(d, 'coins'); if (v != null) window.__dhServerCoins = v; }).catch(() => {}); // v249: oro solo de /api/mail
           fetch('https://zombi-servidor.onrender.com/api/mail', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
-            .then((r) => r.ok ? r.json() : null).then((d) => { const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; const v = pick(d, 'coins'); if (v != null && window.__dhServerCoins == null) window.__dhServerCoins = v; }).catch(() => {});
+            .then((r) => r.ok ? r.json() : null).then((d) => { const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; }).catch(() => {}); // v249: monedas solo de /api/shop/state
         }
       }
     }

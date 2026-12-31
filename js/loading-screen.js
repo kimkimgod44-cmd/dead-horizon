@@ -56,7 +56,7 @@ function show() {
   if (!el) return;
   const testHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
   if (!testHost) el.style.animation = 'none';
-  else { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; setTimeout(() => { if (mode === 'match') hide(0); }, 8000); }
+  else { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'dhTestLoadHide .35s ease 8s forwards'; setTimeout(() => { if (mode === 'match') hide(0); }, 8000); } // v249: salida CSS a 8 s aunque el hilo este bloqueado
   clearTimeout(hideTimer);
   el.style.display = '';
   void el.offsetWidth;
