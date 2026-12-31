@@ -16,7 +16,8 @@ export class LobbyPreview {
     this._raf = 0;
     if (!canvas) throw new Error('Sin lienzo de vista previa');
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+      const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
+      this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isTestHost, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false, stencil: false });
       this.renderer.setClearColor(0x000000, 0);
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.scene = new THREE.Scene();
@@ -37,10 +38,25 @@ export class LobbyPreview {
       this.ok = true;
     } catch (error) {
       this.ok = false;
-      if (this.fallback) this.fallback.hidden = false;
+      if (this.fallback) { this.fallback.hidden = false; this.fallback.textContent = 'Vista 3D del personaje no disponible en este navegador.'; }
       this.canvas.style.display = 'none';
       return;
     }
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.ok = false;
+      cancelAnimationFrame(this._raf);
+      if (this.fallback) { this.fallback.hidden = false; this.fallback.textContent = 'Vista 3D pausada. Esperando recuperar WebGL…'; }
+      this.canvas.style.display = 'none';
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.ok = true;
+      if (this.fallback) this.fallback.hidden = true;
+      this.canvas.style.display = '';
+      this._resize();
+      cancelAnimationFrame(this._raf);
+      this._raf = requestAnimationFrame(this._loop);
+    });
     this.userYaw = 0; this.yawVel = 0; this.dragging = false; this.override = null; this.zoom = 1;
     this._bindDrag();
     this._resize();
@@ -101,6 +117,7 @@ export class LobbyPreview {
   }
 
   _loop(now) {
+    if (!this.ok) return;
     this._raf = requestAnimationFrame(this._loop);
     const screen = this.canvas.closest('.screen') || document.getElementById('screen-menu');
     if (!screen || !screen.classList.contains('active')) return;
@@ -133,7 +150,7 @@ export class LobbyPreview {
     } catch (error) {
       this.ok = false;
       cancelAnimationFrame(this._raf);
-      if (this.fallback) this.fallback.hidden = false;
+      if (this.fallback) { this.fallback.hidden = false; this.fallback.textContent = 'Vista 3D del personaje no disponible en este navegador.'; }
       this.canvas.style.display = 'none';
       console.warn('Vista previa 3D desactivada:', error);
     }

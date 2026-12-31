@@ -124,11 +124,44 @@ class DeadHorizon {
       }
     } catch (e) { /* usar calidad baja por defecto */ }
     const initialPreset = GRAPHICS_PRESETS[initialQuality] || GRAPHICS_PRESETS.low;
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
+    // v239 solo pruebas: en GPU por software, antialias/high-performance puede
+    // tumbar el arranque y dejar el lobby negro. Reintentos cada vez mas suaves
+    // y con lienzo nuevo si el contexto anterior quedo envenenado.
+    const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
+    if (isTestHost) {
+      const attempts = [
+        { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, stencil: false },
+        { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false, stencil: false, depth: true },
+        { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, stencil: false, depth: false, alpha: false }
+      ];
+      let lastError = null;
+      for (const opts of attempts) {
+        try { this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, ...opts }); lastError = null; break; }
+        catch (e) {
+          lastError = e;
+          const fresh = this.canvas.cloneNode(false);
+          this.canvas.replaceWith(fresh);
+          this.canvas = fresh;
+        }
+      }
+      if (!this.renderer) throw lastError || new Error('WebGL no disponible');
+      this.canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        const fb = document.getElementById('lobby-fallback');
+        if (fb) { fb.hidden = false; fb.textContent = 'Vista 3D pausada. Esperando recuperar WebGL…'; }
+      });
+      this.canvas.addEventListener('webglcontextrestored', () => {
+        const fb = document.getElementById('lobby-fallback');
+        if (fb) fb.hidden = true;
+        try { this.renderer.setSize(window.innerWidth, window.innerHeight); } catch (_) {}
+      });
+    } else {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas: this.canvas,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+    }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialPreset.dprCap || 1));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.graphics = initialPreset;
