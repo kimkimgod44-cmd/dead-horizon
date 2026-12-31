@@ -1,4 +1,4 @@
-const VERSION='dh-v62-217-sentry-payload-2026-12-31';
+const VERSION='dh-v62-218-sentry-payload-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
