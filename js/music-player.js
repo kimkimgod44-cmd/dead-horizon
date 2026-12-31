@@ -2,7 +2,7 @@ export class MusicPlayer {
   constructor(audioSystem) {
     this.audioSystem = audioSystem;
     this.audio = document.getElementById('radio-audio-element') || new Audio();
-    this.audio.preload = 'auto';
+    this.audio.preload = 'metadata';
     this.volume = 0.85;
     this.audio.volume = this.volume;
     this.currentIndex = 0;
@@ -44,7 +44,7 @@ export class MusicPlayer {
       this._clearWatchdog();
       this._blocked = false;
       this.isPlaying = true;
-      this.statusMessage = this._mode === 'blob' ? 'En emisión (modo compatible)' : 'En emisión';
+      this.statusMessage = 'En emisión';
       this.updateUI();
     });
 
@@ -67,8 +67,10 @@ export class MusicPlayer {
       console.warn('Radio audio error:', err);
       this.isPlaying = false;
       const track = this.currentTrack();
-      if (this._mode === 'direct' && track && !this._userPaused) {
-        this.playViaBlob(track, this._playToken);
+      if (track && !this._userPaused && !this._retried) {
+        this._retried = true;
+        this._loadedId = null;
+        setTimeout(() => { if (!this._userPaused) this.play(this.currentIndex); }, 1200);
         return;
       }
       const codes = { 1: 'cancelada', 2: 'error de red', 3: 'archivo dañado', 4: 'archivo no encontrado o formato no compatible' };
@@ -109,6 +111,7 @@ export class MusicPlayer {
     }
 
     this._userPaused = false;
+    if (this._loadedId !== track.id) this._retried = false;
     this._playToken += 1;
     const token = this._playToken;
     this._clearWatchdog();
@@ -125,42 +128,17 @@ export class MusicPlayer {
     this.updateUI();
     this.executePlay(token);
 
-    // Si en 4,5 s no suena, se descarga el archivo completo y se reproduce desde memoria
+    // Sin descargar la canción entera como blob (payload grande en Sentry y
+    // memoria en teléfonos modestos): el audio se transmite por rangos y
+    // solo se avisa si la red va lenta.
     this._watchdog = setTimeout(() => {
-      if (token === this._playToken && !this.isPlaying && !this._blocked && !this._userPaused && this._mode === 'direct') {
-        this.playViaBlob(track, token);
+      if (token === this._playToken && !this.isPlaying && !this._blocked && !this._userPaused) {
+        this.statusMessage = 'Cargando… (red lenta)';
+        this.updateUI();
       }
-    }, 4500);
+    }, 8000);
   }
 
-  playViaBlob(track, token) {
-    if (this._mode === 'blob' && this._loadedId === track.id && this._blobUrl) return;
-    this._mode = 'blob';
-    this._loading = true;
-    this.statusMessage = 'Cargando (modo compatible)…';
-    this.updateUI();
-    fetch(this._absolute(track.src), { cache: 'force-cache' })
-      .then((r) => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.blob();
-      })
-      .then((blob) => {
-        this._loading = false;
-        if (token !== this._playToken || this._userPaused) return;
-        this._releaseBlob();
-        this._blobUrl = URL.createObjectURL(new Blob([blob], { type: 'audio/mpeg' }));
-        this._loadedId = track.id;
-        this.audio.src = this._blobUrl;
-        this.audio.load();
-        this.executePlay(token);
-      })
-      .catch((err) => {
-        this._loading = false;
-        this.isPlaying = false;
-        this.statusMessage = 'No se pudo cargar «' + track.title + '» (' + (err && err.message ? err.message : 'sin conexión') + ')';
-        this.updateUI();
-      });
-  }
 
   executePlay(token = this._playToken) {
     try {
