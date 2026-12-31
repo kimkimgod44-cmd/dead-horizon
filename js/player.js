@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
 import { createSurvivor, setSurvivorColors } from './characters.js';
+import { updateV7Physics } from './personajes-v7.js';
 import { fixMaterials } from './detail-pack.js';
 
 export class Player {
@@ -703,6 +704,7 @@ export class Player {
 
     this.group.position.copy(this.position);
     this.animate(dt, moving, wantSprint);
+    this._physT=(this._physT||0)+dt; const _by=this.model.position.y; this.model.position.copy(this.position); this.model.position.y+=_by; this.model.rotation.y=this.group.rotation.y; updateV7Physics(this.model,dt,this._physT); this.model.position.set(0,_by,0); this.model.rotation.y=0;
     this.animateWeaponParts();
     this.crouchAmt += ((this.crouching ? 1 : 0) - this.crouchAmt) * Math.min(1, dt * 9);
     if (this.crouchAmt < 0.002) this.crouchAmt = 0;

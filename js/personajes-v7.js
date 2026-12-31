@@ -781,3 +781,56 @@ export function createV7Survivor(kind){
  R.root.userData.noRecolor=true;
  return R.root;
 }
+
+// v62.206 FISICAS: los resortes (pelo/capa/coleta/busto/ropa) existian en el
+// rig pero nadie los actualizaba: el personaje se veia rigido. Este
+// actualizador los mueve con el movimiento real del modelo + respiracion
+// + parpadeo. Barato: solo resortes ya creados, sin escaneos.
+export function updateV7Physics(root, dt, t) {
+  const parts = root && root.userData && root.userData.parts;
+  const R = parts && parts.rig;
+  if (!R || !(dt > 0)) return;
+  dt = Math.min(dt, 0.05);
+  if (!R._phys) R._phys = { px: root.position.x, py: root.position.y, pz: root.position.z, ry: root.rotation.y, vx: 0, vy: 0, vz: 0, w: 0 };
+  const P = R._phys;
+  const ivx = (root.position.x - P.px) / dt, ivy = (root.position.y - P.py) / dt, ivz = (root.position.z - P.pz) / dt;
+  let dry = root.rotation.y - P.ry; while (dry > Math.PI) dry -= Math.PI * 2; while (dry < -Math.PI) dry += Math.PI * 2;
+  const iw = dry / dt;
+  const k = Math.min(1, dt * 10);
+  P.vx += (ivx - P.vx) * k; P.vy += (ivy - P.vy) * k; P.vz += (ivz - P.vz) * k; P.w += (iw - P.w) * k;
+  P.px = root.position.x; P.py = root.position.y; P.pz = root.position.z; P.ry = root.rotation.y;
+  const sy = Math.sin(root.rotation.y), cy = Math.cos(root.rotation.y);
+  const fwd = clamp((P.vx * sy + P.vz * cy) * 0.14, -0.7, 0.7);   // avance: pelo/capa hacia atras
+  const lat = clamp((P.vx * cy - P.vz * sy) * 0.14, -0.7, 0.7);
+  const vert = clamp(P.vy * 0.10, -0.6, 0.6);
+  const spin = clamp(P.w * 0.16, -0.8, 0.8);
+  const breath = Math.sin(t * 1.7) * 0.012;
+  for (const e of R.sec) {
+    step(e.sx, soft((fwd * (e.gf || e.gx || 0.6) - vert * 0.5) * e.imp, e.lx), dt);
+    step(e.sz, soft((lat * (e.gx || 0.6) + spin * e.side * 0.7) * e.imp, e.lz), dt);
+    e.g.rotation.x = e.bx + e.sx.x;
+    e.g.rotation.z = e.bz + e.sz.x;
+  }
+  for (const b of R.bust) {
+    step(b.y, soft(-vert * 0.35 + breath * 2.2, 0.16), dt);
+    step(b.y2, soft(fwd * 0.10, 0.12), dt);
+    step(b.x, soft(lat * 0.08 + spin * 0.05 * b.side, 0.12), dt);
+    step(b.z, soft(fwd * 0.12, 0.14), dt);
+    b.g.position.set(b.bx + b.x.x, b.by + b.y.x + b.y2.x * 0.4, b.bz + b.z.x);
+  }
+  for (const j of R.jig) {
+    step(j.s, soft(-vert * j.gain + breath * j.amp, j.amp), dt);
+    j.g.position.y = j.by + j.s.x * 0.25;
+    const sc = 1 + j.s.x * j.sc * 0.35; j.g.scale.set(sc, 2 - sc > 0.6 ? 1 - j.s.x * j.sc * 0.25 : 1, sc);
+  }
+  step(R.sp.squash, soft(-vert * 0.5, 0.35), dt);
+  const sq = 1 + R.sp.squash.x * 0.06;
+  R.body.scale.set(2 - sq > 0.85 ? 1 - R.sp.squash.x * 0.03 : 1, sq, 1 - R.sp.squash.x * 0.03);
+  if (R.face && R.blink) {
+    R.blink.clock += dt;
+    if (R.blink.ph < 0 && R.blink.clock > R.blink.next) { R.blink.ph = 0; R.blink.clock = 0; R.blink.next = 2.2 + Math.random() * 2.6; }
+    let open = 1;
+    if (R.blink.ph >= 0) { R.blink.ph += dt / 0.22; if (R.blink.ph >= 1) R.blink.ph = -1; else open = 1 - Math.sin(R.blink.ph * Math.PI) * 0.92; }
+    for (const e of R.face.eyes) { if (e.lid) e.lid.scale.y = 1 + (1 - open) * 5; }
+  }
+}

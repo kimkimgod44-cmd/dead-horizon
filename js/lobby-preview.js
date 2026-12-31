@@ -1,6 +1,7 @@
 // CLONE XIT - Vista previa 3D del personaje del jugador en el lobby
 import * as THREE from 'three';
 import { createSurvivor } from './characters.js';
+import { updateV7Physics } from './personajes-v7.js';
 
 export class LobbyPreview {
   constructor(game, canvas, fallbackEl) {
@@ -116,6 +117,7 @@ export class LobbyPreview {
         this.pivot.rotation.y = this.userYaw + (this.dragging || this.yawVel || !swayOn ? 0 : Math.sin(this.t * 0.55) * 0.42);
         this.model.position.y = swayOn ? Math.sin(this.t * 1.6) * 0.012 : 0;
         if (parts && parts.torso) parts.torso.rotation.x = swayOn ? Math.sin(this.t * 1.6) * 0.015 : 0;
+        this.model.rotation.y = this.pivot.rotation.y; updateV7Physics(this.model, dt, this.t); this.model.rotation.y = 0;
       }
       if (!this._compiled) {
         // Primer dibujo: se compilan los shaders en segundo plano (sin congelar) y se dibuja al terminar
