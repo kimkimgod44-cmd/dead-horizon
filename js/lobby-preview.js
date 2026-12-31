@@ -24,9 +24,9 @@ export class LobbyPreview {
       this.camera.position.set(0, 1.08, 4.7);
       this.camera.lookAt(0, 0.94, 0);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.05;
-      this.scene.add(new THREE.HemisphereLight('#dfe8dd', '#1c211d', 0.55));
-      const key = new THREE.DirectionalLight('#fff1d6', 1.55);
+      this.renderer.toneMappingExposure = 1.3;
+      this.scene.add(new THREE.HemisphereLight('#eef4e6', '#2a2f28', 0.95));
+      const key = new THREE.DirectionalLight('#fff1d6', 2.1);
       key.position.set(2.6, 3.6, 3.4);
       this.scene.add(key);
       const rim = new THREE.DirectionalLight('#9fe870', 0.65);
@@ -96,7 +96,7 @@ export class LobbyPreview {
     if (pp && pp.foreR) pp.foreR.rotation.x = -0.18;
     this.model.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
     this.pivot.add(this.model);
-    this.characterId = character.id;
+    this.characterId = character.id; this.characterKind = kind;
   }
 
   _loop(now) {
@@ -108,13 +108,13 @@ export class LobbyPreview {
     this.last = now;
     try {
       const character = this.override || this.game.selectedCharacter;
-      if (character && character.id !== this.characterId) this._build(character);
+      if (character) { const K2={fighter_male:'leo',male_athletic:'leo',leo:'leo',soldier:'kai',tactical:'kai',kai:'kai',student_female:'elfa',female_student:'elfa',elfa:'elfa',aria:'aria'}; const k2=K2[character.gender]||K2[character.id]||K2[String(character.name||'').toLowerCase()]||'leo'; if (character.id !== this.characterId || k2 !== this.characterKind) this._build(character); }
       this.t += dt;
       if (this.model) {
         const parts = this.model.userData && this.model.userData.parts;
         if (!this.dragging) { this.userYaw += this.yawVel; this.yawVel *= 0.94; if (Math.abs(this.yawVel) < 0.0005) this.yawVel = 0; this.userYaw *= 0.995; }
         const swayOn = !(window.__uxAnim && window.__uxAnim.lobby3d === false);
-        this.pivot.rotation.y = this.userYaw + (this.dragging || this.yawVel || !swayOn ? 0 : Math.sin(this.t * 0.55) * 0.42);
+        this.pivot.rotation.y = this.userYaw + (this.dragging || this.yawVel || !swayOn ? 0 : Math.sin(this.t * 0.55) * 0.16);
         this.model.position.y = swayOn ? Math.sin(this.t * 1.6) * 0.012 : 0;
         if (parts && parts.torso) parts.torso.rotation.x = swayOn ? Math.sin(this.t * 1.6) * 0.015 : 0;
         this.model.rotation.y = this.pivot.rotation.y; updateV7Physics(this.model, dt, this.t); this.model.rotation.y = 0;

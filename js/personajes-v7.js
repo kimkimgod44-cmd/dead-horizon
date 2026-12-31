@@ -288,8 +288,8 @@ function makeRig(cfg) {
 function skinSet(base, shade, light) { return { skinM: mat(base), skinShadeM: mat(shade), skinLightM: mat(light) }; }
 
 // ================= LEO · atletico, ropa holgada =================
-const leoTee = mat(0x18181d), leoTeeD = mat(0x0d0d11), leoTeeL = mat(0x282830);
-const leoPant = mat(0x7b7b80), leoPantD = mat(0x5b5b61), leoPantL = mat(0x8f8f96);
+const leoTee = mat(0xb02a24), leoTeeD = mat(0x7c1a16), leoTeeL = mat(0xd1402f); // v220: Leo con su rojo, no gris
+const leoPant = mat(0x3d4a5c), leoPantD = mat(0x2b3542), leoPantL = mat(0x55657a);
 const cfgLeo = Object.assign({
   name: 'LEO · ATLÉTICO', camY: 2.6, scale: 1.0,
   thigh: 0.95, calf: 0.95, legX: 0.31, thighW: 0.52, thighD: 0.52, calfW: 0.48, calfD: 0.48, cuffW: 0.54, cuffD: 0.54, shoeH: 0.24,
