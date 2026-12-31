@@ -1,4 +1,4 @@
-const VERSION='dh-v62-247-codigo-red-primero-2026-12-31';
+const VERSION='dh-v62-248-head-script-reparado-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
