@@ -251,9 +251,15 @@ if (typeof document !== 'undefined' && !window.__avTipBound) {
 }
 
 const K_BADGE_CHOICE = 'dh.badgeChoice.v1';
+let _badgeUserKey = '';
+function badgeKey(user) {
+  const id = String((user && (user.playerId || user.player_id || user.id || user.nick || user.username || user.name)) || '').trim().toLowerCase();
+  return id ? K_BADGE_CHOICE + ':' + id : K_BADGE_CHOICE;
+}
 export function badgeChoice(user) {
+  _badgeUserKey = badgeKey(user);
   let saved = '';
-  try { saved = localStorage.getItem(K_BADGE_CHOICE) || ''; } catch (e) {}
+  try { saved = localStorage.getItem(_badgeUserKey) || ''; } catch (e) {}
   if (saved === 'none') return 'none';
   if (saved === 'developer' && isDeveloper(user)) return 'developer';
   if (saved === 'verified' && !isDeveloper(user) && isVerified(user)) return 'verified';
@@ -261,6 +267,6 @@ export function badgeChoice(user) {
   if (isVerified(user)) return 'verified';
   return 'none';
 }
-export function setBadgeChoice(choice) {
-  try { localStorage.setItem(K_BADGE_CHOICE, choice); } catch (e) {}
+export function setBadgeChoice(choice, user) {
+  try { localStorage.setItem(user ? badgeKey(user) : (_badgeUserKey || K_BADGE_CHOICE), choice); } catch (e) {}
 }
