@@ -146,7 +146,11 @@ export class Sights {
   // Al cambiar de arma la óptica guardada puede no valer para la nueva clase:
   // se corrige en el acto para que el zoom no se quede pegado (p. ej. 8x en escopeta).
   enforceOpticForWeapon() {
+    const cls = this.game.weapons && this.game.weapons.current ? this.game.weapons.current.class : '';
+    if (this._opticCls === cls && this._opticIds && this._opticIds.includes(this.optic)) return;
+    this._opticCls = cls;
     const ids = this.allowedOptics();
+    this._opticIds = ids;
     if (ids.length && !ids.includes(this.optic)) {
       this.optic = ids[0];
       this.zoom = Math.min(this.zoom, this.opt.zoom);
