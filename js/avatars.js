@@ -49,7 +49,7 @@ export function isDeveloper(user) {
   return DEVELOPER_NICKS.includes(nick);
 }
 export function developerBadge() {
-  return `<span class="dev-badge" title="Desarrollador de Dead Horizon"><img src="${DEV_BADGE_SRC}" alt="Desarrollador" draggable="false"><b>DESARROLLADOR</b></span>`;
+  return `<span class="dev-badge" title="Desarrollador de Dead Horizon"><img class="av-verified-img" data-badge="developer" src="${DEV_BADGE_SRC}" alt="Desarrollador" draggable="false"><b>DESARROLLADOR</b></span>`;
 }
 
 const K_AVATAR = 'cloneXit.avatar.v1';
@@ -80,7 +80,7 @@ export function avatarMarkup(id, verified = false, developer = false) {
   const a = AVATARS.find((x) => x.id === id) || AVATARS[0];
   return `<img class="av-photo" src="${a.src}" alt="${a.label}" draggable="false">` +
     `<img class="av-frame" src="${FRAME_SRC}" alt="" draggable="false">` +
-    (developer ? `<img class="av-verified-img av-corner dev-corner" src="${DEV_BADGE_SRC}" alt="Desarrollador" draggable="false">` : verified ? `<img class="av-verified-img av-corner" src="${VERIFIED_SRC}" alt="Cuenta verificada" draggable="false">` : '');
+    (developer ? `<img class="av-verified-img av-corner dev-corner" data-badge="developer" src="${DEV_BADGE_SRC}" alt="Desarrollador" draggable="false">` : verified ? `<img class="av-verified-img av-corner" data-badge="verified" src="${VERIFIED_SRC}" alt="Cuenta verificada" draggable="false">` : '');
 }
 
 export function paintAvatar(el, id, opts = {}) {
@@ -145,7 +145,7 @@ export function isVerified(user) {
 }
 
 export function verifiedBadge(title = 'Cuenta verificada') {
-  return `<img class="av-verified-img" src="${VERIFIED_SRC}" alt="${title}" draggable="false">`;
+  return `<img class="av-verified-img" data-badge="verified" src="${VERIFIED_SRC}" alt="${title}" draggable="false">`;
 }
 
 // El servidor debe responder GET /api/verified -> { ids: ["CX-..."], nicks: ["apodo"] }
@@ -174,6 +174,7 @@ export function fillChatLine(div, name, text) {
     badge.className = 'av-verified-img chat-badge';
     badge.src = dev ? DEV_BADGE_SRC : VERIFIED_SRC;
     badge.alt = dev ? 'Desarrollador' : 'Cuenta verificada';
+    badge.dataset.badge = dev ? 'developer' : 'verified';
     badge.draggable = false;
     div.appendChild(badge);
   }
@@ -218,7 +219,13 @@ function showTip(badge) {
   const tip = document.createElement('div');
   tip.className = 'av-tip';
   tip.setAttribute('role', 'tooltip');
-  tip.innerHTML = '<b>Cuenta verificada</b><span>Este jugador fue verificado por la administración del juego.</span>';
+  // La insignia de desarrollador comparte clase con la de verificado: el texto
+  // del tooltip debe salir del tipo real de insignia, no siempre "verificada".
+  const dev = badge.dataset.badge === 'developer' || badge.classList.contains('dev-corner') ||
+    /dev-badge/.test(badge.getAttribute('src') || '') || badge.alt === 'Desarrollador';
+  tip.innerHTML = dev
+    ? '<b>Desarrollador</b><span>Este jugador es desarrollador de Dead Horizon.</span>'
+    : '<b>Cuenta verificada</b><span>Este jugador fue verificado por la administración del juego.</span>';
   document.body.appendChild(tip);
   _tip = tip;
   _tipBadge = badge;
