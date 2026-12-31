@@ -22,3 +22,26 @@ test('soporte cubre cuenta, baneo, compra, error y reporte', () => {
   }
   assert.match(support, /Nunca compartas tu contraseña/);
 });
+
+test('soporte: captura adjunta con vista previa y compartir', () => {
+  assert.match(support, /dh-sup-file/);
+  assert.match(support, /accept="image\/\*"/);
+  assert.match(support, /dh-sup-preview/);
+  assert.match(support, /Capturar pantalla del juego/);
+  assert.match(support, /navigator\.canShare/);
+  assert.match(support, /Captura adjunta:/);
+});
+
+test('soporte: estado del servidor en vivo', () => {
+  assert.match(support, /ESTADO DEL SERVIDOR/);
+  assert.match(support, /\/api\/health/);
+  assert.match(support, /maxPlayers/);
+  assert.match(support, /Estado del servidor:/);
+});
+
+test('soporte: preguntas frecuentes completas', () => {
+  assert.match(support, /PREGUNTAS FRECUENTES/);
+  for (const q of ['¿Cómo gano monedas?', 'sala con código', 'Olvidé mi contraseña', 'servidor dice que está lleno']) {
+    assert.ok(support.includes(q), q);
+  }
+});
