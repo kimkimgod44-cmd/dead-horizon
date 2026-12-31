@@ -40,7 +40,8 @@ export function initLobbyFF(game) {
   setInterval(paint, 3000); paint();
   setInterval(() => document.body.classList.toggle('dh-playing', game.state === 'playing'), 300);
 
-  // ---- Selector de mapa ----
+  // ---- Selector de mapa (fuera en la web de prueba) ----
+  if (window.__DH_TEST_NO_MAPS_MODES) return;
   const roomMap = () => activeMap();
   const cur = () => MAPS.find((m) => m.id === activeMap()) || MAPS[0];
   const btn = document.createElement('button');

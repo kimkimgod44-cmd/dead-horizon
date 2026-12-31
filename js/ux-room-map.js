@@ -5,6 +5,7 @@ const NAMES = { original: 'Mundo original', nexterra: 'Nexterra', isla: 'Isla De
 export const mapName = (id) => NAMES[id] || id;
 
 export function initRoomMap(game) {
+  if (window.__DH_TEST_NO_MAPS_MODES) return;
   const mp = game.multiplayer;
   if (!mp || mp._roomMapBound) return;
   mp._roomMapBound = true;

@@ -664,6 +664,7 @@ async function claimRewardServer(payload) {
 
 // Selector Solo / Duo / Escuadron en el lobby
 (function dhTeamSize() {
+  if (window.__DH_TEST_NO_MAPS_MODES) return;
   const iv = setInterval(() => {
     const menu = document.getElementById('screen-menu');
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-team')) return;

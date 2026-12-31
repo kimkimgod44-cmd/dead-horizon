@@ -16,6 +16,14 @@
 if(location.hostname.indexOf('dead-horizon-web-test')===0){
   document.querySelector('link[rel="manifest"]').href='manifest-test.webmanifest';
   document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='icons/icon-test.svg';});
+  /* Web de prueba sin mapas ni modos (Yumi): se creara otro mapa despues.
+     Solo este dominio; la principal conserva todo. */
+  window.__DH_TEST_NO_MAPS_MODES=true;
+  document.documentElement.classList.add('dh-test-no-maps-modes');
+  try{['cloneXit.map.v1','dh.mode','dh.mod','dh.endless','dh.teamSize'].forEach(function(k){localStorage.removeItem(k);});}catch(e){}
+  var st=document.createElement('style');
+  st.textContent='.dh-test-no-maps-modes #btn-game-modes,.dh-test-no-maps-modes #gm-modal,.dh-test-no-maps-modes #lb-map-btn,.dh-test-no-maps-modes #lb-map-modal,.dh-test-no-maps-modes #lp-match,.dh-test-no-maps-modes #dh-team,.dh-test-no-maps-modes .mode-card,.dh-test-no-maps-modes #lobby-room-mapcard,.dh-test-no-maps-modes .room-status-bar>div:has(#lobby-room-map),.dh-test-no-maps-modes .room-status-bar>div:has(#lobby-room-mode){display:none!important}';
+  document.head.appendChild(st);
 }
 </script>
 <title>DEAD HORIZON — APOCALYPSE ZERO</title>
@@ -886,7 +894,7 @@ if(location.hostname.indexOf('dead-horizon-web-test')===0){
 </script>
 
 <canvas id="game-canvas"></canvas>
-<div id="build-tag">Versión 207 · icono página de prueba</div>
+<div id="build-tag">Versión 208 · prueba sin mapas ni modos</div>
 <canvas id="rain-lens"></canvas>
 
 

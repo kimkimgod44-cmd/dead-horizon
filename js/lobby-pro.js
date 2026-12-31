@@ -56,6 +56,7 @@
   const SIZES = ['1 jugador', '2 jugadores', '4 jugadores'];
 
   function buildMatch(dockR) {
+    if (window.__DH_TEST_NO_MAPS_MODES) return;
     if (document.getElementById('lp-match')) return;
     const mapBtn = document.getElementById('lb-map-btn');
     const team = document.getElementById('dh-team');

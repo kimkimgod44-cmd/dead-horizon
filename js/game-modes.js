@@ -70,4 +70,4 @@ function addEntry() {
   row.insertBefore(b, row.firstChild);
 }
 
-addEntry();
+if (!window.__DH_TEST_NO_MAPS_MODES) addEntry();
