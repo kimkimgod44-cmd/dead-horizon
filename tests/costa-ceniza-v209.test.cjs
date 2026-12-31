@@ -7,5 +7,5 @@ assert(m.includes('"costa-ceniza"')&&m.includes('Santa Aurelia')&&m.includes('Re
 const d=fs.readFileSync('js/costa-ceniza-data.js','utf8');
 assert(d.includes('149 lugares')||d.includes('Costa Ceniza'));
 assert(fs.existsSync('assets/maps/costa-ceniza_ground.svg'));
-assert(fs.readFileSync('index.html','utf8').includes('Versión 209'));
+assert(fs.readFileSync('index.html','utf8').includes('Versión 210'));
 console.log('costa-ceniza v209 ok');
