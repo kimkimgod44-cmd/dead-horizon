@@ -2196,7 +2196,7 @@ export class LobbySystem {
         this._serverShopState = { ...this._serverShopState, coins: result.coins, owned: [...new Set([...this._serverShopState.owned, result.itemId])] };
         this._paintServerShopBalance(result.coins);
         if (!it.activate()) throw new Error('Compra confirmada, pero el equipo no pudo activarse localmente. Vuelve a abrir el inventario.');
-        this._renderGear();
+        this._renderGear(); this._renderShopView();
         this.game?.depth3?.showToast?.(it.msg, 4000);
       } catch (err) {
         if (this.game?.auth?.token === purchaseToken) {

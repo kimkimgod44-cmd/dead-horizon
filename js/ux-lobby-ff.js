@@ -46,7 +46,7 @@ export function initLobbyFF(game) {
   const cur = () => MAPS.find((m) => m.id === activeMap()) || MAPS[0];
   const btn = document.createElement('button');
   btn.id = 'lb-map-btn'; btn.type = 'button';
-  const label = () => { const inRoom = !!(game.multiplayer && game.multiplayer.currentRoom); btn.textContent = `◎ ${cur().name}${inRoom ? ' · SALA' : ''}`; };
+  const label = () => { const inRoom = !!(game.lobby && game.lobby.mode === 'multiplayer' && game.lobby.activeRoom && game.multiplayer && game.multiplayer.isConnected && game.multiplayer.currentRoom); btn.textContent = `◎ ${cur().name}${inRoom ? ' · SALA' : ''}`; };
   label(); menu.appendChild(btn);
   const modal = document.createElement('div');
   modal.id = 'lb-map-modal';

@@ -169,6 +169,7 @@ export function buildCostaCeniza(THREE, scene, streaming, terrainH, isWaterAt, S
         const by = terrainH(bx, bz);
         const w = 6 + hash(p.id + 'w' + i) * 7, d = 6 + hash(p.id + 'd' + i) * 7;
         const bh = (p.tipo === 'ciudad' ? 9 : 5) + hash(p.id + 'h' + i) * (p.tipo === 'ciudad' ? 17 : 7);
+        addBox(bx, by - 2.2, bz, w + 0.4, 4.4, d + 0.4, yaw + i * 0.35, wall);
         addBox(bx, by + bh / 2 - 0.4, bz, w, bh, d, yaw + i * 0.35, wall);
         cones.push({ x: bx, y: by + bh + 1.1, z: bz, sx: w * 0.78, sy: 2.6, sz: d * 0.78, yaw: yaw + i * 0.35 + Math.PI / 4, color: roof });
         // Todos los edificios del lugar colisionan, no solo el primero.
@@ -205,11 +206,12 @@ export function buildCostaCeniza(THREE, scene, streaming, terrainH, isWaterAt, S
         cyls.push({ x: x + ox, y: SEA_LEVEL - 1.4, z: z + oz, sx: 0.5, sy: 4.4, sz: 0.5, yaw: 0, color: [0.30, 0.24, 0.18] });
       }
       if (torre) {
-        cyls.push({ x, y: y + 7, z, sx: 2.6, sy: 14, sz: 2.6, yaw: 0, color: tone([0.62, 0.58, 0.50], h2) });
+        cyls.push({ x, y: y + 5, z, sx: 2.6, sy: 18, sz: 2.6, yaw: 0, color: tone([0.62, 0.58, 0.50], h2) });
         addCollider(x, z, 2.9, 2.9, y - 0.5, y + 14);
         cones.push({ x, y: y + 15.4, z, sx: 3.2, sy: 3, sz: 3.2, yaw: 0, color: [0.55, 0.18, 0.12] });
       } else {
         const w = 8 + h2 * 8, d = 8 + h3 * 8, bh = 5 + h1 * 8;
+        addBox(x, y - 2.2, z, w + 0.4, 4.4, d + 0.4, yaw, wall);
         addBox(x, y + bh / 2 - 0.4, z, w, bh, d, yaw, wall);
         cones.push({ x, y: y + bh + 1.2, z, sx: w * 0.78, sy: 2.8, sz: d * 0.78, yaw: yaw + Math.PI / 4, color: roof });
         // También en el agua (sobre pilotes): el edificio es sólido igual.

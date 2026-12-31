@@ -288,15 +288,16 @@ export class ZombieManager {
     return false;
   }
 
-  kill(zombie, headshot = false) {
+  kill(zombie, headshot = false, credit = true) {
     if (zombie.state === 'dead') return;
     zombie.state = 'dead';
     zombie.deadTimer = 0;
     zombie.headLost = headshot;
     if (headshot) zombie.model.userData.parts.head.visible = false;
-    this.kills++;
+    const credited = !(typeof window !== 'undefined' && window.__DH_TEST_NO_MAPS_MODES && credit === false);
+    if (credited) this.kills++;
     if (this.audio && this.audio.zombieDeath) this.audio.zombieDeath();
-    if (this.game && this.game.skills) this.game.skills.onKill(headshot);
+    if (credited && this.game && this.game.skills) this.game.skills.onKill(headshot);
     if (this.game && this.game.status) this.game.status.onHurt(1);
     if (zombie.type === 'bloater' && !zombie.exploded) this.explodeBloater(zombie);
     if (zombie.config.screams && !zombie.screamed) {
@@ -327,7 +328,7 @@ export class ZombieManager {
     for (const other of this.zombies) {
       if (other === zombie || other.state === 'dead') continue;
       const d = Math.hypot(other.model.position.x - pos.x, other.model.position.z - pos.z);
-      if (d < R) this.damage(other, Math.round(140 * (1 - d / R)) + 20, { stagger: 1.4 });
+      if (d < R) this.damage(other, Math.round(140 * (1 - d / R)) + 20, { stagger: 1.4, credit: false });
     }
     if (this.emitNoise) this.emitNoise(pos.clone(), 40, 3, 'explosion');
   }
@@ -360,7 +361,7 @@ export class ZombieManager {
     zombie.staggerTimer = Math.max(zombie.staggerTimer, (info.stagger || 0) * staggerScale);
     if (info.bleed > 0) {
       zombie.bleedDps = Math.max(zombie.bleedDps, info.bleed);
-      zombie.bleedTime = Math.max(zombie.bleedTime, 3.4);
+      zombie.bleedTime = Math.max(zombie.bleedTime, 3.4); zombie._bleedCredit = info.credit !== false;
     }
 
     let dismembered = false;
@@ -373,7 +374,7 @@ export class ZombieManager {
     }
 
     const killed = zombie.health <= 0;
-    if (killed) this.kill(zombie, info.zone === 'head');
+    if (killed) this.kill(zombie, info.zone === 'head', info.credit !== false);
     else if (this.onHurt) this.onHurt(zombie, { dismembered, zone: info.zone, damage: actual });
     return { killed, damage: actual, dismembered };
   }
@@ -813,7 +814,7 @@ export class ZombieManager {
           z.health = Math.max(0, z.health - bleedDps * frameTime);
         }
         if (z.health <= 0) {
-          this.kill(z, false);
+          this.kill(z, false, z._bleedCredit !== false);
           continue;
         }
         if (z.bleedTime <= 0) z.bleedDps = 0;

@@ -1,4 +1,5 @@
-import { terrainH } from './terrain.js';
+import { terrainH, activeMap } from './terrain.js';
+const spawnY = () => (activeMap() === 'costa-ceniza' ? terrainH(0, 16) : 0);
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
@@ -16,7 +17,7 @@ export class Player {
     this.group.add(this.model);
     scene.add(this.group);
 
-    this.position = new THREE.Vector3(0, 0, 16);
+    this.position = new THREE.Vector3(0, spawnY(), 16);
     this.group.position.copy(this.position);
     this.velocityY = 0;
     this.grounded = true;
@@ -273,7 +274,7 @@ export class Player {
   }
 
   reset() {
-    this.position.set(0, 0, 16);
+    this.position.set(0, spawnY(), 16);
     this.group.position.copy(this.position);
     this.health = CONFIG.maxHealth + (this.bonusHealth || 0);
     this.stamina = CONFIG.maxStamina + (this.bonusStamina || 0);

@@ -1,6 +1,6 @@
 // CLONE XIT - Gestor de vehículos: 21 modelos, suspensión por rueda, colisiones, daño, fuego y explosión
 import { potholeHit } from './world-props.js';
-import { terrainH } from './terrain.js';
+import { terrainH, activeMap } from './terrain.js';
 import * as THREE from 'three';
 import { SuspensionBody, CarDynamics } from './vehicle-physics.js';
 import { CAR_SPECS, buildCar, disposeCar } from './car-models.js';
@@ -69,6 +69,7 @@ export class VehicleManager {
       used: false, burning: false, exploded: false, fireTimer: 0, steerVis: 0, smoke: null, flame: null, impactCd: 0, sleepTimer: 0
     };
     this.vehicles.push(v);
+    if (activeMap() === 'costa-ceniza') v.susp.ride = terrainH(group.position.x, group.position.z);
     this._applyPose(v, 0);
     return v;
   }
@@ -145,6 +146,7 @@ export class VehicleManager {
       if (Number.isFinite(fuel)) v.fuel = clamp(fuel, 0, 100);
       if (Number.isFinite(health)) v.health = clamp(health, 0, 100);
       v.speed = 0;
+      if (activeMap() === 'costa-ceniza') v.susp.ride = terrainH(v.group.position.x, v.group.position.z);
       this._applyPose(v, 0);
     });
   }

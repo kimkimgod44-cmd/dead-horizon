@@ -155,6 +155,7 @@ class DeadHorizon {
     this.clock = new THREE.Clock();
     this.state = 'boot';
     this.selectedCharacter = CHARACTERS[0];
+    if (window.__DH_TEST_NO_MAPS_MODES) { try { this.selectedCharacter = CHARACTERS.find((c) => c.id === localStorage.getItem('dh.test.character.v1')) || CHARACTERS[0]; } catch (e) {} }
     this.duoAlertSound = true;
     this.duoAlertDist = 60;
     try { const dd = parseInt(localStorage.getItem('deadHorizon.duoAlertDist'), 10); if (dd >= 10 && dd <= 300) this.duoAlertDist = dd; } catch (e) { /* sin almacenamiento */ }
@@ -400,7 +401,7 @@ class DeadHorizon {
       this.inventoryUI.showToast(`Entraste en ${shelter.name}. Zona segura y de construcción.`, 2600);
     };
     this.bases.onTurretHit = (zombie, damage) => {
-      this.zombies.damage(zombie, damage, { zone: 'torso' });
+      this.zombies.damage(zombie, damage, { zone: 'torso', credit: false });
     };
     this.bases.onMineBlast = (at) => {
       if (this.effects && this.effects.bloodBurst) {
@@ -477,7 +478,11 @@ class DeadHorizon {
     this.setupFpsPanel();
     try {
       const storedQuality = localStorage.getItem('deadHorizon.graphicsQuality');
-      this.applyGraphicsQuality(storedQuality || 'standard');
+      const gl = this.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+      const software = location.hostname.indexOf('dead-horizon-web-test') === 0 && /swiftshader|llvmpipe|software/i.test(gpu);
+      this.applyGraphicsQuality(software ? 'ultraopt' : (storedQuality || 'standard'));
     } catch (error) {
       this.applyGraphicsQuality('low');
     }
@@ -1736,11 +1741,12 @@ class DeadHorizon {
     grid.innerHTML = '';
     CHARACTERS.forEach((character, index) => {
       const card = document.createElement('button');
-      card.className = 'char-card' + (index === 0 ? ' selected' : '');
+      card.className = 'char-card' + (character.id === this.selectedCharacter.id ? ' selected' : '');
       card.style.setProperty('--accent', character.accent);
       card.style.setProperty('--shirt', character.shirt);
       card.style.setProperty('--pants', character.pants);
       card.style.setProperty('--skin', character.skin);
+      card.style.setProperty('--hair', character.hairColor);
       card.innerHTML = `
         <span class="char-tag">${character.role.toUpperCase()}</span>
         <div class="char-silhouette">
@@ -1754,11 +1760,12 @@ class DeadHorizon {
         document.querySelectorAll('.char-card').forEach((c) => c.classList.remove('selected'));
         card.classList.add('selected');
         this.selectedCharacter = character;
+        if (window.__DH_TEST_NO_MAPS_MODES) { try { localStorage.setItem('dh.test.character.v1', character.id); } catch (e) {} }
         document.getElementById('character-desc').textContent = character.desc;
       });
       grid.appendChild(card);
     });
-    document.getElementById('character-desc').textContent = CHARACTERS[0].desc;
+    document.getElementById('character-desc').textContent = this.selectedCharacter.desc;
   }
 
   setupResponsive() {
@@ -2152,6 +2159,7 @@ class DeadHorizon {
     if (this.professions) this.professions.applyTo(this.player, this.inventory);
     this._shopApplied = false; this._statFingerprint = null;
     try { applyShopLoadout(); applyShopToMatch(this); } catch (e) { /* tienda */ }
+    if (window.__DH_TEST_NO_MAPS_MODES && this.player && this.player.setCharacter) this.player.setCharacter({ gender: this.selectedCharacter.gender, hairColor: this.selectedCharacter.hairColor, shirt: this.selectedCharacter.shirt, pants: this.selectedCharacter.pants, skin: this.selectedCharacter.skin, accent: this.selectedCharacter.accent });
     this.renderLoadDuoPerks();
     this._profileTimer = 0;
     this.fade.classList.add('on');
@@ -5615,7 +5623,7 @@ class DeadHorizon {
       if (!mp.isRoomHost || !hit || !hit.id) return;
       const zombie = this.zombies.zombies.find((z) => z.id === hit.id);
       if (!zombie || zombie.state === 'dead') return;
-      this.zombies.damage(zombie, Math.min(4000, Number(hit.amount) || 0), hit.head ? { zone: 'head' } : { zone: 'torso' });
+      this.zombies.damage(zombie, Math.min(4000, Number(hit.amount) || 0), hit.head ? { zone: 'head', credit: false } : { zone: 'torso', credit: false });
     });
     mp.on('horde_state', (data) => {
       if (!data || mp.isRoomHost) return;

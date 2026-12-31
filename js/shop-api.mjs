@@ -45,7 +45,8 @@ export async function getShopState(options) {
       typeof data.banner !== 'string' || typeof data.dailyClaimedToday !== 'boolean') {
     throw new Error('El servidor devolvió un estado de tienda no válido.');
   }
-  return { coins: data.coins, owned: [...data.owned], banner: data.banner, dailyClaimedToday: data.dailyClaimedToday };
+  const owned = data.owned.map((id) => id.replace(/^(?:banner|gear|equipment):/, ''));
+  return { coins: data.coins, owned, banner: data.banner.replace(/^banner:/, ''), dailyClaimedToday: data.dailyClaimedToday };
 }
 
 export async function buyShopItem(itemId, options) {

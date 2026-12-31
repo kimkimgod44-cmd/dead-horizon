@@ -294,7 +294,7 @@ function facadeGeometry(w, h, d) {
 
 function makeBuilding(x, z, w, d, h, tone, lowDetail = false) {
   const lod = new THREE.LOD();
-  lod.position.set(x, 0, z);
+  lod.position.set(x, COSTA ? terrainH(x, z) : 0, z);
   const detailed = new THREE.Group();
 
   const wallMat = getFacadeMaterial(tone);
@@ -305,6 +305,10 @@ function makeBuilding(x, z, w, d, h, tone, lowDetail = false) {
   body.castShadow = true;
   body.receiveShadow = true;
   detailed.add(body);
+  if (COSTA) {
+    const skirt = new THREE.Mesh(UNIT_BOX, getMaterial('foundation', () => new THREE.MeshStandardMaterial({ color: '#5c6159', roughness: 0.96 })));
+    skirt.scale.set(w + 0.4, 7, d + 0.4); skirt.position.y = -3.45; detailed.add(skirt);
+  }
 
   const roofMat = getMaterial('roof', () => new THREE.MeshStandardMaterial({ color: '#1b211f', roughness: 0.95 }));
   const roof = new THREE.Mesh(ROOF_BOX, roofMat);
@@ -667,6 +671,7 @@ function buildZoneKind(name, g, streaming) {
   // En Costa Ceniza el grupo va sobre el terreno: la colisión parte de ahí, no de y=0,
   // o en las lomas la caja quedaba bajo los pies y se atravesaba el objeto.
   const baseY = COSTA ? g.position.y : 0;
+  if (COSTA) zoneBox(g, 38, 10, 38, ZONE_MAT.concrete, 0, -10, 0);
   const zc = (lx, lz, w, d, h) => { if (COSTA) zoneCollider(streaming, g.position.x + lx, g.position.z + lz, w, d, h, baseY); };
   if (n.includes('torre') || n.includes('centro')) {
     zoneBox(g, 22, 70, 22, ZONE_MAT.concrete, 0, 0, 0);

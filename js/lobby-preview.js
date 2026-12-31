@@ -74,7 +74,6 @@ export class LobbyPreview {
       this.pivot.remove(this.model);
       this.model.traverse((o) => {
         if (o.geometry && o.geometry.dispose) o.geometry.dispose();
-        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose && m.dispose());
       });
     }
     // v62.200: SIEMPRE Leo/Kai/Aria/Elfa (modelos v7 de Yumi), también si
@@ -109,7 +108,7 @@ export class LobbyPreview {
     this.last = now;
     try {
       const character = this.override || this.game.selectedCharacter;
-      if (character) { const K2={fighter_male:'leo',male_athletic:'leo',leo:'leo',soldier:'kai',tactical:'kai',kai:'kai',student_female:'elfa',female_student:'elfa',elfa:'elfa',aria:'aria'}; const k2=K2[character.gender]||K2[character.id]||K2[String(character.name||'').toLowerCase()]||'leo'; if (character.id !== this.characterId || k2 !== this.characterKind) this._build(character); }
+      if (character) { const K2={fighter_male:'leo',male_athletic:'leo',leo:'leo',soldier:'kai',tactical:'kai',kai:'kai',student_female:'elfa',female_student:'elfa',elfa:'elfa',aria:'aria'}; const k2=K2[character.gender]||K2[character.id]||K2[String(character.name||'').toLowerCase()]||'leo'; const sig=[character.id,k2,character.hairColor,character.shirt,character.pants,character.skin,character.accent].join('|'); if (sig !== this._sig) { this._sig=sig; this._build(character); } }
       this.t += dt;
       if (this.model) {
         const parts = this.model.userData && this.model.userData.parts;

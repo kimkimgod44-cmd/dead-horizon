@@ -89,7 +89,7 @@ export function applyStats(game) {
 export function applyShopToMatch(game) {
   const owned = getOwned();
   if (!game || !game.player) return;
-  const skin = SKIN_PRIORITY.find((s) => owned.includes(s));
+  const skin = (typeof window !== 'undefined' && window.__DH_TEST_NO_MAPS_MODES) ? null : SKIN_PRIORITY.find((s) => owned.includes(s));
   if (skin && game.player.setColors) {
     game.player.setColors(SKIN_COLORS[skin]);
   }

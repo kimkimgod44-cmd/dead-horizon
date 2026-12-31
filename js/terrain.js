@@ -38,7 +38,6 @@ const DH_TEST = typeof location !== 'undefined' && location.hostname.indexOf('de
 // Sin esto la base (construida plana) quedaba enterrada bajo el relieve de Costa Ceniza.
 const SHELTER_FLATTEN = DH_TEST ? [
   { x: 0, z: 16, y: 2.22, r: 34 },
-  { x: 24, z: 24, y: 1.74, r: 15 },
   { x: -132, z: 96, y: 0.28, r: 15 },
   { x: 176, z: -72, y: 3.85, r: 15 }
 ] : [];
