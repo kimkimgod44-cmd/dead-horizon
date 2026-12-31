@@ -133,7 +133,15 @@ export class Sights {
     return true;
   }
   cycleOptic() {
-    const ids = Object.keys(OPTICS).filter((k) => !this.isLocked(k));
+    let ids = Object.keys(OPTICS).filter((k) => !this.isLocked(k));
+    if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) {
+      // Miras correctas por clase: escopeta sin óptica telescópica, pistola sin 8x
+      const cls = this.game.weapons && this.game.weapons.current ? this.game.weapons.current.class : '';
+      if (cls === 'Escopeta') ids = ids.filter((k) => ['iron', 'reddot', 'holo'].includes(k));
+      else if (cls === 'Pistola') ids = ids.filter((k) => ['iron', 'reddot', 'holo', 'scope2'].includes(k));
+      else if (cls === 'Subfusil') ids = ids.filter((k) => !['scope8', 'grid', 'mildot'].includes(k));
+      if (!ids.includes(this.optic)) this.optic = ids[0];
+    }
     this.setOptic(ids[(ids.indexOf(this.optic) + 1) % ids.length]);
     this.toast(`◎ ${this.opt.name} · ${this.opt.zoom}×`);
   }

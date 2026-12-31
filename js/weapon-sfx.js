@@ -52,18 +52,38 @@ export function initWeaponSfx(game) {
     o.connect(g).connect(out());
     o.start(t); o.stop(t + dur + 0.03);
   };
+  const ES_PRUEBA = typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test');
+  let sharedNoise = null;
   const noise = (dur, cutoff, vol, delay = 0, type = 'lowpass') => {
     const c = ensure(); if (!c) return;
     const t = c.currentTime + delay;
-    const len = Math.max(1, Math.floor(c.sampleRate * dur));
-    const buf = c.createBuffer(1, len, c.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    let buf;
+    if (ES_PRUEBA) {
+      // Buffer de ruido compartido y reusado: disparar no asigna memoria (4 GB)
+      if (!sharedNoise || sharedNoise.sampleRate !== c.sampleRate) {
+        sharedNoise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+        const d = sharedNoise.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.35 * w) / 1.35; d[i] = (w * 0.72 + last * 0.9); }
+      }
+      buf = sharedNoise;
+    } else {
+      const len = Math.max(1, Math.floor(c.sampleRate * dur));
+      buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
     const src = c.createBufferSource(); src.buffer = buf;
+    if (ES_PRUEBA) src.playbackRate.value = 0.92 + Math.random() * 0.16;
     const f = c.createBiquadFilter(); f.type = type; f.frequency.value = Math.max(80, cutoff);
-    const g = c.createGain(); g.gain.value = vol;
+    const g = c.createGain();
+    if (ES_PRUEBA) {
+      // Envolvente real: ataque instantáneo y caída exponencial, no corte seco
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0008, vol * 0.02), t + dur);
+    } else g.gain.value = vol;
     src.connect(f).connect(g).connect(out());
-    src.start(t);
+    src.start(t, ES_PRUEBA ? Math.random() * 0.5 : 0, dur + 0.05);
   };
   const click = (f, vol = 0.09, dur = 0.05, type = 'square', delay = 0) => tone(type, f, f * 0.35, dur, vol, delay);
 
@@ -84,6 +104,12 @@ export function initWeaponSfx(game) {
     if (v.ring > 0.55) tone('sine', 1500 + v.ring * 1400, 600, 0.05, 0.05 * v.vol, 0.004);
     if (p.pump) setTimeout(() => { click(900 * v.pitch, 0.09, 0.05); click(520 * v.pitch, 0.08, 0.06, 'square', 0.07); }, 330);
     if (p.bolt) setTimeout(() => { click(700 * v.pitch, 0.1, 0.06); click(1200 * v.pitch, 0.09, 0.04, 'square', 0.12); click(800 * v.pitch, 0.09, 0.05, 'square', 0.25); }, 520);
+    if (ES_PRUEBA) {
+      // Capas que faltaban: chasquido mecánico del ciclo y casquillo al caer
+      click(2400 * v.pitch, 0.045, 0.025, 'square', 0.045);
+      click(3100 * v.pitch, 0.03, 0.04, 'sine', 0.38 + v.ring * 0.25);
+      tone('sine', 46 * v.pitch, 26, 0.16, 0.16 * v.vol, 0.005);
+    }
     const fog = game.environment && game.environment.weather === 'fog';
     const e = p.echo * (fog ? 2 : 1);
     noise(0.25 + p.echo, 700, e, 0.13);

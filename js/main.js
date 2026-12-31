@@ -189,6 +189,8 @@ class DeadHorizon {
     this.cinematicTime = 0;
     this.minimap = document.getElementById('minimap');
     this.mapCtx = this.minimap ? this.minimap.getContext('2d') : null;
+    this.costaMap = null; // solo web de prueba: lugares/ríos/conexiones de Costa Ceniza en los mapas
+    if (activeMap() === 'costa-ceniza') import('./costa-ceniza-places.js').then((m) => { this.costaMap = m; }).catch(() => {});
 
     this.audio = new AudioSystem();
     this.music = new CombatMusic(this.audio);
@@ -2773,6 +2775,39 @@ class DeadHorizon {
     this.camera.lookAt(look);
   }
 
+  drawCostaMap(ctx, toMap, size, labels) {
+    const m = this.costaMap; if (!m) return;
+    const d = m.COSTA_DATA, byId = new Map(d.lugares.map((p) => [p.id, p]));
+    ctx.lineWidth = labels ? 1.6 : 0.7;
+    for (const c of d.conexiones) {
+      const a = byId.get(c.origen), b = byId.get(c.destino); if (!a || !b) continue;
+      const pa = toMap(...m.costaToWorld(a.x_km, a.y_km)), pb = toMap(...m.costaToWorld(b.x_km, b.y_km));
+      ctx.strokeStyle = c.tipo === 'ferrocarril' ? 'rgba(190,170,140,.55)' : c.tipo === 'carretera' ? 'rgba(220,210,170,.5)' : 'rgba(170,160,130,.28)';
+      ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(70,170,220,.85)'; ctx.lineWidth = labels ? 3 : 1.4;
+    for (const r of d.rios) {
+      const pa = toMap(...m.costaToWorld(r.nace[0], r.nace[1])), pb = toMap(...m.costaToWorld(r.desemboca[0], r.desemboca[1]));
+      ctx.beginPath(); ctx.moveTo(pa.x, pa.y);
+      ctx.quadraticCurveTo((pa.x + pb.x) / 2 + (pb.y - pa.y) * 0.12, (pa.y + pb.y) / 2 - (pb.x - pa.x) * 0.12, pb.x, pb.y); ctx.stroke();
+      if (labels) { ctx.fillStyle = '#9fd8f2'; ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(r.nombre.toUpperCase(), (pa.x + pb.x) / 2, (pa.y + pb.y) / 2 - 4); }
+    }
+    for (const place of d.lugares) {
+      const p = toMap(...m.costaToWorld(place.x_km, place.y_km));
+      if (place.tipo === 'región') {
+        if (labels) { ctx.fillStyle = 'rgba(235,240,220,.75)'; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(place.nombre.toUpperCase(), p.x, p.y); }
+        continue;
+      }
+      ctx.fillStyle = place.peligro >= 8 ? '#ff5a32' : place.peligro >= 5 ? '#ffb21e' : '#7dff8a';
+      const r = labels ? (place.tipo === 'ciudad' ? 4.5 : 2.6) : 1.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      if (labels && (place.tipo === 'ciudad' || place.tipo === 'zona original')) {
+        ctx.fillStyle = '#e8f2dc'; ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(place.nombre.toUpperCase(), p.x, p.y - 8);
+      }
+    }
+  }
+
   drawWorldMap() {
     const canvas = document.getElementById('world-map');
     if (!canvas) return;
@@ -2784,6 +2819,8 @@ class DeadHorizon {
     ctx.fillStyle = '#08100c';
     ctx.fillRect(0, 0, size, size);
 
+    const esCosta = activeMap() === 'costa-ceniza';
+    if (!esCosta) {
     ctx.fillStyle = 'rgba(52,72,55,.32)';
     ctx.fillRect(size * 0.18, size * 0.18, size * 0.64, size * 0.64);
     ctx.fillStyle = 'rgba(118,103,55,.18)';
@@ -2809,6 +2846,9 @@ class DeadHorizon {
     ctx.fillText('CENTRO URBANO', size / 2, size / 2 - 9);
     ctx.fillText('DISTRITO INDUSTRIAL', size * 0.18, size * 0.78);
     ctx.fillText('BOSQUE PERIFÉRICO', size * 0.82, size * 0.16);
+    } else {
+      this.drawCostaMap(ctx, toMap, size, true);
+    }
 
     for (const shelter of this.bases.shelters) {
       const sp = toMap(shelter.x, shelter.z);
@@ -3745,13 +3785,17 @@ class DeadHorizon {
       ctx.fillRect(p.x, p.y, step, step);
     }
 
-    ctx.strokeStyle = 'rgba(215,205,160,.42)';
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i <= 12; i++) {
-      const p = toMap(-960 + i * 160, 0);
-      ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, size); ctx.stroke();
-      const q = toMap(0, -960 + i * 160);
-      ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(size, q.y); ctx.stroke();
+    if (activeMap() === 'costa-ceniza') {
+      this.drawCostaMap(ctx, toMap, size, false);
+    } else {
+      ctx.strokeStyle = 'rgba(215,205,160,.42)';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i <= 12; i++) {
+        const p = toMap(-960 + i * 160, 0);
+        ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, size); ctx.stroke();
+        const q = toMap(0, -960 + i * 160);
+        ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(size, q.y); ctx.stroke();
+      }
     }
 
     const playerPos = toMap(this.player.position.x, this.player.position.z);

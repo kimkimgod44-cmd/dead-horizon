@@ -5,6 +5,8 @@ import { buildLandmarks } from './landmarks.js';
 import { applyWind, noiseCanvases, shoreFoamData, WIND, WIND_K } from './wind.js';
 import { terrainH, activeMap, mapUrban, isWaterAt, SEA_LEVEL, zoneNameAt, mapInfo, reliefMask } from './terrain.js';
 const IMG_MAP = activeMap() !== 'original';
+const COSTA = activeMap() === 'costa-ceniza'; // mejoras solo web de prueba; la principal no cambia
+let costaPlaces = null;
 
 const CHUNK_SIZE = 160;
 const CHUNK_GRID = 12;
@@ -738,7 +740,7 @@ function buildMapZoneLandmarks(scene, streaming) {
   root.name = 'zone-landmarks';
   for (const z of info.zones) {
     const g = new THREE.Group();
-    g.position.set(z.x, 0, z.z);
+    g.position.set(z.x, COSTA ? Math.max(terrainH(z.x, z.z), SEA_LEVEL) : 0, z.z);
     buildZoneKind(z.n, g, streaming);
     root.add(g);
   }
@@ -752,8 +754,53 @@ export function buildWorld(scene) {
 
   const hemi = new THREE.HemisphereLight('#b9d8cc', '#6a6a52', 1.3);
   scene.add(hemi);
+  if (COSTA) {
+    // Costa Ceniza (solo prueba): luz/color/cielo/niebla con profundidad.
+    scene.background = new THREE.Color('#10181a');
+    scene.fog = new THREE.FogExp2('#1b2622', 0.0056);
+    hemi.color.set('#cfe4d8'); hemi.groundColor.set('#4a4636'); hemi.intensity = 1.45;
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(1350, 24, 14),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: [
+          'varying vec3 vP; uniform float uTime;',
+          'float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }',
+          'void main(){',
+          '  vec3 d = normalize(vP); float h = clamp(d.y, -0.08, 1.0);',
+          '  vec3 horizon = vec3(0.23,0.30,0.27); vec3 mid = vec3(0.10,0.15,0.16); vec3 zen = vec3(0.03,0.05,0.08);',
+          '  vec3 col = mix(horizon, mid, smoothstep(0.0,0.28,h));',
+          '  col = mix(col, zen, smoothstep(0.25,0.85,h));',
+          '  vec3 moonDir = normalize(vec3(-0.48,0.62,0.26));',
+          '  float m = max(dot(d, moonDir), 0.0);',
+          '  col += vec3(0.75,0.82,0.72) * (pow(m, 350.0) * 0.9 + pow(m, 18.0) * 0.16);',
+          '  vec3 cell = floor(d * 220.0);',
+          '  float star = step(0.9985, hash(cell)) * smoothstep(0.15,0.6,h);',
+          '  col += vec3(0.8,0.88,0.95) * star * (0.35 + 0.3 * sin(uTime * 1.7 + hash(cell.zyx) * 40.0));',
+          '  float ash = sin(d.x * 14.0 + uTime * 0.05) * sin(d.z * 11.0 - uTime * 0.04);',
+          '  col += vec3(0.05,0.055,0.045) * smoothstep(0.02,0.35,h) * (0.5 + 0.5 * ash);',
+          '  gl_FragColor = vec4(col, 1.0); }'
+        ].join('\n')
+      })
+    );
+    sky.name = 'costa-cielo'; sky.frustumCulled = false;
+    sky.onBeforeRender = () => { sky.material.uniforms.uTime.value = performance.now() / 1000; };
+    scene.add(sky);
+    // Ceniza/polvo en el aire: puntos baratos, sin textura, deriva lenta.
+    const N = 700, pos = new Float32Array(N * 3);
+    let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let i = 0; i < N; i++) { pos[i*3] = (rnd()*2-1) * 880; pos[i*3+1] = 1 + rnd() * 26; pos[i*3+2] = (rnd()*2-1) * 880; }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xcfd8c8, size: 0.55, sizeAttenuation: true, transparent: true, opacity: 0.32, depthWrite: false }));
+    dust.name = 'costa-ceniza-aire'; dust.frustumCulled = false;
+    dust.onBeforeRender = () => { const t = performance.now() / 1000; dust.position.x = Math.sin(t * 0.05) * 6; dust.position.y = Math.sin(t * 0.11) * 0.8; };
+    scene.add(dust);
+  }
 
-  const moon = new THREE.DirectionalLight('#d9e4d6', 2.0);
+  const moon = new THREE.DirectionalLight(COSTA ? '#e6ecd9' : '#d9e4d6', COSTA ? 2.25 : 2.0);
   moon.position.set(-48, 70, 26);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
@@ -1047,7 +1094,7 @@ export function buildWorld(scene) {
           const distToSpawn = Math.hypot(x, z - 16);
           const distToVehicle = Math.hypot(x - 5.5, z - 6);
           // Asegurar retroceso mínimo de 28m del centro de la avenida para no empujar la cámara
-          if (distToSpawn > 26 && distToVehicle > 24 && Math.abs(x) > 22) {
+          if (distToSpawn > 26 && distToVehicle > 24 && Math.abs(x) > 22 && !(COSTA && isWaterAt(x, z))) {
             const b = makeBuilding(x, z, w, d, h, toneList[Math.floor(rng() * toneList.length)]);
             group.add(b);
             addCollider(x, z, w, d, h);
@@ -1062,6 +1109,7 @@ export function buildWorld(scene) {
           const h = 10 + rng() * 12;
           const x = center.x + ((i % 2 === 0 ? -1 : 1) * (28 + rng() * 20));
           const z = center.z + ((i > 1 ? 1 : -1) * (26 + rng() * 24));
+          if (COSTA && isWaterAt(x, z)) continue;
           const factory = makeFactory(x, z, w, d, h, rng);
           group.add(factory);
           addCollider(x, z, w, d, h + 6);
@@ -1076,6 +1124,7 @@ export function buildWorld(scene) {
           const bh = 5.5 + rng() * 2.5;
           const bx = center.x + (i === 0 ? -32 : 32) + (rng() - 0.5) * 8;
           const bz = center.z + (rng() - 0.5) * 44;
+          if (COSTA && isWaterAt(bx, bz)) continue;
           const barrack = makeMilitaryBarracks(bx, bz, bw, bd, bh);
           group.add(barrack);
           addCollider(bx, bz, bw + 1.2, bd + 1.2, bh + 2);
@@ -1103,7 +1152,7 @@ export function buildWorld(scene) {
           const h = 7 + rng() * 8;
           const x = center.x + (rng() - 0.5) * 120;
           const z = center.z + (rng() - 0.5) * 120;
-          if (Math.hypot(x, z - 16) > 26 && Math.abs(x) > 18) {
+          if (Math.hypot(x, z - 16) > 26 && Math.abs(x) > 18 && !(COSTA && isWaterAt(x, z))) {
             const b = makeBuilding(x, z, w, d, h, toneList[Math.floor(rng() * toneList.length)]);
             group.add(b);
             addCollider(x, z, w, d, h);
@@ -1160,7 +1209,7 @@ export function buildWorld(scene) {
       local.name = 'ChunkLocal';
       local.position.set(center.x, 0, center.z);
       group.add(local);
-      const placedTrees = makeTreeInstances(rng, treeCount, local, center, (tx, tz, ts) => addCollider(tx, tz, 0.9 * ts, 0.9 * ts, 6), avoidLake);
+      const placedTrees = makeTreeInstances(rng, treeCount, local, center, (tx, tz, ts) => addCollider(tx, tz, 0.9 * ts, 0.9 * ts, 6), COSTA ? (x, z) => isWaterAt(x, z) || (avoidLake && avoidLake(x, z)) : avoidLake);
       elementCount += placedTrees;
 
       const debris = makeDebrisInstances(rng, district === 'forest' ? 26 : 60, center);
@@ -1175,6 +1224,7 @@ export function buildWorld(scene) {
         const roadSide = rng() > 0.5;
         const cxPos = center.x + (roadSide ? (rng() > 0.5 ? 18 : -18) : (rng() - 0.5) * 60);
         const czPos = center.z + (roadSide ? (rng() - 0.5) * 60 : (rng() > 0.5 ? 18 : -18));
+        if (COSTA && isWaterAt(cxPos, czPos)) continue;
         car.position.set(cxPos, terrainH(cxPos, czPos), czPos);
         car.rotation.y = rng() * Math.PI;
         group.add(car);
@@ -1190,6 +1240,7 @@ export function buildWorld(scene) {
         const lz = -40 + l * 26 + (rng() - 0.5) * 6;
         const px = center.x + lx;
         const pz = center.z + lz;
+        if (COSTA && isWaterAt(px, pz)) continue;
         light.position.set(px, terrainH(px, pz), pz);
         group.add(light);
         addCollider(px, pz, 0.4, 0.4, 6.0);
@@ -1455,7 +1506,8 @@ export function buildWorld(scene) {
     getZone(x, z) {
       if (IMG_MAP) {
         if (isWaterAt(x, z)) return 'MAR ABIERTO';
-        return (zoneNameAt(x, z) || 'TIERRAS DEL INTERIOR').toUpperCase();
+        const place = COSTA && costaPlaces ? costaPlaces.costaPlaceNameAt(x, z) : null;
+        return (place || zoneNameAt(x, z) || 'TIERRAS DEL INTERIOR').toUpperCase();
       }
       if (Math.hypot(x - 480, z + 520) < 240) return 'AEROPUERTO · ZONA RESTRINGIDA';
       if (Math.hypot(x + 520, z - 520) < 180) return 'BASE MILITAR';
@@ -1499,6 +1551,14 @@ export function buildWorld(scene) {
         onProgress(0.9, 'Colocando zonas del mapa…');
         await nextFrame();
         try { buildMapZoneLandmarks(scene, streaming); } catch (error) { console.warn('zonas:', error); }
+        if (COSTA) {
+          onProgress(0.94, 'Colocando lugares de Costa Ceniza…');
+          await nextFrame();
+          try {
+            costaPlaces = await import('./costa-ceniza-places.js');
+            costaPlaces.buildCostaCeniza(THREE, scene, streaming, terrainH, isWaterAt, SEA_LEVEL);
+          } catch (error) { console.warn('costa ceniza:', error); }
+        }
       }
       generated = true;
       onProgress(1, 'Mundo listo');

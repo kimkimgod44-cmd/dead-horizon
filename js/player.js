@@ -544,6 +544,14 @@ export class Player {
     // Corredera/palanca retroceden al disparar y al montar en recarga
     const rack = r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.78) / 0.18)) * Math.PI) : 0;
     set(parts.slide, 0, 0, -box.L * 0.09 * Math.max(kick, rack));
+    // Minigun (solo prueba): los cañones giran al disparar y frenan al soltar
+    if (parts.slide && typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')
+        && /minigun/i.test(String(this.weaponId || ''))) {
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - (this._spinT || now)) / 1000); this._spinT = now;
+      this._spinV = (this._spinV || 0) + ((kick > 0.05 ? 42 : 0) - (this._spinV || 0)) * Math.min(1, dt * 6);
+      parts.slide.rotation.x = (parts.slide.rotation.x || 0) + this._spinV * dt;
+    }
     set(parts.charge, 0, 0, -box.L * 0.07 * Math.max(kick * 0.8, rack));
     // Bomba de escopeta tras el disparo y al final de recargar
     const pumpAmt = this.weaponClass === 'Escopeta' ? Math.max(cyc, r > 0 ? Math.sin(Math.min(1, Math.max(0, (r - 0.8) / 0.18)) * Math.PI) : 0) : 0;
@@ -874,6 +882,12 @@ export class Player {
       // Piernas: flexión pronunciada de rodillas y zancada amplia
       parts.legs[0].rotation.x = stride * 0.88;
       parts.legs[1].rotation.x = -stride * 0.88;
+      if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) {
+        // Rodillas que flexionan al recoger la pierna (sin patinar ni flotar)
+        const bendL = Math.max(0, -stride), bendR = Math.max(0, stride);
+        if (parts.calfL) parts.calfL.rotation.x = 0.15 + bendL * 1.25;
+        if (parts.calfR) parts.calfR.rotation.x = 0.15 + bendR * 1.25;
+      }
       parts.legs[0].rotation.z = 0.02;
       parts.legs[1].rotation.z = -0.02;
 
@@ -894,6 +908,11 @@ export class Player {
       // Zancada fluida de piernas
       parts.legs[0].rotation.x = stride * 0.52;
       parts.legs[1].rotation.x = -stride * 0.52;
+      if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) {
+        const bendL = Math.max(0, -stride), bendR = Math.max(0, stride);
+        if (parts.calfL) parts.calfL.rotation.x = 0.08 + bendL * 0.85;
+        if (parts.calfR) parts.calfR.rotation.x = 0.08 + bendR * 0.85;
+      }
       parts.legs[0].rotation.z = 0.02;
       parts.legs[1].rotation.z = -0.02;
 

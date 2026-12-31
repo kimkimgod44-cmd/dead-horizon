@@ -2,6 +2,7 @@
 // integradas al juego: mismo constructor en partida, visor de Armas y tienda.
 // Eje local: X = largo (boca +X), Y = alto, Z = grosor.
 import * as THREE from 'three';
+const ES_PRUEBA = typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test');
 let movingSlide = null;
 let movingMag = null;
 let movingDrum = null;
@@ -46,6 +47,33 @@ MAT.tanDark = new THREE.MeshStandardMaterial({ color: 0x68573f, roughness: 0.76,
 MAT.coyote = new THREE.MeshStandardMaterial({ color: 0x86714f, roughness: 0.72, metalness: 0.05 });
 MAT.smoke = new THREE.MeshStandardMaterial({ color: 0x2e3438, roughness: 0.35, metalness: 0.1, transparent: true, opacity: 0.88 });
 MAT.gunmetal = new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 0.30, metalness: 0.90 });
+/* Solo web de prueba: texturas procedurales propias (metal pavonado con
+   desgaste, polímero mate, madera con veta) sobre los materiales del arsenal. */
+if (ES_PRUEBA && typeof document !== 'undefined') {
+  const makeTex = (kind) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = kind === 'wood' ? '#8a6a48' : kind === 'poly' ? '#7d7d7d' : '#9a9a9a';
+    x.fillRect(0, 0, 128, 128);
+    let seed = kind.length * 131 + 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let i = 0; i < 1100; i++) { const v = 90 + rnd() * 110;
+      x.fillStyle = `rgba(${v},${v},${v},${0.05 + rnd() * 0.13})`;
+      x.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 4, 1 + rnd() * 2); }
+    if (kind === 'wood') for (let i = 0; i < 30; i++) { x.strokeStyle = `rgba(70,45,22,${0.15 + rnd() * 0.3})`; x.lineWidth = 1 + rnd() * 2;
+      x.beginPath(); x.moveTo(0, rnd() * 128); x.bezierCurveTo(42, rnd() * 128, 86, rnd() * 128, 128, rnd() * 128); x.stroke(); }
+    if (kind === 'metal') for (let i = 0; i < 20; i++) { x.strokeStyle = `rgba(215,222,226,${0.06 + rnd() * 0.16})`; x.lineWidth = 1;
+      x.beginPath(); const y = rnd() * 128; x.moveTo(rnd() * 50, y); x.lineTo(78 + rnd() * 50, y + (rnd() - 0.5) * 6); x.stroke(); }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 4;
+    return t;
+  };
+  const texMetal = makeTex('metal'), texPoly = makeTex('poly'), texWood = makeTex('wood');
+  for (const [k, m] of Object.entries(MAT)) {
+    if (!m || !m.isMeshStandardMaterial) continue;
+    const tex = /wood/i.test(k) ? texWood : (m.metalness > 0.3 ? texMetal : texPoly);
+    m.map = tex; m.bumpMap = tex; m.bumpScale = 0.35;
+  }
+}
 /* Colores hex pensados en sRGB: convertir a lineal para que no se laven. */
 Object.keys(MAT).forEach(function(k){ if(MAT[k].color && MAT[k].color.convertSRGBToLinear) MAT[k].color.convertSRGBToLinear(); });
 
@@ -466,11 +494,13 @@ function longGun(w, cfg){
   /* Corredera/cerrojo móvil (animación de disparo) */
   if(cfg.bolt){
     const bolt = new THREE.Group();
-    bolt.add(cylX(0.020, 0.020, 0.13, MAT.steel, recvX1 - 0.10, axisY + 0.022, 0, 12));
-    const handle = cylZ(0.009, 0.075, MAT.darkSteel, recvX1 - 0.145, axisY + 0.005, 0.055, 10);
+    if (ES_PRUEBA) bolt.position.set(recvX1 - 0.145, axisY + 0.005, 0);
+    const ox = ES_PRUEBA ? recvX1 - 0.145 : 0, oy = ES_PRUEBA ? axisY + 0.005 : 0;
+    bolt.add(cylX(0.020, 0.020, 0.13, MAT.steel, recvX1 - 0.10 - ox, axisY + 0.022 - oy, 0, 12));
+    const handle = cylZ(0.009, 0.075, MAT.darkSteel, recvX1 - 0.145 - ox, axisY + 0.005 - oy, 0.055, 10);
     handle.rotation.x = Math.PI / 2 - 0.35;
     bolt.add(handle);
-    bolt.add(ball(0.019, MAT.blackPoly, recvX1 - 0.145, axisY - 0.008, 0.095));
+    bolt.add(ball(0.019, MAT.blackPoly, recvX1 - 0.145 - ox, axisY - 0.008 - oy, 0.095));
     g.add(bolt);
     movingSlide = bolt;
   } else if(cfg.charging){
@@ -517,7 +547,7 @@ function longGun(w, cfg){
 
   /* ---- Cañón expuesto ---- */
   const barrelR = cfg.barrelR || 0.017;
-  if(barrelL > 0.02)
+  if(barrelL > 0.02 && !(ES_PRUEBA && cfg.twinBarrel))
     g.add(cylX(barrelR * 0.92, barrelR * 1.12, barrelL + 0.06, MAT.darkSteel, hgX1 + barrelL / 2 - 0.02, axisY + (cfg.barrelUp || 0.012), 0, 16));
   const barrelY = axisY + (cfg.barrelUp || 0.012);
   if(cfg.frontPost) ironSights(g, recvX0 + 0.07, hgX1 + barrelL * 0.55, recvTop, 0.055);
@@ -800,6 +830,7 @@ function buildShotgunModel(w){
     stockType: shorty ? 'birdshead' : (bullpup ? 'thumbhole' : (/spas_12|saiga|striker/.test(id) ? 'folding' : (wood ? 'wood' : 'fixed'))),
     finish: wood ? MAT.blued : MAT.darkSteel, accent: wood ? MAT.wood : MAT.blackPoly,
     hgType: 'none', sight: 'none', muzzle: 'choke', barrelR: 0.024, barrelUp: 0.030,
+    twinBarrel: id.includes('dp_12'),
     magType: /saiga|origin|franchi/.test(id) ? 'curved' : (/aa_12|striker|jackhammer/.test(id) ? 'drum' : 'none'),
     magLen: 0.30, magCurve: 0.05, drumR: 0.125, magW: 0.075,
     gripMat: wood ? MAT.wood : MAT.blackPoly, light: /benelli|1301/.test(id), noEject: false
@@ -812,7 +843,9 @@ function buildShotgunModel(w){
       (p.recvX1 + p.barrelX1) / 2, tubeY, 0, 16));
     g.add(cylX(0.026, 0.026, 0.035, MAT.blackPoly, p.barrelX1 - 0.05, tubeY, 0, 14));
   }
-  /* Bomba / guardamanos móvil */
+  /* Bomba / guardamanos móvil: solo si hay tubo cargador (en prueba, las de
+     cargador extraíble/tambor llevan guardamanos fijo, sin bomba flotante) */
+  const hasTube = !/saiga|origin|franchi|aa_12|striker|jackhammer/.test(id);
   const pump = new THREE.Group();
   const pumpX = p.recvX1 + (p.hgX1 - p.recvX1) * 0.45;
   const pumpMat = wood ? MAT.wood : MAT.blackPoly;
@@ -824,7 +857,7 @@ function buildShotgunModel(w){
   for(let i = 0; i < 5; i++)
     pump.add(box(0.014, 0.085, 0.064, MAT.darkSteel, pumpX - 0.11 + i * 0.055, tubeY - 0.002, 0));
   g.add(pump);
-  movingSlide = pump;
+  movingSlide = (ES_PRUEBA && !hasTube) ? null : pump;
   g.userData.supportPoint = [pumpX, tubeY - 0.045];
   if(/spas_12|winchester/.test(id)){
     /* Escudo térmico perforado sobre el cañón */
@@ -995,6 +1028,18 @@ export function buildArsenalWeapon(weapon){
   gun.userData.muzzle = muzzlePoint.clone();
   gun.userData.size = size; gun.userData.center = center;
   gun.userData.targetLen = CLASS_LEN[w.cls] || 0.98;
+  if (ES_PRUEBA) {
+    // Proporciones reales por modelo: nada de escala fija que iguale una PPK y una Desert Eagle
+    const idl = String(w.id || '').toLowerCase();
+    let k = 0.90 + hash01(idl, 'len') * 0.20;
+    if (/ppk|deringer|lc9|shield|g42|p365/.test(idl)) k = 0.74;
+    else if (/desert|raging|python|gp100|rhino/.test(idl)) k = 1.10;
+    else if (/barrett|osv|cheytac/.test(idl)) k = 1.14;
+    else if (/minigun/.test(idl)) k = 1.08;
+    else if (/super_shorty|shockwave/.test(idl)) k = 0.80;
+    else if (/mosin|mg42|pkm/.test(idl)) k = 1.09;
+    gun.userData.targetLen *= k;
+  }
   gun.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
   return gun;
 }
