@@ -594,6 +594,20 @@ async function claimRewardServer(payload) {
     if (!menu || !menu.classList.contains('active')) return;
     let coins = 0;
     try { coins = Number(JSON.parse(localStorage.getItem('cloneXit.rewardWallet.v1') || '{}').coins || 0); } catch (e) {}
+    // v242 pruebas: saldo real del servidor (10M), no la cartera local en 0.
+    if (window.__DH_TEST_NO_MAPS_MODES) {
+      if (window.__dhServerCoins != null) coins = window.__dhServerCoins;
+      if (!window.__dhCoinsFetch || Date.now() - window.__dhCoinsFetch > 15000) {
+        window.__dhCoinsFetch = Date.now();
+        const tok = localStorage.getItem('deadHorizon.authToken');
+        if (tok) {
+          fetch('https://zombi-servidor.onrender.com/api/shop/state', { headers: { Authorization: 'Bearer ' + tok } })
+            .then((r) => r.ok ? r.json() : null).then((d) => { if (d && Number.isFinite(d.coins)) window.__dhServerCoins = d.coins; }).catch(() => {});
+          fetch('https://zombi-servidor.onrender.com/api/auth/me', { headers: { Authorization: 'Bearer ' + tok } })
+            .then((r) => r.ok ? r.json() : null).then((d) => { const u = d && (d.user || d); if (u && Number.isFinite(u.gold)) window.__dhServerGold = u.gold; }).catch(() => {});
+        }
+      }
+    }
     let el = document.getElementById('ff-coins');
     if (!el) {
       el = document.createElement('div');
@@ -601,7 +615,7 @@ async function claimRewardServer(payload) {
       el.style.cssText = 'position:absolute;top:10px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#c7ff3d;padding:6px 14px;border-radius:20px;font-weight:900';
       menu.appendChild(el);
     }
-    el.textContent = `● ${coins}`;
+    el.textContent = window.__DH_TEST_NO_MAPS_MODES ? `● ${coins.toLocaleString('es-MX')} · ★ ${(window.__dhServerGold || 0).toLocaleString('es-MX')}` : `● ${coins}`;
   }, 1500);
 })();
 
@@ -652,6 +666,7 @@ async function claimRewardServer(payload) {
 
 // Escuadron: acceso directo a sala cooperativa (hasta 8) desde el lobby
 (function dhSquad() {
+  if (window.__DH_TEST_NO_MAPS_MODES) return; // v242: un solo SALA en pruebas
   const iv = setInterval(() => {
     const menu = document.getElementById('screen-menu');
     if (!menu || !menu.classList.contains('active') || document.getElementById('dh-squad-btn')) return;

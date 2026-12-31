@@ -82,12 +82,12 @@ const wait = setInterval(() => {
   // Listo cuando el juego ya mostró otra pantalla (menú, verificación gráfica…) y la de inicio dejó de estar activa
   const menuOn = !!document.querySelector('#screen-menu.active');
   const ready = menuOn || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
-  const minWait = (performance.now() - t0) > 1400;
+  const minWait = menuOn || (performance.now() - t0) > 500;
   if (ready && minWait) { clearInterval(wait); finishBoot(); }
-  else if (tries > 100 && !errorShown && !bootDone) {
+  else if (tries > 120 && !errorShown && !bootDone) {
     if (step) step.textContent = 'Está tardando más de lo normal… recarga la página';
   }
-}, 250);
+}, 100);
 
 // Si el arranque falla, el error se ve aquí y la carga no se cierra sola
 const bootLabel = $('boot-label');

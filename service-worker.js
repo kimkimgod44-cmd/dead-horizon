@@ -1,4 +1,4 @@
-const VERSION='dh-v62-241-overlay-carga-lobby-2026-12-31';
+const VERSION='dh-v62-242-lobby-saldos-personaje-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

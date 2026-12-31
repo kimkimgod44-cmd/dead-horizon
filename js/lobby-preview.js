@@ -167,7 +167,7 @@ export class LobbyPreview {
         this._compiled = 1;
         const done = () => { this._compiled = 2; };
         try { if (this.renderer.compileAsync) this.renderer.compileAsync(this.scene, this.camera).then(done, done); else done(); } catch (e) { done(); }
-        setTimeout(done, 6000);
+        setTimeout(done, 2500);
       }
       if (this._compiled !== 2) return;
       if (this.shared) {
@@ -210,6 +210,18 @@ export class LobbyPreview {
     const row = this._rtW * 4, data = this._img.data;
     for (let y = 0; y < this._rtH; y++) {
       data.set(this._pixels.subarray((this._rtH - 1 - y) * row, (this._rtH - y) * row), y * row);
+    }
+    // v242: si el render compartido sale vacio (solo el haz del anillo),
+    // mostrar fallback con REINTENTAR en vez de lobby oscuro sin personaje.
+    let lit = 0; for (let i = 3; i < this._pixels.length; i += 64) { if (this._pixels[i] > 12) lit++; }
+    this._blankFrames = lit < 8 ? (this._blankFrames || 0) + 1 : 0;
+    if (this._blankFrames > 45 && this.fallback && this.fallback.hidden) {
+      this.fallback.hidden = false;
+      this.fallback.textContent = 'El personaje 3D no se dibujo en este navegador.';
+      const btn = document.createElement('button');
+      btn.id = 'dh-webgl-retry'; btn.type = 'button'; btn.textContent = 'REINTENTAR';
+      btn.addEventListener('click', () => location.reload());
+      this.fallback.appendChild(btn);
     }
     this._offCtx.putImageData(this._img, 0, 0);
     this.ctx2d.clearRect(0, 0, this.canvas.width, this.canvas.height);
