@@ -14,6 +14,8 @@ export class AuthClient {
     } catch (_) {}
 
     this.isRegisterMode = false;
+    this.isDeveloperMode = false;
+    this.isTestWeb = window.location.hostname === 'dead-horizon-web-test.onrender.com';
     this.initUI();
   }
 
@@ -85,6 +87,25 @@ export class AuthClient {
       e.preventDefault();
       this.handleGithubAuth();
     });
+
+    // Opción autorizada solo en la web de pruebas; en cualquier otro host
+    // ni siquiera se crea el botón.
+    if (this.isTestWeb && this.btnGithub) {
+      const gmailLabel = document.querySelector('label[for="auth-gmail"]');
+      if (gmailLabel) gmailLabel.textContent = 'Gmail o correo Muse (obligatorio para crear tu cuenta):';
+      const gmailInput = document.getElementById('auth-gmail');
+      if (gmailInput) gmailInput.placeholder = 'tucorreo@gmail.com o tucorreo@muse.ai';
+      this.btnDeveloper = document.createElement('button');
+      this.btnDeveloper.type = 'button';
+      this.btnDeveloper.id = 'btn-auth-developer';
+      this.btnDeveloper.className = 'auth-gh';
+      this.btnDeveloper.textContent = 'ENTRAR COMO DESARROLLADOR';
+      this.btnDeveloper.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.setDeveloperMode();
+      });
+      this.btnGithub.insertAdjacentElement('afterend', this.btnDeveloper);
+    }
 
     // Regreso OAuth: exige el state aleatorio guardado antes de salir a GitHub.
     const urlParams = new URLSearchParams(window.location.search);
@@ -172,8 +193,38 @@ export class AuthClient {
     this.errorMsg.style.color = isError ? '' : '#9be38b';
   }
 
+  setDeveloperMode() {
+    if (!this.isTestWeb) return;
+    this.isRegisterMode = false;
+    this.isDeveloperMode = true;
+    this.showMessage('');
+    this.tabLogin.classList.add('active');
+    this.tabRegister.classList.remove('active');
+    this.fieldUsername.style.display = 'none';
+    this.fieldNick.style.display = 'none';
+    this.fieldEmail.style.display = 'flex';
+    if (this.fieldGmail) this.fieldGmail.style.display = 'none';
+    if (this.fieldPass2) this.fieldPass2.style.display = 'none';
+    if (this.btnGithub) this.btnGithub.style.display = 'none';
+    if (this.btnDeveloper) this.btnDeveloper.style.display = 'none';
+    const identLabel = document.querySelector('label[for="auth-email"]');
+    if (identLabel) identLabel.textContent = 'Usuario:';
+    const passLabel = document.querySelector('label[for="auth-password"]');
+    if (passLabel) passLabel.textContent = 'Clave de desarrollador:';
+    const pw = document.getElementById('auth-password');
+    if (pw) { pw.autocomplete = 'current-password'; pw.value = ''; }
+    this.btnSubmit.textContent = 'ENTRAR COMO DESARROLLADOR';
+  }
+
   setMode(isRegister) {
     this.isRegisterMode = isRegister;
+    this.isDeveloperMode = false;
+    if (this.btnGithub) this.btnGithub.style.display = '';
+    if (this.btnDeveloper) this.btnDeveloper.style.display = '';
+    const identLabel = document.querySelector('label[for="auth-email"]');
+    if (identLabel) identLabel.textContent = 'Usuario o Gmail:';
+    const passLabel = document.querySelector('label[for="auth-password"]');
+    if (passLabel) passLabel.textContent = 'Contraseña de acceso:';
     this.showMessage('');
     if (isRegister) {
       this.tabRegister.classList.add('active');
@@ -184,7 +235,7 @@ export class AuthClient {
       if (this.fieldGmail) this.fieldGmail.style.display = 'flex';
       if (this.fieldPass2) this.fieldPass2.style.display = 'flex';
       const pw = document.getElementById('auth-password'); if (pw) pw.autocomplete = 'new-password';
-      this.btnSubmit.textContent = 'REGISTRAR CON GMAIL';
+      this.btnSubmit.textContent = this.isTestWeb ? 'REGISTRAR CUENTA' : 'REGISTRAR CON GMAIL';
     } else {
       this.tabLogin.classList.add('active');
       this.tabRegister.classList.remove('active');
@@ -206,15 +257,17 @@ export class AuthClient {
     const NAME_OK = /^[A-Za-z0-9_.-]{3,16}$/;
     const gmail = (document.getElementById('auth-gmail')?.value || '').trim().toLowerCase();
     const password2 = document.getElementById('auth-password2')?.value || '';
-    const GMAIL_OK = /^[a-z0-9._%+-]{6,64}@(gmail|googlemail)\.com$/;
+    const GMAIL_OK = this.isTestWeb
+      ? /^(?:[a-z0-9._%+-]{6,64}@(gmail|googlemail)\.com|[a-z0-9._%+-]{3,64}@muse\.ai)$/
+      : /^[a-z0-9._%+-]{6,64}@(gmail|googlemail)\.com$/;
 
     if (this.isRegisterMode) {
       if (!gmail) {
-        this.showMessage('Escribe tu Gmail para crear la cuenta.');
+        this.showMessage(this.isTestWeb ? 'Escribe tu Gmail o correo Muse para crear la cuenta.' : 'Escribe tu Gmail para crear la cuenta.');
         return;
       }
       if (!GMAIL_OK.test(gmail)) {
-        this.showMessage('Escribe un Gmail válido (ejemplo@gmail.com).');
+        this.showMessage(this.isTestWeb ? 'Escribe un Gmail o un correo Muse válido.' : 'Escribe un Gmail válido (ejemplo@gmail.com).');
         return;
       }
       if (!NAME_OK.test(handle)) {
@@ -239,8 +292,10 @@ export class AuthClient {
     this.btnSubmit.disabled = true;
     this.btnSubmit.textContent = 'Conectando con el servidor...';
 
-    const endpoint = this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
-    const payload = this.isRegisterMode
+    const endpoint = this.isDeveloperMode
+      ? '/api/auth/developer-login'
+      : this.isRegisterMode ? '/api/auth/register' : '/api/auth/login';
+    const payload = this.isRegisterMode && !this.isDeveloperMode
       ? { email: gmail, handle, username: nick, password }
       : { identifier: ident, password };
 
@@ -248,7 +303,8 @@ export class AuthClient {
       // Render gratis se duerme: se reintenta solo (hasta 4 veces) para no pedir iniciar sesión de nuevo
       let res = null;
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (let attempt = 1; attempt <= 4; attempt++) {
+      const maxAttempts = this.isDeveloperMode ? 1 : 4;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         const ctl = new AbortController();
         const to = setTimeout(() => ctl.abort(), 25000);
         try {
@@ -259,7 +315,7 @@ export class AuthClient {
             signal: ctl.signal
           });
           clearTimeout(to);
-          if ([502, 503, 504].includes(res.status) && attempt < 4) {
+          if ([502, 503, 504].includes(res.status) && attempt < maxAttempts) {
             this.showMessage(`El servidor está despertando… reintentando (${attempt}/4)`, false);
             await wait(4000);
             continue;
@@ -267,7 +323,7 @@ export class AuthClient {
           break;
         } catch (networkErr) {
           clearTimeout(to);
-          if (attempt < 4) {
+          if (attempt < maxAttempts) {
             this.showMessage(`El servidor está despertando… reintentando (${attempt}/4)`, false);
             await wait(4000);
             continue;
@@ -301,7 +357,7 @@ export class AuthClient {
       this.showMessage(err.message);
     } finally {
       this.btnSubmit.disabled = false;
-      this.btnSubmit.textContent = this.isRegisterMode ? 'REGISTRAR CON GMAIL' : 'INGRESAR AL SISTEMA';
+      this.btnSubmit.textContent = this.isDeveloperMode ? 'ENTRAR COMO DESARROLLADOR' : this.isRegisterMode ? (this.isTestWeb ? 'REGISTRAR CUENTA' : 'REGISTRAR CON GMAIL') : 'INGRESAR AL SISTEMA';
     }
   }
 
