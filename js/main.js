@@ -184,7 +184,7 @@ class DeadHorizon {
     this.lightIntensity = 1.16;
     this.ambientIntensity = 1.1;
     this.shaderIntensity = 1;
-    this.renderer.shadowMap.enabled = true;
+    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -711,7 +711,7 @@ class DeadHorizon {
     if (this.hudEditor?.editing) this.hudEditor.close();
     // Salir de un vehículo antes de ocultar el HUD evita dejar controles de conducción flotando.
     if (this.vehicles?.active) this.exitVehicle();
-    this.input.enabled = false;
+    if (this.input) this.input.enabled = false;
     this.hud?.classList.remove('active', 'driving', 'melee', 'building');
     document.body.classList.remove('driving', 'building', 'hud-editing');
     document.getElementById('interact-prompt')?.classList.remove('show');
@@ -734,7 +734,7 @@ class DeadHorizon {
       this.state = 'menu';
     } else {
       this.hud.classList.remove('active');
-      this.input.enabled = false;
+      if (this.input) this.input.enabled = false;
     }
   }
 
@@ -1033,7 +1033,7 @@ class DeadHorizon {
       this._lastStandingShown = false;
       document.getElementById('screen-last-standing')?.classList.remove('active');
       this.state = 'playing';
-      this.input.enabled = true;
+      if (this.input) this.input.enabled = true;
       this.hud.classList.add('active');
     });
     document.getElementById('btn-last-stand-menu')?.addEventListener('click', () => {
@@ -1472,11 +1472,11 @@ class DeadHorizon {
       const q = document.getElementById('opt-quality');
       if (q) q.value = e.target.value;
       const ps = document.getElementById('pause-shadows');
-      if (ps) { ps.checked = this.renderer.shadowMap.enabled; ps.disabled = !(this.graphics && this.graphics.shadows); }
+      if (ps) { ps.checked = !!(this.renderer.shadowMap && this.renderer.shadowMap.enabled); ps.disabled = !(this.graphics && this.graphics.shadows); }
     });
     document.getElementById('pause-shadows')?.addEventListener('change', (e) => {
       this.shadowsEnabled = e.target.checked;
-      this.renderer.shadowMap.enabled = e.target.checked;
+      if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = e.target.checked;
       const s = document.getElementById('opt-shadows');
       if (s) s.checked = e.target.checked;
       this.scene.traverse((o) => { if (o.isMesh && o.material) o.material.needsUpdate = true; });
@@ -1698,7 +1698,7 @@ class DeadHorizon {
     });
     document.getElementById('opt-shadows').addEventListener('change', (e) => {
       const enabled = e.target.checked && this.graphics.shadows;
-      this.renderer.shadowMap.enabled = enabled;
+      if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = enabled;
       this.world.moon.castShadow = enabled;
       this.scene.traverse((obj) => {
         if (obj.material) obj.material.needsUpdate = true;
@@ -1824,7 +1824,7 @@ class DeadHorizon {
   // Botón de máximo rendimiento: apaga todo lo caro y baja la resolución
   enablePerformanceMode() {
     this.applyGraphicsQuality('low');
-    this.renderer.shadowMap.enabled = false;
+    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = false;
     if (this.world?.moon) this.world.moon.castShadow = false;
     this.renderer.shadowMap.autoUpdate = false;
     if (this.reflections) {
@@ -1854,7 +1854,7 @@ class DeadHorizon {
     this.applyGraphicsQuality('low');
 
     // 2. Apagar sombras dinámicas
-    this.renderer.shadowMap.enabled = false;
+    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = false;
     if (this.world?.moon) this.world.moon.castShadow = false;
 
     // 3. Ajustar reflejos a modo ligero
@@ -1942,7 +1942,7 @@ class DeadHorizon {
     this.applyRenderResolution();
 
     this.applyLoadDistance();
-    this.renderer.shadowMap.enabled = this.graphics.shadows;
+    if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = !!(this.graphics && this.graphics.shadows);
     this.world.moon.castShadow = this.graphics.shadows;
     if (this.world.moon.shadow) {
       this.world.moon.shadow.mapSize.set(this.graphics.shadowSize, this.graphics.shadowSize);
@@ -2110,7 +2110,7 @@ class DeadHorizon {
     const info = document.getElementById('quality-info');
     if (!info || !this.renderer) return;
     const canvas = this.renderer.domElement;
-    const shadows = this.renderer.shadowMap.enabled ? `${this.graphics.shadowSize}px` : 'desactivadas';
+    const shadows = (this.renderer.shadowMap && this.renderer.shadowMap.enabled) ? `${this.graphics.shadowSize}px` : 'desactivadas';
     info.innerHTML = `<strong>${canvas.width} × ${canvas.height}</strong> · escala ${Math.round(this.graphicsRatio * 100)} % · sombras ${shadows}`;
   }
 
@@ -2131,13 +2131,13 @@ class DeadHorizon {
       this.hud.classList.add('active');
       Object.values(this.screens).forEach((s) => s.classList.remove('active'));
       this.screens.pause.classList.add('active');
-      this.input.enabled = false;
+      if (this.input) this.input.enabled = false;
     } else if (this.state === 'playing') {
       this.hud.classList.add('active');
-      this.input.enabled = true;
+      if (this.input) this.input.enabled = true;
     } else {
       this.hud.classList.remove('active');
-      this.input.enabled = false;
+      if (this.input) this.input.enabled = false;
     }
     try { this.input.joystick.x = 0; this.input.joystick.y = 0; } catch (e) { /* sin joystick */ }
   }
@@ -2336,7 +2336,7 @@ class DeadHorizon {
           this.audio.init();
           this.music.start();
           this.music.setIntensity(0.18);
-          this.input.enabled = true;
+          if (this.input) this.input.enabled = true;
           this.input.actions.fire = false;
           this.input.actions.reload = false;
           this.fade.classList.remove('on');
@@ -2348,7 +2348,7 @@ class DeadHorizon {
             this.state = 'playing';
             this.isCinematic = false;
             this.hud.classList.add('active');
-            this.input.enabled = true;
+            if (this.input) this.input.enabled = true;
           } finally {
             clearInterval(tipTimer);
             this.fade.classList.remove('on');
@@ -2398,7 +2398,7 @@ class DeadHorizon {
       this.state = 'paused';
       this.screens.pause.classList.add('active');
       this.refreshWeatherButtons();
-      this.input.enabled = false;
+      if (this.input) this.input.enabled = false;
       const day = document.getElementById('pause-day');
       const kills = document.getElementById('pause-kills');
       const health = document.getElementById('pause-health');
@@ -2414,12 +2414,12 @@ class DeadHorizon {
       const pq = document.getElementById('pause-quality');
       const psh2 = document.getElementById('pause-shadows');
       if (pq) pq.value = this.quality || 'standard';
-      if (psh2) { psh2.checked = this.renderer.shadowMap.enabled; psh2.disabled = !(this.graphics && this.graphics.shadows); }
+      if (psh2) { psh2.checked = !!(this.renderer.shadowMap && this.renderer.shadowMap.enabled); psh2.disabled = !(this.graphics && this.graphics.shadows); }
     } else {
       this.state = 'playing';
       this.screens.pause.classList.remove('active');
       this.hud.classList.add('active');
-      this.input.enabled = true;
+      if (this.input) this.input.enabled = true;
     }
   }
 
@@ -2457,7 +2457,7 @@ class DeadHorizon {
     if (this.state === 'dying' || this.state === 'gameover') return;
     this.missionReturnState = fromGame ? 'playing' : 'menu';
     this.state = 'missions';
-    this.input.enabled = false;
+    if (this.input) this.input.enabled = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
     this.renderMissions();
@@ -2472,7 +2472,7 @@ class DeadHorizon {
       this.music.start();
       this.music.setIntensity(0.18);
       this.hud.classList.add('active');
-      this.input.enabled = true;
+      if (this.input) this.input.enabled = true;
     } else {
       this.showScreen('menu');
     }
@@ -2599,7 +2599,7 @@ class DeadHorizon {
     if (this.state === 'dying' || this.state === 'gameover') return;
     this.saveReturnState = fromGame ? 'playing' : 'menu';
     this.state = 'saves';
-    this.input.enabled = false;
+    if (this.input) this.input.enabled = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
     this.showScreen('saves');
@@ -2612,7 +2612,7 @@ class DeadHorizon {
     if (this.saveReturnState === 'playing' && this.player.alive) {
       this.state = 'playing';
       this.hud.classList.add('active');
-      this.input.enabled = true;
+      if (this.input) this.input.enabled = true;
     } else {
       this.showScreen('menu');
     }
@@ -2637,7 +2637,7 @@ class DeadHorizon {
     this.state = 'playing';
     Object.values(this.screens).forEach((screen) => screen.classList.remove('active'));
     this.hud.classList.add('active');
-    this.input.enabled = true;
+    if (this.input) this.input.enabled = true;
     this.input.actions.fire = false;
     this.input.actions.interact = false;
 
@@ -2726,7 +2726,7 @@ class DeadHorizon {
   openMap() {
     if (this.state !== 'playing') return;
     this.state = 'map';
-    this.input.enabled = false;
+    if (this.input) this.input.enabled = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
     this.showScreen('map');
@@ -2738,7 +2738,7 @@ class DeadHorizon {
     this.screens.map.classList.remove('active');
     this.hud.classList.add('active');
     this.state = 'playing';
-    this.input.enabled = true;
+    if (this.input) this.input.enabled = true;
   }
 
   enterVehicle() {
@@ -2973,7 +2973,7 @@ class DeadHorizon {
     if (this.state === 'dying' || this.state === 'gameover') return;
     this.inventoryReturnState = fromGame ? 'playing' : 'menu';
     this.state = 'inventory';
-    this.input.enabled = false;
+    if (this.input) this.input.enabled = false;
     this.input.actions.fire = false;
     const prompt = document.getElementById('interact-prompt');
     if (prompt) prompt.classList.remove('show');
@@ -2987,7 +2987,7 @@ class DeadHorizon {
     if (this.inventoryReturnState === 'playing' && this.player.alive) {
       this.state = 'playing';
       this.hud.classList.add('active');
-      this.input.enabled = true;
+      if (this.input) this.input.enabled = true;
     } else {
       this.showScreen('menu');
     }
@@ -4894,7 +4894,7 @@ class DeadHorizon {
     const overlay = document.getElementById('cinematic-overlay');
     if (overlay) overlay.classList.remove('active');
     this.hud.classList.add('active');
-    this.input.enabled = true;
+    if (this.input) this.input.enabled = true;
   }
 
   updateCinematic(dt) {
@@ -5506,7 +5506,7 @@ class DeadHorizon {
   showLastStandingScreen() {
     if (this.state === 'victory' || this.state === 'gameover') return;
     this.state = 'victory';
-    this.input.enabled = false;
+    if (this.input) this.input.enabled = false;
     this.hud.classList.remove('active');
     this.music.combatSting();
     Object.values(this.screens).forEach((s) => s.classList.remove('active'));
@@ -5730,7 +5730,7 @@ class DeadHorizon {
     this.yaw = Math.PI;
     this.pitch = 0.2;
     this.state = 'playing';
-    this.input.enabled = true;
+    if (this.input) this.input.enabled = true;
     this.hud.classList.add('active');
     this.screens.gameover.classList.remove('active');
     const notice = document.getElementById('respawn-notice');

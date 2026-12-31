@@ -87,7 +87,7 @@ const wait = setInterval(() => {
   const ready = menuOn || (testHost && authOn) || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
   const minWait = menuOn || (performance.now() - t0) > 500;
   if (ready && minWait) { clearInterval(wait); finishBoot(); }
-  else if (testHost && tries > 60 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
+  else if (testHost && tries > 45 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
   else if (tries > 120 && !errorShown && !bootDone) {
     if (step) step.textContent = 'Está tardando más de lo normal… recarga la página';
   }
