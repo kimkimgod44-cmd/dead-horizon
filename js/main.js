@@ -3819,6 +3819,19 @@ class DeadHorizon {
       }
     }
 
+    // Base y refugios en el minimapa, mismas coordenadas que en partida y mapa grande
+    if (this.bases && this.bases.shelters) {
+      for (const shelter of this.bases.shelters) {
+        const sp = toMap(shelter.x, shelter.z);
+        const half = shelter.big ? 4 : 3;
+        ctx.fillStyle = '#7ddc4a';
+        ctx.fillRect(sp.x - half, sp.y - half, half * 2, half * 2);
+        ctx.strokeStyle = '#10230a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sp.x - half, sp.y - half, half * 2, half * 2);
+      }
+    }
+
     const playerPos = toMap(this.player.position.x, this.player.position.z);
     ctx.fillStyle = '#c7ff3d';
     ctx.beginPath();
@@ -5661,7 +5674,7 @@ class DeadHorizon {
     if (this.revive) this.revive.onSelfUp();
     const shelter = this.bases.shelters.find((s) => s.id === 'spawn') || { x: 0, z: 16 };
     this.player.reset();
-    this.player.position.set(shelter.x, 0, shelter.z + 2);
+    this.player.position.set(shelter.x, (shelter.y || 0) + 0.25, shelter.z + 2);
     this.player.group.position.copy(this.player.position);
     this.player.health = 100;
     this.player.stamina = 100;
