@@ -16,7 +16,7 @@
 if(location.hostname.indexOf('dead-horizon-web-test')===0){
   document.querySelector('link[rel="manifest"]').href='manifest-test.webmanifest';
   document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='icons/icon-test.svg';});
-  /* Web de prueba sin mapas ni modos (Yumi): se creara otro mapa despues.
+  /* Web de prueba: unico mapa Costa Ceniza, sin selector ni modos (Yumi).
      Solo este dominio; la principal conserva todo. */
   window.__DH_TEST_NO_MAPS_MODES=true;
   document.documentElement.classList.add('dh-test-no-maps-modes');
@@ -894,7 +894,7 @@ if(location.hostname.indexOf('dead-horizon-web-test')===0){
 </script>
 
 <canvas id="game-canvas"></canvas>
-<div id="build-tag">Versión 208 · prueba sin mapas ni modos</div>
+<div id="build-tag">Versión 209 · Costa Ceniza en prueba</div>
 <canvas id="rain-lens"></canvas>
 
 

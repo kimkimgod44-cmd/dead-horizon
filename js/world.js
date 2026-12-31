@@ -810,7 +810,7 @@ export function buildWorld(scene) {
     scene.add(ground);
     if (IMG_MAP) {
       const key = activeMap();
-      new THREE.TextureLoader().load(`assets/maps/${key}_ground.webp`, (tex) => {
+      new THREE.TextureLoader().load(`assets/maps/${key}_ground.${key==='costa-ceniza'?'svg':'webp'}`, (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
         const rep = (WORLD_HALF * 2) / groundSize;

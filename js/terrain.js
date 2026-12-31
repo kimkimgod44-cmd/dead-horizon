@@ -33,8 +33,9 @@ export function reliefMask(x, z) {
 // ---- Mapas con terreno de imagen (nexterra / isla) ----
 export const SEA_LEVEL = -0.5;
 const MAP_KEY = 'cloneXit.map.v1';
-let ACTIVE = 'original';
-try { const k = localStorage.getItem(MAP_KEY); if (k && MAP_DATA[k] && !(typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0)) ACTIVE = k; } catch (e) { /* sin almacenamiento */ }
+const DH_TEST = typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0;
+let ACTIVE = DH_TEST ? 'costa-ceniza' : 'original'; // Costa Ceniza (Perplexity) solo en la web de prueba (Yumi)
+try { const k = localStorage.getItem(MAP_KEY); if (!DH_TEST && k && MAP_DATA[k] && k !== 'costa-ceniza') ACTIVE = k; } catch (e) { /* sin almacenamiento */ }
 const decode = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 const GRID = {};
 // Solo se decodifica el mapa que se va a jugar (el otro no se toca)

@@ -1,7 +1,7 @@
 // Dead Horizon - El mapa se elige desde la sala: el anfitrión decide y todos cambian al mismo mapa
 import { activeMap, setActiveMap } from './terrain.js';
 
-const NAMES = { original: 'Mundo original', nexterra: 'Nexterra', isla: 'Isla Delta' };
+const NAMES = { original: 'Mundo original', nexterra: 'Nexterra', isla: 'Isla Delta', 'costa-ceniza': 'Costa Ceniza' };
 export const mapName = (id) => NAMES[id] || id;
 
 export function initRoomMap(game) {
