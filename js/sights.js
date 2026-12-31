@@ -92,14 +92,30 @@ export class Sights {
   save(key, v) { try { localStorage.setItem(key, v); } catch (e) { /* sin almacenamiento */ } }
   toast(t) { const d3 = this.game.depth3; if (d3 && d3.showToast) d3.showToast(t, 1800); }
 
+  // Solo web de prueba: mira y zoom máximo por clase según Yumi
+  // (pistola ^, escopeta punto rojo, subfusil/fusil x4, franco/ametralladora x8).
+  _testCls() {
+    if (typeof location === 'undefined' || !location.hostname.includes('dead-horizon-web-test')) return '';
+    return this.game.weapons && this.game.weapons.current ? this.game.weapons.current.class : '';
+  }
+  _maxZoom() {
+    const cls = this._testCls();
+    if (cls === 'Escopeta') return 1.8;
+    if (cls === 'Pistola') return 2;
+    if (cls === 'Subfusil' || cls === 'Fusil') return 4;
+    if (cls === 'Francotirador' || cls === 'Ametralladora') return 8;
+    return 99;
+  }
   get opt() {
     const o = OPTICS[this.optic] || OPTICS.iron;
-    return this.zooms[this.optic] ? { ...o, zoom: this.zooms[this.optic] } : o;
+    const zoom = Math.min(this.zooms[this.optic] || o.zoom, this._maxZoom());
+    return zoom === o.zoom ? o : { ...o, zoom };
   }
 
   setScopeZoom(id, v) {
     const r = ZOOM_RANGE[id]; if (!r) return;
-    this.zooms[id] = Math.round(Math.max(r[0], Math.min(r[1], v)) * 2) / 2;
+    const cap = this._testCls() ? (id === 'scope4' ? 4 : 8) : r[1];
+    this.zooms[id] = Math.round(Math.max(r[0], Math.min(cap, v)) * 2) / 2;
     this.save(K_ZOOMS, JSON.stringify(this.zooms));
     this.paint();
     document.dispatchEvent(new CustomEvent('cx-optic-changed', { detail: id }));
@@ -134,12 +150,17 @@ export class Sights {
   }
   allowedOptics() {
     let ids = Object.keys(OPTICS).filter((k) => !this.isLocked(k));
-    if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) {
-      // Miras correctas por clase: escopeta sin óptica telescópica, pistola sin 8x
-      const cls = this.game.weapons && this.game.weapons.current ? this.game.weapons.current.class : '';
-      if (cls === 'Escopeta') ids = ids.filter((k) => ['iron', 'reddot', 'holo'].includes(k));
-      else if (cls === 'Pistola') ids = ids.filter((k) => ['iron', 'reddot', 'holo', 'scope2'].includes(k));
-      else if (cls === 'Subfusil') ids = ids.filter((k) => !['scope8', 'grid', 'mildot'].includes(k));
+    const cls = this._testCls();
+    if (cls) {
+      const byClass = {
+        Pistola: ['iron', 'reddot', 'holo', 'scope2'],
+        Escopeta: ['iron', 'reddot'],
+        Subfusil: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'night'],
+        Fusil: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'acog', 'night'],
+        Francotirador: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'acog', 'mildot', 'scope8', 'grid', 'night'],
+        Ametralladora: ['iron', 'reddot', 'holo', 'scope2', 'scope4', 'acog', 'mildot', 'scope8', 'grid', 'night']
+      };
+      if (byClass[cls]) ids = ids.filter((k) => byClass[cls].includes(k));
     }
     return ids;
   }
