@@ -606,6 +606,7 @@ export class LobbySystem {
         const nick = gift.dataset.gift;
         const amount = Number(prompt('¿Cuántas monedas regalas a ' + nick + '? Máximo 150', '50'));
         if (!amount) return;
+        if (!Number.isInteger(amount) || amount < 1 || amount > 150) { this.toast('Regala una cantidad entera entre 1 y 150 monedas.', 3500); return; }
         const token = this.game?.auth?.token || localStorage.getItem('deadHorizon.authToken');
         fetch(this.apiBase + '/api/coins/gift', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ to: nick, amount }) })
           .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'No se pudo regalar.'); this.setCoins(d.coins); this.toast('Regalaste ' + d.sent + ' monedas a ' + nick); })

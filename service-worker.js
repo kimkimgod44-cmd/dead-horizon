@@ -1,4 +1,4 @@
-const VERSION='dh-v62-222-insignia-cuenta-2026-12-31';
+const VERSION='dh-v62-223-revision4-cuenta-regalo-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
