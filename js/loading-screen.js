@@ -61,7 +61,11 @@ function show() {
 }
 
 function finishBoot() {
-  if (bootDone || errorShown) return;
+  // v241: si el lobby ya esta activo (incluido el fallback sin 3D de la web
+  // de pruebas) la carga se quita aunque hubiera error de arranque; antes
+  // errorShown + falta de __cloneXit dejaban el overlay tapando el lobby.
+  const menuOn = !!document.querySelector('#screen-menu.active');
+  if (bootDone || (errorShown && !menuOn)) return;
   bootDone = true;
   clearInterval(stepTimer);
   if (step) step.textContent = 'Listo.';
@@ -76,7 +80,8 @@ const wait = setInterval(() => {
   const g = window.__cloneXit;
   const act = document.querySelector('.screen.active');
   // Listo cuando el juego ya mostró otra pantalla (menú, verificación gráfica…) y la de inicio dejó de estar activa
-  const ready = !!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot'));
+  const menuOn = !!document.querySelector('#screen-menu.active');
+  const ready = menuOn || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
   const minWait = (performance.now() - t0) > 1400;
   if (ready && minWait) { clearInterval(wait); finishBoot(); }
   else if (tries > 100 && !errorShown && !bootDone) {

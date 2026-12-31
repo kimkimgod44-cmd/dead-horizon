@@ -6216,6 +6216,13 @@ const startDeadHorizon = () => {
       }
       const cv = document.getElementById('lobby-preview');
       if (cv) cv.style.display = 'none';
+      // v241: sin esto el overlay de carga nunca se quitaba en el fallback
+      // (loading-screen esperaba __cloneXit) y tapaba lobby y SALTAR.
+      window.__dhLobbyFallback = true;
+      try { if (window.DHLoading) window.DHLoading.hide(0); } catch (_) {}
+      const ld = document.getElementById('dh-loading');
+      if (ld) { ld.classList.add('out'); setTimeout(() => { ld.style.display = 'none'; }, 750); }
+      document.body.classList.add('dh-ready');
       return;
     }
     const label = document.getElementById('boot-label');
