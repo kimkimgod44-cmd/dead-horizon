@@ -364,7 +364,7 @@ cfgLeo.decor = function (R) {
     box(0.03, 0.32, 0.03, mat(0xdcdce2), 0, -0.16, 0, g, false);
     addSec(R, g, { cloth: true, k: 40, d: 3.5, gb: 1.0, gf: 0.8, gx: 0.3, side: s, imp: 1.2 });
   });
-  box(0.07, 0.07, 0.04, mat(0xdcdce2), 0, H + 0.05, 0.33, b, false);
+  box(0.07, 0.07, 0.04, leoPantD, 0, H + 0.05, 0.33, b, false);
   box(c.foreW + 0.06, 0.10, c.foreD + 0.06, mat(0x15151a), 0, -c.fore + 0.16, 0, R.armR.userData.fore, false);
   box(c.foreW + 0.07, 0.03, c.foreD + 0.07, mat(0x30303a), 0, -c.fore + 0.2, 0, R.armR.userData.fore, false);
   R.trail = [[R.armL.userData.hand, 0, -0.2, 0], [R.armR.userData.hand, 0, -0.2, 0]];

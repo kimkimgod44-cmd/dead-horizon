@@ -25,7 +25,7 @@ if(location.hostname.indexOf('dead-horizon-web-test')===0){
   document.title='DEAD HORIZON — PRUEBA · Costa Ceniza';
   document.addEventListener('DOMContentLoaded',function(){
     var bt=document.getElementById('build-tag');
-    if(bt) bt.textContent='Versión 237 · TEST · Costa Ceniza · realista';
+    if(bt) bt.textContent='Versión 238 · TEST · Costa Ceniza · realista';
   });
   var st=document.createElement('style');
   st.textContent='body.is-aiming #match-chat,body.is-aiming #btn-radio-hud,body.is-aiming #btn-open-chat{display:none!important}#build-tag{opacity:1!important;background:rgba(8,14,12,.88);border:1px solid rgba(199,255,61,.65);border-radius:999px;padding:3px 12px 3px 30px!important;color:#eaffd0!important;background-image:url(icons/icon-test.svg);background-repeat:no-repeat;background-position:7px center;background-size:17px 17px}#perf-weight,#vitals-panel,#kill-counter{display:none!important}.dh-test-no-maps-modes #btn-game-modes,.dh-test-no-maps-modes #gm-modal,.dh-test-no-maps-modes #lb-map-btn,.dh-test-no-maps-modes #lb-map-modal,.dh-test-no-maps-modes #lp-match,.dh-test-no-maps-modes #dh-team,.dh-test-no-maps-modes .mode-card,.dh-test-no-maps-modes #lobby-room-mapcard,.dh-test-no-maps-modes .room-status-bar>div:has(#lobby-room-map),.dh-test-no-maps-modes .room-status-bar>div:has(#lobby-room-mode){display:none!important}/* v220 lobby pruebas: todos los botones estilo MISIONES (dorado), iconos existentes visibles, sin recortes */#screen-menu.lobby-screen .lb-col>.lb-btn,#screen-menu.lobby-screen .lb-chip,#screen-menu.lobby-screen .lpc{border:1.5px solid transparent!important;border-radius:14px!important;color:#fff6d8!important;background:linear-gradient(180deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 46%) padding-box,radial-gradient(120% 140% at 50% 0%,#4a4234 0%,#262219 55%,#14130f 100%) padding-box,linear-gradient(180deg,#ffe29a 0%,#c8923a 48%,#6b4511 100%) border-box!important;box-shadow:0 6px 14px rgba(0,0,0,.5),0 1px 0 rgba(255,236,180,.35) inset,0 -3px 6px rgba(0,0,0,.45) inset!important}#screen-menu.lobby-screen .lb-col>.lb-btn::before{display:none!important}#screen-menu.lobby-screen .lb-col>.lb-btn i.dh-icon-i{width:24px!important;height:24px!important;display:block!important;margin:0 auto!important;background-image:var(--dh-icon-img)!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;color:transparent!important}#screen-menu.lobby-screen .lb-col>.lb-btn span{display:block!important;font-size:7.5px!important;letter-spacing:.4px!important;color:#fff6d8!important;white-space:nowrap;overflow:visible!important;text-overflow:clip!important}#screen-menu.lobby-screen .lb-secondary{mask-image:none!important;-webkit-mask-image:none!important;gap:5px!important;padding:2px 4px!important}#screen-menu.lobby-screen .lb-chip{height:32px!important;padding:0 12px!important;font-size:10.5px!important;white-space:nowrap!important;flex:0 0 auto!important;overflow:visible!important}#screen-menu.lobby-screen .lb-chip .lp-dot{top:-6px!important;right:-6px!important}#screen-menu.lobby-screen #btn-missions{padding-right:16px!important}#screen-menu.lobby-screen .lpc{grid-template-columns:36px 1fr!important;column-gap:8px!important;padding:6px 10px!important;overflow:visible!important}#screen-menu.lobby-screen .lpc>i{display:flex!important;align-items:center;justify-content:center;overflow:visible!important}#screen-menu.lobby-screen .lpc .pass-ico{width:34px!important;height:26px!important;object-fit:contain!important;flex:0 0 auto}#screen-menu.lobby-screen .lpc-t{min-width:0}#screen-menu.lobby-screen .lpc-t b{white-space:nowrap!important;overflow:visible!important}@media(max-height:450px){#screen-menu.lobby-screen .lpc{grid-template-columns:34px 1fr!important;padding:4px 8px!important}#screen-menu.lobby-screen .lpc .pass-ico{width:32px!important;height:24px!important}#screen-menu.lobby-screen .lb-col>.lb-btn i.dh-icon-i{width:21px!important;height:21px!important}}/* v233 lobby pruebas: placa, tarjetas y docks con sitio propio, sin encimes */#screen-menu.lobby-screen .lb-plate{position:absolute!important;left:50%!important;transform:translateX(-50%)!important;bottom:118px!important;width:min(380px,44vw)!important;z-index:8!important}#screen-menu.lobby-screen .lb-plate-box{max-width:none!important;width:100%!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:2px 8px!important;overflow:visible!important}#screen-menu.lobby-screen #lobby-nick{max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}#screen-menu.lobby-screen .lb-plate-box small{white-space:nowrap!important;overflow:visible!important}#screen-menu.lobby-screen #lp-cards{position:absolute!important;left:10px!important;bottom:118px!important;width:min(200px,26vw)!important;display:flex!important;flex-direction:column!important;gap:6px!important;z-index:7!important}#screen-menu.lobby-screen #lp-cards .lpc{width:100%!important;box-sizing:border-box!important}#screen-menu.lobby-screen #lp-cards .lpc:not(#lpc-pass){display:none!important}#screen-menu.lobby-screen #lp-dock-l,#screen-menu.lobby-screen #lp-dock-r{display:none!important}#screen-menu.lobby-screen .lb-quick-strip{display:none!important}@media(max-height:450px){#screen-menu.lobby-screen .lb-plate{bottom:96px!important}#screen-menu.lobby-screen #lp-cards{bottom:96px!important;width:min(190px,28vw)!important}}/* v236 capturas Yumi: colores vivos, sin encimes ni recortes */
@@ -81,8 +81,29 @@ canvas{filter:saturate(1.22) contrast(1.03) brightness(1.06)!important}
 #screen-menu.lobby-screen .lb-center .lb-plate{left:50%!important;width:min(260px,72vw)!important}
 #screen-menu.lobby-screen #lp-cards{left:8px!important;bottom:106px!important;width:min(150px,42vw)!important}
 }
+/* v238 reverificacion Yuki 2 */
+#build-tag{position:fixed!important;top:calc(var(--tb,54px) + 6px)!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;z-index:99999!important;font-size:11px!important;white-space:nowrap!important}
+#screen-shop .wp-card{gap:8px!important}
+#screen-shop .wp-info{flex:1 1 auto!important;min-width:0!important}
+#screen-shop .wp-info b,#screen-shop .wp-info small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important}
+#screen-shop .wp-state{flex:0 0 auto!important;max-width:none!important;font-size:10px!important;letter-spacing:.3px!important;text-align:right!important}
+#screen-character .char-silhouette .head{background:var(--skin,#f2c49b)!important;overflow:hidden!important;z-index:2!important}
+#screen-character .char-silhouette .head::before{content:""!important;position:absolute!important;left:-2px!important;right:-2px!important;top:-2px!important;height:42%!important;background:var(--hair,#2b211a)!important;border-radius:50% 50% 45% 45%!important;z-index:2!important}
+#screen-character .char-silhouette .head::after{content:""!important;position:absolute!important;inset:0!important;z-index:3!important;background:radial-gradient(circle at 34% 58%,#14100c 0 4px,transparent 5px),radial-gradient(circle at 66% 58%,#14100c 0 4px,transparent 5px),radial-gradient(ellipse at 50% 80%,rgba(150,70,50,.8) 0 5px,transparent 6px)!important}
+@media(orientation:portrait){
+#screen-menu.lobby-screen{--dock:116px!important;--tb:52px!important}
+#screen-menu.lobby-screen .lb-bottom{height:116px!important;padding:6px 8px calc(8px + env(safe-area-inset-bottom))!important;gap:6px!important;box-sizing:border-box!important}
+#screen-menu.lobby-screen #btn-play{flex:0 0 46px!important;height:46px!important}
+#screen-menu.lobby-screen .lb-secondary{flex:0 0 40px!important;height:40px!important;justify-content:flex-start!important;padding:4px 2px 2px!important;scrollbar-width:none!important}
+#screen-menu.lobby-screen .lb-chip{flex:0 0 auto!important;height:34px!important;padding:0 14px!important}
+#screen-menu.lobby-screen .lb-main .lb-center{top:calc(var(--tb) + 34px)!important;bottom:calc(var(--dock) + 118px)!important;left:64px!important;right:64px!important}
+#screen-menu.lobby-screen .lb-center .lb-plate{bottom:-104px!important;left:50%!important;width:min(320px,88vw)!important}
+#screen-menu.lobby-screen #lobby-nick{white-space:normal!important;overflow-wrap:anywhere!important}
+#screen-menu.lobby-screen #lp-cards{bottom:calc(var(--dock) + 6px)!important;left:8px!important;width:min(150px,40vw)!important}
+#build-tag{top:56px!important;font-size:10px!important;max-width:94vw!important}
+}
 ';
-  document.addEventListener('DOMContentLoaded',function(){try{if(!localStorage.getItem('dh.v236.quality')){localStorage.setItem('dh.v236.quality','1');var q=document.getElementById('opt-quality');if(q&&(q.value==='low'||q.value==='ultraopt'||q.value==='soft')){q.value='standard';q.dispatchEvent(new Event('change',{bubbles:true}));}}}catch(e){}});
+  document.addEventListener('DOMContentLoaded',function(){try{if(!localStorage.getItem('dh.v236.quality')){localStorage.setItem('dh.v236.quality','1');var q=document.getElementById('opt-quality');if(q&&(q.value==='low'||q.value==='soft')){q.value='standard';q.dispatchEvent(new Event('change',{bubbles:true}));}}}catch(e){}});
   document.head.appendChild(st);
 }
 </script>
@@ -954,7 +975,7 @@ canvas{filter:saturate(1.22) contrast(1.03) brightness(1.06)!important}
 </script>
 
 <canvas id="game-canvas"></canvas>
-<div id="build-tag">Versión 237 · TEST · Costa Ceniza · realista</div>
+<div id="build-tag">Versión 238 · TEST · Costa Ceniza · realista</div>
 <canvas id="rain-lens"></canvas>
 
 

@@ -20,8 +20,8 @@ export const CHARACTERS = [
     desc: 'Personaje pixel art nuevo: atletico, rapido y directo en combate.',
     gender: 'leo',
     hairColor: '#2b211a',
-    shirt: '#c42b2b',
-    pants: '#b82424',
+    shirt: '#e0232e',
+    pants: '#2f6fd0',
     skin: '#e2ab88',
     accent: '#ffffff'
   },
@@ -32,8 +32,8 @@ export const CHARACTERS = [
     desc: 'Elfa pixel art: pelo rubio largo, orejas puntiagudas, suéter verde y abrigo negro.',
     gender: 'elfa',
     hairColor: '#36241b',
-    shirt: '#f2cf41',
-    pants: '#4b5a3a',
+    shirt: '#3fae4a',
+    pants: '#12b5a5',
     skin: '#f5cbaf',
     accent: '#ffffff'
   },
@@ -44,8 +44,8 @@ export const CHARACTERS = [
     desc: 'Personaje pixel art nuevo: urbano, sigiloso y fuerte.',
     gender: 'kai',
     hairColor: '#1d1916',
-    shirt: '#4b5142',
-    pants: '#2b3028',
+    shirt: '#f5821f',
+    pants: '#2f6fd0',
     skin: '#b97855',
     accent: '#e3a93c'
   }  ,
@@ -55,7 +55,7 @@ export const CHARACTERS = [
     role: 'Exploradora',
     desc: 'Personaje pixel art nuevo: exploradora agil con chaqueta morada.',
     gender: 'aria',
-    hairColor: '#101216', shirt: '#2e3436', pants: '#262c2e', skin: '#d99a6c', accent: '#f5b921'
+    hairColor: '#3a2218', shirt: '#f4f4f8', pants: '#7b4fd0', skin: '#d99a6c', accent: '#f5b921'
   }
 ];
 

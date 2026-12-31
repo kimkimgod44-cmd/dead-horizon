@@ -63,9 +63,10 @@ export class LobbyPreview {
     if (!this.ok) return;
     const w = Math.max(120, this.canvas.clientWidth || 360);
     const h = Math.max(140, this.canvas.clientHeight || 420);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, location.hostname.indexOf('dead-horizon-web-test')===0 ? 1 : 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.camera.position.z = w < h ? 8.6 : 6.6; this.camera.position.y = w < h ? 1.05 : 0.98; this.camera.lookAt(0, 0.9, 0);
     this.camera.updateProjectionMatrix();
   }
 
@@ -90,7 +91,7 @@ export class LobbyPreview {
     // Pose idle relajada (sin arma): brazos apenas separados y antebrazos
     // suaves, no el muñeco rígido con brazos pegados.
     const pp = this.model.userData && this.model.userData.parts;
-    if (pp && pp.arms) { pp.arms[0].rotation.z = -0.24; pp.arms[1].rotation.z = 0.24; }
+    if (pp && pp.arms) { pp.arms[0].rotation.z = -0.42; pp.arms[1].rotation.z = 0.42; }
     if (pp && pp.foreL) pp.foreL.rotation.x = -0.06;
     if (pp && pp.foreR) pp.foreR.rotation.x = -0.06;
     if (pp) [pp.handL, pp.handR].forEach((h) => { if (h && h.userData.fingers) { h.userData.fingers.forEach(([a,b]) => { a.rotation.x = -0.12; b.rotation.x = -0.12; }); if (h.userData.thumb) h.userData.thumb.rotation.x = -0.35; } });

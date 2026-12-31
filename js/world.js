@@ -370,7 +370,7 @@ function makeBuilding(x, z, w, d, h, tone, lowDetail = false) {
 
 function makeFactory(x, z, w, d, h, rng) {
   const group = new THREE.Group();
-  group.position.set(x, 0, z);
+  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
   const wallMat = getMaterial('factory-wall', () => new THREE.MeshStandardMaterial({ color: '#5a5c50', roughness: 0.88, metalness: 0.08 }));
   const roofMat = getMaterial('factory-roof', () => new THREE.MeshStandardMaterial({ color: '#343934', roughness: 0.9, metalness: 0.2 }));
   const body = new THREE.Mesh(UNIT_BOX, wallMat);
@@ -535,7 +535,7 @@ function makeWatchTower(x, z) {
   searchlight.position.set(0, 11.2, 1.6);
   group.add(searchlight);
 
-  group.position.set(x, 0, z);
+  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
   return group;
 }
 
@@ -568,7 +568,7 @@ function makeMilitaryBarracks(x, z, w, d, h) {
     group.add(bagRow);
   }
 
-  group.position.set(x, 0, z);
+  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
   return group;
 }
 
@@ -591,7 +591,7 @@ function makeCollapsedBuilding(x, z, w, d, h, tone) {
   fallenSlab.castShadow = true;
   group.add(fallenSlab);
 
-  group.position.set(x, 0, z);
+  group.position.set(x, COSTA ? terrainH(x, z) : 0, z);
   return group;
 }
 

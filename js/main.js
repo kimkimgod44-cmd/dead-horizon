@@ -1760,7 +1760,7 @@ class DeadHorizon {
         document.querySelectorAll('.char-card').forEach((c) => c.classList.remove('selected'));
         card.classList.add('selected');
         this.selectedCharacter = character;
-        if (window.__DH_TEST_NO_MAPS_MODES) { try { localStorage.setItem('dh.test.character.v1', character.id); } catch (e) {} }
+        if (window.__DH_TEST_NO_MAPS_MODES) { try { localStorage.setItem('dh.test.character.v1', character.id); } catch (e) {} if (this.player && this.player.setCharacter) this.player.setCharacter({ gender: character.gender, hairColor: character.hairColor, shirt: character.shirt, pants: character.pants, skin: character.skin, accent: character.accent }); }
         document.getElementById('character-desc').textContent = character.desc;
       });
       grid.appendChild(card);
@@ -2601,7 +2601,7 @@ class DeadHorizon {
     this.input.actions.fire = false;
     this.input.actions.interact = false;
 
-    const character = CHARACTERS.find((c) => c.id === data.player?.character) || this.selectedCharacter;
+    const character = (window.__DH_TEST_NO_MAPS_MODES ? this.selectedCharacter : CHARACTERS.find((c) => c.id === data.player?.character)) || this.selectedCharacter;
     this.selectedCharacter = character;
     if (location.hostname.includes('dead-horizon-web-test')) {
       this.player.setCharacter({ gender: character.gender, hairColor: character.hairColor,
@@ -4203,7 +4203,7 @@ class DeadHorizon {
       if (z.state === 'dead') continue;
       const d = Math.hypot(z.model.position.x - to.x, z.model.position.z - to.z);
       if (d < 11) {
-        this.zombies.damage(z, 42, { stagger: 0.5 });
+        this.zombies.damage(z, 42, { stagger: 0.5, credit: false });
         if (z.state !== 'dead') z.lastKnown = z.model.position.clone();
       }
     }
@@ -4271,7 +4271,7 @@ class DeadHorizon {
             if (z.state === 'dead') continue;
             const d = Math.hypot(z.model.position.x - to.x, z.model.position.z - to.z);
             if (d < 9) {
-              this.zombies.damage(z, 46, { stagger: 0.6 });
+              this.zombies.damage(z, 46, { stagger: 0.6, credit: false });
               if (z.state !== 'dead') z.lastKnown = z.model.position.clone();
             }
           }
@@ -4337,7 +4337,7 @@ class DeadHorizon {
       const from = base.clone();
       const to = new THREE.Vector3(best.model.position.x, best.model.position.y + 1.05, best.model.position.z);
       this.spawnTracerLine(from, to);
-      this.zombies.damage(best, 26 + Math.random() * 8, { stagger: 0.18 });
+      this.zombies.damage(best, 26 + Math.random() * 8, { stagger: 0.18, credit: false });
       if (best.state !== 'dead') best.lastKnown = base.clone();
       this.audio.init();
       this.audio.shot();

@@ -59,9 +59,9 @@
       if (!mp) return;
       clearInterval(hook);
       if (mp.on) {
-        mp.on('status', (s) => { mpState = s && s.connected ? (mp.currentRoom ? 'in' : 'lobby') : 'lobby'; paint(); });
+        mp.on('status', (s) => { mpState = s && s.connected && mp.currentRoom ? 'lobby' : 'off'; paint(); });
         mp.on('room_joined', () => { mpState = 'in'; paint(); });
-        mp.on('room_left', () => { mpState = 'lobby'; paint(); });
+        mp.on('room_left', () => { mpState = 'off'; paint(); });
       }
     }, 800);
   }
