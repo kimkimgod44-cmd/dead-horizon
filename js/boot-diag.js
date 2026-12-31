@@ -157,7 +157,7 @@
     badge = document.createElement('span');
     badge.style.cssText = 'position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff4d3d;display:none';
     btn.appendChild(badge);
-    box = document.createElement('div');
+    box = document.createElement('div'); box.id = 'dh-diag-box';
     box.style.cssText = 'position:fixed;inset:8% 6%;z-index:2147483001;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:rgba(8,12,10,.97);border:1px solid #3dff7a;color:#cfe;font:11px/1.35 monospace';
     ta = document.createElement('textarea'); ta.readOnly = true; ta.style.cssText = 'flex:1;background:#050807;color:#cfe;border:1px solid #234;border-radius:8px;font:10px/1.3 monospace;padding:8px;resize:none';
     var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px';
@@ -188,9 +188,9 @@
       });
     });
     restartBtn.id = 'dh-diag-restart';
-    mk('Cerrar', function () { box.style.display = 'none'; });
+    mk('Cerrar', function () { box.style.display = 'none'; try { delete document.body.dataset.dhModal; } catch (e) {} });
     box.appendChild(ta); box.appendChild(row);
-    btn.onclick = function () { paint(); box.style.display = 'flex'; };
+    btn.onclick = function () { paint(); box.style.display = 'flex'; try { document.body.dataset.dhModal = 'diag'; } catch (e) {} };
     document.body.appendChild(btn); document.body.appendChild(box);
     updateBadge();
     var tipText = errs.length ? 'Se registraron errores en el juego. Toca 🧾 → Errores para verlos.'
