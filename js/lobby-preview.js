@@ -17,15 +17,34 @@ export class LobbyPreview {
     if (!canvas) throw new Error('Sin lienzo de vista previa');
     try {
       const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
-      this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isTestHost, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false, stencil: false });
-      this.renderer.setClearColor(0x000000, 0);
-      this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+      this.isTestHost = isTestHost;
+      // v240 solo pruebas: UN solo contexto WebGL. La previa reutiliza el
+      // renderer principal y copia el resultado a un lienzo 2D; crear un
+      // segundo contexto tumbaba el lobby en GPU por software/pestana vieja.
+      this.shared = !!(isTestHost && game && game.renderer);
+      if (this.shared) {
+        this.renderer = game.renderer;
+        this.ctx2d = canvas.getContext('2d');
+        if (!this.ctx2d) throw new Error('Sin lienzo 2D para la previa');
+        this._rtW = 180; this._rtH = 210;
+        this.target = new THREE.WebGLRenderTarget(this._rtW, this._rtH, { depthBuffer: true, stencilBuffer: false });
+        this._pixels = new Uint8Array(this._rtW * this._rtH * 4);
+        this._off = document.createElement('canvas'); this._off.width = this._rtW; this._off.height = this._rtH;
+        this._offCtx = this._off.getContext('2d');
+        this._img = this._offCtx.createImageData(this._rtW, this._rtH);
+      } else {
+        this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isTestHost, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false, stencil: false });
+        this.renderer.setClearColor(0x000000, 0);
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+      }
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(26, 360 / 420, 0.1, 40);
       this.camera.position.set(0, 0.98, 6.6);
       this.camera.lookAt(0, 0.86, 0);
-      this.renderer.toneMapping = THREE.NeutralToneMapping;
-      this.renderer.toneMappingExposure = 1.35;
+      if (!this.shared) {
+        this.renderer.toneMapping = THREE.NeutralToneMapping;
+        this.renderer.toneMappingExposure = 1.35;
+      }
       this.scene.add(new THREE.HemisphereLight('#ffffff', '#8a9a7a', 1.6));
       const key = new THREE.DirectionalLight('#ffffff', 3.2);
       key.position.set(1.6, 3.2, 4.2);
@@ -42,14 +61,15 @@ export class LobbyPreview {
       this.canvas.style.display = 'none';
       return;
     }
-    canvas.addEventListener('webglcontextlost', (e) => {
+    if (this.isTestHost) window.addEventListener('pagehide', (e) => { if (!e.persisted) this.dispose(); });
+    if (!this.shared) canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.ok = false;
       cancelAnimationFrame(this._raf);
       if (this.fallback) { this.fallback.hidden = false; this.fallback.textContent = 'Vista 3D pausada. Esperando recuperar WebGL…'; }
       this.canvas.style.display = 'none';
     });
-    canvas.addEventListener('webglcontextrestored', () => {
+    if (!this.shared) canvas.addEventListener('webglcontextrestored', () => {
       this.ok = true;
       if (this.fallback) this.fallback.hidden = true;
       this.canvas.style.display = '';
@@ -79,8 +99,13 @@ export class LobbyPreview {
     if (!this.ok) return;
     const w = Math.max(120, this.canvas.clientWidth || 360);
     const h = Math.max(140, this.canvas.clientHeight || 420);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, location.hostname.indexOf('dead-horizon-web-test')===0 ? 1 : 2));
-    this.renderer.setSize(w, h, false);
+    if (this.shared) {
+      if (this.canvas.width !== 360) this.canvas.width = 360;
+      if (this.canvas.height !== 420) this.canvas.height = 420;
+    } else {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, location.hostname.indexOf('dead-horizon-web-test')===0 ? 1 : 2));
+      this.renderer.setSize(w, h, false);
+    }
     this.camera.aspect = w / h;
     this.camera.position.z = w < h ? 8.6 : 6.6; this.camera.position.y = w < h ? 1.05 : 0.98; this.camera.lookAt(0, 0.9, 0);
     this.camera.updateProjectionMatrix();
@@ -145,7 +170,16 @@ export class LobbyPreview {
         setTimeout(done, 6000);
       }
       if (this._compiled !== 2) return;
-      this.renderer.render(this.scene, this.camera);
+      if (this.shared) {
+        const gl = this.renderer.getContext();
+        if (gl && gl.isContextLost && gl.isContextLost()) {
+          if (this.fallback) { this.fallback.hidden = false; this.fallback.textContent = 'Vista 3D pausada. Esperando recuperar WebGL…'; }
+          return;
+        }
+        this._renderShared();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
       if (this.fallback && !this.fallback.hidden) this.fallback.hidden = true;
     } catch (error) {
       this.ok = false;
@@ -154,5 +188,42 @@ export class LobbyPreview {
       this.canvas.style.display = 'none';
       console.warn('Vista previa 3D desactivada:', error);
     }
+  }
+
+  _renderShared() {
+    const r = this.renderer;
+    const prevTarget = r.getRenderTarget();
+    const prevTone = r.toneMapping, prevExposure = r.toneMappingExposure;
+    const prevClear = new THREE.Color(); r.getClearColor(prevClear);
+    const prevAlpha = r.getClearAlpha();
+    try {
+      r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.35;
+      r.setClearColor(0x000000, 0);
+      r.setRenderTarget(this.target);
+      r.render(this.scene, this.camera);
+      r.readRenderTargetPixels(this.target, 0, 0, this._rtW, this._rtH, this._pixels);
+    } finally {
+      r.setRenderTarget(prevTarget);
+      r.toneMapping = prevTone; r.toneMappingExposure = prevExposure;
+      r.setClearColor(prevClear, prevAlpha);
+    }
+    const row = this._rtW * 4, data = this._img.data;
+    for (let y = 0; y < this._rtH; y++) {
+      data.set(this._pixels.subarray((this._rtH - 1 - y) * row, (this._rtH - y) * row), y * row);
+    }
+    this._offCtx.putImageData(this._img, 0, 0);
+    this.ctx2d.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx2d.drawImage(this._off, 0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  dispose() {
+    cancelAnimationFrame(this._raf);
+    this.ok = false;
+    try { if (this.target) this.target.dispose(); } catch (_) {}
+    try {
+      if (this.model) this.model.traverse((o) => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); });
+    } catch (_) {}
+    // Solo el contexto propio se libera aqui; el compartido lo libera main.js.
+    try { if (!this.shared && this.renderer) { this.renderer.dispose(); this.renderer.forceContextLoss(); } } catch (_) {}
   }
 }

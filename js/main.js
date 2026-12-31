@@ -144,7 +144,7 @@ class DeadHorizon {
           this.canvas = fresh;
         }
       }
-      if (!this.renderer) throw lastError || new Error('WebGL no disponible');
+      if (!this.renderer) { window.__dhWebglFailed = true; throw lastError || new Error('WebGL no disponible'); }
       this.canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault();
         const fb = document.getElementById('lobby-fallback');
@@ -154,6 +154,13 @@ class DeadHorizon {
         const fb = document.getElementById('lobby-fallback');
         if (fb) fb.hidden = true;
         try { this.renderer.setSize(window.innerWidth, window.innerHeight); } catch (_) {}
+      });
+      // v240 solo pruebas: liberar el unico contexto al salir/recargar para
+      // que una pestana vieja no agote los contextos de la siguiente carga.
+      window.addEventListener('pagehide', (e) => {
+        if (e.persisted) return;
+        try { if (this.lobby && this.lobby.preview) this.lobby.preview.dispose(); } catch (_) {}
+        try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch (_) {}
       });
     } else {
       this.renderer = new THREE.WebGLRenderer({
@@ -6176,6 +6183,41 @@ const startDeadHorizon = () => {
     window.__cloneXit = new DeadHorizon();
   } catch (error) {
     console.error(error);
+    const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
+    // v240 solo pruebas: si el contexto no nacio (pestana vieja/GPU software),
+    // reintentar con lienzo nuevo tras dejar que el navegador libere el viejo.
+    if (isTestHost && window.__dhWebglFailed && (window.__dhWebglRetries || 0) < 2) {
+      window.__dhWebglRetries = (window.__dhWebglRetries || 0) + 1;
+      window.__dhWebglFailed = false;
+      const label = document.getElementById('boot-label');
+      if (label) label.textContent = 'Recuperando WebGL…';
+      const old = document.getElementById('game-canvas');
+      if (old) { const fresh = old.cloneNode(false); old.replaceWith(fresh); }
+      setTimeout(startDeadHorizon, 900);
+      return;
+    }
+    if (isTestHost) {
+      // Fallback sin 3D: lobby visible y usable para reintentar, sin pantalla
+      // negra ni error bloqueante; la version queda visible arriba.
+      const boot = document.getElementById('screen-boot');
+      if (boot) boot.classList.remove('active');
+      const menu = document.getElementById('screen-menu');
+      if (menu) menu.classList.add('active');
+      const fb = document.getElementById('lobby-fallback');
+      if (fb) {
+        fb.hidden = false;
+        fb.textContent = 'Vista 3D no disponible en este navegador. Cierra otras pestanas del juego y reintenta.';
+        if (!document.getElementById('dh-webgl-retry')) {
+          const btn = document.createElement('button');
+          btn.id = 'dh-webgl-retry'; btn.type = 'button'; btn.textContent = 'REINTENTAR';
+          btn.addEventListener('click', () => location.reload());
+          fb.appendChild(btn);
+        }
+      }
+      const cv = document.getElementById('lobby-preview');
+      if (cv) cv.style.display = 'none';
+      return;
+    }
     const label = document.getElementById('boot-label');
     if (label) label.textContent = 'Error al iniciar WebGL. Revisa la consola.';
   }
