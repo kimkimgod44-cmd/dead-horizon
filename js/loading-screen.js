@@ -48,13 +48,15 @@ function hide(delay = 380) {
     if (!el) return;
     el.classList.add('out');
     document.body.classList.add('dh-ready');
-    setTimeout(() => { if (el.classList.contains('out')) el.style.display = 'none'; }, 700);
+    setTimeout(() => { if (el.classList.contains('out')) el.style.display = 'none'; }, location.hostname.indexOf('dead-horizon-web-test')===0 ? 350 : 700);
   }, delay);
 }
 
 function show() {
   if (!el) return;
-  if (location.hostname.indexOf('dead-horizon-web-test') !== 0) el.style.animation = 'none';
+  const testHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
+  if (!testHost) el.style.animation = 'none';
+  else { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; setTimeout(() => { if (mode === 'match') hide(0); }, 8000); }
   clearTimeout(hideTimer);
   el.style.display = '';
   void el.offsetWidth;
@@ -87,7 +89,7 @@ const wait = setInterval(() => {
   const ready = menuOn || (testHost && authOn) || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
   const minWait = menuOn || (performance.now() - t0) > 500;
   if (ready && minWait) { clearInterval(wait); finishBoot(); }
-  else if (testHost && tries > 45 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
+  else if (testHost && tries > 30 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
   else if (tries > 120 && !errorShown && !bootDone) {
     if (step) step.textContent = 'Está tardando más de lo normal… recarga la página';
   }
