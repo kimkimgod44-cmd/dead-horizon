@@ -1,4 +1,4 @@
-const VERSION='dh-v62-211-sentry-payload-2026-12-31';
+const VERSION='dh-v62-212-sentry-payload-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
@@ -76,7 +76,7 @@ self.addEventListener('fetch',(event)=>{
   }
   const isMedia=event.request.headers.has('range')||['audio','video','track'].includes(event.request.destination)||/\.(?:mp3|ogg|oga|wav|m4a|aac|flac|webm|mp4)$/i.test(url.pathname);
   if(url.origin===self.location.origin&&isMedia){
-    event.respondWith(rangeFromCache(event,url).catch(()=>fetch(event.request)));
+    event.respondWith(fetch(event.request)); // rangos directos: sin descargar el archivo entero (Sentry payload)
     return;
   }
   if(url.origin===self.location.origin&&isCode(url)){
