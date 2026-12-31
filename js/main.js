@@ -608,7 +608,9 @@ class DeadHorizon {
     this._modeInit = false;
     this._gameMode = 'none';
     const inRoom = !!(this.multiplayer && this.multiplayer.currentRoom);
-    if (!inRoom && activeMap() !== 'original') {
+    // Web de prueba: Costa Ceniza es el único mapa; salir de partida no recarga ni cambia a original.
+    const isTest = typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0;
+    if (!isTest && !inRoom && activeMap() !== 'original') {
       setActiveMap('original');
       setTimeout(() => location.reload(), 250);
       return true;
@@ -5152,8 +5154,10 @@ class DeadHorizon {
     // ===== TANDA 2: MODOS DE JUEGO (Contrarreloj y Asedio a la base) =====
     if (!this._modeInit) {
       this._modeInit = true;
-      try { this._gameMode = localStorage.getItem('dh.mode') || 'none'; } catch (e) { this._gameMode = 'none'; }
-      try { const q = new URLSearchParams(location.search).get('mode'); if (q === 'timeattack' || q === 'siege') this._gameMode = q; } catch (e) {}
+      // Web de prueba sin modos (Yumi): ni almacenamiento ni ?mode= pueden activarlos ahí.
+      const isTestModes = typeof location !== 'undefined' && location.hostname.indexOf('dead-horizon-web-test') === 0;
+      try { this._gameMode = isTestModes ? 'none' : (localStorage.getItem('dh.mode') || 'none'); } catch (e) { this._gameMode = 'none'; }
+      try { const q = new URLSearchParams(location.search).get('mode'); if (!isTestModes && (q === 'timeattack' || q === 'siege')) this._gameMode = q; } catch (e) {}
       this._modeTimer = 180;
       this._modeStartKills = this.zombies?.kills || 0;
       this._modeStartWave = this.zombies?.hordeWave || 0;
@@ -5162,8 +5166,8 @@ class DeadHorizon {
       if (this._gameMode === 'siege') this.inventoryUI?.showToast('◆ ASEDIO: resiste 5 oleadas en la base', 4200);
 
       // ===== TANDA 3: MODIFICADORES DE DIFICULTAD =====
-      try { this._modifier = localStorage.getItem('dh.mod') || 'none'; } catch (e) { this._modifier = 'none'; }
-      try { const qm = new URLSearchParams(location.search).get('mod'); if (qm) this._modifier = qm; } catch (e) {}
+      try { this._modifier = isTestModes ? 'none' : (localStorage.getItem('dh.mod') || 'none'); } catch (e) { this._modifier = 'none'; }
+      try { const qm = new URLSearchParams(location.search).get('mod'); if (!isTestModes && qm) this._modifier = qm; } catch (e) {}
       if (this._modifier === 'weekly') {
         const week = Math.floor(Date.now() / (7 * 86400000));
         this._modifier = ['realistic', 'night', 'horde'][week % 3];
