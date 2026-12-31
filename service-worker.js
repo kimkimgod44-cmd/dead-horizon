@@ -1,4 +1,4 @@
-const VERSION='dh-v62-209-costa-ceniza-prueba-2026-12-31';
+const VERSION='dh-v62-210-sentry-payload-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';

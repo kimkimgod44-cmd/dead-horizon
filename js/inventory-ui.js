@@ -179,13 +179,13 @@ export class InventoryUI {
   dragItemDef(payload) {
     if (payload.type === 'bag') {
       const slot = this.inventory.slots[payload.index];
-      return slot ? { ...ITEMS[slot.id], qty: slot.qty } : null;
+      return slot ? { ...ITEMS[slot.id], id: slot.id, qty: slot.qty } : null;
     }
     if (payload.type === 'equipment') {
       const id = this.equipment.equipped[payload.slot];
-      return id ? { ...ITEMS[id], qty: 1 } : null;
+      return id ? { ...ITEMS[id], id, qty: 1 } : null;
     }
-    if (payload.type === 'mod') return ITEMS[payload.id] ? { ...ITEMS[payload.id], qty: 1 } : null;
+    if (payload.type === 'mod') return ITEMS[payload.id] ? { ...ITEMS[payload.id], id: payload.id, qty: 1 } : null;
     return null;
   }
 
@@ -203,7 +203,7 @@ export class InventoryUI {
       this.pendingDrag.element?.classList.add('dragging');
       const ghost = document.createElement('div');
       ghost.className = 'drag-ghost';
-      ghost.innerHTML = `<span class="icon pixel-item-icon" data-pixel-item="${slot.id}">${def.icon}</span><span class="name">${def.name}</span><span class="qty">×${def.qty}</span><span class="hint">${this.pendingDrag.shift ? 'DIVIDIR' : 'SOLTAR'}</span>`;
+      ghost.innerHTML = `<span class="icon pixel-item-icon" data-pixel-item="${def.id}">${def.icon}</span><span class="name">${def.name}</span><span class="qty">×${def.qty}</span><span class="hint">${this.pendingDrag.shift ? 'DIVIDIR' : 'SOLTAR'}</span>`;
       document.body.appendChild(ghost);
       this.dragGhost = ghost;
     }
