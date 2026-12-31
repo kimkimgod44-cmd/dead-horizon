@@ -64,8 +64,60 @@ diarias:'<rect x="8" y="12" width="48" height="44" rx="7" '+G+' '+S+'/><path d="
 silencio:'<path d="M6 24h12l15-13v42L18 40H6Z" '+G+' '+S+'/><path d="M40 24l16 16M56 24 40 40" stroke="#b3200f" stroke-width="6" stroke-linecap="round"/><path d="M40 24l16 16M56 24 40 40" stroke="#ff7a5a" stroke-width="2.4" stroke-linecap="round"/>',
 estrella:'<path d="M32 5l8 17 19 2-14 13 4 18-17-10-17 10 4-18L5 24l19-2Z" '+G+' '+S+'/>'
 };
+
+(function(){
+function f(d,fl){return '<path d="'+d+'" '+fl+' '+S+'/>';}
+function ln(d,c,w){return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';}
+function ln2(d,c,w){return ln(d,'#4a2a06',w+3.4)+ln(d,c,w);}
+function ci(x,y,r,fl){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" '+fl+' '+S+'/>';}
+function rc(x,y,w,h,r,fl){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" '+fl+' '+S+'/>';}
+var CL='M18 52a12 12 0 0 1-2-24 16 16 0 0 1 30-4 12 12 0 0 1 4 28Z';
+var K='fill="#4a2a06"', GR='fill="#6fcf5a"', GR2='fill="#4cae4f"', WH='fill="#fff"', LT='fill="#fff0a8"';
+var N={
+pistola:f('M6 14h38v13H6Z',G)+f('M6 27h17l-3 23H9Z',D)+f('M25 27h9l-3 9h-6Z',G)+f('M48 20l4-9 2 7 8-2-5 7 5 6-8 0-1 8-5-7-6 3 3-7Z',R),
+bala:f('M22 26c0-9 4-16 10-20 6 4 10 11 10 20Z',D)+f('M22 26h20v24H22Z',G)+f('M20 50h24v7a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2Z',D),
+botiquin:rc(8,20,48,36,7,R)+ln('M24 20v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5','#4a2a06',4)+f('M28 28h8v8h8v8h-8v8h-8v-8h-8v-8h8Z',WH),
+espadas:ln2('M12 10l32 32M52 10 20 42','#ffc83a',5)+ln2('M38 38l10 10M26 38 16 48','#8a5a24',6),
+nube:f(CL,G),
+telefono:rc(18,5,28,54,6,D)+'<rect x="22" y="12" width="20" height="34" rx="2" fill="#ffc83a"/>'+'<circle cx="32" cy="53" r="2.6" fill="#ffc83a"/>',
+globo:ci(32,32,25,G)+ln('M32 7c-12 14-12 36 0 50M32 7c12 14 12 36 0 50M8 32h48M12 19h40M12 45h40','#4a2a06',2.4),
+candado:ln2('M20 28v-8a12 12 0 0 1 24 0v8','#ffc83a',5)+rc(14,28,36,28,6,D)+ci(32,40,4,G)+'<path d="M30 43h4l1 8h-6Z" fill="#ffc83a"/>',
+sol:ln('M32 5v9M32 50v9M5 32h9M50 32h9M13 13l6 6M45 45l6 6M13 51l6-6M45 19l6-6','#ffc83a',5)+ci(32,32,13,G),
+nublado:f(CL,D),
+lluvia:f(CL,D)+ln('M22 54l-3 6M34 54l-3 6M46 54l-3 6','#58a8ff',4),
+tormenta:f(CL,D)+f('M36 36 24 52h8l-3 10 13-17h-8l4-9Z',G),
+niebla:ln('M10 18h44M6 30h44M14 42h44M10 54h36','#ffc83a',6),
+semilla:ln('M32 58V32','#4a2a06',8)+ln('M32 58V32','#8a5a24',4)+f('M32 34C32 20 22 14 10 14c0 12 8 20 22 20Z',GR)+f('M32 30c0-12 9-18 22-18 0 12-8 20-22 20Z',GR2),
+anterior:f('M50 10 22 32l28 22Z',G)+rc(10,10,8,44,3,D),
+siguiente:f('M14 10 42 32 14 54Z',G)+rc(46,10,8,44,3,D),
+playpause:f('M8 12 30 32 8 52Z',G)+rc(36,12,8,40,3,D)+rc(48,12,8,40,3,D),
+coche:f('M6 42l5-14c1-4 4-6 8-6h26c4 0 7 2 8 6l5 14v10H6Z',D)+f('M17 27h30l3 11H14Z',G)+ci(18,52,6,G)+ci(46,52,6,G),
+freno:f('M22 6h20l16 16v20L42 58H22L6 42V22Z',R)+rc(18,27,28,10,3,WH),
+acelerar:f('M32 6 54 30H40v14H24V30H10Z',G)+rc(24,50,16,8,2,D),
+gema:f('M20 8h24l14 16-26 34L6 24Z',G)+ln('M6 24h52M22 24l10 34 10-34M20 8l12 16 12-16','#4a2a06',2.4),
+calavera:f('M32 6C19 6 10 15 10 27c0 7 3 11 8 14v11h8v-6h12v6h8V41c5-3 8-7 8-14C54 15 45 6 32 6Z',G)+'<circle cx="23" cy="28" r="6" '+K+'/><circle cx="41" cy="28" r="6" '+K+'/><path d="M32 34l-3 7h6Z" '+K+'/>',
+editar:f('M10 54l4-14 28-28 10 10-28 28Z',G)+f('M42 12l6-6 10 10-6 6Z',R)+f('M10 54l4-14 10 10Z',D),
+dado:rc(8,8,48,48,10,G)+'<g '+K+'><circle cx="20" cy="20" r="4"/><circle cx="44" cy="20" r="4"/><circle cx="32" cy="32" r="4"/><circle cx="20" cy="44" r="4"/><circle cx="44" cy="44" r="4"/></g>',
+bloque:f('M32 6 56 18v28L32 58 8 46V18Z',G)+f('M32 6 56 18 32 32 8 18Z',LT)+ln('M8 18l24 14 24-14M32 32v26','#4a2a06',2.6),
+sync:ln2('M12 28A21 21 0 0 1 46 15','#ffc83a',5)+ln2('M52 36A21 21 0 0 1 18 49','#ffc83a',5)+f('M54 6v18H36Z',G)+f('M10 58V40h18Z',G),
+mic:rc(22,6,20,32,10,G)+ln2('M14 30a18 18 0 0 0 36 0M32 48v10M22 58h20','#ffc83a',4),
+micoff:rc(22,6,20,32,10,G)+ln2('M14 30a18 18 0 0 0 36 0M32 48v10M22 58h20','#ffc83a',4)+ln2('M8 8 56 56','#ff5a4a',4),
+auricular:ln2('M10 38V30a22 22 0 0 1 44 0v8','#ffc83a',5)+rc(6,36,12,20,5,D)+rc(46,36,12,20,5,D),
+caja:f('M8 20l8-12h32l8 12Z',D)+rc(8,20,48,36,3,G)+ln('M8 32h48M32 20v36','#4a2a06',3),
+amigomas:ci(26,20,11,G)+f('M6 56c1-13 8-19 20-19s19 6 20 19Z',D)+f('M46 10h6v8h8v6h-8v8h-6v-8h-8v-6h8Z','fill="#35b15a"')
+};
+for(var k in N)P[k]=N[k];
+})();
 var IMG=window.DH_ICONS_YUMI||{};
 var MAP=[
+[/anterior/,'anterior'],[/reproducir/,'playpause'],[/siguiente/,'siguiente'],
+[/fuego|dispar/,'pistola'],[/municion|munición|\bbala\b/,'bala'],[/m[eé]dico|botiqu|medkit/,'botiquin'],[/guerra/,'espadas'],
+[/semilla/,'semilla'],[/\bmundo\b/,'globo'],[/nube\b|recuperar progreso/,'nube'],[/tel[eé]fono/,'telefono'],
+[/no disponible|candado/,'candado'],[/despejado/,'sol'],[/nublado/,'nublado'],[/lluvia/,'lluvia'],[/tormenta/,'tormenta'],[/niebla/,'niebla'],
+[/freno/,'freno'],[/acelerar/,'acelerar'],[/turbo/,'habilidades'],[/veh[ií]culo/,'coche'],
+[/\bkills\b/,'calavera'],[/editar/,'editar'],[/aleatori/,'dado'],[/construcci/,'bloque'],
+[/sincroniz|actualizar|restablecer|restaurar/,'sync'],[/silenciarme/,'micoff'],[/escucharme|auricular/,'auricular'],
+[/activar voz|micr[oó]fono|hablar/,'mic'],[/suministros|bot[ií]n/,'caja'],[/a[nñ]adir amigo|invitar a d[uú]o/,'amigomas'],[/\bcolor\b/,'gema'],
 [/btn-throw|lanzar granada|granada|lanzar objeto/,'granada'],[/btn-flashlight|linterna/,'linterna'],
 [/rechazar|quitar/,'rechazar'],[/sin conexi|sin-conexion|offline/,'sin-conexion'],
 [/solicitudes|notificac|campana|avisos/,'campana'],[/tiempo vivo|contrarreloj|\bdias\b|\bdías\b|tiempo/,'tiempo'],
