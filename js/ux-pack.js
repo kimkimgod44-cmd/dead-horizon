@@ -597,14 +597,16 @@ async function claimRewardServer(payload) {
     // v242 pruebas: saldo real del servidor (10M), no la cartera local en 0.
     if (window.__DH_TEST_NO_MAPS_MODES) {
       if (window.__dhServerCoins != null) coins = window.__dhServerCoins;
-      if (!window.__dhCoinsFetch || Date.now() - window.__dhCoinsFetch > 15000) {
-        window.__dhCoinsFetch = Date.now();
+      const needCoins = window.__dhServerCoins == null || window.__dhServerGold == null;
+      if (!window.__dhCoinsFetch || Date.now() - window.__dhCoinsFetch > (needCoins ? 3000 : 15000)) {
         const tok = localStorage.getItem('deadHorizon.authToken');
         if (tok) {
-          fetch('https://zombi-servidor.onrender.com/api/shop/state', { headers: { Authorization: 'Bearer ' + tok } })
-            .then((r) => r.ok ? r.json() : null).then((d) => { if (d && Number.isFinite(d.coins)) window.__dhServerCoins = d.coins; }).catch(() => {});
-          fetch('https://zombi-servidor.onrender.com/api/auth/me', { headers: { Authorization: 'Bearer ' + tok } })
-            .then((r) => r.ok ? r.json() : null).then((d) => { const u = d && (d.user || d); if (u && Number.isFinite(u.gold)) window.__dhServerGold = u.gold; }).catch(() => {});
+          window.__dhCoinsFetch = Date.now();
+          const pick = (d, k) => { const v = d && (d[k] ?? d.state?.[k] ?? d.user?.[k] ?? d.wallet?.[k]); return Number.isFinite(Number(v)) && v != null ? Number(v) : null; };
+          fetch('https://zombi-servidor.onrender.com/api/shop/state', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
+            .then((r) => r.ok ? r.json() : null).then((d) => { const v = pick(d, 'coins'); if (v != null) window.__dhServerCoins = v; const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; }).catch(() => {});
+          fetch('https://zombi-servidor.onrender.com/api/auth/me', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
+            .then((r) => r.ok ? r.json() : null).then((d) => { const g = pick(d, 'gold'); if (g != null) window.__dhServerGold = g; const v = pick(d, 'coins'); if (v != null && window.__dhServerCoins == null) window.__dhServerCoins = v; }).catch(() => {});
         }
       }
     }
@@ -615,7 +617,7 @@ async function claimRewardServer(payload) {
       el.style.cssText = 'position:absolute;top:10px;right:12px;z-index:7;background:rgba(13,20,40,.92);border:1px solid #2b4a3f;color:#c7ff3d;padding:6px 14px;border-radius:20px;font-weight:900';
       menu.appendChild(el);
     }
-    el.textContent = window.__DH_TEST_NO_MAPS_MODES ? `● ${coins.toLocaleString('es-MX')} · ★ ${(window.__dhServerGold || 0).toLocaleString('es-MX')}` : `● ${coins}`;
+    el.textContent = window.__DH_TEST_NO_MAPS_MODES ? `● ${window.__dhServerCoins == null ? '…' : coins.toLocaleString('es-MX')} · ★ ${window.__dhServerGold == null ? '…' : window.__dhServerGold.toLocaleString('es-MX')}` : `● ${coins}`;
   }, 1500);
 })();
 

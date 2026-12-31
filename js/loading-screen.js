@@ -54,6 +54,7 @@ function hide(delay = 380) {
 
 function show() {
   if (!el) return;
+  el.style.animation = 'none';
   clearTimeout(hideTimer);
   el.style.display = '';
   void el.offsetWidth;
@@ -81,9 +82,12 @@ const wait = setInterval(() => {
   const act = document.querySelector('.screen.active');
   // Listo cuando el juego ya mostró otra pantalla (menú, verificación gráfica…) y la de inicio dejó de estar activa
   const menuOn = !!document.querySelector('#screen-menu.active');
-  const ready = menuOn || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
+  const authOn = !!document.querySelector('#modal-auth:not(.hidden)');
+  const testHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
+  const ready = menuOn || (testHost && authOn) || (!!g && ((g.state && g.state !== 'boot') || (!!act && act.id !== 'screen-boot')));
   const minWait = menuOn || (performance.now() - t0) > 500;
   if (ready && minWait) { clearInterval(wait); finishBoot(); }
+  else if (testHost && tries > 90 && !bootDone) { clearInterval(wait); bootDone = true; hide(0); }
   else if (tries > 120 && !errorShown && !bootDone) {
     if (step) step.textContent = 'Está tardando más de lo normal… recarga la página';
   }

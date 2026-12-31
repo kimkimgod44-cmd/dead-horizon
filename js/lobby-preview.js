@@ -180,7 +180,7 @@ export class LobbyPreview {
       } else {
         this.renderer.render(this.scene, this.camera);
       }
-      if (this.fallback && !this.fallback.hidden) this.fallback.hidden = true;
+      if (this.fallback && !this.fallback.hidden && !this._blankFrames) this.fallback.hidden = true;
     } catch (error) {
       this.ok = false;
       cancelAnimationFrame(this._raf);
@@ -213,9 +213,10 @@ export class LobbyPreview {
     }
     // v242: si el render compartido sale vacio (solo el haz del anillo),
     // mostrar fallback con REINTENTAR en vez de lobby oscuro sin personaje.
-    let lit = 0; for (let i = 3; i < this._pixels.length; i += 64) { if (this._pixels[i] > 12) lit++; }
-    this._blankFrames = lit < 8 ? (this._blankFrames || 0) + 1 : 0;
-    if (this._blankFrames > 45 && this.fallback && this.fallback.hidden) {
+    let lit = 0; for (let i = 3; i < this._pixels.length; i += 16) { if (this._pixels[i] > 12) lit++; }
+    const total = this._pixels.length / 16;
+    this._blankFrames = lit < total * 0.12 ? (this._blankFrames || 0) + 1 : 0;
+    if (this._blankFrames > 20 && this.fallback && this.fallback.hidden) {
       this.fallback.hidden = false;
       this.fallback.textContent = 'El personaje 3D no se dibujo en este navegador.';
       const btn = document.createElement('button');
