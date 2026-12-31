@@ -1,5 +1,16 @@
 import { isTypingTarget } from './chat-ui.js';
 
+// Con un modal abierto (diagnóstico, radio, chat, caja fuerte…) ninguna tecla
+// ni botón táctil debe disparar ni ejecutar acciones de partida.
+export function modalOpen() {
+  try {
+    if (document.body && document.body.dataset && document.body.dataset.dhModal) return true;
+    const diag = document.getElementById('dh-diag-box');
+    if (diag && diag.style.display !== 'none' && diag.offsetParent !== null) return true;
+    return !!document.querySelector('.modal.open, .modal.on, [role="dialog"]:not([hidden])');
+  } catch (_) { return false; }
+}
+
 export class InputManager {
   constructor(canvas) {
     this.canvas = canvas;
@@ -15,6 +26,7 @@ export class InputManager {
 
     window.addEventListener('keydown', (e) => {
       if (isTypingTarget(e.target)) return;
+      if (modalOpen()) { this.actions.fire = false; this.actions.reload = false; this.actions.jump = false; return; }
       this.keys.add(e.code);
       if (e.code === 'KeyF') this.actions.fire = true;
       if (e.code === 'KeyR') this.actions.reload = true;
@@ -137,6 +149,7 @@ export class InputManager {
     document.querySelectorAll('[data-action]').forEach((btn) => {
       const action = btn.dataset.action;
       const press = (e) => {
+        if (modalOpen()) return;
         e.preventDefault();
         try { btn.setPointerCapture(e.pointerId); } catch (_) {}
         this.actions[action] = true;
