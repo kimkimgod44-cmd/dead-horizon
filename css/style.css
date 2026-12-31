@@ -3266,3 +3266,6 @@ body.diagnostic-mode .perf-weight{
 .perf-weight .pw-grid div{background:rgba(255,255,255,.04);border-radius:6px;padding:4px 6px}
 .perf-weight .pw-grid small{display:block;font-size:7px;color:#7f8a76;letter-spacing:.5px}
 .perf-weight .pw-grid b{font-size:12px;color:#e8ecdf}
+
+/* Blindaje personajes: ningun script de iconos oculta el cuerpo */
+.char-silhouette i{display:block!important}
