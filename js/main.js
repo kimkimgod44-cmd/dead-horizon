@@ -3544,7 +3544,7 @@ class DeadHorizon {
       const durText = document.getElementById('melee-durability-text');
       if (durText) durText.textContent = `${Math.ceil(melee.durability)} / ${melee.maxDurability}`;
       const combo = document.getElementById('melee-combo');
-      if (combo) combo.textContent = this.melee.comboTimer > 0 && this.melee.comboStep > 0 ? `COMBO ×${this.melee.comboStep + 1}` : '';
+      if (combo) combo.textContent = this.melee.comboTimer > 0 && this.melee.comboStep > 1 ? `COMBO ×${this.melee.comboStep}` : '';
       document.getElementById('melee-name').textContent = melee.name;
       document.getElementById('melee-class').textContent = this.melee.blocking ? 'GUARDIA ACTIVA' : melee.class.toUpperCase();
     } else if (this.unarmedNow()) {
