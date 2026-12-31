@@ -1,0 +1,543 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Dead Horizon (Unity, web de pruebas) - apocalipsis zombie.
+// Estructura de lobby tipo Free Fire MAX como referencia de organizacion,
+// con nombre, personajes, fondo y recursos propios. Sin recursos de Garena.
+// Todos los botones funcionales; sin banners de imagen ni eventos.
+public class DeadHorizon : MonoBehaviour
+{
+    enum Pantalla { Lobby, Tienda, Ruleta, Pase, Misiones, Perfil, Amigos, Armas, Personaje, Sala, Inventario, Preset, Especial, Ajustes, Correo, Partida, Pausa, Fin }
+    Pantalla screen = Pantalla.Lobby;
+    string[] personajes = { "Leo", "Kai", "Aria", "Elfa" };
+    // ropa, pelo, piel, acento
+    Color[,] paleta = {
+        { new Color(.85f,.16f,.13f), new Color(.08f,.07f,.09f), new Color(.96f,.74f,.58f), new Color(.12f,.12f,.14f) },
+        { new Color(.12f,.42f,.85f), new Color(.05f,.05f,.08f), new Color(.88f,.64f,.48f), new Color(.95f,.75f,.15f) },
+        { new Color(.95f,.5f,.12f), new Color(.55f,.2f,.08f), new Color(.98f,.78f,.62f), new Color(.65f,.15f,.35f) },
+        { new Color(.16f,.72f,.42f), new Color(.85f,.82f,.7f), new Color(.97f,.8f,.66f), new Color(.1f,.45f,.3f) },
+    };
+    int personaje = 0;
+    string[] modos = { "Solitario zombie", "Duo zombie", "Escuadron zombie", "Horda", "Asedio" };
+    int modo = 0;
+    string[] armas = { "M1911", "M870", "MP40", "AK-47", "M4A1", "Kar98k", "AWM", "M249", "DP-12", "Desert Eagle" };
+    bool[] armasTiene = { true, true, false, true, false, false, false, false, false, false };
+    int arma = 3;
+    string[] especiales = { "Botiquin rapido", "Granada de ceniza", "Escudo de chatarra", "Vision nocturna" };
+    int especial = 0;
+    int monedas = 2765, oro = 0, nivel = 4, bajas = 0, oleada = 1, paseNivel = 1;
+    float vida = 100f; int municion = 30;
+    bool sonido = true, calidadAlta = true, paseReclamado = false, correoReclamado = false;
+    string aviso = "";
+    GameObject jugador, camaraObj, cuerpo;
+    List<GameObject> zombies = new List<GameObject>();
+    List<float> zombieVida = new List<float>();
+    float spawnTimer = 0f, ruletaTimer = 0f;
+    Vector2 joy; bool disparando;
+    GUIStyle titulo, boton, botonAmarillo, texto, textoChico, centrado;
+    Texture2D texBlanca;
+    Material baseMat;
+    Material Mat(Color c){ if(baseMat==null) baseMat=Resources.Load<Material>("DHUnlit"); var m=new Material(baseMat); m.color=c; return m; }
+    void Pintar(GameObject g,Color c){ var r=g.GetComponent<Renderer>(); if(r) r.material=Mat(c); }
+    Texture2D Tex(Color c){ var t=new Texture2D(2,2); t.SetPixels(new[]{c,c,c,c}); t.Apply(); return t; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Boot(){ var go=new GameObject("DeadHorizon"); go.AddComponent<DeadHorizon>(); DontDestroyOnLoad(go); }
+
+    GameObject Parte(PrimitiveType tipo, Transform padre, Vector3 pos, Vector3 escala, Color color, Vector3 rot=default(Vector3))
+    {
+        var g=GameObject.CreatePrimitive(tipo);
+        g.transform.SetParent(padre,false);
+        g.transform.localPosition=pos; g.transform.localScale=escala; g.transform.localRotation=Quaternion.Euler(rot);
+        var col=g.GetComponent<Collider>(); if(col) Destroy(col);
+        Pintar(g,color); return g;
+    }
+
+    void ConstruirPersonaje()
+    {
+        if(cuerpo) Destroy(cuerpo);
+        cuerpo=new GameObject("Cuerpo"); cuerpo.transform.SetParent(jugador.transform,false);
+        Color ropa=paleta[personaje,0], pelo=paleta[personaje,1], piel=paleta[personaje,2], acento=paleta[personaje,3];
+        Color pantalon=new Color(.16f,.18f,.22f), zapato=new Color(.08f,.08f,.1f);
+        // piernas y zapatos
+        Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(-.17f,.48f,0),new Vector3(.24f,.5f,.26f),pantalon);
+        Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(.17f,.48f,0),new Vector3(.24f,.5f,.26f),pantalon);
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(-.17f,.07f,.08f),new Vector3(.26f,.14f,.44f),zapato);
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(.17f,.07f,.08f),new Vector3(.26f,.14f,.44f),zapato);
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(-.17f,.03f,.26f),new Vector3(.27f,.06f,.12f),ropa);
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(.17f,.03f,.26f),new Vector3(.27f,.06f,.12f),ropa);
+        // torso: chaqueta, camiseta, cinturon, mochila
+        Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(0,1.18f,0),new Vector3(.62f,.48f,.4f),ropa);
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.2f,.19f),new Vector3(.34f,.62f,.06f),new Color(.92f,.92f,.9f));
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,.88f,0),new Vector3(.56f,.12f,.42f),acento);
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.25f,-.28f),new Vector3(.48f,.62f,.22f),new Color(.2f,.24f,.18f));
+        // brazos en diagonal sosteniendo el rifle
+        Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(-.4f,1.22f,.16f),new Vector3(.2f,.42f,.2f),ropa,new Vector3(55,0,25));
+        Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(.4f,1.24f,.14f),new Vector3(.2f,.42f,.2f),ropa,new Vector3(65,0,-30));
+        Parte(PrimitiveType.Sphere,cuerpo.transform,new Vector3(-.18f,1.08f,.38f),new Vector3(.17f,.17f,.17f),piel);
+        Parte(PrimitiveType.Sphere,cuerpo.transform,new Vector3(.3f,1.28f,.34f),new Vector3(.17f,.17f,.17f),piel);
+        // cabeza, pelo, ojos, panuelo
+        Parte(PrimitiveType.Sphere,cuerpo.transform,new Vector3(0,1.82f,0),new Vector3(.44f,.5f,.44f),piel);
+        Parte(PrimitiveType.Sphere,cuerpo.transform,new Vector3(0,1.98f,-.05f),new Vector3(.48f,.34f,.48f),pelo);
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.97f,.18f),new Vector3(.42f,.1f,.1f),pelo);
+        Parte(PrimitiveType.Sphere,cuerpo.transform,new Vector3(-.1f,1.84f,.21f),new Vector3(.055f,.055f,.04f),new Color(.05f,.05f,.06f));
+        Parte(PrimitiveType.Sphere,cuerpo.transform,new Vector3(.1f,1.84f,.21f),new Vector3(.055f,.055f,.04f),new Color(.05f,.05f,.06f));
+        Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.66f,.17f),new Vector3(.36f,.16f,.12f),acento);
+        if(personaje==2) Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(.16f,1.62f,-.3f),new Vector3(.16f,.5f,.16f),pelo,new Vector3(18,0,-12)); // coleta Aria
+        if(personaje==3){ // orejas Elfa
+            Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(-.3f,1.88f,0),new Vector3(.07f,.24f,.07f),piel,new Vector3(0,0,55));
+            Parte(PrimitiveType.Capsule,cuerpo.transform,new Vector3(.3f,1.88f,0),new Vector3(.07f,.24f,.07f),piel,new Vector3(0,0,-55));
+        }
+        if(personaje==1) Parte(PrimitiveType.Cylinder,cuerpo.transform,new Vector3(0,2.06f,.02f),new Vector3(.5f,.1f,.5f),acento); // gorra Kai
+        // rifle detallado en diagonal
+        var rifle=new GameObject("Rifle"); rifle.transform.SetParent(cuerpo.transform,false);
+        rifle.transform.localPosition=new Vector3(.02f,1.22f,.42f); rifle.transform.localRotation=Quaternion.Euler(0,-18,18);
+        Color metal=new Color(.1f,.1f,.12f);
+        Parte(PrimitiveType.Cube,rifle.transform,Vector3.zero,new Vector3(.95f,.13f,.13f),metal);
+        Parte(PrimitiveType.Cylinder,rifle.transform,new Vector3(.62f,.02f,0),new Vector3(.05f,.34f,.05f),metal,new Vector3(0,0,90));
+        Parte(PrimitiveType.Cube,rifle.transform,new Vector3(-.58f,-.05f,0),new Vector3(.3f,.2f,.1f),new Color(.35f,.2f,.1f));
+        Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.08f,-.2f,0),new Vector3(.12f,.3f,.09f),metal,new Vector3(0,0,12));
+        Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.18f,.14f,0),new Vector3(.22f,.09f,.09f),metal);
+        Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.3f,-.02f,.08f),new Vector3(.5f,.07f,.04f),ropa);
+    }
+
+    void Start()
+    {
+        texBlanca=Tex(Color.white);
+        var luz=new GameObject("Luz"); var l=luz.AddComponent<Light>();
+        l.type=LightType.Directional; l.intensity=1.1f; l.color=new Color(1f,.85f,.7f);
+        luz.transform.rotation=Quaternion.Euler(50,-30,0);
+        RenderSettings.ambientLight=new Color(.4f,.42f,.4f);
+        // suelo plaza con franjas
+        var suelo=GameObject.CreatePrimitive(PrimitiveType.Plane);
+        suelo.transform.localScale=new Vector3(10,1,10); Pintar(suelo,new Color(.18f,.32f,.34f));
+        for(int i=-4;i<=4;i++){
+            var linea=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            linea.transform.position=new Vector3(i*4,.02f,6); linea.transform.localScale=new Vector3(.12f,.04f,30);
+            Pintar(linea,new Color(.35f,.62f,.66f));
+        }
+        // ciudad apocaliptica de fondo con ventanas encendidas
+        var rnd=new System.Random(11);
+        for(int i=0;i<34;i++)
+        {
+            float x=-46+i*2.8f+(float)rnd.NextDouble()*1.4f;
+            float z=18+(float)rnd.NextDouble()*22;
+            float h=6+(float)rnd.NextDouble()*17, w=2.4f+(float)rnd.NextDouble()*2.6f;
+            var b=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            b.transform.position=new Vector3(x,h/2,z); b.transform.localScale=new Vector3(w,h,w);
+            float t=.16f+(float)rnd.NextDouble()*.16f;
+            Pintar(b,new Color(t*.8f,t,t*1.25f));
+            for(int v=0;v<7;v++)
+            {
+                var ven=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                ven.transform.position=new Vector3(x-w/3+(float)rnd.NextDouble()*w*.66f,1.5f+(float)rnd.NextDouble()*(h-2.5f),z-w/2-.03f);
+                ven.transform.localScale=new Vector3(.28f,.4f,.05f);
+                Pintar(ven,rnd.NextDouble()>.45?new Color(1f,.72f,.3f):new Color(.55f,.85f,.9f));
+            }
+        }
+        // edificios laterales cercanos y escombros
+        for(int i=0;i<16;i++)
+        {
+            var b=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            float x=(i%2==0?-1:1)*(13+(float)rnd.NextDouble()*22), z=-6+(float)rnd.NextDouble()*26;
+            float h=3+(float)rnd.NextDouble()*8;
+            b.transform.position=new Vector3(x,h/2,z);
+            b.transform.localScale=new Vector3(3+(float)rnd.NextDouble()*4,h,3+(float)rnd.NextDouble()*4);
+            Pintar(b,new Color(.3f,.3f,.28f));
+        }
+        for(int i=0;i<22;i++)
+        {
+            var r=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            r.transform.position=new Vector3((float)rnd.NextDouble()*36-18,.18f,(float)rnd.NextDouble()*20-4);
+            r.transform.localScale=new Vector3(.5f+(float)rnd.NextDouble(),.35f,.5f);
+            r.transform.rotation=Quaternion.Euler(0,(float)rnd.NextDouble()*90,0);
+            Pintar(r,new Color(.42f,.4f,.36f));
+        }
+        // luna
+        var luna=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        luna.transform.position=new Vector3(17,15,42); luna.transform.localScale=Vector3.one*3.4f;
+        Pintar(luna,new Color(.95f,.93f,.82f));
+        jugador=new GameObject("Jugador");
+        ConstruirPersonaje();
+        var plataforma=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        plataforma.transform.position=new Vector3(0,.07f,0); plataforma.transform.localScale=new Vector3(2.7f,.14f,2.7f);
+        Pintar(plataforma,new Color(.1f,.42f,.48f));
+        var anillo=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        anillo.transform.position=new Vector3(0,.05f,0); anillo.transform.localScale=new Vector3(3.1f,.05f,3.1f);
+        Pintar(anillo,new Color(1f,.75f,.15f));
+        camaraObj=new GameObject("Camara");
+        var cam=camaraObj.AddComponent<Camera>();
+        cam.clearFlags=CameraClearFlags.SolidColor; cam.backgroundColor=new Color(.35f,.62f,.72f);
+        camaraObj.AddComponent<AudioListener>();
+        SetCamaraLobby();
+    }
+
+    void SetCamaraLobby()
+    {
+        camaraObj.transform.position=new Vector3(0,1.75f,-6.2f);
+        camaraObj.GetComponent<Camera>().backgroundColor=new Color(.35f,.62f,.72f);
+        camaraObj.transform.LookAt(new Vector3(0,1.15f,0));
+        jugador.transform.position=new Vector3(0,.18f,0);
+        jugador.transform.rotation=Quaternion.Euler(0,180,0);
+        jugador.transform.localScale=Vector3.one*1.18f;
+    }
+
+    void StartMatch()
+    {
+        foreach(var z in zombies) Destroy(z);
+        zombies.Clear(); zombieVida.Clear();
+        vida=100; municion=30; bajas=0; oleada=1; spawnTimer=0;
+        jugador.transform.localScale=Vector3.one;
+        jugador.transform.position=new Vector3(0,0,-2);
+        screen=Pantalla.Partida;
+    }
+
+    void SpawnZombie()
+    {
+        var z=new GameObject("Zombie");
+        float a=Random.Range(0,Mathf.PI*2);
+        z.transform.position=jugador.transform.position+new Vector3(Mathf.Cos(a)*20,0,Mathf.Sin(a)*20);
+        Color pielZ=new Color(.42f,.68f,.32f), ropaZ=new Color(.24f,.3f,.2f);
+        Parte(PrimitiveType.Capsule,z.transform,new Vector3(-.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f));
+        Parte(PrimitiveType.Capsule,z.transform,new Vector3(.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f));
+        Parte(PrimitiveType.Capsule,z.transform,new Vector3(0,1.18f,0),new Vector3(.6f,.48f,.4f),ropaZ);
+        Parte(PrimitiveType.Capsule,z.transform,new Vector3(-.42f,1.25f,.3f),new Vector3(.18f,.42f,.18f),pielZ,new Vector3(75,0,15));
+        Parte(PrimitiveType.Capsule,z.transform,new Vector3(.42f,1.25f,.3f),new Vector3(.18f,.42f,.18f),pielZ,new Vector3(75,0,-15));
+        Parte(PrimitiveType.Sphere,z.transform,new Vector3(0,1.82f,0),new Vector3(.44f,.5f,.44f),pielZ);
+        Parte(PrimitiveType.Sphere,z.transform,new Vector3(-.1f,1.86f,.21f),new Vector3(.07f,.07f,.04f),new Color(.9f,.1f,.08f));
+        Parte(PrimitiveType.Sphere,z.transform,new Vector3(.1f,1.86f,.21f),new Vector3(.07f,.07f,.04f),new Color(.9f,.1f,.08f));
+        zombies.Add(z); zombieVida.Add(30+oleada*10);
+    }
+
+    void Update()
+    {
+        if(ruletaTimer>0) ruletaTimer-=Time.deltaTime;
+        if(screen==Pantalla.Lobby) jugador.transform.rotation=Quaternion.Euler(0,180+Mathf.Sin(Time.time*.6f)*16f,0);
+        if(screen!=Pantalla.Partida) return;
+        Vector3 mov=new Vector3(Input.GetAxis("Horizontal")+joy.x,0,Input.GetAxis("Vertical")+joy.y);
+        if(mov.magnitude>1) mov.Normalize();
+        jugador.transform.position+=mov*6f*Time.deltaTime;
+        var p=jugador.transform.position;
+        p.x=Mathf.Clamp(p.x,-34,34); p.z=Mathf.Clamp(p.z,-14,34); p.y=0;
+        jugador.transform.position=p;
+        if(mov.magnitude>.1f) jugador.transform.rotation=Quaternion.LookRotation(mov);
+        camaraObj.GetComponent<Camera>().backgroundColor=new Color(.5f,.66f,.7f);
+        camaraObj.transform.position=p+new Vector3(0,9.5f,-8.5f);
+        camaraObj.transform.LookAt(p+Vector3.up);
+        spawnTimer-=Time.deltaTime;
+        if(spawnTimer<=0 && zombies.Count<4+oleada*2){ SpawnZombie(); spawnTimer=1.6f; }
+        for(int i=zombies.Count-1;i>=0;i--)
+        {
+            var z=zombies[i]; if(z==null){zombies.RemoveAt(i);zombieVida.RemoveAt(i);continue;}
+            Vector3 dir=p-z.transform.position; dir.y=0;
+            z.transform.position+=dir.normalized*(1.7f+oleada*.15f)*Time.deltaTime;
+            if(dir.magnitude>.1f) z.transform.rotation=Quaternion.LookRotation(dir);
+            if(dir.magnitude<1.4f) vida-=8*Time.deltaTime;
+        }
+        if((Input.GetKeyDown(KeyCode.Space)||disparando) && municion>0)
+        {
+            municion--; disparando=false;
+            int mejor=-1; float md=26;
+            for(int i=0;i<zombies.Count;i++){ float d=Vector3.Distance(p,zombies[i].transform.position); if(d<md){md=d;mejor=i;} }
+            if(mejor>=0){ zombieVida[mejor]-=25; if(zombieVida[mejor]<=0){ Destroy(zombies[mejor]); zombies.RemoveAt(mejor); zombieVida.RemoveAt(mejor); bajas++; monedas+=10; if(bajas%8==0) oleada++; } }
+        }
+        if(Input.GetKeyDown(KeyCode.R)) municion=30;
+        if(vida<=0) screen=Pantalla.Fin;
+    }
+
+    // ---------- GUI 1600x900 escalada ----------
+    void Styles()
+    {
+        titulo=new GUIStyle(GUI.skin.label){fontSize=40,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+        titulo.normal.textColor=Color.white;
+        texto=new GUIStyle(GUI.skin.label){fontSize=24,alignment=TextAnchor.MiddleLeft};
+        texto.normal.textColor=Color.white;
+        textoChico=new GUIStyle(texto){fontSize=19};
+        centrado=new GUIStyle(texto){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
+        boton=new GUIStyle(GUI.skin.button){fontSize=25,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+        boton.normal.background=texBlanca; boton.hover.background=texBlanca; boton.active.background=texBlanca;
+        boton.normal.textColor=Color.white; boton.hover.textColor=Color.white; boton.active.textColor=Color.white;
+        botonAmarillo=new GUIStyle(boton){fontSize=44};
+        botonAmarillo.normal.textColor=new Color(.12f,.09f,.02f);
+        botonAmarillo.hover.textColor=new Color(.12f,.09f,.02f);
+        botonAmarillo.active.textColor=new Color(.12f,.09f,.02f);
+    }
+    void Rect(float x,float y,float w,float h,Color c)
+    { GUI.color=c; GUI.DrawTexture(new UnityEngine.Rect(x,y,w,h),texBlanca); GUI.color=Color.white; }
+    void Panel(float x,float y,float w,float h,Color c)
+    {
+        Rect(x,y,w,h,new Color(0,0,0,.55f));
+        Rect(x+2,y+2,w-4,h-4,c);
+        Rect(x+2,y+2,w-4,3,new Color(1,1,1,.28f));
+    }
+    bool Btn(float x,float y,float w,float h,string t,Color c,int fuente=25)
+    {
+        GUI.backgroundColor=c;
+        bool r=GUI.Button(new UnityEngine.Rect(x,y,w,h),t,new GUIStyle(boton){fontSize=fuente});
+        GUI.backgroundColor=Color.white;
+        Rect(x,y+h-4,w,4,new Color(0,0,0,.35f));
+        return r;
+    }
+    bool BtnIcono(float x,float y,float w,float h,string icono,string t,Color c)
+    {
+        bool r=Btn(x,y,w,h,"",c);
+        // icono propio dibujado: rombo dorado con simbolo
+        Rect(x+14,y+h/2-19,38,38,new Color(1f,.72f,.12f));
+        Rect(x+19,y+h/2-14,28,28,new Color(.12f,.14f,.16f));
+        GUI.Label(new UnityEngine.Rect(x+14,y+h/2-19,38,38),icono,centrado);
+        var s=new GUIStyle(centrado){alignment=TextAnchor.MiddleLeft,fontSize=26};
+        GUI.Label(new UnityEngine.Rect(x+64,y,w-70,h),t,s);
+        return r;
+    }
+    void Lab(float x,float y,float w,float h,string t,GUIStyle s=null)
+    { GUI.Label(new UnityEngine.Rect(x,y,w,h),t,s??texto); }
+
+    void TopBar()
+    {
+        Panel(0,0,1600,78,new Color(.04f,.16f,.2f,.92f));
+        // avatar + nombre + nivel
+        Panel(12,8,330,62,new Color(.35f,.16f,.5f,.95f));
+        Rect(20,14,50,50,paleta[personaje,2]);
+        Rect(20,14,50,16,paleta[personaje,1]);
+        Rect(32,38,7,7,Color.black); Rect(51,38,7,7,Color.black);
+        Lab(82,10,250,30,personajes[personaje].ToUpper()+"  NV."+nivel,new GUIStyle(texto){fontStyle=FontStyle.Bold});
+        Lab(82,40,250,26,"Bronce I",textoChico);
+        // monedas y oro centro
+        Panel(560,14,230,50,new Color(.06f,.1f,.12f,.9f));
+        Rect(578,26,26,26,new Color(1f,.72f,.12f));
+        Lab(614,22,165,34,monedas.ToString(),centrado);
+        Panel(810,14,190,50,new Color(.06f,.1f,.12f,.9f));
+        Rect(828,26,26,26,new Color(.3f,.75f,1f));
+        Lab(862,22,125,34,oro.ToString(),centrado);
+        Lab(610,84,380,26,"DEAD HORIZON",new GUIStyle(textoChico){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold});
+        // iconos derecha funcionales
+        if(Btn(1180,12,92,54,"CORREO",new Color(.1f,.3f,.38f),16)) screen=Pantalla.Correo;
+        if(Btn(1284,12,92,54,"AMIGOS",new Color(.1f,.3f,.38f),16)) screen=Pantalla.Amigos;
+        if(Btn(1388,12,92,54,"AJUSTES",new Color(.1f,.3f,.38f),16)) screen=Pantalla.Ajustes;
+        if(Btn(1492,12,92,54,sonido?"SONIDO":"MUDO",new Color(.1f,.3f,.38f),16)) sonido=!sonido;
+    }
+
+    void FondoPantalla(string t)
+    {
+        Rect(0,78,1600,822,new Color(.05f,.13f,.16f,.96f));
+        Lab(500,92,600,60,t,titulo);
+        if(aviso!="") Lab(300,800,1000,34,aviso,new GUIStyle(centrado){fontSize=22});
+        if(Btn(30,790,200,72,"VOLVER",new Color(.12f,.22f,.26f))){ screen=Pantalla.Lobby; aviso=""; SetCamaraLobby(); }
+    }
+
+    void Lobby()
+    {
+        // menu izquierdo vertical (sin eventos, sin banners)
+        float y=120;
+        if(BtnIcono(24,y,252,66,"$","TIENDA",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Tienda; y+=78;
+        if(BtnIcono(24,y,252,66,"O","RULETA",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Ruleta; y+=78;
+        if(BtnIcono(24,y,252,66,"P","PASE",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Pase; y+=78;
+        if(BtnIcono(24,y,252,66,"=","MISIONES",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Misiones; y+=78;
+        if(BtnIcono(24,y,252,66,"@","PERFIL",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Perfil; y+=78;
+        if(BtnIcono(24,y,252,66,"+","AMIGOS",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Amigos;
+        // columna amigos derecha
+        string[] amigos={"Kary305","Yuki-test","Yuki2Muse","Invitar"};
+        Color[] av={new Color(.9f,.5f,.7f),new Color(.4f,.8f,.9f),new Color(.6f,.9f,.5f),new Color(.9f,.8f,.4f)};
+        for(int i=0;i<4;i++)
+        {
+            float fy=110+i*104;
+            Panel(1410,fy,166,92,new Color(.06f,.14f,.18f,.88f));
+            Rect(1422,fy+10,52,52,av[i]);
+            Rect(1422,fy+10,52,15,new Color(.1f,.1f,.12f));
+            Lab(1420,fy+64,146,24,amigos[i],new GUIStyle(textoChico){alignment=TextAnchor.MiddleCenter,fontSize=17});
+            GUI.backgroundColor=new Color(.15f,.5f,.3f); bool inv=GUI.Button(new UnityEngine.Rect(1480,fy+12,88,34),"INVITAR",new GUIStyle(boton){fontSize=14}); GUI.backgroundColor=Color.white; if(inv)
+            { aviso="Invitacion enviada a "+amigos[i]; screen=Pantalla.Amigos; }
+        }
+        if(aviso!="") Lab(500,120,600,34,aviso,new GUIStyle(centrado){fontSize=22});
+        // personaje nombre
+        Lab(650,712,300,44,personajes[personaje],titulo);
+        // tarjeta modo/mapa + INICIAR
+        Panel(1080,548,496,104,new Color(.07f,.3f,.42f,.95f));
+        Lab(1104,560,330,36,modos[modo].ToUpper(),new GUIStyle(texto){fontStyle=FontStyle.Bold,fontSize=27});
+        Lab(1104,600,330,32,"Costa Ceniza  -  "+armas[arma],textoChico);
+        if(Btn(1436,568,124,64,"CAMBIAR",new Color(.12f,.4f,.5f),17)) screen=Pantalla.Sala;
+        GUI.backgroundColor=new Color(1f,.78f,.08f);
+        if(GUI.Button(new UnityEngine.Rect(1080,664,496,104),"INICIAR",botonAmarillo)) StartMatch();
+        GUI.backgroundColor=Color.white;
+        // barra inferior
+        Panel(0,806,1600,94,new Color(.04f,.14f,.18f,.96f));
+        Panel(24,820,86,66,new Color(.75f,.12f,.1f));
+        Lab(24,836,86,36,"DH",new GUIStyle(centrado){fontSize=34});
+        if(BtnIcono(140,822,300,62,"#","INVENTARIO",new Color(.08f,.2f,.26f))) screen=Pantalla.Inventario;
+        if(BtnIcono(460,822,260,62,"/","ARMAS",new Color(.08f,.2f,.26f))) screen=Pantalla.Armas;
+        if(BtnIcono(740,822,260,62,"*","PRESET",new Color(.08f,.2f,.26f))) screen=Pantalla.Preset;
+        if(BtnIcono(1020,822,280,62,"!","ESPECIAL",new Color(.08f,.2f,.26f))) screen=Pantalla.Especial;
+        if(BtnIcono(1320,822,256,62,"@","PERSONAJE",new Color(.08f,.2f,.26f))) screen=Pantalla.Personaje;
+    }
+
+    void OnGUI()
+    {
+        GUI.color=Color.white; GUI.backgroundColor=Color.white; GUI.contentColor=Color.white;
+        float escala=Mathf.Min(UnityEngine.Screen.width/1600f,UnityEngine.Screen.height/900f);
+        GUI.matrix=Matrix4x4.TRS(new Vector3((UnityEngine.Screen.width-1600*escala)/2,(UnityEngine.Screen.height-900*escala)/2,0),Quaternion.identity,Vector3.one*escala);
+        Styles();
+        if(screen!=Pantalla.Partida && screen!=Pantalla.Pausa) TopBar();
+        switch(screen)
+        {
+            case Pantalla.Lobby: Lobby(); break;
+            case Pantalla.Tienda: case Pantalla.Armas:
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA":"ARMAS");
+                for(int i=0;i<armas.Length;i++)
+                {
+                    int precio=700+i*350;
+                    float x=90+(i%5)*292, yy=190+(i/5)*240;
+                    Panel(x,yy,268,210,new Color(.08f,.2f,.26f));
+                    Rect(x+84,yy+42,100,16,new Color(.1f,.1f,.12f));
+                    Rect(x+150,yy+58,14,34,new Color(.1f,.1f,.12f));
+                    Lab(x,yy+92,268,36,armas[i],centrado);
+                    string t=armasTiene[i]?(i==arma?"EQUIPADA":"EQUIPAR"):precio+" monedas";
+                    if(Btn(x+24,yy+140,220,52,t,i==arma?new Color(.2f,.55f,.25f):new Color(.85f,.55f,.1f)))
+                    {
+                        if(armasTiene[i]){ arma=i; aviso=armas[i]+" equipada"; }
+                        else if(monedas>=precio){ monedas-=precio; armasTiene[i]=true; arma=i; aviso="Compraste "+armas[i]; }
+                        else aviso="Te faltan monedas";
+                    }
+                }
+                break;
+            case Pantalla.Ruleta:
+                FondoPantalla("RULETA");
+                Panel(520,210,560,360,new Color(.1f,.24f,.3f));
+                Lab(520,250,560,60,ruletaTimer>0?"GIRANDO...":"Premio: 100 a 500 monedas",centrado);
+                Rect(760,340,80,80,new Color(1f,.72f,.12f));
+                Lab(760,362,80,40,"$",new GUIStyle(centrado){fontSize=40});
+                if(Btn(620,600,360,80,"GIRAR 100",new Color(.85f,.55f,.1f)) && ruletaTimer<=0)
+                {
+                    if(monedas>=100){ monedas-=100; ruletaTimer=1.2f; int premio=100+Random.Range(0,5)*100; monedas+=premio; aviso="Ganaste "+premio+" monedas"; }
+                    else aviso="Te faltan monedas";
+                }
+                break;
+            case Pantalla.Pase:
+                FondoPantalla("PASE DE BATALLA");
+                for(int i=0;i<5;i++)
+                {
+                    float x=140+i*272;
+                    Panel(x,240,240,300,i<paseNivel?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f));
+                    Lab(x,270,240,44,"NIVEL "+(i+1),centrado);
+                    Lab(x,350,240,80,(i+1)*100+"\nmonedas",centrado);
+                }
+                if(Btn(590,600,420,80,paseReclamado?"RECLAMADO":"RECLAMAR NIVEL "+paseNivel,new Color(.85f,.55f,.1f)) && !paseReclamado)
+                { monedas+=paseNivel*100; paseReclamado=true; aviso="Recompensa del pase reclamada"; }
+                break;
+            case Pantalla.Misiones:
+                FondoPantalla("MISIONES");
+                string[] mis={ "Elimina 8 zombies  ("+Mathf.Min(bajas,8)+"/8)   Recompensa 150 monedas",
+                               "Llega a la oleada 3  ("+oleada+"/3)   Recompensa 200 monedas",
+                               "Juega una partida zombie   Recompensa 100 monedas" };
+                for(int i=0;i<3;i++){ Panel(220,210+i*150,1160,118,new Color(.08f,.2f,.26f)); Lab(260,248+i*150,1080,44,mis[i],texto); }
+                break;
+            case Pantalla.Perfil:
+                FondoPantalla("PERFIL");
+                Panel(450,200,700,440,new Color(.08f,.2f,.26f));
+                Rect(520,240,110,110,paleta[personaje,2]); Rect(520,240,110,34,paleta[personaje,1]);
+                Lab(670,250,430,44,personajes[personaje].ToUpper(),new GUIStyle(texto){fontSize=34,fontStyle=FontStyle.Bold});
+                Lab(670,310,430,36,"Nivel "+nivel+"  Bronce I",texto);
+                Lab(520,410,560,180,"Bajas zombie: "+bajas+"\nOleada maxima: "+oleada+"\nMonedas: "+monedas+"   Oro: "+oro+"\nArma: "+armas[arma],texto);
+                break;
+            case Pantalla.Amigos:
+                FondoPantalla("AMIGOS");
+                string[] am={"Kary305","Yuki-test","Yuki2Muse"};
+                for(int i=0;i<3;i++)
+                {
+                    Panel(320,210+i*150,960,118,new Color(.08f,.2f,.26f));
+                    Lab(370,248+i*150,420,44,am[i],texto);
+                    if(Btn(880,238+i*150,160,62,"INVITAR",new Color(.15f,.5f,.3f))) aviso="Invitacion enviada a "+am[i];
+                    if(Btn(1060,238+i*150,190,62,"REGALAR 150",new Color(.85f,.55f,.1f)))
+                    { if(monedas>=150){ monedas-=150; aviso="Regalaste 150 monedas a "+am[i]; } else aviso="Te faltan monedas"; }
+                }
+                break;
+            case Pantalla.Personaje:
+                FondoPantalla("PERSONAJE");
+                for(int i=0;i<4;i++)
+                {
+                    float x=120+i*350;
+                    Panel(x,220,310,380,i==personaje?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f));
+                    Rect(x+105,260,100,100,paleta[i,2]); Rect(x+105,260,100,32,paleta[i,1]);
+                    Rect(x+85,370,140,110,paleta[i,0]);
+                    Lab(x,500,310,44,personajes[i],centrado);
+                    if(Btn(x+45,552,220,52,i==personaje?"EN USO":"USAR",new Color(.15f,.5f,.3f)))
+                    { personaje=i; ConstruirPersonaje(); aviso="Personaje: "+personajes[i]; }
+                }
+                break;
+            case Pantalla.Sala:
+                FondoPantalla("SALA Y MODO");
+                for(int i=0;i<modos.Length;i++)
+                    if(Btn(220,190+i*108,700,84,(i==modo?"> ":"")+modos[i],i==modo?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f))) modo=i;
+                Panel(1000,210,420,240,new Color(.08f,.2f,.26f));
+                Lab(1030,240,370,180,"Mapa: Costa Ceniza\nZombies, loot y cofres\nSalas de 8 jugadores",texto);
+                if(Btn(1000,500,420,96,"INICIAR",new Color(.85f,.65f,.08f))) StartMatch();
+                break;
+            case Pantalla.Inventario:
+                FondoPantalla("INVENTARIO");
+                Lab(220,200,1160,44,"Armas que tienes. Toca para equipar.",texto);
+                int n=0;
+                for(int i=0;i<armas.Length;i++) if(armasTiene[i])
+                {
+                    float x=220+(n%4)*300, yy=290+(n/4)*170; n++;
+                    if(Btn(x,yy,270,120,armas[i]+(i==arma?"\nEQUIPADA":""),i==arma?new Color(.2f,.55f,.25f):new Color(.08f,.2f,.26f))) arma=i;
+                }
+                Lab(220,660,1160,44,"Especial: "+especiales[especial],texto);
+                break;
+            case Pantalla.Preset:
+                FondoPantalla("PRESET");
+                for(int i=0;i<3;i++)
+                {
+                    Panel(320,220+i*150,960,118,new Color(.08f,.2f,.26f));
+                    Lab(370,258+i*150,520,44,"Preset "+(i+1)+": "+personajes[personaje]+" + "+armas[arma],texto);
+                    if(Btn(1020,248+i*150,220,62,"GUARDAR",new Color(.15f,.5f,.3f))) aviso="Preset "+(i+1)+" guardado";
+                }
+                break;
+            case Pantalla.Especial:
+                FondoPantalla("ESPECIAL");
+                for(int i=0;i<especiales.Length;i++)
+                {
+                    float x=180+(i%2)*660, yy=230+(i/2)*220;
+                    if(Btn(x,yy,580,160,especiales[i]+(i==especial?"\nEN USO":""),i==especial?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f))) especial=i;
+                }
+                break;
+            case Pantalla.Ajustes:
+                FondoPantalla("AJUSTES");
+                if(Btn(450,240,700,90,"SONIDO: "+(sonido?"SI":"NO"),new Color(.08f,.2f,.26f))) sonido=!sonido;
+                if(Btn(450,370,700,90,"GRAFICOS: "+(calidadAlta?"ALTOS":"ESTANDAR"),new Color(.08f,.2f,.26f))) calidadAlta=!calidadAlta;
+                if(Btn(450,500,700,90,"SALA Y MODO",new Color(.08f,.2f,.26f))) screen=Pantalla.Sala;
+                break;
+            case Pantalla.Correo:
+                FondoPantalla("CORREO");
+                Panel(320,230,960,260,new Color(.08f,.2f,.26f));
+                Lab(370,270,860,160,"Equipo Dead Horizon\nRecompensa de bienvenida: 50 de oro\nEl oro solo llega por correo.",texto);
+                if(Btn(590,550,420,80,correoReclamado?"RECLAMADO":"RECLAMAR 50 ORO",new Color(.85f,.55f,.1f)) && !correoReclamado)
+                { oro+=50; correoReclamado=true; aviso="50 de oro reclamado"; }
+                break;
+            case Pantalla.Partida:
+                Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
+                Lab(40,30,490,40,"Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+municion+"/30",texto);
+                Panel(1040,16,440,64,new Color(.04f,.14f,.18f,.85f));
+                Lab(1060,30,410,40,"Oleada "+oleada+"   Eliminados "+bajas,texto);
+                if(Btn(1500,16,80,64,"II",new Color(.08f,.2f,.26f))) screen=Pantalla.Pausa;
+                if(Btn(50,650,130,110,"<",new Color(.08f,.2f,.26f,.9f))) joy=new Vector2(-1,0);
+                if(Btn(310,650,130,110,">",new Color(.08f,.2f,.26f,.9f))) joy=new Vector2(1,0);
+                if(Btn(180,520,130,110,"^",new Color(.08f,.2f,.26f,.9f))) joy=new Vector2(0,1);
+                if(Btn(180,770,130,110,"v",new Color(.08f,.2f,.26f,.9f))) joy=new Vector2(0,-1);
+                if(Btn(1280,470,260,100,"RECARGAR",new Color(.08f,.2f,.26f,.9f))) municion=30;
+                if(Btn(1240,610,320,170,"DISPARAR",new Color(.75f,.16f,.12f,.95f))) disparando=true;
+                break;
+            case Pantalla.Pausa:
+                Rect(0,0,1600,900,new Color(.03f,.08f,.1f,.9f));
+                Lab(500,220,600,70,"PAUSA",titulo);
+                if(Btn(560,360,480,96,"SEGUIR",new Color(.15f,.5f,.3f))) screen=Pantalla.Partida;
+                if(Btn(560,500,480,96,"SALIR AL LOBBY",new Color(.08f,.2f,.26f))){ screen=Pantalla.Lobby; SetCamaraLobby(); }
+                break;
+            case Pantalla.Fin:
+                Rect(0,0,1600,900,new Color(.1f,.04f,.04f,.92f));
+                Lab(400,220,800,70,"DERROTA",titulo);
+                Lab(500,340,600,50,"Eliminados "+bajas+"   Oleada "+oleada,centrado);
+                if(Btn(560,470,480,96,"VOLVER AL LOBBY",new Color(.85f,.55f,.1f))){ screen=Pantalla.Lobby; SetCamaraLobby(); }
+                break;
+        }
+        GUI.matrix=Matrix4x4.identity;
+    }
+}
