@@ -7,7 +7,7 @@ export function initAchTrack(game) {
   if (game.achTrack) return game.achTrack;
   let d = {};
   try { d = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { /* sin datos */ }
-  const data = Object.assign({ shots: 0, reloads: 0, crates: 0, meleeSwings: 0, moneyEarned: 0, heals: 0, vehicleEnters: 0, swims: 0, crafts: 0, houseLoot: 0, headshots: 0, killsNight: 0, killsRain: 0, killsStorm: 0, killsFog: 0, killsDriving: 0, killsRunner: 0, killsBrute: 0, meleeKills: 0, longKills: 0, multikills: 0, dismember: 0, refuels: 0, bestCombo: 0, structures: 0, traps: 0, mines: 0, maxWave: 0, killsTimeattack: 0, killsSiege: 0, killsEndless: 0, killsRealistic: 0 }, d);
+  const data = Object.assign({ shots: 0, reloads: 0, crates: 0, meleeSwings: 0, heals: 0, vehicleEnters: 0, swims: 0, crafts: 0, houseLoot: 0, headshots: 0, killsNight: 0, killsRain: 0, killsStorm: 0, killsFog: 0, killsDriving: 0, killsRunner: 0, killsBrute: 0, meleeKills: 0, longKills: 0, multikills: 0, dismember: 0, refuels: 0, bestCombo: 0, structures: 0, traps: 0, mines: 0, maxWave: 0, killsTimeattack: 0, killsSiege: 0, killsEndless: 0, killsRealistic: 0 }, d);
   for (const s of SETS) data[s] = new Set(Array.isArray(d[s]) ? d[s] : []);
   let dirty = false, lastSave = 0;
   const save = (force) => {
@@ -55,12 +55,6 @@ export function initAchTrack(game) {
     return r;
   });
   wrap(game.bases, 'detonateMine', (o, a) => { inc('mines'); return o(...a); });
-  if (window.__eco && !window.__eco._achWrapped) {
-    const eco = window.__eco; const orig = eco.addMoney.bind(eco);
-    eco.addMoney = (n) => { inc('moneyEarned', Math.max(0, Math.floor(n))); return orig(n); };
-    eco._achWrapped = true;
-  }
-
   const modeNow = () => { try { return localStorage.getItem('dh.mode') || (localStorage.getItem('dh.endless') === '1' ? 'endless' : 'none'); } catch (e) { return 'none'; } };
   const realNow = () => { try { return localStorage.getItem('dh.mod') === 'realistic'; } catch (e) { return false; } };
   let recent = [], combo = [];

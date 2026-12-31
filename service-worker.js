@@ -1,4 +1,4 @@
-const VERSION='dh-v62-224-revision5-miras-clase-2026-12-31';
+const VERSION='dh-v62-225-economia-una-moneda-2026-12-31';
 const CACHE=VERSION+'-shell';
 // Cachés estables: sobreviven a cada actualización para no descargar todo de nuevo.
 const ASSETS='dh-assets-v1';
