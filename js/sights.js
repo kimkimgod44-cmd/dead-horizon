@@ -132,7 +132,7 @@ export class Sights {
     document.dispatchEvent(new CustomEvent('cx-optic-changed', { detail: id }));
     return true;
   }
-  cycleOptic() {
+  allowedOptics() {
     let ids = Object.keys(OPTICS).filter((k) => !this.isLocked(k));
     if (typeof location !== 'undefined' && location.hostname.includes('dead-horizon-web-test')) {
       // Miras correctas por clase: escopeta sin óptica telescópica, pistola sin 8x
@@ -140,12 +140,27 @@ export class Sights {
       if (cls === 'Escopeta') ids = ids.filter((k) => ['iron', 'reddot', 'holo'].includes(k));
       else if (cls === 'Pistola') ids = ids.filter((k) => ['iron', 'reddot', 'holo', 'scope2'].includes(k));
       else if (cls === 'Subfusil') ids = ids.filter((k) => !['scope8', 'grid', 'mildot'].includes(k));
-      if (!ids.includes(this.optic)) this.optic = ids[0];
     }
+    return ids;
+  }
+  // Al cambiar de arma la óptica guardada puede no valer para la nueva clase:
+  // se corrige en el acto para que el zoom no se quede pegado (p. ej. 8x en escopeta).
+  enforceOpticForWeapon() {
+    const ids = this.allowedOptics();
+    if (ids.length && !ids.includes(this.optic)) {
+      this.optic = ids[0];
+      this.zoom = Math.min(this.zoom, this.opt.zoom);
+      this.paint();
+    }
+  }
+  cycleOptic() {
+    const ids = this.allowedOptics();
+    if (!ids.includes(this.optic)) this.optic = ids[0];
     this.setOptic(ids[(ids.indexOf(this.optic) + 1) % ids.length]);
     this.toast(`◎ ${this.opt.name} · ${this.opt.zoom}×`);
   }
   toggleAim(force) {
+    this.enforceOpticForWeapon();
     const g = this.game;
     if (g.state !== 'playing' || !g.player.alive || g.drivingVehicle) { this.aiming = false; this.paint(); return; }
     this.aiming = force === undefined ? !this.aiming : !!force;
@@ -300,6 +315,7 @@ export class Sights {
   }
 
   update(dt) {
+    this.enforceOpticForWeapon();
     const g = this.game;
     const alive = g.player && g.player.alive && g.state === 'playing' && !g.drivingVehicle && !g.isCinematic;
     if (!alive) {
