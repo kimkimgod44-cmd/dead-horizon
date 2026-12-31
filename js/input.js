@@ -61,13 +61,19 @@ export class InputManager {
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
-      let sens = 1.0;
-      let smooth = 0.0;
-      try {
-        const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
-        if (typeof s.sens === 'number') sens = s.sens / 100;
-        if (typeof s.smooth === 'number') smooth = s.smooth / 100;
-      } catch (_) {}
+      // Ajustes en caché: leer localStorage en cada pointermove daba tirones.
+      const nowMs = performance.now();
+      if (!this._touchCfg || nowMs - this._touchCfgAt > 2000) {
+        this._touchCfgAt = nowMs; this._touchCfg = { sens: 1.0, smooth: 0.0, dead: 4.0 };
+        try {
+          const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
+          if (typeof s.sens === 'number') this._touchCfg.sens = s.sens / 100;
+          if (typeof s.smooth === 'number') this._touchCfg.smooth = s.smooth / 100;
+          if (typeof s.deadzone === 'number') this._touchCfg.dead = (s.deadzone / 100) * 34;
+        } catch (_) {}
+      }
+      const sens = this._touchCfg.sens;
+      const smooth = this._touchCfg.smooth;
       const targetX = dx * sens;
       const targetY = dy * sens;
       if (smooth > 0.05) {
@@ -105,11 +111,7 @@ export class InputManager {
       if (e.pointerId !== active) return;
       const dx = e.clientX - center.x;
       const dy = e.clientY - center.y;
-      let dead = 4.0;
-      try {
-        const s = JSON.parse(localStorage.getItem('ux.touch.v1') || '{}');
-        if (typeof s.deadzone === 'number') dead = (s.deadzone / 100) * 34;
-      } catch (_) {}
+      const dead = this._touchCfg ? this._touchCfg.dead : 4.0;
       const len = Math.hypot(dx, dy) || 1;
       const max = 34;
       const clamped = Math.min(len, max);
