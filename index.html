@@ -11,6 +11,13 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="assets/dh-icon.jpg">
 <link rel="apple-touch-icon" href="assets/dh-icon.jpg">
+<script>
+/* Solo la pagina de prueba usa el icono del angel (Yumi); la principal conserva DH. */
+if(location.hostname.indexOf('dead-horizon-web-test')===0){
+  document.querySelector('link[rel="manifest"]').href='manifest-test.webmanifest';
+  document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='icons/icon-test.svg';});
+}
+</script>
 <title>DEAD HORIZON — APOCALYPSE ZERO</title>
 <link rel="stylesheet" href="css/style.css">
 <script src="js/loading-screen.js" defer></script>
@@ -879,7 +886,7 @@
 </script>
 
 <canvas id="game-canvas"></canvas>
-<div id="build-tag">Versión 206 · perfil sin azul y físicas</div>
+<div id="build-tag">Versión 207 · icono página de prueba</div>
 <canvas id="rain-lens"></canvas>
 
 
