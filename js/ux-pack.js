@@ -509,6 +509,7 @@ async function claimRewardServer(payload) {
   if (!Array.isArray(st.claimed)) st.claimed = [];
   const wk = weekKey();
   if (st.week !== wk) { st = { day: 0, last: '', week: wk, claimed: [] }; }
+  try { if (sessionStorage.getItem('dh.daily7.seen') === today()) return; } catch (e) {}
   if (st.last === today() || document.getElementById('ff-daily')) return;
   const show = () => {
     if (document.getElementById('ff-daily')) return;
@@ -521,7 +522,7 @@ async function claimRewardServer(payload) {
       <p class="ff-daily-msg" hidden></p>
       <div class="ff-daily-actions"><button type="button" class="ff-daily-claim" ${done ? 'disabled' : ''}>${done ? 'YA RECLAMADO' : 'RECLAMAR'}</button><button type="button" class="ff-daily-later">CERRAR</button></div></div>`;
     document.body.appendChild(el);
-    const closeDaily = () => el.remove();
+    const closeDaily = () => { try { sessionStorage.setItem('dh.daily7.seen', today()); } catch (e) {} el.remove(); };
     el.querySelector('.ff-daily-close').onclick = closeDaily;
     el.querySelector('.ff-daily-later').onclick = closeDaily;
     el.addEventListener('click', (ev) => { if (ev.target === el) closeDaily(); });
