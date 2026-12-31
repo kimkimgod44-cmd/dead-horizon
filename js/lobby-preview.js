@@ -20,13 +20,15 @@ export class LobbyPreview {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(26, 360 / 420, 0.1, 40);
-      this.camera.position.set(0, 1.18, 5.1);
-      this.camera.lookAt(0, 0.98, 0);
-      this.scene.add(new THREE.HemisphereLight('#bcd0c4', '#1c211d', 1.25));
-      const key = new THREE.DirectionalLight('#fff1d6', 2.2);
+      this.camera.position.set(0, 1.08, 4.7);
+      this.camera.lookAt(0, 0.94, 0);
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.05;
+      this.scene.add(new THREE.HemisphereLight('#dfe8dd', '#1c211d', 0.55));
+      const key = new THREE.DirectionalLight('#fff1d6', 1.55);
       key.position.set(2.6, 3.6, 3.4);
       this.scene.add(key);
-      const rim = new THREE.DirectionalLight('#9fe870', 1.4);
+      const rim = new THREE.DirectionalLight('#9fe870', 0.65);
       rim.position.set(-3, 2.4, -2.6);
       this.scene.add(rim);
       this.pivot = new THREE.Group();
@@ -74,10 +76,23 @@ export class LobbyPreview {
         if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose && m.dispose());
       });
     }
+    // v62.200: SIEMPRE Leo/Kai/Aria/Elfa (modelos v7 de Yumi), también si
+    // la partida guardada trae el id/género viejo: nada de muñeco genérico.
+    const KIND = { fighter_male: 'leo', male_athletic: 'leo', leo: 'leo',
+      soldier: 'kai', tactical: 'kai', kai: 'kai',
+      student_female: 'elfa', female_student: 'elfa', elfa: 'elfa', aria: 'aria' };
+    const kind = KIND[character.gender] || KIND[character.id] ||
+      KIND[String(character.name || '').toLowerCase()] || 'leo';
     this.model = createSurvivor({
-      gender: character.gender, hairColor: character.hairColor, shirt: character.shirt,
+      gender: kind, hairColor: character.hairColor, shirt: character.shirt,
       pants: character.pants, skin: character.skin, accent: character.accent
     });
+    // Pose idle relajada (sin arma): brazos apenas separados y antebrazos
+    // suaves, no el muñeco rígido con brazos pegados.
+    const pp = this.model.userData && this.model.userData.parts;
+    if (pp && pp.arms) { pp.arms[0].rotation.z = 0.13; pp.arms[1].rotation.z = -0.13; }
+    if (pp && pp.foreL) pp.foreL.rotation.x = -0.18;
+    if (pp && pp.foreR) pp.foreR.rotation.x = -0.18;
     this.model.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
     this.pivot.add(this.model);
     this.characterId = character.id;

@@ -152,17 +152,27 @@ function clean(b){
   var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n,c=[];
   while(n=w.nextNode())c.push(n);
   c.forEach(function(n){var v=n.nodeValue.replace(GL,'').replace(/^\s{2,}/,' ');if(v!==n.nodeValue)n.nodeValue=v;});
-  // Solo el glifo suelto de los botones del lobby; nunca siluetas ni monedas.
-  b.querySelectorAll(':scope > i').forEach(function(e){
-    if(e.classList.contains('px-ico')||e.closest('.char-silhouette'))return;
-    e.style.display='none';
-  });
 }
 function applyOne(b){
   if(!b||b.tagName!=='BUTTON'||skip(b)||b.dataset.dhPro)return;
+  if(b.classList.contains('touch-btn')||b.classList.contains('car-btn'))return;
   var k=pick(b);if(!k||(!P[k]&&!IMG[k]))return;
   if(!b.classList.contains('cerrar-x'))clean(b);
-  b.dataset.dhPro=k;b.classList.add('dh-gold232','dh-pro-icon');if(IMG[k])b.classList.add('dh-yumi-icon');
+  b.dataset.dhPro=k;
+  // v62.200: NUNCA insertar ::before en botones con estructura (grid/flex
+  // con <i>+texto, tarjetas, fichas): el ::before se vuelve un hijo más,
+  // empuja el texto y lo recorta ("irar", "/3"). Si el botón ya trae su
+  // hueco <i>, el icono va DENTRO de ese hueco; si trae otra estructura,
+  // se respeta su diseño. Solo botones de texto pelón reciben ::before.
+  var slot=b.querySelector(':scope > i:not(.px-ico)');
+  if(slot&&!slot.querySelector('img,canvas')){
+    slot.classList.add('dh-icon-i');
+    slot.style.backgroundImage=uri(k);
+    b.classList.add('dh-pro-icon');
+    return;
+  }
+  if(b.children.length&&!(b.children.length===1&&b.children[0].tagName==='SPAN'&&!b.children[0].children.length))return;
+  b.classList.add('dh-gold232','dh-pro-icon');if(IMG[k])b.classList.add('dh-yumi-icon');
   b.style.setProperty('--dh-icon-img',uri(k));
 }
 function applyAll(){document.querySelectorAll('button').forEach(applyOne);}

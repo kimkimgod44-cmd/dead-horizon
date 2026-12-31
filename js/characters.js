@@ -294,7 +294,11 @@ function createStyledSurvivor(kind) {
 }
 
 export function createSurvivor(colors = {}) {
-  const gender = colors.gender || 'male_athletic';
+  // v62.200: ids/géneros viejos (partidas guardadas, multijugador) también
+  // son Leo/Kai/Aria/Elfa; nunca el muñeco genérico que Yumi no reconoce.
+  const ALIAS = { fighter_male: 'leo', male_athletic: 'leo', soldier: 'kai',
+    tactical: 'kai', student_female: 'elfa', female_student: 'elfa' };
+  const gender = ALIAS[colors.gender] || colors.gender || 'leo';
   if (['leo','kai','aria','elfa'].includes(gender)) return createV7Survivor(gender);
   if (['oficinista','demonia','urbano','tactico'].includes(gender)) return pixelate8bit(createStyledSurvivor(gender));
   const apoc = SURV_KIND[gender];
