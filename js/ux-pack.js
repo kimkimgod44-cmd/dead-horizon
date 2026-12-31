@@ -449,20 +449,22 @@ window.__dhLobbyPrep = (go) => {
     + '<small>Se carga poco a poco para que el teléfono no se trabe.</small></div>';
   document.body.appendChild(el);
   const fill = el.querySelector('#dh-prep-fill'), txt = el.querySelector('#dh-prep-txt'), stepEl = el.querySelector('#dh-prep-step'), btn = el.querySelector('#dh-prep-btn');
-  const t0 = performance.now(); let stepsDone = false, entered = false;
+  const t0 = performance.now(); let stepsDone = false, entered = false, timerDone = false;
+  const isTestHost = location.hostname.indexOf('dead-horizon-web-test') === 0;
   const enter = () => { if (entered) return; entered = true; el.classList.add('off'); setTimeout(() => el.remove(), 400); go(); };
   btn.addEventListener('click', enter);
   const tick = () => {
     const el_ = performance.now() - t0, p = Math.min(1, el_ / DUR);
     fill.style.width = (p * 100).toFixed(1) + '%';
-    if (p < 1) { txt.textContent = 'CARGANDO LOBBY… ' + Math.round(p * 100) + '% · ' + Math.max(1, Math.ceil((DUR - el_) / 1000)) + ' s'; requestAnimationFrame(tick); return; }
+    if (p < 1) { if (isTestHost && stepsDone) stepEl.textContent = 'Terminando de preparar…'; txt.textContent = 'CARGANDO LOBBY… ' + Math.round(p * 100) + '% · ' + Math.max(1, Math.ceil((DUR - el_) / 1000)) + ' s'; requestAnimationFrame(tick); return; }
+    timerDone = true; if (stepsDone) stepEl.textContent = 'Lobby listo';
     if (!stepsDone) { txt.textContent = 'TERMINANDO…'; requestAnimationFrame(tick); return; }
     txt.textContent = 'ENTRAR AL LOBBY'; btn.disabled = false; btn.classList.add('ready'); setTimeout(enter, 600);
   };
   requestAnimationFrame(tick);
   runLobbySteps((label) => { stepEl.textContent = label; }).then(() => {
-    stepEl.textContent = 'Lobby listo';
     stepsDone = true;
+    stepEl.textContent = (isTestHost && !timerDone) ? 'Terminando de preparar…' : 'Lobby listo';
   });
 };
 
