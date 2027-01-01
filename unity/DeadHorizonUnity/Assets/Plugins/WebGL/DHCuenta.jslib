@@ -7,5 +7,8 @@ mergeInto(LibraryManager.library, {
     var ptr = _malloc(bytes);
     stringToUTF8(valor, ptr, bytes);
     return ptr;
+  },
+  DHGuardarLocal: function(clavePtr, valorPtr) {
+    try { localStorage.setItem(UTF8ToString(clavePtr), UTF8ToString(valorPtr)); } catch(e) {}
   }
 });
