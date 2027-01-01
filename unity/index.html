@@ -7,7 +7,7 @@
 <script>
 async function blobUrl(name,parts,type){
   let b64='';
-  for(let i=0;i<parts;i++){ const r=await fetch(`Build/${name}.gz.b64.${String(i).padStart(2,'0')}.txt`); if(!r.ok) throw new Error(name+' parte '+i); b64+=(await r.text()).trim(); }
+  for(let i=0;i<parts;i++){ const r=await fetch(`Build/${name}.gz.b64.${String(i).padStart(2,'0')}.txt?v=252`); if(!r.ok) throw new Error(name+' parte '+i); b64+=(await r.text()).trim(); }
   const bin=atob(b64); const bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -17,10 +17,10 @@ async function blobUrl(name,parts,type){
 (async()=>{
   try{
     const [dataUrl,codeUrl]=await Promise.all([blobUrl('webgl-build.data',2,'application/octet-stream'),blobUrl('webgl-build.wasm',10,'application/wasm')]);
-    const s=document.createElement('script'); s.src='Build/webgl-build.loader.js';
+    const s=document.createElement('script'); s.src='Build/webgl-build.loader.js?v=252';
     s.onload=()=>{
       createUnityInstance(document.querySelector('#unity-canvas'),{
-        dataUrl,frameworkUrl:'Build/webgl-build.framework.js',codeUrl,
+        dataUrl,frameworkUrl:'Build/webgl-build.framework.js?v=252',codeUrl,
         streamingAssetsUrl:'StreamingAssets',companyName:'Dead Horizon',productName:'Dead Horizon',productVersion:'0.1'
       },p=>{document.querySelector('#msg').textContent='Cargando Dead Horizon Unity… '+Math.round(p*100)+'%';})
       .then(()=>{document.querySelector('#msg').remove();})
