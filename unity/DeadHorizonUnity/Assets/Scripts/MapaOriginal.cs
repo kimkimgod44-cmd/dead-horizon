@@ -12,6 +12,8 @@ public partial class DeadHorizon
 {
     GameObject lobbyRoot, mapaRoot;
     List<Bounds> solidos = new List<Bounds>();
+    List<int> solidoSector = new List<int>();
+    int sectorActual = -1;
     List<GameObject> sectores = new List<GameObject>();
     List<Vector3> sectorCentros = new List<Vector3>();
     List<Vector3> cofresPos = new List<Vector3>();
@@ -39,7 +41,7 @@ public partial class DeadHorizon
     }
 
     void Solido(float x, float z, float w, float d, float h)
-    { solidos.Add(new Bounds(new Vector3(x, h/2f, z), new Vector3(w, h, d))); }
+    { solidos.Add(new Bounds(new Vector3(x, h/2f, z), new Vector3(w, h, d))); solidoSector.Add(sectorActual); }
 
     GameObject Caja(Transform padre, float x, float yBase, float z, float w, float h, float d, Color c, float rotY = 0f)
     {
@@ -72,10 +74,22 @@ public partial class DeadHorizon
             {
                 float vx = x - w/2f + (i + .5f) * (w / cols);
                 Color vidrio = ((f + i) % 3 == 0) ? new Color(1f,.72f,.3f) : new Color(.45f,.65f,.72f);
-                Caja(padre, vx, 1.6f + f*3.2f, z - d/2f - .06f, 1.1f, 1.4f, .12f, vidrio);
-                Caja(padre, vx, 1.6f + f*3.2f, z + d/2f + .06f, 1.1f, 1.4f, .12f, vidrio);
+                Caja(padre, vx, 1.55f + f*3.2f, z - d/2f - .04f, 1.3f, 1.6f, .1f, new Color(.16f,.16f,.17f));
+                Caja(padre, vx, 1.6f + f*3.2f, z - d/2f - .08f, 1.1f, 1.4f, .12f, ((f*7+i)%5==0)?new Color(.08f,.1f,.12f):vidrio);
+                Caja(padre, vx, 1.55f + f*3.2f, z + d/2f + .04f, 1.3f, 1.6f, .1f, new Color(.16f,.16f,.17f));
+                Caja(padre, vx, 1.6f + f*3.2f, z + d/2f + .08f, 1.1f, 1.4f, .12f, vidrio);
             }
         Caja(padre, x, 0, z - d/2f - .07f, 1.5f, 2.4f, .14f, new Color(.22f,.13f,.07f));
+        // detalle anti-basico: cornisa, zocalo, toldo, aire acondicionado, grietas y grafiti
+        Caja(padre, x, h - .45f, z, w + 1.1f, .35f, d + 1.1f, new Color(.24f,.23f,.21f));
+        Caja(padre, x, 0, z - d/2f - .12f, w + .25f, .85f, .24f, new Color(.2f,.19f,.17f));
+        Caja(padre, x, 2.55f, z - d/2f - .75f, 3.4f, .16f, 1.5f, new Color(.62f,.24f,.16f));
+        Caja(padre, x + w/4f, h + .5f, z, 2.4f, 1.1f, 1.8f, new Color(.42f,.45f,.47f));
+        Caja(padre, x - w/3f, h + .5f, z + d/5f, 1.2f, 2.2f, 1.2f, new Color(.36f,.34f,.3f));
+        for (int g = 0; g < 3; g++)
+            Caja(padre, x - w/2f + 1f + g * (w/3f), .8f + g * 1.3f, z - d/2f - .1f, .16f, 2.6f, .08f, new Color(.12f,.11f,.1f), g * 7f);
+        Caja(padre, x - w/4f, 1f, z - d/2f - .11f, w/2.4f, .55f, .07f, new Color(.72f,.28f,.42f));
+        Caja(padre, x + w/4f, 1.65f, z - d/2f - .11f, w/3.2f, .4f, .07f, new Color(.2f,.62f,.68f));
         Solido(x, z, w, d, h + .5f);
     }
 
@@ -109,6 +123,8 @@ public partial class DeadHorizon
         Caja(padre, x, 0, z, 1.5f, .8f, 1f, new Color(.4f,.26f,.12f));
         Caja(padre, x, .8f, z, 1.6f, .35f, 1.1f, new Color(.55f,.36f,.16f));
         Caja(padre, x, .45f, z - .52f, .3f, .45f, .08f, new Color(1f,.78f,.15f));
+        foreach (float bx in new[]{-0.55f,0f,0.55f}) Caja(padre, x + bx, 0, z, .16f, 1.18f, 1.14f, new Color(.22f,.18f,.12f));
+        Esf(padre, x, 1.35f, z, .32f, new Color(1f,.78f,.15f));
         Solido(x, z, 1.6f, 1.1f, 1.15f);
         cofresPos.Add(new Vector3(x, 0, z));
     }
@@ -117,8 +133,17 @@ public partial class DeadHorizon
     {
         Cil(padre, x, 0, z, .28f*s, 2.6f*s, new Color(.32f,.22f,.13f));
         Color hoja = new Color(.16f + (float)rnd.NextDouble()*.1f, .34f + (float)rnd.NextDouble()*.14f, .16f);
+        Color hoja2 = new Color(hoja.r * 1.25f, hoja.g * 1.18f, hoja.b);
+        foreach (float sx in new[]{-1f,1f})
+        {
+            var rama = Parte(PrimitiveType.Cylinder, padre, new Vector3(x + sx*.65f*s, 2.9f*s, z), new Vector3(.16f*s, 1.1f*s, .16f*s), new Color(.28f,.19f,.11f), new Vector3(0,0,sx*48f)); objetosMapa++;
+            Esf(padre, x + sx*1.05f*s, 3.7f*s, z + .25f*s, 1.55f*s, hoja2);
+        }
         Esf(padre, x, 3.6f*s, z, 2.6f*s, hoja);
-        Esf(padre, x + .7f*s, 4.6f*s, z + .3f*s, 1.8f*s, hoja);
+        Esf(padre, x + .7f*s, 4.6f*s, z + .3f*s, 1.8f*s, hoja2);
+        Esf(padre, x - .55f*s, 4.35f*s, z - .45f*s, 1.35f*s, hoja);
+        for (int hba = 0; hba < 5; hba++)
+            Caja(padre, x + ((float)rnd.NextDouble()-.5f)*2.4f*s, 0, z + ((float)rnd.NextDouble()-.5f)*2.4f*s, .09f, .75f*s, .09f, hoja2, (float)rnd.NextDouble()*40f);
         Solido(x, z, .7f*s, .7f*s, 2.6f*s);
     }
 
@@ -129,15 +154,26 @@ public partial class DeadHorizon
         g.transform.position = new Vector3(x, 0, z); g.transform.rotation = Quaternion.Euler(0, rot, 0);
         Parte(PrimitiveType.Cube, g.transform, new Vector3(0,.55f,0), new Vector3(4.4f,.75f,1.9f), c); objetosMapa++;
         Parte(PrimitiveType.Cube, g.transform, new Vector3(-.25f,1.18f,0), new Vector3(2.2f,.62f,1.7f), new Color(.16f,.22f,.28f)); objetosMapa++;
+        Parte(PrimitiveType.Cube, g.transform, new Vector3(2.24f,.62f,0), new Vector3(.16f,.5f,1.75f), new Color(.12f,.12f,.14f)); objetosMapa++;
+        Parte(PrimitiveType.Cube, g.transform, new Vector3(-2.24f,.62f,0), new Vector3(.16f,.5f,1.75f), new Color(.12f,.12f,.14f)); objetosMapa++;
+        foreach (float fz in new[]{-.62f,.62f})
+        {
+            Parte(PrimitiveType.Sphere, g.transform, new Vector3(2.28f,.72f,fz), new Vector3(.16f,.24f,.34f), new Color(1f,.85f,.5f)); objetosMapa++;
+            Parte(PrimitiveType.Cube, g.transform, new Vector3(-2.28f,.72f,fz), new Vector3(.08f,.2f,.38f), new Color(.75f,.12f,.1f)); objetosMapa++;
+        }
+        Parte(PrimitiveType.Cube, g.transform, new Vector3(.15f,.98f,.97f), new Vector3(1.1f,.08f,.05f), new Color(.5f,.28f,.16f)); objetosMapa++;
+        Parte(PrimitiveType.Cube, g.transform, new Vector3(-.9f,.45f,-.97f), new Vector3(.9f,.22f,.05f), new Color(.42f,.24f,.14f)); objetosMapa++;
         foreach (float wx in new[]{-1.5f,1.5f}) foreach (float wz in new[]{-.95f,.95f})
-        { Parte(PrimitiveType.Cylinder, g.transform, new Vector3(wx,.4f,wz), new Vector3(.8f,.24f,.8f), new Color(.06f,.06f,.07f), new Vector3(90,0,0)); objetosMapa++; }
+        { Parte(PrimitiveType.Cylinder, g.transform, new Vector3(wx,.4f,wz), new Vector3(.8f,.24f,.8f), new Color(.06f,.06f,.07f), new Vector3(90,0,0)); objetosMapa++;
+          Parte(PrimitiveType.Cylinder, g.transform, new Vector3(wx,.4f,wz + (wz>0?.13f:-.13f)), new Vector3(.42f,.05f,.42f), new Color(.55f,.57f,.6f), new Vector3(90,0,0)); objetosMapa++; }
         Solido(x, z, vertical ? 1.9f : 4.4f, vertical ? 4.4f : 1.9f, 1.5f);
     }
 
     void Farola(Transform padre, float x, float z)
     {
         Cil(padre, x, 0, z, .14f, 5.5f, new Color(.14f,.15f,.17f));
-        Esf(padre, x, 5.7f, z, .55f, new Color(1f,.8f,.45f));
+        Caja(padre, x + .65f, 5.45f, z, 1.45f, .14f, .18f, new Color(.14f,.15f,.17f));
+        Esf(padre, x + 1.3f, 5.35f, z, .55f, new Color(1f,.8f,.45f));
         Solido(x, z, .4f, .4f, 5.5f);
     }
 
@@ -345,7 +381,7 @@ public partial class DeadHorizon
             float ccx = -960f + cx * 160f + 80f, ccz = -960f + cz * 160f + 80f;
             var sector = new GameObject("Sector_" + cx + "_" + cz);
             sector.transform.SetParent(padre, false);
-            sectores.Add(sector); sectorCentros.Add(new Vector3(ccx, 0, ccz));
+            sectores.Add(sector); sectorCentros.Add(new Vector3(ccx, 0, ccz)); sectorActual = sectores.Count - 1;
             var sp = sector.transform;
             int dx = cx - 6, dz = cz - 6;
             float dist = Mathf.Sqrt(dx*dx + dz*dz);
@@ -407,16 +443,27 @@ public partial class DeadHorizon
                     Caja(sp, x, 0, z, s, s*.8f, s, new Color(.45f,.4f,.33f), (float)rnd.NextDouble()*70f);
                     Solido(x, z, s, s, s*.8f);
                 }
+                for (int i = 0; i < 14; i++) // hierba, piedras y parches de tierra
+                {
+                    float x = ccx + (float)(rnd.NextDouble() - .5) * 145f;
+                    float z = ccz + (float)(rnd.NextDouble() - .5) * 145f;
+                    if (!LejosDeCalle(x, z, 8f) || EnZonaFija(x, z)) continue;
+                    if (i % 3 == 0) Caja(sp, x, 0, z, 3.5f + (float)rnd.NextDouble()*5f, .07f, 2.5f + (float)rnd.NextDouble()*4f, new Color(.38f,.34f,.24f), (float)rnd.NextDouble()*80f);
+                    else Caja(sp, x, 0, z, .1f, .65f + (float)rnd.NextDouble()*.5f, .1f, new Color(.22f,.42f,.2f), (float)rnd.NextDouble()*50f);
+                }
                 if (distrito == "forest" && rnd.NextDouble() < .45) // lago del bosque
                 {
                     float lx = ccx + (float)(rnd.NextDouble() - .5) * 60f;
                     float lz = ccz + (float)(rnd.NextDouble() - .5) * 60f;
                     float lr = 14f + (float)rnd.NextDouble() * 11f;
-                    Cil(sp, lx, 0, lz, lr, .5f, new Color(.16f,.48f,.58f));
+                    Cil(sp, lx, 0, lz, lr + 2.2f, .32f, new Color(.48f,.42f,.3f));
+                    Cil(sp, lx, .18f, lz, lr, .34f, new Color(.14f,.5f,.62f));
+                    Cil(sp, lx - lr*.25f, .38f, lz + lr*.2f, lr*.45f, .08f, new Color(.55f,.82f,.88f));
                 }
             }
             sector.SetActive(false);
         }
+        sectorActual = -1;
         ActualizarSectores(new Vector3(0, 0, 16));
         Debug.Log("[Dead Horizon] Mapa original recreado: " + objetosMapa + " objetos, " +
                   solidos.Count + " colisionadores, " + cofresPos.Count + " cofres.");
@@ -435,7 +482,9 @@ public partial class DeadHorizon
     {
         for (int i = 0; i < solidos.Count; i++)
         {
+            if (i < solidoSector.Count && solidoSector[i] >= 0 && solidoSector[i] < sectores.Count && !sectores[solidoSector[i]].activeSelf) continue;
             var b = solidos[i];
+            if (Mathf.Abs(p.x - b.center.x) > b.extents.x + radio + 1f || Mathf.Abs(p.z - b.center.z) > b.extents.z + radio + 1f) continue;
             if (alturaPies > b.max.y - .15f) continue; // saltando por encima
             float dx = p.x - Mathf.Clamp(p.x, b.min.x, b.max.x);
             float dz = p.z - Mathf.Clamp(p.z, b.min.z, b.max.z);

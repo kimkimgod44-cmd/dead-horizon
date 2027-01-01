@@ -14,6 +14,19 @@ public static class BuildWeb
         var mat = new Material(Shader.Find("Unlit/Color"));
         mat.color = Color.white;
         AssetDatabase.DeleteAsset("Assets/Resources/DHUnlit.mat"); AssetDatabase.CreateAsset(mat, "Assets/Resources/DHUnlit.mat");
+        // v263: Standard PBR, fondo texturizado, particulas y cielo procedural
+        // referenciados desde Resources para que WebGL incluya los shaders.
+        var standard = new Material(Shader.Find("Standard"));
+        standard.color = Color.white;
+        standard.SetFloat("_Metallic", .05f); standard.SetFloat("_Glossiness", .3f);
+        AssetDatabase.DeleteAsset("Assets/Resources/DHStandard.mat"); AssetDatabase.CreateAsset(standard, "Assets/Resources/DHStandard.mat");
+        var unlitTex = new Material(Shader.Find("Unlit/Texture"));
+        AssetDatabase.DeleteAsset("Assets/Resources/DHUnlitTex.mat"); AssetDatabase.CreateAsset(unlitTex, "Assets/Resources/DHUnlitTex.mat");
+        var particle = new Material(Shader.Find("Particles/Standard Unlit"));
+        particle.color = Color.white;
+        AssetDatabase.DeleteAsset("Assets/Resources/DHParticle.mat"); AssetDatabase.CreateAsset(particle, "Assets/Resources/DHParticle.mat");
+        var sky = new Material(Shader.Find("Skybox/Procedural"));
+        AssetDatabase.DeleteAsset("Assets/Resources/DHSky.mat"); AssetDatabase.CreateAsset(sky, "Assets/Resources/DHSky.mat");
         AssetDatabase.SaveAssets();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Directory.CreateDirectory("Assets/Scenes");

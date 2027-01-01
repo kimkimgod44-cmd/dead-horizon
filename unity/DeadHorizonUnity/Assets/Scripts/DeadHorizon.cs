@@ -30,7 +30,7 @@ public partial class DeadHorizon : MonoBehaviour
     int especial = 0;
     string nombreCuenta="Sin sesión", estadoCuenta="Inicia sesión en la web de pruebas";
     int monedas = 0, oro = 0, nivel = 1, bajas = 0, oleada = 1, paseNivel = 1;
-    float vida = 100f; int municion = 30; float cooldown = 0f, recargaT = 0f;
+    float vida = 100f; float energia=100f; int municion = 30; float cooldown = 0f, recargaT = 0f;
     bool sonido = true, calidadAlta = false, paseReclamado = false, correoReclamado = false;
     bool victoria=false; string clanNombre=""; bool logroReclamado=false; int tiendaTab=0, perfilTab=0, mapa=0; bool[] misionReclamada={false,false,false};
     string[] mapas={"Mapa original"}; // unico mapa: el original de la principal, recreado en Unity (MapaOriginal.cs)
@@ -49,8 +49,8 @@ public partial class DeadHorizon : MonoBehaviour
     Texture2D texBlanca; Texture2D[] bannerTex=new Texture2D[29]; string[] bannerNombres={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante","Pétalo Rosado Oscura","Kamm","Bloqueado","Mirada Brillante","Odió","Muerte Feliz","¿...?","Kambaz!!!","¿Que?","System Error 404","Huyy..","Kambaza","Estrella","El Esqueleto Emputado","404","???","Rencor","Chica Hermosa","Chica Celosa e Enojada"}; int bannerEquipado=-1; Vector2 bannerScroll=Vector2.zero; Texture2D portadaPase,portadaRuleta,fondoLobby; Dictionary<string,Texture2D> iconoTex=new Dictionary<string,Texture2D>(); bool cargandoPartida=false; Light luzRef; GUIStyle estiloBtn,estiloIcono,estiloIconoTxt,estiloAmarillo; bool estilosListos=false;
     float gs=1f, gox, goy, ox, oy, curDx, safeL, safeR; float fpsSuave=0f; bool mostrarFps=true; Matrix4x4 baseM=Matrix4x4.identity; bool dispPrev;
     Material baseMat;
-    Dictionary<Color,Material> matCache=new Dictionary<Color,Material>(); Material Mat(Color c){ Material m; if(matCache.TryGetValue(c,out m)) return m; if(baseMat==null) baseMat=Resources.Load<Material>("DHUnlit"); m=new Material(baseMat); m.color=c; matCache[c]=m; return m; }
-    void Pintar(GameObject g,Color c){ var r=g.GetComponent<Renderer>(); if(r){ r.sharedMaterial=Mat(c); r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows=false; } }
+    Dictionary<string,Material> matCache=new Dictionary<string,Material>(); Material Mat(Color c){ return MatLit(c,1f); }
+    void Pintar(GameObject g,Color c){ var r=g.GetComponent<Renderer>(); if(r){ float esc=Mathf.Max(g.transform.localScale.x,Mathf.Max(g.transform.localScale.y,g.transform.localScale.z)); r.sharedMaterial=MatLit(c,esc); bool grande=esc>1.2f; r.shadowCastingMode=grande?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows=true; } }
     Texture2D Tex(Color c){ var t=new Texture2D(2,2); t.SetPixels(new[]{c,c,c,c}); t.Apply(); return t; }
 
     static void ConfigurarPantalla()
@@ -59,7 +59,7 @@ public partial class DeadHorizon : MonoBehaviour
         UnityEngine.Screen.autorotateToLandscapeLeft=true; UnityEngine.Screen.autorotateToLandscapeRight=true;
         UnityEngine.Screen.orientation=ScreenOrientation.AutoRotation;
         UnityEngine.Screen.sleepTimeout=SleepTimeout.NeverSleep;
-        Application.targetFrameRate=45; QualitySettings.vSyncCount=0; QualitySettings.antiAliasing=0; QualitySettings.pixelLightCount=0; QualitySettings.shadowDistance=0f; QualitySettings.shadows=ShadowQuality.Disable;
+        Application.targetFrameRate=45; QualitySettings.vSyncCount=0; QualitySettings.antiAliasing=2; QualitySettings.pixelLightCount=3; QualitySettings.shadowDistance=62f; QualitySettings.shadows=ShadowQuality.All;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -148,6 +148,7 @@ public partial class DeadHorizon : MonoBehaviour
         if(personaje==1){ Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.22f,.24f),new Vector3(.5f,.55f,.08f),new Color(.15f,.2f,.3f)); Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.22f,.29f),new Vector3(.4f,.08f,.03f),acento); } // Kai chaleco
         if(personaje==2) Parte(PrimitiveType.Cylinder,cuerpo.transform,new Vector3(0,.78f,0),new Vector3(.72f,.28f,.72f),acento); // Aria falda
         if(personaje==3) Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.05f,-.36f),new Vector3(.62f,1.15f,.06f),new Color(.12f,.4f,.28f),new Vector3(6,0,0)); // Elfa capa
+        DetallePersonajeExtra();
     }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -157,7 +158,7 @@ public partial class DeadHorizon : MonoBehaviour
     static string DHLeerLocal(string clave){ return ""; }
     static void DHGuardarLocal(string clave,string valor){}
 #endif
-    [System.Serializable] class UsuarioReal{ public string nick; public string username; public string handle; public int coins; public int gold; public int level; }
+    [System.Serializable] class UsuarioReal{ public string nick; public string username; public string handle; public string playerId; public int coins; public int gold; public int level; public bool verified; public bool developer; public bool isDeveloper; }
     [System.Serializable] class RespuestaMe{ public bool success; public UsuarioReal user; }
     IEnumerator CargarCuentaReal(){
         string token=DHLeerLocal("deadHorizon.authToken");
@@ -165,14 +166,14 @@ public partial class DeadHorizon : MonoBehaviour
         if(!string.IsNullOrEmpty(cache)){
             try{ var u=JsonUtility.FromJson<UsuarioReal>(cache); AplicarCuenta(u); }catch{}
         }
-        if(string.IsNullOrEmpty(token)||token=="test-local"){ estadoCuenta="Sin sesión real"; if(screen==Pantalla.Login) authMsg="Inicia sesión o regístrate para jugar"; yield break; }
-        if(screen==Pantalla.Login) screen=Pantalla.Lobby;
+        if(string.IsNullOrEmpty(token)||token=="test-local"){ estadoCuenta="Sin sesión real"; screen=Pantalla.Login; authMsg="Inicia sesión o regístrate para jugar"; yield break; }
         using(var req=UnityWebRequest.Get("https://zombi-servidor.onrender.com/api/auth/me")){
             req.SetRequestHeader("Authorization","Bearer "+token);
             yield return req.SendWebRequest();
             if(req.result==UnityWebRequest.Result.Success){
-                try{ var r=JsonUtility.FromJson<RespuestaMe>(req.downloadHandler.text); if(r!=null&&r.user!=null) AplicarCuenta(r.user); }catch{ estadoCuenta="Cuenta real (cache)"; }
-            } else estadoCuenta="Cuenta real (cache)";
+                try{ var r=JsonUtility.FromJson<RespuestaMe>(req.downloadHandler.text); if(r!=null&&r.user!=null){ AplicarCuenta(r.user); if(screen==Pantalla.Login) screen=Pantalla.Lobby; StartCoroutine(SincronizarTienda()); StartCoroutine(SincronizarCorreo()); } else throw new System.Exception("sin usuario"); }catch{ estadoCuenta="Sesión no válida"; screen=Pantalla.Login; }
+            } else if(req.responseCode==401||req.responseCode==403){ DHGuardarLocal("deadHorizon.authToken",""); DHGuardarLocal("deadHorizon.authUser",""); estadoCuenta="Sesión caducada"; screen=Pantalla.Login; authMsg="Tu sesión caducó. Inicia sesión otra vez."; }
+            else { estadoCuenta="Sin conexión con el servidor"; if(screen!=Pantalla.Partida) screen=Pantalla.Login; authMsg="No se pudo comprobar tu sesión. Revisa tu conexión."; }
         }
     }
     void AplicarCuenta(UsuarioReal u){
@@ -180,16 +181,16 @@ public partial class DeadHorizon : MonoBehaviour
         nombreCuenta=!string.IsNullOrEmpty(u.nick)?u.nick:(!string.IsNullOrEmpty(u.handle)?u.handle:u.username);
         if(string.IsNullOrEmpty(nombreCuenta)) nombreCuenta="Jugador";
         monedas=u.coins; oro=u.gold; if(u.level>0) nivel=u.level;
-        estadoCuenta="Cuenta real";
+        estadoCuenta=(u.developer||u.isDeveloper)?"DESARROLLADOR":u.verified?"VERIFICADO":"Cuenta real";
     }
 
     [System.Serializable] class RespuestaAuth{ public bool success; public string token; public string error; public string message; public bool requiresVerification; public UsuarioReal user; }
     IEnumerator Autenticar(){
         authCargando=true; authMsg="Conectando con el servidor...";
-        string url="https://zombi-servidor.onrender.com/api/auth/"+(modoRegistro?"register":"login");
-        string json=modoRegistro
-          ? "{\"email\":\""+fGmail.Trim().ToLower()+"\",\"handle\":\""+fUsuario.Trim()+"\",\"username\":\""+fApodo.Trim()+"\",\"password\":\""+fPass+"\"}"
-          : "{\"identifier\":\""+fUsuario.Trim()+"\",\"password\":\""+fPass+"\"}";
+        string url="https://zombi-servidor.onrender.com/api/auth/"+(modoDesarrollador?"developer-login":modoRegistro?"register":"login");
+        string json=modoRegistro&&!modoDesarrollador
+          ? "{\"email\":\""+EscaparJson(fGmail.Trim().ToLower())+"\",\"handle\":\""+EscaparJson(fUsuario.Trim())+"\",\"username\":\""+EscaparJson(fApodo.Trim())+"\",\"password\":\""+EscaparJson(fPass)+"\"}"
+          : "{\"identifier\":\""+EscaparJson(fUsuario.Trim())+"\",\"password\":\""+EscaparJson(fPass)+"\"}";
         using(var req=new UnityWebRequest(url,"POST")){
             byte[] body=System.Text.Encoding.UTF8.GetBytes(json);
             req.uploadHandler=new UploadHandlerRaw(body); req.downloadHandler=new DownloadHandlerBuffer();
@@ -210,7 +211,7 @@ public partial class DeadHorizon : MonoBehaviour
         if(authCargando) return;
         if(modoRegistro){
             if(string.IsNullOrEmpty(fGmail)||string.IsNullOrEmpty(fUsuario)||string.IsNullOrEmpty(fApodo)||string.IsNullOrEmpty(fPass)||string.IsNullOrEmpty(fPass2)){authMsg="Completa Gmail, Usuario, Apodo, Contraseña y Verificar contraseña";return;}
-            if(!fGmail.Contains("@gmail.com")&&!fGmail.Contains("@googlemail.com")){authMsg="Escribe un Gmail válido";return;}
+            string gm=fGmail.Trim().ToLower(); if(!gm.EndsWith("@gmail.com")&&!gm.EndsWith("@googlemail.com")&&!gm.EndsWith("@muse.ai")){authMsg="Escribe un Gmail o correo Muse válido";return;}
             if(fPass.Length<8){authMsg="La contraseña debe tener 8 o más caracteres";return;}
             if(fPass!=fPass2){authMsg="Las contraseñas no coinciden";return;}
         } else if(string.IsNullOrEmpty(fUsuario)||string.IsNullOrEmpty(fPass)){authMsg="Escribe tu Usuario y tu Contraseña";return;}
@@ -227,10 +228,10 @@ public partial class DeadHorizon : MonoBehaviour
         foreach(var n in new[]{"tienda","ruleta","pase","misiones","perfil","amigos","clan","logros","ranking","rango","estadisticas","mapa","cofres","inventario","armas","preset","especial","personaje","correo","ajustes","sonido","cambiar","iniciar"}) iconoTex[n]=Resources.Load<Texture2D>("Iconos/"+n);
         StartCoroutine(CargarCuentaReal());
         var luz=new GameObject("Luz"); var l=luz.AddComponent<Light>();
-        l.type=LightType.Directional; l.intensity=1.45f; l.shadows=LightShadows.None; luzRef=l;
+        l.type=LightType.Directional; l.intensity=1.45f; l.shadows=LightShadows.Soft; luzRef=l;
         RenderSettings.fog=true; RenderSettings.fogColor=new Color(.88f,.58f,.42f); RenderSettings.fogDensity=.006f; l.color=new Color(1f,.72f,.48f);
         luz.transform.rotation=Quaternion.Euler(28,-38,0);
-        RenderSettings.ambientLight=new Color(.58f,.6f,.58f); Application.targetFrameRate=60;
+        RenderSettings.ambientLight=new Color(.58f,.6f,.58f); Application.targetFrameRate=45; CrearTexturas();
         // suelo plaza con franjas
         var suelo=GameObject.CreatePrimitive(PrimitiveType.Plane);
         suelo.transform.localScale=new Vector3(10,1,10); Pintar(suelo,new Color(.18f,.32f,.34f));
@@ -309,7 +310,7 @@ public partial class DeadHorizon : MonoBehaviour
         var luna=GameObject.CreatePrimitive(PrimitiveType.Sphere);
         luna.transform.position=new Vector3(17,15,42); luna.transform.localScale=Vector3.one*3.4f;
         Pintar(luna,new Color(.95f,.93f,.82f));
-        if(fondoLobby!=null){ var fondo=GameObject.CreatePrimitive(PrimitiveType.Quad); fondo.name="FondoLobby"; fondo.transform.position=new Vector3(0,9,46); fondo.transform.rotation=Quaternion.Euler(0,180,0); fondo.transform.localScale=new Vector3(96,34,1); var fm=new Material(Resources.Load<Material>("DHUnlitTex")); fm.mainTexture=fondoLobby; var fr=fondo.GetComponent<Renderer>(); fr.sharedMaterial=fm; fr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; fr.receiveShadows=false; var fc=fondo.GetComponent<Collider>(); if(fc) Destroy(fc); }
+        if(fondoLobby!=null){ var fondo=GameObject.CreatePrimitive(PrimitiveType.Quad); fondo.name="FondoLobby"; fondo.transform.position=new Vector3(0,9,46); fondo.transform.rotation=Quaternion.Euler(0,180,0); fondo.transform.localScale=new Vector3(96,34,1); var matFondo=Resources.Load<Material>("DHUnlitTex"); if(matFondo==null) matFondo=Resources.Load<Material>("DHUnlit"); var fm=new Material(matFondo); fm.mainTexture=fondoLobby; var fr=fondo.GetComponent<Renderer>(); fr.sharedMaterial=fm; fr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; fr.receiveShadows=false; var fc=fondo.GetComponent<Collider>(); if(fc) Destroy(fc); }
         jugador=new GameObject("Jugador");
         ConstruirPersonaje();
         var plataforma=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -320,7 +321,7 @@ public partial class DeadHorizon : MonoBehaviour
         Pintar(anillo,new Color(1f,.75f,.15f));
         camaraObj=new GameObject("Camara");
         var cam=camaraObj.AddComponent<Camera>();
-        cam.clearFlags=CameraClearFlags.SolidColor; cam.backgroundColor=new Color(.96f,.6f,.36f); cam.farClipPlane=120f; cam.nearClipPlane=.1f;
+        cam.clearFlags=CameraClearFlags.Skybox; cam.backgroundColor=new Color(.96f,.6f,.36f); cam.farClipPlane=120f; cam.nearClipPlane=.1f;
         camaraObj.AddComponent<AudioListener>();
         // Toda la escenografia del lobby va a un grupo: en partida se apaga
         // para que solo se vea el mapa original recreado.
@@ -331,11 +332,12 @@ public partial class DeadHorizon : MonoBehaviour
             if(go==gameObject||go==jugador||go==camaraObj||go==lobbyRoot||go.name=="Luz") continue;
             go.transform.SetParent(lobbyRoot.transform,true);
         }
-        SetCamaraLobby();
+        AplicarGraficos(); CrearAudioYParticulas(); SetCamaraLobby();
     }
 
     void SetCamaraLobby()
     {
+        LimpiarZombies();
         if(lobbyRoot) lobbyRoot.SetActive(true);
         if(mapaRoot) mapaRoot.SetActive(false);
         RenderSettings.fogDensity=.008f;
@@ -352,8 +354,8 @@ public partial class DeadHorizon : MonoBehaviour
     {
         cargandoPartida=true; screen=Pantalla.Partida; aviso="Cargando partida..."; yield return null; yield return null;
         foreach(var z in zombies) Destroy(z);
-        zombies.Clear(); zombieVida.Clear(); zombieMuerte.Clear(); zombieFase.Clear(); emote=""; corriendo=false; enSalto=false; saltoY=0;
-        vida=100; municion=Armamento.Stats[arma].cargador; cooldown=0; recargaT=0; bajas=0; oleada=1; spawnTimer=0; victoria=false; especialUsos=2;
+        LimpiarZombies(); tiempoPartida=0f; cofresAbiertos.Clear(); emote=""; corriendo=false; enSalto=false; saltoY=0;
+        vida=100; energia=100f; municion=Armamento.Stats[arma].cargador; cooldown=0; recargaT=0; bajas=0; oleada=1; spawnTimer=0; victoria=false; especialUsos=2;
         jugador.transform.localScale=Vector3.one;
         ConstruirMapaOriginal();
         if(lobbyRoot) lobbyRoot.SetActive(false);
@@ -363,25 +365,32 @@ public partial class DeadHorizon : MonoBehaviour
         jugador.transform.position=new Vector3(0,0,16); // Base Central del mapa original
         jugador.transform.rotation=Quaternion.Euler(0,0,0);
         ActualizarSectores(jugador.transform.position);
-        aviso="Mapa original · Base Central";
+        aviso=modo==1||modo==2?"Mapa original · multijugador Unity en preparación (sala local)":"Mapa original · Base Central"; Sonido("ui",.5f,1.1f);
         spawnTimer=.9f; cargandoPartida=false; screen=Pantalla.Partida;
     }
 
     void Recargar()
     {
         var st=Armamento.Stats[arma];
-        if(recargaT<=0 && municion<st.cargador) recargaT=st.recarga;
+        if(recargaT<=0 && municion<st.cargador){ recargaT=st.recarga; Sonido("recarga",.55f); }
     }
 
     void Disparar(ArmaStats st, Vector3 p)
     {
         municion--; cooldown=st.cadencia; retroceso=1f;
+        Vector3 origen=p+Vector3.up*1.25f+jugador.transform.forward*.55f;
+        Sonido("disparo",st.perdigones>1?.95f:.75f,Random.Range(.94f,1.06f));
+        Efecto(origen,new Color(1f,.62f,.16f,.95f),14,3.2f,.07f);
         int mejor=-1; float md=st.alcance;
-        for(int i=0;i<zombies.Count;i++){ if(zombieMuerte[i]>0) continue; float d=Vector3.Distance(p,zombies[i].transform.position); if(d<md){md=d;mejor=i;} }
-        if(mejor<0) return;
+        for(int i=0;i<zombies.Count;i++){ if(zombieMuerte[i]>0) continue; Vector3 zp=zombies[i].transform.position+Vector3.up*1.1f; float d=Vector3.Distance(p,zombies[i].transform.position); if(d<md&&!LineaBloqueada(origen,zp)){md=d;mejor=i;} }
+        if(mejor<0){ Trazadora(origen,origen+jugador.transform.forward*Mathf.Min(28f,st.alcance),new Color(1f,.82f,.35f,.85f)); return; }
+        Vector3 destino=zombies[mejor].transform.position+Vector3.up*1.15f;
+        Trazadora(origen,destino,new Color(1f,.82f,.35f,.9f));
+        Efecto(destino,new Color(.62f,.08f,.06f,.95f),18,2.4f,.075f);
+        Sonido("impacto",.5f,Random.Range(.9f,1.1f));
         float dano=st.dano*st.perdigones*Mathf.Lerp(1f,st.perdigones>1?.35f:.7f,md/st.alcance);
-        zombieVida[mejor]-=dano;
-        if(zombieVida[mejor]<=0 && zombieMuerte[mejor]<=0){ zombieMuerte[mejor]=0.001f; bajas++; monedas+=10; if(bajas%8==0) oleada++; }
+        zombieVida[mejor]-=dano; if(mejor<zombieGolpe.Count) zombieGolpe[mejor]=1f;
+        if(zombieVida[mejor]<=0 && zombieMuerte[mejor]<=0){ zombieMuerte[mejor]=0.001f; bajas++; if(bajas%8==0) oleada++; Efecto(destino,new Color(.45f,.75f,.25f,.9f),26,3f,.09f); Sonido("zombie",.55f,.72f); }
     }
 
     void SpawnZombie()
@@ -394,11 +403,11 @@ public partial class DeadHorizon : MonoBehaviour
             if(Vector3.Distance(sp,jugador.transform.position)>18f&&Vector3.Distance(sp,jugador.transform.position)<70f){ spawn=sp; break; }
         z.transform.position=ResolverColisiones(spawn,.42f,0f);
         Color pielZ=new Color(.42f,.68f,.32f), ropaZ=new Color(.24f,.3f,.2f);
-        Parte(PrimitiveType.Capsule,z.transform,new Vector3(-.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f));
-        Parte(PrimitiveType.Capsule,z.transform,new Vector3(.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f));
+        var zpL=Parte(PrimitiveType.Capsule,z.transform,new Vector3(-.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f),default(Vector3),"zpL");
+        var zpR=Parte(PrimitiveType.Capsule,z.transform,new Vector3(.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f),default(Vector3),"zpR");
         Parte(PrimitiveType.Capsule,z.transform,new Vector3(0,1.18f,0),new Vector3(.6f,.48f,.4f),ropaZ);
-        Parte(PrimitiveType.Capsule,z.transform,new Vector3(-.42f,1.25f,.3f),new Vector3(.18f,.42f,.18f),pielZ,new Vector3(75,0,15));
-        Parte(PrimitiveType.Capsule,z.transform,new Vector3(.42f,1.25f,.3f),new Vector3(.18f,.42f,.18f),pielZ,new Vector3(75,0,-15));
+        var zbL=Parte(PrimitiveType.Capsule,z.transform,new Vector3(-.42f,1.25f,.3f),new Vector3(.18f,.42f,.18f),pielZ,new Vector3(75,0,15),"zbL");
+        var zbR=Parte(PrimitiveType.Capsule,z.transform,new Vector3(.42f,1.25f,.3f),new Vector3(.18f,.42f,.18f),pielZ,new Vector3(75,0,-15),"zbR");
         Parte(PrimitiveType.Sphere,z.transform,new Vector3(0,1.82f,0),new Vector3(.44f,.5f,.44f),pielZ);
         Parte(PrimitiveType.Sphere,z.transform,new Vector3(-.1f,1.86f,.21f),new Vector3(.07f,.07f,.04f),new Color(.9f,.1f,.08f));
         Parte(PrimitiveType.Sphere,z.transform,new Vector3(.1f,1.86f,.21f),new Vector3(.07f,.07f,.04f),new Color(.9f,.1f,.08f));
@@ -416,8 +425,8 @@ public partial class DeadHorizon : MonoBehaviour
         if(variante==0) Parte(PrimitiveType.Cube,z.transform,new Vector3(0,1.3f,.24f),new Vector3(.44f,.12f,.04f),new Color(.6f,.1f,.08f)); // banda sangre
         if(variante==1){ z.transform.localScale=Vector3.one*1.18f; Parte(PrimitiveType.Capsule,z.transform,new Vector3(0,1.25f,0),new Vector3(.78f,.5f,.5f),ropaZ); } // bruto
         if(variante==2){ z.transform.localScale=Vector3.one*.88f; } // rapido chico
-        { var ch=z.GetComponentsInChildren<Transform>(); if(ch.Length>5){ch[1].name="zpL";ch[2].name="zpR";ch[4].name="zbL";ch[5].name="zbR";} }
         zombies.Add(z); zombieVida.Add(30+oleada*10); zombieMuerte.Add(0f); zombieFase.Add(Random.Range(0f,6.28f));
+        zombieExtremidades.Add(new[]{zpL.transform,zpR.transform,zbL.transform,zbR.transform}); zombieGolpe.Add(0f); zombieAtaque.Add(0f);
     }
 
 
@@ -464,6 +473,7 @@ public partial class DeadHorizon : MonoBehaviour
 
     void Update()
     {
+        ActualizarEfectos();
         if(Time.deltaTime>0) fpsSuave=fpsSuave<=0?1f/Time.deltaTime:Mathf.Lerp(fpsSuave,1f/Time.deltaTime,.05f);
         if(Input.GetKeyDown(KeyCode.F)) mostrarFps=!mostrarFps;
         if(ruletaTimer>0) ruletaTimer-=Time.deltaTime;
@@ -472,7 +482,9 @@ public partial class DeadHorizon : MonoBehaviour
         if(screen!=Pantalla.Partida||cargandoPartida) return;
         Vector3 mov=new Vector3(Input.GetAxis("Horizontal")+joy.x,0,Input.GetAxis("Vertical")+joy.y);
         if(mov.magnitude>1) mov.Normalize();
-        float velMov=corriendo?9.5f:6f; jugador.transform.position+=mov*velMov*Time.deltaTime;
+        if(corriendo&&mov.magnitude>.1f){ energia=Mathf.Max(0f,energia-Time.deltaTime*13f); if(energia<=0f) corriendo=false; }
+        else energia=Mathf.Min(100f,energia+Time.deltaTime*9f);
+        float velMov=(corriendo?9.5f:6f)*(.75f+sensibilidad*.5f); jugador.transform.position+=mov*velMov*Time.deltaTime;
         if(Input.GetKeyDown(KeyCode.LeftShift)) corriendo=!corriendo;
         GuardarArma(corriendo||enSalto);
         if((Input.GetKeyDown(KeyCode.J)||Input.GetKeyDown(KeyCode.LeftControl))&&!enSalto){enSalto=true;saltoV=5.2f;}
@@ -486,30 +498,39 @@ public partial class DeadHorizon : MonoBehaviour
         if(mov.magnitude>.1f) jugador.transform.rotation=Quaternion.LookRotation(mov);
         AnimarPersonaje(mov.magnitude);
         camaraObj.GetComponent<Camera>().backgroundColor=new Color(.94f,.58f,.38f);
-        camaraObj.transform.position=p+(apuntando?new Vector3(0,4.2f,-4.6f):new Vector3(0,9.5f,-8.5f));
-        camaraObj.transform.LookAt(p+Vector3.up);
+        camaraObj.transform.position=p+(apuntando?new Vector3(1.1f,3.1f,-4.2f):new Vector3(0,6.4f,-7.2f));
+        camaraObj.transform.LookAt(p+Vector3.up*1.15f);
         spawnTimer-=Time.deltaTime;
         if(spawnTimer<=0 && zombies.Count<4+oleada*2){ SpawnZombie(); spawnTimer=1.6f; }
         for(int i=zombies.Count-1;i>=0;i--)
         {
-            var z=zombies[i]; if(z==null){zombies.RemoveAt(i);zombieVida.RemoveAt(i);zombieMuerte.RemoveAt(i);zombieFase.RemoveAt(i);continue;}
+            var z=zombies[i]; if(z==null){zombies.RemoveAt(i);zombieVida.RemoveAt(i);zombieMuerte.RemoveAt(i);zombieFase.RemoveAt(i);zombieExtremidades.RemoveAt(i);zombieGolpe.RemoveAt(i);zombieAtaque.RemoveAt(i);continue;}
             if(zombieMuerte[i]>0){ zombieMuerte[i]+=Time.deltaTime; float k=Mathf.Clamp01(zombieMuerte[i]*2.2f);
                 z.transform.rotation=Quaternion.Euler(-88f*k,z.transform.eulerAngles.y,0);
                 z.transform.position=new Vector3(z.transform.position.x,.25f*k-Mathf.Max(0f,zombieMuerte[i]-.8f)*.8f,z.transform.position.z);
-                if(zombieMuerte[i]>1.6f){Destroy(z);zombies.RemoveAt(i);zombieVida.RemoveAt(i);zombieMuerte.RemoveAt(i);zombieFase.RemoveAt(i);} continue; }
+                if(zombieMuerte[i]>1.6f){Destroy(z);zombies.RemoveAt(i);zombieVida.RemoveAt(i);zombieMuerte.RemoveAt(i);zombieFase.RemoveAt(i);zombieExtremidades.RemoveAt(i);zombieGolpe.RemoveAt(i);zombieAtaque.RemoveAt(i);} continue; }
             Vector3 dir=p-z.transform.position; dir.y=0;
             float zvel=(z.transform.localScale.x>1.1f?1.25f:(z.transform.localScale.x<.95f?2.5f:1.7f))+oleada*.12f;
-            z.transform.position+=dir.normalized*zvel*Time.deltaTime;
+            if(i<zombieGolpe.Count) zombieGolpe[i]=Mathf.Max(0f,zombieGolpe[i]-Time.deltaTime*4f);
+            Vector3 paso=dir.normalized*zvel*Time.deltaTime*(i<zombieGolpe.Count?1f-zombieGolpe[i]*.65f:1f);
+            Vector3 intento=ResolverColisiones(z.transform.position+paso,.42f,0f);
+            if(Vector3.Distance(intento,z.transform.position)<paso.magnitude*.25f&&dir.magnitude>2f){
+                Vector3 tangente=new Vector3(-dir.normalized.z,0,dir.normalized.x)*((i%2==0)?1f:-1f);
+                intento=ResolverColisiones(z.transform.position+tangente*zvel*Time.deltaTime,.42f,0f);
+            }
+            z.transform.position=intento;
             var zp=ResolverColisiones(z.transform.position,.42f,0f);
             z.transform.position=new Vector3(zp.x,Mathf.Abs(Mathf.Sin(Time.time*7f+zombieFase[i]))*.07f,zp.z);
             if(dir.magnitude>.1f) z.transform.rotation=Quaternion.LookRotation(dir);
-            var zpL=z.transform.Find("zpL"); var zpR=z.transform.Find("zpR"); var zbL=z.transform.Find("zbL"); var zbR=z.transform.Find("zbR");
+            Transform zpL=null,zpR=null,zbL=null,zbR=null;
+            if(i<zombieExtremidades.Count&&zombieExtremidades[i]!=null&&zombieExtremidades[i].Length==4){ zpL=zombieExtremidades[i][0]; zpR=zombieExtremidades[i][1]; zbL=zombieExtremidades[i][2]; zbR=zombieExtremidades[i][3]; }
             float zsw=Mathf.Sin(Time.time*7f+zombieFase[i])*32f;
             if(zpL) zpL.localRotation=Quaternion.Euler(zsw,0,0); if(zpR) zpR.localRotation=Quaternion.Euler(-zsw,0,0);
             bool ataca=dir.magnitude<2.2f;
             if(zbL) zbL.localRotation=Quaternion.Euler(ataca?95+Mathf.Sin(Time.time*14f)*35f:75+Mathf.Sin(Time.time*5f+zombieFase[i])*10f,0,15);
             if(zbR) zbR.localRotation=Quaternion.Euler(ataca?95-Mathf.Sin(Time.time*14f)*35f:75-Mathf.Sin(Time.time*5f+zombieFase[i])*10f,0,-15);
-            if(dir.magnitude<1.4f) vida-=8*Time.deltaTime;
+            if(i<zombieAtaque.Count) zombieAtaque[i]-=Time.deltaTime;
+            if(dir.magnitude<1.4f){ vida-=8*Time.deltaTime; danoFlash=1f; if(i<zombieAtaque.Count&&zombieAtaque[i]<=0f){ zombieAtaque[i]=.9f; Sonido("impacto",.65f,.65f); } }
         }
         var st=Armamento.Stats[arma];
         cooldown-=Time.deltaTime;
@@ -521,8 +542,10 @@ public partial class DeadHorizon : MonoBehaviour
             if(quiere && cooldown<=0){ if(municion>0) Disparar(st,p); else Recargar(); }
             if(Input.GetKeyDown(KeyCode.R)) Recargar();
         }
+        if(Input.GetKeyDown(KeyCode.E)) InteractuarMapa(p);
         if(vida<=0){ victoria=false; screen=Pantalla.Fin; }
-        if(bajas>=24){ victoria=true; monedas+=300; screen=Pantalla.Fin; }
+        int metaBajas=modo==3?24:modo==4?32:16;
+        if(bajas>=metaBajas||(modo==4&&tiempoPartida>=240f)){ victoria=true; screen=Pantalla.Fin; }
     }
 
     // ---------- GUI 1600x900 escalada ----------
@@ -675,8 +698,8 @@ public partial class DeadHorizon : MonoBehaviour
         // iconos derecha funcionales
         if(Btn(1180,12,92,54,"CORREO",new Color(.1f,.3f,.38f),16)) screen=Pantalla.Correo;
         if(Btn(1284,12,92,54,"AMIGOS",new Color(.1f,.3f,.38f),16)) screen=Pantalla.Amigos;
-        if(Btn(1388,12,92,54,"AJUSTES",new Color(.1f,.3f,.38f),16)) screen=Pantalla.Ajustes;
-        if(Btn(1492,12,92,54,sonido?"SONIDO":"MUDO",new Color(.1f,.3f,.38f),16)) sonido=!sonido;
+        if(Btn(1388,12,92,54,"AJUSTES",new Color(.1f,.3f,.38f),16)){ pantallaAntesAjustes=screen; screen=Pantalla.Ajustes; }
+        if(Btn(1492,12,92,54,sonido?"SONIDO":"MUDO",new Color(.1f,.3f,.38f),16)){ sonido=!sonido; AplicarGraficos(); if(audioAmb!=null){ if(sonido&&!audioAmb.isPlaying) audioAmb.Play(); if(!sonido) audioAmb.Stop(); } }
         Ancla(0);
     }
 
@@ -688,7 +711,7 @@ public partial class DeadHorizon : MonoBehaviour
         Lab(500,92,600,60,t,titulo);
         if(aviso!="") Lab(300,800,1000,34,aviso,new GUIStyle(centrado){fontSize=22});
         Ancla(-1);
-        if(Btn(30,790,200,72,"VOLVER",new Color(.12f,.22f,.26f))){ screen=Pantalla.Lobby; aviso=""; SetCamaraLobby(); }
+        if(Btn(30,790,200,72,"VOLVER",new Color(.12f,.22f,.26f))){ if(screen==Pantalla.Ajustes&&pantallaAntesAjustes==Pantalla.Pausa){ screen=Pantalla.Pausa; } else { screen=Pantalla.Lobby; aviso=""; SetCamaraLobby(); } }
         Ancla(0);
     }
 
@@ -723,7 +746,7 @@ public partial class DeadHorizon : MonoBehaviour
             Rect(1422,fy+10,52,15,new Color(.1f,.1f,.12f));
             Lab(1420,fy+64,146,24,amigos[i],new GUIStyle(textoChico){alignment=TextAnchor.MiddleCenter,fontSize=17});
             bool inv=Btn(1480,fy+12,88,34,"INVITAR",new Color(.15f,.5f,.3f),14); if(inv)
-            { aviso="Invitacion enviada a "+amigos[i]; screen=Pantalla.Amigos; }
+            { aviso="Invitaciones reales pendientes del servidor multijugador"; screen=Pantalla.Amigos; }
         }
         Ancla(0);
         if(aviso!="") Lab(500,120,600,34,aviso,new GUIStyle(centrado){fontSize=22});
@@ -738,7 +761,7 @@ public partial class DeadHorizon : MonoBehaviour
         // tarjeta modo/mapa + INICIAR
         Panel(1080,548,496,104,new Color(.07f,.3f,.42f,.95f));
         Lab(1104,560,330,36,modos[modo].ToUpper(),new GUIStyle(texto){fontStyle=FontStyle.Bold,fontSize=27});
-        Lab(1104,600,330,32,mapas[mapa]+"  -  "+armas[arma],textoChico);
+        Lab(1104,600,330,32,mapas[mapa]+"  -  "+armas[arma]+((modo==1||modo==2)?"  · red en preparación":""),textoChico);
         if(Btn(1436,568,124,64,"CAMBIAR",new Color(.12f,.4f,.5f),17)) screen=Pantalla.Sala;
         if(BtnAmarillo(1076,660,504,112,"INICIAR")) StartMatch();
         // barra inferior
@@ -794,16 +817,17 @@ public partial class DeadHorizon : MonoBehaviour
         if(BtnCristal(cx+400,cy+134,242,46,"Registrarse",modoRegistro,22)){modoRegistro=true;authMsg="";}
         float fx=cx+110, fw=580, fy=cy+(modoRegistro?196:206);
         if(modoRegistro){
-            fGmail=CampoCristal(fx,fy,fw,"Gmail",fGmail,false,true); fy+=88;
+            fGmail=CampoCristal(fx,fy,fw,"Gmail o correo Muse",fGmail,false,true); fy+=88;
             fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario,false,true); fy+=88;
             fApodo=CampoCristal(fx,fy,fw,"Apodo",fApodo,false,true); fy+=88;
             fPass=CampoCristal(fx,fy,fw,"Contraseña",fPass,true,true); fy+=88;
             fPass2=CampoCristal(fx,fy,fw,"Verificar contraseña",fPass2,true,true); fy+=94;
         } else {
             fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario); fy+=118;
-            fPass=CampoCristal(fx,fy,fw,"Contraseña",fPass,true); fy+=126;
+            fPass=CampoCristal(fx,fy,fw,modoDesarrollador?"Clave de desarrollador":"Contraseña",fPass,true); fy+=126;
         }
-        if(BtnCristal(fx,fy,fw,modoRegistro?64:72,authCargando?"Conectando...":(modoRegistro?"REGISTRARSE":"INICIAR SESIÓN"),true,28)) EnviarAuth();
+        if(BtnCristal(fx,fy,fw,modoRegistro?64:72,authCargando?"Conectando...":(modoRegistro?"REGISTRARSE":modoDesarrollador?"ENTRAR COMO DESARROLLADOR":"INICIAR SESIÓN"),true,28)) EnviarAuth();
+        if(!modoRegistro&&BtnCristal(fx,fy+86,fw,54,modoDesarrollador?"VOLVER A INICIO NORMAL":"ENTRAR COMO DESARROLLADOR",false,21)){ modoDesarrollador=!modoDesarrollador; authMsg=modoDesarrollador?"Usuario y clave de desarrollador (solo pruebas)":""; }
         if(authMsg!="") Lab(cx+60,fy+(modoRegistro?72:82),cw-120,58,authMsg,new GUIStyle(centrado){fontSize=21,wordWrap=true,normal={textColor=new Color(1f,.85f,.6f)}});
     }
 
@@ -824,44 +848,57 @@ public partial class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v262":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v263":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
                         if(bannerTex[0]!=null) GUI.DrawTexture(new UnityEngine.Rect(640,158,44,38),bannerTex[0]);
-                        Lab(90,205,900,30,"29 BANNERS DE YUMI  ·  desliza hacia abajo",textoChico);
+                        Lab(90,205,1200,30,"29 BANNERS DE YUMI  ·  desliza hacia abajo"+(tiendaSincronizada?"  ·  tienda sincronizada":"  ·  sincronizando tienda..."),textoChico); if(!tiendaSincronizada&&!tiendaCargando) StartCoroutine(SincronizarTienda());
                         bannerScroll=GUI.BeginScrollView(new UnityEngine.Rect(70,238,1460,575),bannerScroll,new UnityEngine.Rect(0,0,1420,6*255));
                         for(int it=0;it<29;it++){ float x=20+(it%5)*290, yy=(it/5)*255;
                             Panel(x,yy,270,240,it==bannerEquipado?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f));
                             if(bannerTex[it]!=null) GUI.DrawTexture(new UnityEngine.Rect(x+10,yy+10,250,88),bannerTex[it]);
                             if(bannerTex[it]!=null) GUI.DrawTexture(new UnityEngine.Rect(x+12,yy+106,42,30),bannerTex[it]);
                             Lab(x+58,yy+103,202,40,bannerNombres[it],new GUIStyle(texto){fontSize=19,alignment=TextAnchor.MiddleLeft,wordWrap=true});
-                            int pr=500+it*100;
-                            if(Btn(x+25,yy+155,220,56,it==bannerEquipado?"EQUIPADO":pr+" monedas",new Color(.85f,.55f,.1f),19)){
+                            var itemSrv=ItemBannerServidor(it); int pr=itemSrv!=null?itemSrv.price:500+it*100;
+                            string etiqueta=it==bannerEquipado?"EQUIPADO":BannerTiene(it)?"EQUIPAR":itemSrv!=null?pr+" monedas":"SIN CATÁLOGO";
+                            if(Btn(x+25,yy+155,220,56,compraEnCurso?"ESPERA...":etiqueta,new Color(.85f,.55f,.1f),19)){
                                 if(it==bannerEquipado) aviso=bannerNombres[it]+" ya equipado";
-                                else if(monedas>=pr){monedas-=pr;bannerEquipado=it;aviso="Compraste y equipaste "+bannerNombres[it];}
-                                else aviso="Te faltan monedas"; } }
+                                else StartCoroutine(EquiparBannerServidor(it)); } }
                         GUI.EndScrollView();
                         break; }
-                    if(tiendaTab==2){ string[] items=new[]{"Mochila reforzada","Chaleco","Botiquin x3"};
-                        for(int it=0;it<3;it++){ float x=180+it*450; Panel(x,280,400,300,new Color(.08f,.2f,.26f)); Rect(x+130,320,140,110,new Color(.2f,.5f,.3f)); Lab(x,470,400,40,items[it],centrado);
-                        if(Btn(x+70,525,260,52,(500+it*250)+" monedas",new Color(.85f,.55f,.1f),20)){int pr=500+it*250; if(monedas>=pr){monedas-=pr;aviso="Compraste "+items[it];}else aviso="Te faltan monedas";} }
+                    if(tiendaTab==2){
+                        if(!tiendaSincronizada&&!tiendaCargando) StartCoroutine(SincronizarTienda());
+                        for(int it=0;it<3;it++){ float x=180+it*450; Panel(x,280,400,300,new Color(.08f,.2f,.26f));
+                        Rect(x+130,320,140,110,it==0?new Color(.1f,.45f,.2f):it==1?new Color(.25f,.3f,.34f):new Color(.75f,.2f,.18f));
+                        Lab(x+130,350,140,50,it==0?"◉":it==1?"▬":"+",new GUIStyle(centrado){fontSize=44});
+                        Lab(x,470,400,40,equipoNombres[it],centrado);
+                        string idSrv=equipoIdsServidor[it]; bool tiene=idSrv!=""&&propiedadServidor.Contains(idSrv);
+                        int pr=it==0?350:it==1?250:0;
+                        string etiqueta=tiene?"DESBLOQUEADO":idSrv==""?"EN PARTIDA":pr+" monedas";
+                        if(Btn(x+70,525,260,52,compraEnCurso?"ESPERA...":etiqueta,new Color(.85f,.55f,.1f),20)){
+                            if(tiene) aviso=equipoNombres[it]+" ya desbloqueado en tu cuenta";
+                            else if(idSrv=="") aviso="El botiquín se usa en partida con ESPECIAL; no se cobra aquí";
+                            else StartCoroutine(ComprarServidor(idSrv,equipoNombres[it],null)); } }
                         break; } }
                 for(int i=0;i<armas.Length;i++)
                 {
                     int precio=700+i*350;
                     float x=90+(i%5)*292, yy=190+(i/5)*240;
-                    Panel(x,yy,268,210,new Color(.08f,.2f,.26f));
-                    Rect(x+84,yy+42,100,16,new Color(.1f,.1f,.12f));
-                    Rect(x+150,yy+58,14,34,new Color(.1f,.1f,.12f));
+                    Panel(x,yy,268,210,i==arma?new Color(.45f,.32f,.08f):new Color(.08f,.2f,.26f));
+                    Rect(x+34,yy+48,200,18,new Color(.08f,.09f,.11f));
+                    Rect(x+196,yy+42,42,8,new Color(.16f,.17f,.2f));
+                    Rect(x+74,yy+64,20,42,new Color(.35f,.2f,.1f));
+                    Rect(x+138,yy+64,16,48,new Color(.1f,.1f,.12f));
+                    if(i!=1&&i!=8){ Rect(x+112,yy+28,54,16,new Color(.1f,.1f,.12f)); Rect(x+158,yy+31,10,10,new Color(.25f,.75f,.95f)); }
+                    for(int rr=0;rr<5;rr++) Rect(x+70+rr*28,yy+40,14,6,new Color(.3f,.31f,.34f));
                     Lab(x,yy+88,268,34,armas[i],centrado);
                     Lab(x,yy+118,268,28,"DMG "+Armamento.Stats[i].dano+"  MAG "+Armamento.Stats[i].cargador+"  "+(Armamento.Stats[i].auto?"AUTO":"SEMI"),new GUIStyle(centrado){fontSize=17,normal={textColor=new Color(1f,.8f,.35f)}});
                     string t=armasTiene[i]?(i==arma?"EQUIPADA":"EQUIPAR"):precio+" monedas";
                     if(Btn(x+24,yy+148,220,50,t,i==arma?new Color(.2f,.55f,.25f):new Color(.85f,.55f,.1f)))
                     {
-                        if(armasTiene[i]){ arma=i; aviso=armas[i]+" equipada"; }
-                        else if(monedas>=precio){ monedas-=precio; armasTiene[i]=true; arma=i; aviso="Compraste "+armas[i]; }
-                        else aviso="Te faltan monedas";
+                        if(armasTiene[i]){ arma=i; ConstruirPersonaje(); aviso=armas[i]+" equipada"; }
+                        else { int idx=i; StartCoroutine(ComprarServidor("wpn:"+armaIdsServidor[idx],armas[idx],()=>{ armasTiene[idx]=true; arma=idx; ConstruirPersonaje(); })); }
                     }
                 }
                 break;
@@ -869,14 +906,11 @@ public partial class DeadHorizon : MonoBehaviour
                 FondoPantalla("RULETA");
                 if(portadaRuleta!=null) GUI.DrawTexture(new UnityEngine.Rect(420,150,760,285),portadaRuleta);
                 Panel(520,450,560,150,new Color(.1f,.24f,.3f));
-                Lab(520,465,560,50,ruletaTimer>0?"GIRANDO...":"Premio: 100 a 500 monedas",centrado);
+                Lab(520,465,560,50,ruletaTimer>0?"GIRANDO...":diarioReclamado?"Recompensa diaria ya reclamada":"Giro diario real del servidor",centrado);
                 Rect(760,520,64,64,new Color(1f,.72f,.12f));
                 Lab(760,532,64,40,"$",centrado);
-                if(Btn(620,600,360,80,"GIRAR 100",new Color(.85f,.55f,.1f)) && ruletaTimer<=0)
-                {
-                    if(monedas>=100){ monedas-=100; ruletaTimer=1.2f; int premio=100+Random.Range(0,5)*100; monedas+=premio; aviso="Ganaste "+premio+" monedas"; }
-                    else aviso="Te faltan monedas";
-                }
+                if(Btn(620,600,360,80,diarioReclamado?"YA RECLAMADO":"GIRAR DIARIO",new Color(.85f,.55f,.1f)) && ruletaTimer<=0 && !diarioReclamado)
+                { ruletaTimer=1.2f; StartCoroutine(ReclamarDiarioServidor("Ruleta")); }
                 break;
             case Pantalla.Pase:
                 FondoPantalla("PASE DE BATALLA");
@@ -886,19 +920,19 @@ public partial class DeadHorizon : MonoBehaviour
                     float x=140+i*272;
                     Panel(x,450,240,150,i<paseNivel?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f));
                     Lab(x,465,240,40,"NIVEL "+(i+1),centrado);
-                    Lab(x,510,240,70,(i+1)*100+" monedas",centrado);
+                    Lab(x,510,240,70,i<paseNivel?"Desbloqueado":"Bloqueado",centrado);
                 }
-                if(Btn(590,625,420,80,paseReclamado?"RECLAMADO":"RECLAMAR NIVEL "+paseNivel,new Color(.85f,.55f,.1f)) && !paseReclamado)
-                { monedas+=paseNivel*100; paseReclamado=true; aviso="Recompensa del pase reclamada"; }
+                if(Btn(590,625,420,80,diarioReclamado?"DIARIO RECLAMADO":"RECLAMAR DIARIO",new Color(.85f,.55f,.1f)) && !diarioReclamado)
+                { StartCoroutine(ReclamarDiarioServidor("Pase")); }
                 break;
             case Pantalla.Misiones:
                 FondoPantalla("MISIONES");
-                string[] mis={ "Elimina 8 zombies  ("+Mathf.Min(bajas,8)+"/8)   Recompensa 150 monedas",
-                               "Llega a la oleada 3  ("+oleada+"/3)   Recompensa 200 monedas",
-                               "Juega una partida zombie   Recompensa 100 monedas" };
+                string[] mis={ "Elimina 8 zombies  ("+Mathf.Min(bajas,8)+"/8)   Recompensa diaria servidor",
+                               "Llega a la oleada 3  ("+oleada+"/3)   Recompensa diaria servidor",
+                               "Juega una partida zombie   Recompensa diaria servidor" };
                 int[] recomp={150,200,100}; bool[] lista={bajas>=8,oleada>=3,bajas>0||oleada>1};
                 for(int i=0;i<3;i++){ Panel(220,210+i*150,1160,118,new Color(.08f,.2f,.26f)); Lab(260,248+i*150,760,44,mis[i],texto);
-                    if(Btn(1120,238+i*150,220,62,misionReclamada[i]?"RECLAMADA":(lista[i]?"RECLAMAR":"EN CURSO"),lista[i]&&!misionReclamada[i]?new Color(.85f,.55f,.1f):new Color(.2f,.3f,.34f),19)&&lista[i]&&!misionReclamada[i]){misionReclamada[i]=true;monedas+=recomp[i];aviso="+"+recomp[i]+" monedas";} }
+                    if(Btn(1120,238+i*150,220,62,diarioReclamado?"DIARIO OK":(lista[i]?"RECLAMAR":"EN CURSO"),lista[i]&&!diarioReclamado?new Color(.85f,.55f,.1f):new Color(.2f,.3f,.34f),19)&&lista[i]&&!diarioReclamado){StartCoroutine(ReclamarDiarioServidor("Misión"));} }
                 break;
             case Pantalla.Perfil:
                 FondoPantalla("PERFIL");
@@ -910,7 +944,7 @@ public partial class DeadHorizon : MonoBehaviour
                 string[] ptabs={"RESUMEN","INSIGNIAS","HISTORIAL"};
                 for(int tb=0;tb<3;tb++) if(Btn(520+tb*190,390,180,48,ptabs[tb],tb==perfilTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),16)) perfilTab=tb;
                 if(perfilTab==0) Lab(520,460,560,160,"Bajas zombie: "+bajas+"\nOleada maxima: "+oleada+"\nMonedas: "+monedas+"   Oro: "+oro+"\nArma: "+armas[arma],texto);
-                else if(perfilTab==1) Lab(520,460,560,160,"INSIGNIAS\nDesarrollador  -  Verificado\nBronce I",texto);
+                else if(perfilTab==1) Lab(520,460,560,160,"INSIGNIAS\n"+estadoCuenta+"\nBronce I",texto);
                 else Lab(520,460,560,160,"HISTORIAL\nUltima partida: oleada "+oleada+"\nEliminados: "+bajas,texto);
                 break;
             case Pantalla.Amigos:
@@ -920,9 +954,8 @@ public partial class DeadHorizon : MonoBehaviour
                 {
                     Panel(320,210+i*150,960,118,new Color(.08f,.2f,.26f));
                     Lab(370,248+i*150,420,44,am[i],texto);
-                    if(Btn(880,238+i*150,160,62,"INVITAR",new Color(.15f,.5f,.3f))) aviso="Invitacion enviada a "+am[i];
-                    if(Btn(1060,238+i*150,190,62,"REGALAR 150",new Color(.85f,.55f,.1f)))
-                    { if(monedas>=150){ monedas-=150; aviso="Regalaste 150 monedas a "+am[i]; } else aviso="Te faltan monedas"; }
+                    if(Btn(880,238+i*150,160,62,"INVITAR",new Color(.15f,.5f,.3f))) aviso="Invitaciones reales pendientes del servidor multijugador";
+                    if(Btn(1060,238+i*150,190,62,"REGALAR",new Color(.85f,.55f,.1f))) aviso="Regalar monedas aún no está en el servidor; no se cobró nada";
                 }
                 break;
             case Pantalla.Personaje:
@@ -944,7 +977,7 @@ public partial class DeadHorizon : MonoBehaviour
             case Pantalla.Sala:
                 FondoPantalla("SALA Y MODO");
                 for(int i=0;i<modos.Length;i++)
-                    if(Btn(220,190+i*108,700,84,(i==modo?"> ":"")+modos[i],i==modo?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f))) modo=i;
+                    if(Btn(220,190+i*108,700,84,(i==modo?"> ":"")+modos[i]+((i==1||i==2)?"  · red en preparación":""),i==modo?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f),21)) modo=i;
                 Panel(1000,190,420,380,new Color(.08f,.2f,.26f));
                 Lab(1030,205,370,44,"Mapa: Mapa original",texto);
                 Lab(1030,262,370,150,"El mismo mapa de la pagina\nprincipal, recreado en Unity:\n1920 x 1920 m, Base Central,\nCentro Urbano, Aeropuerto,\nBase Militar e Industrial.",textoChico);
@@ -967,8 +1000,9 @@ public partial class DeadHorizon : MonoBehaviour
                 for(int i=0;i<3;i++)
                 {
                     Panel(320,220+i*150,960,118,new Color(.08f,.2f,.26f));
-                    Lab(370,258+i*150,520,44,"Preset "+(i+1)+": "+personajes[personaje]+" + "+armas[arma],texto);
-                    if(Btn(1020,248+i*150,220,62,"GUARDAR",new Color(.15f,.5f,.3f))) aviso="Preset "+(i+1)+" guardado";
+                    string presetGuardado=DHLeerLocal("deadHorizon.preset"+i);
+                    Lab(370,258+i*150,520,44,"Preset "+(i+1)+": "+(string.IsNullOrEmpty(presetGuardado)?personajes[personaje]+" + "+armas[arma]:presetGuardado),texto);
+                    if(Btn(1020,248+i*150,220,62,"GUARDAR",new Color(.15f,.5f,.3f))){ DHGuardarLocal("deadHorizon.preset"+i,personajes[personaje]+" + "+armas[arma]+" + "+especiales[especial]); aviso="Preset "+(i+1)+" guardado en este dispositivo"; }
                 }
                 break;
             case Pantalla.Especial:
@@ -981,33 +1015,39 @@ public partial class DeadHorizon : MonoBehaviour
                 break;
             case Pantalla.Ajustes:
                 FondoPantalla("AJUSTES");
-                if(Btn(450,240,700,90,"SONIDO: "+(sonido?"SI":"NO"),new Color(.08f,.2f,.26f))) sonido=!sonido;
-                if(Btn(450,370,700,90,"GRAFICOS: "+(calidadAlta?"ALTOS":"ESTANDAR"),new Color(.08f,.2f,.26f))){calidadAlta=!calidadAlta; Application.targetFrameRate=calidadAlta?60:45; QualitySettings.shadows=calidadAlta?ShadowQuality.All:ShadowQuality.Disable; QualitySettings.shadowDistance=calidadAlta?45f:0f; if(luzRef) luzRef.shadows=calidadAlta?LightShadows.Soft:LightShadows.None; aviso=calidadAlta?"Graficos altos 60fps":"Estandar 30fps, mas fluido";}
-                Lab(450,495,300,40,"BRILLO",texto); brillo=GUI.HorizontalSlider(new UnityEngine.Rect(760,505,390,30),brillo,0f,1f);
+                if(Btn(450,240,700,90,"SONIDO: "+(sonido?"SI":"NO"),new Color(.08f,.2f,.26f))){ sonido=!sonido; AplicarGraficos(); if(audioAmb!=null){ if(sonido&&!audioAmb.isPlaying) audioAmb.Play(); if(!sonido) audioAmb.Stop(); } }
+                if(Btn(450,370,700,90,"GRAFICOS: "+(calidadAlta?"ALTOS":"ESTANDAR"),new Color(.08f,.2f,.26f))){calidadAlta=!calidadAlta; Application.targetFrameRate=calidadAlta?45:30; AplicarGraficos(); aviso=calidadAlta?"Gráficos altos: sombras y detalle":"Estándar: sombras suaves, más fluido";}
+                Lab(450,495,300,40,"BRILLO",texto); float brilloNuevo=GUI.HorizontalSlider(new UnityEngine.Rect(760,505,390,30),brillo,0f,1f); if(Mathf.Abs(brilloNuevo-brillo)>.001f){ brillo=brilloNuevo; AplicarGraficos(); }
                 Lab(450,560,300,40,"SENSIBILIDAD",texto); sensibilidad=GUI.HorizontalSlider(new UnityEngine.Rect(760,570,390,30),sensibilidad,0f,1f);
                 if(Btn(450,640,700,80,"SALA Y MODO",new Color(.08f,.2f,.26f))) screen=Pantalla.Sala;
                 break;
             case Pantalla.Correo:
                 FondoPantalla("CORREO");
-                Panel(320,230,960,260,new Color(.08f,.2f,.26f));
-                Lab(370,270,860,160,"Equipo Dead Horizon\nRecompensa de bienvenida: 50 de oro\nEl oro solo llega por correo.",texto);
-                if(Btn(590,550,420,80,correoReclamado?"RECLAMADO":"RECLAMAR 50 ORO",new Color(.85f,.55f,.1f)) && !correoReclamado)
-                { oro+=50; correoReclamado=true; aviso="50 de oro reclamado"; }
+                if(!correoSincronizado&&!correoCargando) StartCoroutine(SincronizarCorreo());
+                Panel(320,210,960,380,new Color(.08f,.2f,.26f));
+                Lab(370,235,860,44,"Oro: "+oro+"  ·  el oro solo llega por correo",texto);
+                if(correoCargando) Lab(370,300,860,60,"Cargando correo del servidor...",texto);
+                else if(correosServidor.Length==0) Lab(370,300,860,60,"No tienes correos en el servidor.",texto);
+                else for(int i=0;i<Mathf.Min(3,correosServidor.Length);i++){
+                    var mail=correosServidor[i];
+                    Lab(370,300+i*82,560,58,(mail.subject??"Correo")+"\n+"+mail.gold+" de oro",textoChico);
+                    if(Btn(980,300+i*82,240,58,mail.claimed?"RECLAMADO":"RECLAMAR",mail.claimed?new Color(.2f,.3f,.34f):new Color(.85f,.55f,.1f),19)&&!mail.claimed) StartCoroutine(ReclamarCorreoServidor(mail));
+                }
+                if(Btn(590,625,420,72,"ACTUALIZAR CORREO",new Color(.12f,.3f,.38f),20)){ correoSincronizado=false; StartCoroutine(SincronizarCorreo()); }
                 break;
             case Pantalla.Clan:
                 FondoPantalla("CLAN");
-                Lab(420,260,760,50,clanNombre==""?"Sin clan todavia":"Clan: "+clanNombre,centrado);
-                if(Btn(520,380,560,84,"CREAR CLAN DEAD HORIZON",new Color(.15f,.5f,.3f))){clanNombre="Dead Horizon";aviso="Clan creado: Dead Horizon";}
-                if(Btn(520,500,560,84,"UNIRSE A CLAN",new Color(.08f,.2f,.26f))){clanNombre="Dead Horizon";aviso="Te uniste al clan Dead Horizon";}
+                Lab(420,260,760,110,"Clanes reales pendientes del servidor.\nNo se crea ni se guarda un clan falso.",centrado);
+                if(Btn(520,430,560,84,"SIN DATOS DE CLAN",new Color(.2f,.3f,.34f))) aviso="Clan pendiente del servidor";
                 break;
             case Pantalla.Logros:
                 FondoPantalla("LOGROS");
                 Lab(420,280,760,120,"Primer zombie: "+(bajas>0?"completado":"pendiente")+"\nOleada 3: "+(oleada>=3?"completado":"pendiente")+"\n24 eliminados: "+(bajas>=24?"completado":"pendiente"),texto);
-                if(Btn(560,520,480,84,logroReclamado?"RECLAMADO":"RECLAMAR 100 MONEDAS",new Color(.85f,.55f,.1f))&&!logroReclamado&&bajas>0){logroReclamado=true;monedas+=100;aviso="+100 monedas de logros";}
+                if(Btn(560,520,480,84,diarioReclamado?"DIARIO RECLAMADO":"RECLAMAR DIARIO",new Color(.85f,.55f,.1f))&&!diarioReclamado&&bajas>0){StartCoroutine(ReclamarDiarioServidor("Logros"));}
                 break;
             case Pantalla.Ranking:
                 FondoPantalla("RANKING");
-                Lab(420,280,760,160,nombreCuenta+"  -  "+bajas+" eliminados\nKary305  -  sin datos\nYuki-test  -  sin datos\nYuki2Muse  -  sin datos",texto);
+                Lab(420,280,760,160,nombreCuenta+"  -  "+bajas+" eliminados (esta sesión)\nRanking global: sin datos del servidor todavía",texto);
                 break;
             case Pantalla.Rango:
                 FondoPantalla("RANGO");
@@ -1024,17 +1064,24 @@ public partial class DeadHorizon : MonoBehaviour
                 break;
             case Pantalla.Cofres:
                 FondoPantalla("COFRES");
-                Lab(420,280,760,60,"Cofre misterioso: 200 monedas",centrado);
-                if(Btn(520,420,560,96,"ABRIR COFRE",new Color(.85f,.55f,.1f))){ if(monedas>=200){monedas-=200;int pr=100+Random.Range(0,5)*100;monedas+=pr;aviso="Cofre abierto: +"+pr+" monedas";} else aviso="Te faltan monedas"; }
+                Lab(420,280,760,110,"Los cofres reales están en el mapa original:\nrefugios, hospital, tienda, estación,\nhangares, terminal y mando.",centrado);
+                if(Btn(520,450,560,96,"IR A BUSCAR COFRES",new Color(.85f,.55f,.1f))) StartMatch();
                 break;
             case Pantalla.Partida:
                 if(cargandoPartida){ Ancla(0); Full(new Color(.03f,.08f,.1f,.96f)); Lab(400,380,800,70,"CARGANDO PARTIDA...",titulo); Lab(400,460,800,44,mapas[mapa]+"  -  "+modos[modo],centrado); break; }
                 Ancla(-1);
                 Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
-                Lab(40,24,490,36,"HUD v262"+(mostrarFps?" · FPS "+Mathf.Round(fpsSuave):"")+" · "+ZonaOriginal(jugador.transform.position)+"  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
+                Lab(40,24,490,36,"HUD v263"+(mostrarFps?" · FPS "+Mathf.Round(fpsSuave):"")+" · "+ZonaOriginal(jugador.transform.position)+"  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
                 Rect(40,62,320,12,new Color(.15f,.15f,.15f)); Rect(40,62,320*Mathf.Clamp01(vida/100f),12,new Color(.25f,.85f,.35f));
+                Rect(370,62,130,12,new Color(.15f,.15f,.15f)); Rect(370,62,130*Mathf.Clamp01(energia/100f),12,new Color(.25f,.75f,1f));
+                if(danoFlash>0f) Full(new Color(.65f,.05f,.04f,danoFlash*.28f));
+                if(aviso!="") Lab(400,96,800,34,aviso,new GUIStyle(centrado){fontSize=21});
                 Ancla(0);
+                Panel(610,14,380,42,new Color(.04f,.14f,.18f,.78f));
+                float rumbo=jugador.transform.eulerAngles.y; string[] puntos={"N","NE","E","SE","S","SO","O","NO"};
+                Lab(610,20,380,32,puntos[Mathf.RoundToInt(rumbo/45f)%8]+"  ·  "+Mathf.Round(rumbo)+"°",new GUIStyle(centrado){fontSize=21});
                 Rect(792,442,16,4,new Color(.2f,1f,.4f)); Rect(798,436,4,16,new Color(.2f,1f,.4f));
+                Rect(786,442,8,2,new Color(.2f,1f,.4f,.7f)); Rect(806,442,8,2,new Color(.2f,1f,.4f,.7f));
                 Lab(700,760,200,60,municion+" / "+Armamento.Stats[arma].cargador,new GUIStyle(centrado){fontSize=42,fontStyle=FontStyle.Bold});
                 Ancla(1);
                 RR(1330,100,220,220,new Color(.05f,.16f,.13f,.88f),110); RR(1336,106,208,208,new Color(.1f,.24f,.18f,.55f),104);
@@ -1047,12 +1094,22 @@ public partial class DeadHorizon : MonoBehaviour
                 Lab(1060,30,410,40,"Oleada "+oleada+"   Eliminados "+bajas,texto);
                 if(Btn(1500,16,80,64,"II",new Color(.08f,.2f,.26f))) screen=Pantalla.Pausa;
                 Ancla(-1);
-                if(BtnHold(50,650,130,110,"<",new Color(.08f,.2f,.26f,.76f))) joy.x-=1f;
-                if(BtnHold(310,650,130,110,">",new Color(.08f,.2f,.26f,.76f))) joy.x+=1f;
-                if(BtnHold(180,520,130,110,"^",new Color(.08f,.2f,.26f,.76f))) joy.y+=1f;
-                if(BtnHold(180,770,130,110,"v",new Color(.08f,.2f,.26f,.76f))) joy.y-=1f;
+                RR(105,565,280,280,new Color(.04f,.14f,.18f,.55f),140);
+                RR(125,585,240,240,new Color(1,1,1,.07f),120);
+                Vector2 mp=Event.current.mousePosition;
+                bool tocandoJoy=Held(new UnityEngine.Rect(85,545,320,320));
+                Vector2 knob=joyBase;
+                if(tocandoJoy){ Vector2 d=mp-joyBase; if(d.magnitude>92f) d=d.normalized*92f; knob=joyBase+d; joy=new Vector2(d.x/92f,-d.y/92f)*(.7f+sensibilidad*.6f); }
+                RR(knob.x-58,knob.y-58,116,116,new Color(.12f,.32f,.4f,.88f),58);
+                Lab(knob.x-58,knob.y-24,116,48,"●",new GUIStyle(centrado){fontSize=34});
                 Ancla(1);
-                if(Btn(1080,470,180,100,"ESPECIAL\n"+especialUsos,new Color(.45f,.25f,.6f,.95f),19)&&especialUsos>0){especialUsos--; if(especial==0)vida=Mathf.Min(100,vida+40); else if(especial==2)vida=Mathf.Min(100,vida+25); else {for(int zi=0;zi<zombies.Count;zi++) if(zombieMuerte[zi]<=0){zombieMuerte[zi]=0.001f;bajas++;}}}
+                if(Btn(1080,470,180,100,"ESPECIAL\n"+especialUsos,new Color(.45f,.25f,.6f,.95f),19)&&especialUsos>0){especialUsos--;
+                    if(especial==0){ vida=Mathf.Min(100,vida+40); aviso="Botiquín usado +40 de vida"; }
+                    else if(especial==1){ int golpeados=0; for(int zi=0;zi<zombies.Count;zi++){ if(zombieMuerte[zi]<=0&&Vector3.Distance(jugador.transform.position,zombies[zi].transform.position)<9f){ zombieVida[zi]-=55f; zombieGolpe[zi]=1f; golpeados++; if(zombieVida[zi]<=0){zombieMuerte[zi]=0.001f;bajas++;} } } Efecto(jugador.transform.position+Vector3.up,new Color(1f,.55f,.18f,.95f),42,5f,.1f); Sonido("impacto",.9f,.55f); aviso="Granada de ceniza: "+golpeados+" zombies golpeados"; }
+                    else if(especial==2){ vida=Mathf.Min(100,vida+25); energia=100f; aviso="Escudo de chatarra +25 de vida y energía completa"; }
+                    else { visionNocturna=!visionNocturna; RenderSettings.fogDensity=visionNocturna?.0012f:.0038f; aviso=visionNocturna?"Visión nocturna activada":"Visión nocturna desactivada"; }
+                }
+                if(Btn(1280,350,260,86,"ABRIR / USAR",new Color(.55f,.4f,.1f,.95f),19)) InteractuarMapa(jugador.transform.position);
                 if(Btn(1280,470,260,100,"RECARGAR",new Color(.08f,.2f,.26f,.76f))) Recargar();
                 if(Btn(1080,590,180,86,"SALTAR",new Color(.08f,.2f,.26f,.76f),19)&&!enSalto){enSalto=true;saltoV=5.2f;}
                 if(Btn(1080,690,180,86,corriendo?"CORRIENDO":"CORRER",corriendo?new Color(.85f,.55f,.1f):new Color(.08f,.2f,.26f,.76f),17)) corriendo=!corriendo;
@@ -1066,14 +1123,14 @@ public partial class DeadHorizon : MonoBehaviour
                 Full(new Color(.03f,.08f,.1f,.92f));
                 Lab(500,220,600,70,"PAUSA",titulo);
                 if(Btn(560,360,480,96,"SEGUIR",new Color(.15f,.5f,.3f))) screen=Pantalla.Partida;
-                if(Btn(560,480,480,80,"AJUSTES",new Color(.08f,.2f,.26f))) screen=Pantalla.Ajustes;
+                if(Btn(560,480,480,80,"AJUSTES",new Color(.08f,.2f,.26f))){ pantallaAntesAjustes=Pantalla.Pausa; screen=Pantalla.Ajustes; }
                 if(Btn(560,590,480,96,"SALIR AL LOBBY",new Color(.08f,.2f,.26f))){ screen=Pantalla.Lobby; SetCamaraLobby(); }
                 break;
             case Pantalla.Fin:
                 Ancla(0);
                 Full(victoria?new Color(.03f,.12f,.07f,.93f):new Color(.1f,.04f,.04f,.93f));
                 Lab(400,220,800,70,victoria?"VICTORIA":"DERROTA",titulo);
-                Lab(500,340,600,50,"Eliminados "+bajas+"   Oleada "+oleada+(victoria?"   +300 monedas":""),centrado);
+                Lab(500,340,600,50,"Eliminados "+bajas+"   Oleada "+oleada,centrado);
                 if(Btn(560,470,480,96,"VOLVER AL LOBBY",new Color(.85f,.55f,.1f))){ screen=Pantalla.Lobby; SetCamaraLobby(); }
                 break;
         }
