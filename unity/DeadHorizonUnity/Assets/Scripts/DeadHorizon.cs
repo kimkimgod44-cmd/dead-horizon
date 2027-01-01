@@ -42,7 +42,7 @@ public class DeadHorizon : MonoBehaviour
     float spawnTimer = 0f, ruletaTimer = 0f;
     Vector2 joy; bool disparando; bool ciudadGenerada=false; GameObject ciudadObj;
     GUIStyle titulo, boton, botonAmarillo, texto, textoChico, centrado;
-    Texture2D texBlanca; Texture2D[] bannerTex=new Texture2D[10]; int bannerEquipado=-1;
+    Texture2D texBlanca; Texture2D[] bannerTex=new Texture2D[10]; string[] bannerNombres={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante"};  int bannerEquipado=-1;
     float gs=1f, gox, goy, ox, oy, curDx, safeL, safeR; Matrix4x4 baseM=Matrix4x4.identity; bool dispPrev;
     Material baseMat;
     Material Mat(Color c){ if(baseMat==null) baseMat=Resources.Load<Material>("DHUnlit"); var m=new Material(baseMat); m.color=c; return m; }
@@ -607,11 +607,11 @@ public class DeadHorizon : MonoBehaviour
                         for(int it=0;it<10;it++){ float x=90+(it%5)*290, yy=235+(it/5)*265;
                             Panel(x,yy,270,240,it==bannerEquipado?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f));
                             if(bannerTex[it]!=null) GUI.DrawTexture(new UnityEngine.Rect(x+10,yy+10,250,88),bannerTex[it]);
-                            Lab(x,yy+105,270,36,"Banner "+(it+1),centrado);
+                            Lab(x,yy+105,270,36,bannerNombres[it],centrado);
                             int pr=500+it*100;
                             if(Btn(x+25,yy+155,220,56,it==bannerEquipado?"EQUIPADO":pr+" monedas",new Color(.85f,.55f,.1f),19)){
-                                if(it==bannerEquipado) aviso="Banner "+(it+1)+" ya equipado";
-                                else if(monedas>=pr){monedas-=pr;bannerEquipado=it;aviso="Compraste y equipaste Banner "+(it+1);}
+                                if(it==bannerEquipado) aviso=bannerNombres[it]+" ya equipado";
+                                else if(monedas>=pr){monedas-=pr;bannerEquipado=it;aviso="Compraste y equipaste "+bannerNombres[it];}
                                 else aviso="Te faltan monedas"; } }
                         break; }
                     if(tiendaTab>0){ string[] items=new[]{"Mochila reforzada","Chaleco","Botiquin x3"};
