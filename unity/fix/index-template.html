@@ -25,14 +25,17 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:sans-
 <script>
 const API='https://zombi-servidor.onrender.com';
 let unityInstance=null;
-const token=()=>{try{const t=localStorage.getItem('deadHorizon.authToken');return t&&t!=='test-local'?t:null}catch(e){return null}};
+const token=()=>{try{const t=localStorage.getItem('deadHorizon.authToken')||localStorage.getItem('dh.token');return t&&t!=='test-local'?t:null}catch(e){return null}};
 async function api(path,opts={}){const t=token();const r=await fetch(API+path,{...opts,headers:{Accept:'application/json',...(t?{Authorization:'Bearer '+t}:{}),...(opts.body?{'Content-Type':'application/json'}:{}),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d}
 function send(method,obj){if(unityInstance)unityInstance.SendMessage('DeadHorizon',method,JSON.stringify(obj))}
 async function requestAccount(){
   if(!token()){send('OnAccountData',{ok:false,error:'Inicia sesion para ver tu cuenta'});return}
   try{
-    const [me,shop,mail,verified]=await Promise.all([
-      api('/api/auth/me'),api('/api/shop/state'),api('/api/mail'),api('/api/verified').catch(()=>({ids:[],nicks:[]}))
+    const me=await api('/api/auth/me');
+    const [shop,mail,verified]=await Promise.all([
+      api('/api/shop/state').catch(()=>({coins:0,owned:[]})),
+      api('/api/mail').catch(()=>({})),
+      api('/api/verified').catch(()=>({ids:[],nicks:[]}))
     ]);
     const u=me.user||{};
     const name=u.username||u.handle||'JUGADOR', id=u.playerId||u.id||'--';
@@ -47,7 +50,8 @@ async function requestAccount(){
       const T=[0,48,202,544,1012,1844,2792,3800,4870,6004,7192,8448,9760,11140,12566,14060,15610,17224,18902,20632,22424,24278,26192,28166,30200,32294,34448,37804,41274,44870,48582,53394,58566,64096,69994,76260,83506,91128,99322,108092,120144,133266,147472,162760,179126,196572,215368,235316,257010,279860,304056,348318,394982,444044,495508,549364,633756,721744,813336,908522,1041438,1180352,1325266,1476184,1634300,1840946,2056594,2281242,2514880,2757530,3059506,3372284,3699456,4041030,4397002,4829104,5282204,5756304,6251404,6767502,7381324,8043154,8752982,9510808,10316638,11277190,12291748,13360304,14482858,15659418,17026708,18453990,19941280,21488570,23095858,24763138,26490428,28277708,30124996,32032284];
       while(level<100&&xp>=T[level])level++;
     }catch(e){}
-    send('OnAccountData',{ok:true,nombre:name,id:String(id),badge:dev?'DESARROLLADOR':ver?'VERIFICADO':'',nivel:level,monedas:shop.coins|0,oro:mail.gold|0,owned:shop.owned||[]});
+    const gold=Number(mail.gold??mail.oro??shop.gold??shop.oro??u.gold??u.oro??0)||0;
+    send('OnAccountData',{ok:true,nombre:name,id:String(id),badge:dev?'DESARROLLADOR':ver?'VERIFICADO':'',nivel:level,monedas:Number(shop.coins??u.coins??0)||0,oro:gold,owned:shop.owned||[]});
   }catch(e){send('OnAccountData',{ok:false,error:'Sesion no valida: '+e.message})}
 }
 async function buyItem(itemId){
@@ -72,7 +76,7 @@ document.querySelector('#devBtn').onclick=()=>doLogin(true);
 document.querySelector('#closeBtn').onclick=()=>document.querySelector('#login').style.display='none';
 async function blobUrl(name,parts,type){
   let b64='';
-  for(let i=0;i<parts;i++){const r=await fetch(`Build/${name}.gz.b64.${String(i).padStart(2,'0')}.txt`);if(!r.ok)throw new Error(name+' parte '+i);b64+=(await r.text()).trim()}
+  for(let i=0;i<parts;i++){const r=await fetch(`Build/${name}.gz.b64.${String(i).padStart(2,'0')}.txt?v=253`,{cache:'no-store'});if(!r.ok)throw new Error(name+' parte '+i);b64+=(await r.text()).trim()}
   const bin=atob(b64);const bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -82,9 +86,9 @@ async function blobUrl(name,parts,type){
 (async()=>{
   try{
     const [dataUrl,codeUrl]=await Promise.all([blobUrl('webgl-build.data',DATA_PARTS,'application/octet-stream'),blobUrl('webgl-build.wasm',WASM_PARTS,'application/wasm')]);
-    const s=document.createElement('script');s.src='Build/webgl-build.loader.js';
+    const s=document.createElement('script');s.src='Build/webgl-build.loader.js?v=253';
     s.onload=()=>{
-      createUnityInstance(document.querySelector('#unity-canvas'),{dataUrl,frameworkUrl:'Build/webgl-build.framework.js',codeUrl,streamingAssetsUrl:'StreamingAssets',companyName:'Dead Horizon',productName:'Dead Horizon',productVersion:'0.2'},
+      createUnityInstance(document.querySelector('#unity-canvas'),{dataUrl,frameworkUrl:'Build/webgl-build.framework.js?v=253',codeUrl,streamingAssetsUrl:'StreamingAssets',companyName:'Dead Horizon',productName:'Dead Horizon',productVersion:'253'},
       p=>{document.querySelector('#msg').textContent='Cargando Dead Horizon Unity… '+Math.round(p*100)+'%'})
       .then(inst=>{unityInstance=inst;document.querySelector('#msg').remove();requestAccount();if(!token())openLogin()})
       .catch(e=>{document.querySelector('#msg').textContent='Error: '+e});
