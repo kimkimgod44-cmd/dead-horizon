@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>
     /// Lobby principal: barra superior con perfil y monedas, raíl izquierdo
