@@ -8,7 +8,7 @@ public static class BuildWeb{
   UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,"Assets/Scenes/Main.unity");
   EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/Scenes/Main.unity",true)};
   PlayerSettings.companyName="Yumi"; PlayerSettings.productName="Dead Horizon";
-  PlayerSettings.bundleVersion="v268-nuevo";
+  PlayerSettings.bundleVersion="v269-lobby";
   PlayerSettings.SplashScreen.show=false; // via legitima Personal, sin logo Unity
   PlayerSettings.WebGL.template="PROJECT:DeadHorizon";
   PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
