@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Dead Horizon · Pruebas v269-lobby</title>
+<title>Dead Horizon · Pruebas v270</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#180a06;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
@@ -27,11 +27,10 @@ button.primary{background:linear-gradient(160deg,#ff8a1e,#e64a08);border-color:#
 button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10px;font-size:14px}
 /* ---------- lobby ---------- */
 #lobby{position:fixed;inset:0;z-index:20;display:none;pointer-events:none;
- background:linear-gradient(180deg,#00000055 0,transparent 22%,transparent 62%,#00000088 100%),
- radial-gradient(ellipse at 50% 78%,transparent 30%,#1a050088 100%)}
+ background:linear-gradient(180deg,#00000044 0,transparent 18%,transparent 74%,#00000066 100%)}
 #lobby button,#lobby .chip{pointer-events:auto}
 #topbar{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.chip{display:flex;align-items:center;gap:10px;background:#0a111cd9;border:1px solid #ffffff30;border-radius:16px;padding:8px 14px 8px 8px;box-shadow:0 10px 30px #0009;backdrop-filter:blur(6px);text-align:left}
+.chip{display:flex;align-items:center;gap:10px;background:#0a111cd9;border:1px solid #ffffff30;border-radius:16px;padding:8px 14px 8px 8px;box-shadow:0 10px 30px #0009;text-align:left}
 #avatar{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:24px;font-weight:900;
  background:radial-gradient(circle at 35% 30%,#ffd9a8,#e08a4c 55%,#8a4a1e);border:3px solid #f8fafc;box-shadow:0 0 0 3px #0008,0 0 18px #ffffff55}
 #nick{font-size:19px;font-weight:900;line-height:1.1;text-shadow:0 2px 6px #000}
@@ -40,20 +39,34 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 .saldo{background:#0a111cd9;border:1px solid #ffffff30;border-radius:999px;padding:10px 16px;font-weight:900;font-size:17px;box-shadow:0 10px 30px #0009;backdrop-filter:blur(6px)}
 .saldo small{display:block;font-size:10px;color:#94a3b8;letter-spacing:1px}
 #title{position:absolute;left:16px;top:96px;pointer-events:none;text-shadow:0 4px 18px #000}
-#title h1{margin:0;font-size:clamp(30px,5.2vw,58px);letter-spacing:2px;font-style:italic;
+#title h1{margin:0;font-size:clamp(24px,3.6vw,42px);letter-spacing:2px;font-style:italic;
  background:linear-gradient(180deg,#fff,#ffd9a8 55%,#ff7a1e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px #000c)}
 #title p{margin:2px 0 0;color:#ffe7cc;font-weight:700;font-size:clamp(13px,1.8vw,18px)}
 #rail{position:absolute;left:14px;bottom:18px;display:flex;flex-direction:column;gap:10px}
 #rail button{display:flex;align-items:center;gap:10px;min-width:178px;padding:13px 16px;font-size:16px;text-align:left;border-radius:16px}
 #rail .ic{font-size:21px;width:28px;text-align:center}
-#modes{position:absolute;right:14px;bottom:18px;width:min(360px,44vw);display:flex;flex-direction:column;gap:10px}
+#modes{position:absolute;right:14px;bottom:18px;width:min(320px,40vw);display:flex;flex-direction:column;gap:10px}
 .mode{display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left;border-radius:18px}
 .mode .ic{font-size:30px}.mode b{font-size:19px;display:block}.mode span{font-size:13px;color:#cbd5e1;font-weight:600}
 .mode.sel b{color:#ffd9a8}
-#start{padding:20px;font-size:clamp(24px,3.4vw,34px);letter-spacing:3px;border-radius:20px;
+#start{animation:pulse 1.6s ease-in-out infinite;padding:20px;font-size:clamp(24px,3.4vw,34px);letter-spacing:3px;border-radius:20px;
  background:linear-gradient(160deg,#ffb020,#f56a08 55%,#d63c06);border:2px solid #ffe1b0;box-shadow:0 14px 40px #f56a0866,0 10px 30px #000a}
 #start:hover{background:linear-gradient(160deg,#ffc14d,#ff7d14 55%,#e64a08)}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;background:#000b;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;display:none;max-width:92vw;text-align:center}
+#hud{position:fixed;inset:0;z-index:25;display:none;pointer-events:none}
+#hud button{pointer-events:auto}
+#hud-bars{position:absolute;left:14px;top:14px;width:min(260px,42vw);display:grid;gap:6px}
+.hbar{background:#000a;border-radius:999px;height:18px;position:relative;overflow:hidden;border:1px solid #ffffff33}
+.hbar i{position:absolute;inset:0;width:100%;transform-origin:left}
+.hbar span{position:relative;font-size:12px;font-weight:900;padding-left:10px;line-height:18px;text-shadow:0 1px 3px #000}
+#hud-info{position:absolute;right:14px;top:14px;text-align:right;font-weight:900;text-shadow:0 2px 8px #000;font-size:17px}
+#joy{position:absolute;left:26px;bottom:30px;width:128px;height:128px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff44;pointer-events:auto;touch-action:none}
+#joy i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#ffffff66}
+#hud-btns{position:absolute;right:18px;bottom:26px;display:grid;grid-template-columns:76px 92px;gap:10px}
+#hud-btns button{height:76px;border-radius:50%;font-size:24px}
+#btn-fire{height:92px!important;background:linear-gradient(160deg,#ff8a1e,#d63c06)}
+#char-name{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);background:#000a;border:1px solid #ffb066;
+ border-radius:999px;padding:7px 20px;font-weight:900;font-size:18px;pointer-events:none}
 /* ---------- paneles modales ---------- */
 .modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000000b8;padding:14px}
 .sheet{width:min(94vw,760px);max-height:92dvh;overflow:auto;background:linear-gradient(170deg,#121e30f5,#080f18f8);
@@ -64,7 +77,16 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px;margin-top:14px}
 .bcard{padding:0;overflow:hidden;text-align:left;border-radius:16px}
 .bcard img{width:100%;height:86px;object-fit:cover;display:block;background:#1a0f14}
-.bcard .bn{padding:9px 11px;font-size:15px}
+.bcard .bn{padding:9px 11px;font-size:15px;display:flex;gap:9px;align-items:center}
+.bcard .bn img{width:44px;height:30px;object-fit:cover;border-radius:6px;flex:none}
+.bcard .bp{padding:0 11px 10px;color:#ffd9a8;font-weight:800;font-size:13px}
+.coin{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;vertical-align:-6px}
+.coin.m{background:radial-gradient(circle at 35% 30%,#fff3c4,#f5b921 60%,#9a6a05);color:#5c3d00;border:2px solid #ffe08a}
+.coin.o{background:radial-gradient(circle at 35% 30%,#fff8d6,#ffd23e 55%,#b8860b);color:#6b4e00;border:2px solid #fff0a0}
+.wrow{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #ffffff26;border-radius:16px;margin-top:10px;background:#0d1624cc}
+.wrow .wi{font-size:34px}.wrow b{font-size:17px}.wrow span{display:block;color:#cbd5e1;font-size:13px}
+.wrow button{margin-left:auto;flex:none}
+.diff{display:flex;gap:8px}.diff button{flex:1;padding:11px 6px}
 .bcard .ph{height:86px;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle at 50% 35%,#5b2333,#180a12)}
 .pcard{padding:14px;text-align:center;border-radius:18px}
 .face{width:84px;height:84px;margin:0 auto 8px;border-radius:50%;position:relative;border:3px solid #ffffff55}
@@ -85,6 +107,13 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 .row input{flex:1;min-width:180px}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid #ffffff1c;font-weight:700}
 .toggle button{min-width:96px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(18px);opacity:.4}to{transform:none;opacity:1}}
+#event{position:absolute;left:16px;top:190px;width:230px;background:linear-gradient(160deg,#3d0d14e6,#12060ae6);
+ border:1px solid #ff5a3c88;border-radius:18px;padding:14px;pointer-events:auto;box-shadow:0 14px 36px #000a}
+#event b{font-size:17px}#event p{margin:6px 0 10px;color:#ffd9cc;font-size:13px;line-height:1.35}
+#event button{width:100%;padding:11px}
+@media (max-width:900px){#event{display:none}}
 @media (max-width:760px){
  #title{top:84px}#title p{display:none}
  #rail{bottom:auto;top:150px}#rail button{min-width:0;padding:11px 13px}#rail .lb{display:none}
@@ -102,7 +131,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 <div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" playsinline preload="auto"></video>
 </div>
 <div id="bar"><div id="fill"></div></div>
-<div id="ver">v269-lobby · pruebas · <span id="fps">— FPS</span></div>
+<div id="ver">v270 · pruebas · <span id="fps">FPS …</span></div>
 
 <div id="login"><form class="card" id="form"><h1>Iniciar sesión</h1><p>Dead Horizon · web de pruebas</p>
 <label for="user">Usuario o correo</label><input id="user" autocomplete="username" required>
@@ -114,34 +143,58 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  <div id="topbar">
   <button class="chip" id="chip-perfil" aria-label="Abrir perfil"><span id="avatar">?</span>
    <span><span id="nick">Sin sesión</span><br><span id="subid">Nivel — · ID sin cuenta</span></span></button>
-  <div id="saldos"><div class="saldo">🪙 <span id="coins">—</span><small>MONEDAS</small></div>
-   <div class="saldo">🏆 <span id="gold">—</span><small>ORO</small></div></div>
+  <div id="saldos"><div class="saldo"><span class="coin m">◉</span> <span id="coins">Sin cuenta</span><small>MONEDAS</small></div>
+   <div class="saldo"><span class="coin o">★</span> <span id="gold">Sin cuenta</span><small>ORO</small></div></div>
  </div>
  <div id="title"><h1>DEAD HORIZON</h1><p>Sobrevive al apocalipsis zombie</p></div>
+ <div id="event"><b>☣ EVENTO · DEFENDE EL GENERADOR</b>
+ <p>Sobrevive oleadas, repara la barricada y gana Monedas.</p>
+ <button data-panel="misiones">Ver misiones</button></div>
  <nav id="rail">
   <button data-panel="personajes"><span class="ic">🧑‍🤝‍🧑</span><span class="lb">Personajes</span></button>
   <button data-panel="tienda"><span class="ic">🛒</span><span class="lb">Tienda</span></button>
   <button data-panel="cofres"><span class="ic">🎁</span><span class="lb">Cofres</span></button>
   <button data-panel="amigos"><span class="ic">👥</span><span class="lb">Amigos</span></button>
+  <button data-panel="misiones"><span class="ic">🎯</span><span class="lb">Misiones</span></button>
   <button data-panel="ajustes"><span class="ic">⚙️</span><span class="lb">Ajustes</span></button>
  </nav>
  <div id="modes">
   <button class="mode sel" id="mode-solo"><span class="ic">☣️</span><span><b>SOLITARIO</b><span>Ciudad abandonada · oleadas · generador</span></span></button>
   <button class="mode" id="mode-multi"><span class="ic">👥</span><span><b>MULTIJUGADOR</b><span>Sala privada con código · red en preparación</span></span></button>
+  <div class="diff" role="group" aria-label="Dificultad">
+   <button data-diff="facil">Fácil</button><button data-diff="normal" class="sel">Normal</button><button data-diff="pesadilla">Pesadilla</button></div>
   <button id="start">▶ INICIAR</button>
  </div>
- <div id="hint" role="status"></div>
+ <div id="hint" role="status"></div><div id="char-name">Leo</div>
+</div>
+<div id="hud" aria-label="Partida">
+ <div id="hud-bars">
+  <div class="hbar"><i id="hb-hp" style="background:#e02b1d"></i><span id="ht-hp">❤ 100</span></div>
+  <div class="hbar"><i id="hb-st" style="background:#22c55e"></i><span>⚡ energía</span></div>
+  <div class="hbar"><i id="hb-hu" style="background:#f59e0b"></i><span>🍗 hambre</span></div>
+  <div class="hbar"><i id="hb-th" style="background:#38bdf8"></i><span>💧 sed</span></div>
+ </div>
+ <div id="hud-info"><div id="hud-wave">Oleada 1</div><div id="hud-ammo">🔫 30 / 120</div>
+ <div id="hud-gen" style="font-size:13px">Generador · Barricada</div>
+ <button id="btn-exit" style="margin-top:8px;padding:9px 14px">⏸ Lobby</button></div>
+ <div id="joy"><i></i></div>
+ <div id="hud-btns"><button id="btn-jump">⬆</button><button id="btn-fire">🔥</button>
+ <button id="btn-interact">E</button><button id="btn-reload">↻</button></div>
 </div>
 
 <div class="modal" id="m-personajes"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>PERSONAJES</h2>
  <p>Elige tu personaje. Se guarda en este dispositivo y es el mismo en lobby, perfil y partida.</p>
- <div class="grid" id="chars"></div></div></div>
+ <div class="grid" id="chars"></div>
+ <div class="row"><button id="char-rotate">↻ Girar personaje</button>
+ <button id="char-random">🎲 Aleatorio</button><button id="char-view" class="primary">Ver en lobby</button></div></div></div>
 
 <div class="modal" id="m-tienda"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>TIENDA · BANNERS</h2>
- <p id="tienda-nota">Los 29 banners de Yumi, con icono y scroll continuo. Toca uno para equiparlo en tu perfil.</p>
- <div class="grid" id="banners"></div></div></div>
+ <p id="tienda-nota">Los 29 banners de Yumi, imagen e icono correctos, scroll continuo. Toca uno para equiparlo en tu perfil.</p>
+ <div class="tabs"><button class="sel" data-shop="banners">BANNERS</button>
+ <button data-shop="armas">ARMAS</button><button data-shop="equipo">EQUIPO</button></div>
+ <div class="grid" id="banners"></div><div id="shop-list"></div></div></div>
 
 <div class="modal" id="m-cofres"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>COFRES</h2>
@@ -153,23 +206,35 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
   <div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">🎁</div><b class="nm">Cofre de banners</b><span>Banners de la tienda</span></div>
  </div>
  <p>La compra se activa cuando la entrega por API real esté verificada; aquí no se cobra ni se inventa saldo.</p>
- <button disabled>Comprar (entrega en verificación)</button></div></div>
+ <div class="row"><button id="cofre-refresh">↻ Actualizar saldo</button>
+ <button data-panel="misiones">🎯 Ganar monedas</button>
+ <button id="cofre-how">¿Cómo se abren?</button></div>
+ <p id="cofre-out" role="status"></p></div></div>
 
 <div class="modal" id="m-amigos"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>AMIGOS</h2>
  <p>Busca un jugador por su apodo para ver su perfil real.</p>
  <div class="row"><input id="friend-nick" placeholder="Apodo del jugador" autocomplete="off">
  <button id="friend-go" class="primary">Buscar</button></div>
- <p id="friend-out" role="status"></p></div></div>
+ <div class="row"><button id="friend-clear">Limpiar</button>
+ <button id="friend-me">Mi perfil</button><button id="friend-invite">🔗 Copiar invitación</button>
+ <button data-panel="multi">Sala privada</button></div>
+ <p id="friend-out" role="status"></p><div id="friend-recent"></div></div></div>
 
 <div class="modal" id="m-ajustes"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>AJUSTES</h2>
  <div class="toggle"><span>🎵 Canción <span id="song-n">1/16</span></span>
-  <span><button id="song-play">▶ Sonar</button> <button id="song-next">Siguiente ⏭</button></span></div>
+  <span><button id="song-play">▶ Sonar</button> <button id="song-prev">⏮ Anterior</button> <button id="song-next">Siguiente ⏭</button></span></div>
  <div class="toggle"><span>Mostrar versión y FPS</span><button id="tg-fps">Sí</button></div>
  <div class="toggle"><span>Cámara del lobby en movimiento</span><button id="tg-cam">Sí</button></div>
- <div class="toggle"><span>Sesión</span><button id="btn-login2">Iniciar sesión</button></div>
- <p>Dead Horizon · web de pruebas v269-lobby. La principal sigue en v212, intacta.</p></div></div>
+ <div class="toggle"><span>Volumen música</span><input id="vol" type="range" min="0" max="100" value="70" style="width:150px"></div>
+ <div class="toggle"><span>Calidad gráfica</span><span>
+  <button data-quality="rendimiento">Fluido</button> <button data-quality="equilibrada">Equilibrada</button>
+  <button data-quality="alta" class="sel">Alta</button></span></div>
+ <div class="toggle"><span>Vibración al tocar</span><button id="tg-vib">Sí</button></div>
+ <div class="toggle"><span>Sesión</span><span><button id="btn-login2">Iniciar sesión</button>
+ <button id="btn-logout">Cerrar sesión</button></span></div>
+ <p>Dead Horizon · web de pruebas v270. La principal sigue en v212, intacta.</p></div></div>
 
 <div class="modal" id="m-perfil"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2 style="margin-bottom:12px">PERFIL</h2>
@@ -180,7 +245,17 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
   <div id="pf-id">ID sin cuenta</div></div>
  <div class="tabs"><button class="sel" data-tab="resumen">RESUMEN</button>
   <button data-tab="insignias">INSIGNIAS</button><button data-tab="historial">HISTORIAL</button></div>
- <p id="pf-body"></p></div></div>
+ <p id="pf-body"></p>
+ <div class="row"><button data-panel="tienda">Cambiar banner</button>
+ <button data-panel="personajes">Cambiar personaje</button>
+ <button id="pf-copy">Copiar ID</button><button id="pf-refresh">↻ Actualizar datos</button></div></div></div>
+
+<div class="modal" id="m-misiones"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>MISIONES</h2>
+ <p>Gana <b>Monedas</b> jugando (máx. 150): sobrevive oleadas, defiende el generador y recoge botín.
+ El <b>Oro</b> solo llega por correo.</p><div id="missions"></div>
+ <div class="row"><button class="primary" id="mission-play">▶ Jugar Solitario</button>
+ <button data-panel="cofres">Ver cofres</button></div></div></div>
 
 <div class="modal" id="m-multi"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>MULTIJUGADOR</h2>
@@ -192,7 +267,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <audio id="music" preload="none"></audio>
 <script>
-const V="v269-lobby";let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
+const V="v270";let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
 const API="https://zombi-servidor.onrender.com";
 const songs=["00_felices_fiestas_dead_horizon","01_amor_de_siempre","02_de_nube_en_nube","03_aun_te_pienso","04_dejate_querer","05_lo_que_siento","06_regresen_el_tiempo","07_lover_is_a_day","08_monalisa","09_piel_canela","10_nina_elegante","11_piel_con_piel","12_sexto_sentido","13_tocame","14_solo_mintio","15_vete_ya"];
 const BANNERS=[["Rey Ángel","👑"],["Dragón Black","🐉"],["Noche de Flor","🌸"],["Paraiso","🏝️"],["Bosque De La Muerte","🌲"],["Flor oscura","🌑"],["Flor azul","💙"],["Conejos Locos","🐰"],["Ojos Lindos","👀"],["Amor Reflejante","💘"],["Pétalo Rosado Oscura","🌺"],["Kamm","⚡"],["Bloqueado","🔒"],["Mirada Brillante","✨"],["Odió","💔"],["Muerte Feliz","💀"],["¿...?","❓"],["Kambaz!!!","💥"],["¿Que?","⁉️"],["System Error 404","🖥️"],["Huyy..","😱"],["Kambaza","🔥"],["Estrella","⭐"],["El Esqueleto Emputado","💀"],["404","4️⃣"],["???","❔"],["Rencor","😤"],["Chica Hermosa","💃"],["Chica Celosa e Enojada","😡"]];
@@ -224,9 +299,12 @@ function finishIntro(){if(introDone)return;introDone=true;
    catch(e2){finishIntro();}}
  }catch(e){finishIntro();}
 })();
-window.DH_SetFps=f=>{$("fps").textContent=Math.round(f)+" FPS";};
+let fpsUnityAt=0;window.DH_SetFps=f=>{fpsUnityAt=Date.now();$("fps").textContent=Math.round(f)+" FPS";};
+(function(){let n=0,t=performance.now();function loop(now){n++;
+ if(now-t>=500){if(Date.now()-fpsUnityAt>1200)$("fps").textContent=Math.round(n*1000/(now-t))+" FPS";
+  n=0;t=now;}requestAnimationFrame(loop);}requestAnimationFrame(loop);})();
 window.DH_ShowLobby=json=>{try{if(json)me=JSON.parse(json);}catch(e){}renderMe();$("lobby").style.display="block";};
-function fmt(v){return v==null||v<0?"—":Number(v).toLocaleString("es-MX");}
+function fmt(v){return v==null||v<0?"Sin cuenta":Number(v).toLocaleString("es-MX");}
 function renderMe(){
  const nick=me?(me.nick||me.username||me.name||"Jugador"):null;
  const id=me?(me.playerId||me.id||me.player_id||""):null;
@@ -235,11 +313,11 @@ function renderMe(){
  $("subid").textContent="Nivel "+(lvl??"—")+" · ID "+(id||"sin cuenta")+" · "+character;
  $("avatar").textContent=(nick||"?").charAt(0).toUpperCase();
  $("coins").textContent=fmt(me?me.coins:null);$("gold").textContent=fmt(me?me.gold:null);
- $("pf-nick").textContent=nick||"Sin sesión";
+ $("char-name").textContent=character;$("pf-nick").textContent=nick||"Sin sesión";
  $("pf-sub").textContent="Nivel "+(lvl??"—")+" · "+character;
  $("pf-avatar").textContent=(nick||"?").charAt(0).toUpperCase();
  $("pf-id").textContent="ID "+(id||"sin cuenta");
- $("cofre-saldo").textContent=me?("Saldo real: 🪙 "+fmt(me.coins)+" Monedas · 🏆 "+fmt(me.gold)+" Oro")
+ $("cofre-saldo").textContent=me?("Saldo real: Monedas "+fmt(me.coins)+" · Oro "+fmt(me.gold))
   :"Saldo: inicia sesión para ver tu saldo real.";
  pfTab(document.querySelector("[data-tab].sel")?.dataset.tab||"resumen");
 }
@@ -270,7 +348,8 @@ $("start").onclick=()=>{
  if(panelOpen)return;
  if(mode!=="solo"){openPanel("multi");return;}
  if(!unity){hint("El juego aún está cargando…");return;}
- closePanels();$("lobby").style.display="none";
+ closePanels();$("lobby").style.display="none";$("hud").style.display="block";
+ unity.SendMessage("DeadHorizon","OnDifficulty",localStorage.getItem("dh_diff")||"normal");
  unity.SendMessage("DeadHorizon","OnStartMatch",character);
 };
 /* personajes */
@@ -282,21 +361,74 @@ document.querySelectorAll("[data-char]").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("[data-char]").forEach(x=>x.classList.toggle("sel",x===b));
  if(unity)unity.SendMessage("DeadHorizon","OnCharacter",character);
  renderMe();hint("Personaje: "+character);});
-/* tienda banners: img01-19 webp, img20-29 jpg originales restaurados */
-function bannerSrc(i){return "../assets/banners/img"+String(i+1).padStart(2,"0")+(i<19?".webp":".jpg");}
-window.bannerFallback=async(el,i)=>{ /* originales img20-29 restaurados como b64 (conector solo texto) */
- try{const r=await fetch("../assets/banners/img"+String(i+1).padStart(2,"0")+".jpg.b64.txt?v="+V);
-  if(!r.ok)throw 0;el.onerror=null;el.src="data:image/jpeg;base64,"+(await r.text()).trim();}
- catch(e){el.outerHTML='<div class="ph">'+BANNERS[i][1]+"</div>";}};
+/* tienda banners: 29 originales banner01-29, imagen+icono miniatura, sin placeholder emoji */
+const bannerUrl={};
+async function loadBanner(i){ if(bannerUrl[i])return bannerUrl[i];
+ const r=await fetch("../assets/banners/banner"+String(i+1).padStart(2,"0")+".jpg.b64.txt?v="+V);
+ if(!r.ok)throw new Error("banner "+(i+1)+" "+r.status);
+ bannerUrl[i]="data:image/jpeg;base64,"+(await r.text()).trim(); return bannerUrl[i]; }
 $("banners").innerHTML=BANNERS.map((b,i)=>'<button class="bcard'+(i===bannerSel?" sel":"")+'" data-banner="'+i+'">'+
- '<img loading="lazy" alt="" src="'+bannerSrc(i)+'" onerror="this.outerHTML=\'<div class=ph>'+b[1]+'</div>\'">'+
- '<div class="bn">'+b[1]+" "+b[0]+"</div></button>").join("");
-document.querySelectorAll("[data-banner]").forEach(b=>b.onclick=()=>{
+ '<img alt="'+b[0]+'" data-bimg="'+i+'">'+
+ '<div class="bn"><img alt="" data-bicon="'+i+'"><span>'+b[0]+'</span></div>'+
+ '<div class="bp">'+(i===bannerSel?"EQUIPADO":"Equipar en perfil")+'</div></button>').join("");
+BANNERS.forEach(async(b,i)=>{ try{const u=await loadBanner(i);
+ document.querySelectorAll('[data-bimg="'+i+'"],[data-bicon="'+i+'"]').forEach(el=>el.src=u);
+ if(i===bannerSel)$("pf-banner").innerHTML='<img alt="" src="'+u+'">';
+ }catch(e){console.error(e);} });
+document.querySelectorAll("[data-banner]").forEach(b=>b.onclick=async()=>{
  bannerSel=+b.dataset.banner;localStorage.setItem("dh_banner",bannerSel);
- document.querySelectorAll("[data-banner]").forEach(x=>x.classList.toggle("sel",x===b));
- $("pf-banner").innerHTML='<img alt="" src="'+bannerSrc(bannerSel)+'" onerror="bannerFallback(this,bannerSel)">';
+ document.querySelectorAll("[data-banner]").forEach(x=>{x.classList.toggle("sel",x===b);
+  x.querySelector(".bp").textContent=+x.dataset.banner===bannerSel?"EQUIPADO":"Equipar en perfil";});
+ try{$("pf-banner").innerHTML='<img alt="" src="'+await loadBanner(bannerSel)+'">';}catch(e){}
  hint("Banner equipado: "+BANNERS[bannerSel][0]);renderMe();});
-if(bannerSel>=0)$("pf-banner").innerHTML='<img alt="" src="'+bannerSrc(bannerSel)+'" onerror="bannerFallback(this,bannerSel)">';
+/* tienda armas/equipo: equipar real local, sin compra falsa */
+const WEAPONS=[["🔫","Rifle de asalto","Daño 34 · cargador 30"],["🎯","Francotirador","Daño alto · mira larga"],
+ ["💥","Escopeta","Daño cercano · dispersión"],["🔫","Subfusil","Ráfaga rápida · ligero"],
+ ["🪓","Hacha","Cuerpo a cuerpo · sigilosa"],["🏹","Ballesta","Silenciosa · flechas"]];
+const GEAR=[["🦺","Chaleco","Menos daño recibido"],["🎒","Mochila","Más botín"],
+ ["🔦","Linterna potente","Luz en la noche"],["🩹","Kit médico","Vendas extra"],
+ ["🧭","Brújula","Orientación en ciudad"],["🛡️","Barricada reforzada","Defensa de base"]];
+let weapon=localStorage.getItem("dh_weapon")||WEAPONS[0][1];
+let gear=localStorage.getItem("dh_gear")||GEAR[0][1];
+function shopList(kind){const list=kind==="armas"?WEAPONS:GEAR,cur=kind==="armas"?weapon:gear;
+ $("banners").style.display=kind==="banners"?"grid":"none";
+ $("shop-list").innerHTML=kind==="banners"?"":list.map(w=>'<div class="wrow"><span class="wi">'+w[0]+
+  '</span><span><b>'+w[1]+'</b><span>'+w[2]+'</span></span><button data-equip="'+kind+':'+w[1]+'"'+
+  (w[1]===cur?' class="sel"':"")+'>'+(w[1]===cur?"EQUIPADO":"Equipar")+'</button></div>').join("");
+ document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{
+  const [k,name]=b.dataset.equip.split(/:(.+)/).filter(Boolean);
+  if(k==="armas"){weapon=name;localStorage.setItem("dh_weapon",name);}
+  else{gear=name;localStorage.setItem("dh_gear",name);}
+  hint("Equipado: "+name);shopList(k);});}
+document.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("[data-shop]").forEach(x=>x.classList.toggle("sel",x===b));shopList(b.dataset.shop);});
+/* HUD HTML real (visible aunque OnGUI vaya lento) */
+window.DH_SetHud=j=>{try{const d=JSON.parse(j);
+ $("hb-hp").style.transform="scaleX("+(d.hp/100)+")";$("ht-hp").textContent="❤ "+Math.round(d.hp);
+ $("hb-st").style.transform="scaleX("+(d.stam/100)+")";
+ $("hb-hu").style.transform="scaleX("+(d.hunger/100)+")";
+ $("hb-th").style.transform="scaleX("+(d.thirst/100)+")";
+ $("hud-wave").textContent="Oleada "+d.wave+" · Zombies "+d.zombies;
+ $("hud-ammo").textContent="🔫 "+d.ammo+" / "+d.reserve;
+ $("hud-gen").textContent="Generador "+Math.round(d.gen)+"% · Barricada "+Math.round(d.barr)+"%";
+ if(d.dead){$("hud").style.display="none";$("lobby").style.display="block";}
+}catch(e){}};
+function send(m,v){if(unity)unity.SendMessage("DeadHorizon",m,v||"");}
+$("btn-fire").addEventListener("pointerdown",e=>{e.preventDefault();send("OnFireBtn");});
+$("btn-jump").onclick=()=>send("OnJumpBtn");
+$("btn-interact").onclick=()=>send("OnInteractBtn");
+$("btn-reload").onclick=()=>send("OnReloadBtn");
+$("btn-exit").onclick=()=>{send("OnExitMatch");$("hud").style.display="none";$("lobby").style.display="block";};
+(function(){const joyEl=$("joy"),knob=joyEl.querySelector("i");let active=false;
+ function move(e){const r=joyEl.getBoundingClientRect();
+  let x=((e.clientX-r.left)/r.width-.5)*2,y=-(((e.clientY-r.top)/r.height-.5)*2);
+  x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));
+  knob.style.transform="translate("+(x*34)+"px,"+(-y*34)+"px)";
+  send("OnJoy",x.toFixed(2)+","+y.toFixed(2));}
+ joyEl.addEventListener("pointerdown",e=>{active=true;joyEl.setPointerCapture(e.pointerId);move(e);});
+ joyEl.addEventListener("pointermove",e=>{if(active)move(e);});
+ const end=()=>{active=false;knob.style.transform="";send("OnJoy","0,0");};
+ joyEl.addEventListener("pointerup",end);joyEl.addEventListener("pointercancel",end);})();
 /* amigos */
 $("friend-go").onclick=async()=>{
  const nick=$("friend-nick").value.trim(),out=$("friend-out");
@@ -307,7 +439,56 @@ $("friend-go").onclick=async()=>{
   if(!r.ok)throw new Error(r.status===404?"No se encontró ese jugador.":"No se pudo buscar ("+r.status+").");
   const d=await r.json(),u=d.user||d.profile||d;
   out.textContent=(u.nick||u.username||nick)+" · Nivel "+(u.level??"—")+" · ID "+(u.playerId||u.id||"—");
+  let rec=JSON.parse(localStorage.getItem("dh_friends")||"[]");
+  if(!rec.includes(nick)){rec.unshift(nick);localStorage.setItem("dh_friends",JSON.stringify(rec.slice(0,6)));}
+  renderRecent();
  }catch(e){out.textContent=e.message;}};
+/* botones extra interfaces */
+document.querySelectorAll("[data-diff]").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("[data-diff]").forEach(x=>x.classList.toggle("sel",x===b));
+ localStorage.setItem("dh_diff",b.dataset.diff);
+ if(unity)unity.SendMessage("DeadHorizon","OnDifficulty",b.dataset.diff);
+ hint("Dificultad: "+b.textContent);});
+$("char-rotate").onclick=()=>{closePanels();if(unity)unity.SendMessage("DeadHorizon","OnRotate","");};
+$("char-random").onclick=()=>{const c=CHARS[Math.floor(Math.random()*CHARS.length)][0];
+ document.querySelector('[data-char="'+c+'"]')?.click();};
+$("char-view").onclick=closePanels;
+$("cofre-how").onclick=()=>{$("cofre-out").textContent=
+ "Se abren con Monedas ganadas jugando. La compra se activa con entrega API verificada: sin cobros falsos.";};
+async function refreshMe(){ if(!token){hint("Inicia sesión para ver tu saldo real.");return false;}
+ try{const r=await fetch(API+"/api/auth/me",{headers:{Authorization:"Bearer "+token}});
+  if(!r.ok)throw 0; const d=await r.json(); me=d.user||d.profile||d; renderMe(); return true;
+ }catch(e){hint("No se pudo actualizar desde el servidor.");return false;} }
+$("cofre-refresh").onclick=async()=>{$("cofre-out").textContent=await refreshMe()?"Saldo actualizado.":"";};
+$("pf-refresh").onclick=refreshMe;
+$("pf-copy").onclick=async()=>{const id=me?(me.playerId||me.id||""):"";
+ if(!id){hint("Sin cuenta: no hay ID que copiar.");return;}
+ try{await navigator.clipboard.writeText(id);hint("ID copiado: "+id);}catch(e){hint("Tu ID: "+id);}};
+$("friend-clear").onclick=()=>{$("friend-nick").value="";$("friend-out").textContent="";};
+$("friend-me").onclick=()=>openPanel("perfil");
+$("friend-invite").onclick=async()=>{const u=location.origin+"/unity/";
+ try{await navigator.clipboard.writeText(u);$("friend-out").textContent="Invitación copiada: "+u;}
+ catch(e){$("friend-out").textContent=u;}};
+$("missions").innerHTML=[["Sobrevive 3 oleadas","Monedas"],["Defiende el generador","Monedas"],
+ ["Recoge 10 botines","Monedas"],["Repara la barricada","Monedas"],["Sobrevive la noche","Monedas"]]
+ .map(m=>'<div class="wrow"><span class="wi">🎯</span><span><b>'+m[0]+'</b><span>Recompensa: '+m[1]+
+ ' (máx. 150)</span></span></div>').join("");
+$("mission-play").onclick=()=>{closePanels();$("mode-solo").click();$("start").click();};
+$("song-prev").onclick=()=>{DH_PlayMusic(song-1);$("song-play").textContent="⏸ Pausa";};
+$("vol").oninput=e=>{$("music").volume=e.target.value/100;};
+document.querySelectorAll("[data-quality]").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("[data-quality]").forEach(x=>x.classList.toggle("sel",x===b));
+ if(unity)unity.SendMessage("DeadHorizon","OnQuality",b.dataset.quality);
+ hint("Calidad: "+b.textContent);});
+$("tg-vib").onclick=e=>{const on=e.target.textContent==="Sí";e.target.textContent=on?"No":"Sí";
+ if(!on&&navigator.vibrate)navigator.vibrate(40);};
+$("btn-logout").onclick=()=>{token="";me=null;renderMe();closePanels();DH_ShowLogin();hint("Sesión cerrada.");};
+function renderRecent(){const rec=JSON.parse(localStorage.getItem("dh_friends")||"[]");
+ $("friend-recent").innerHTML=rec.length?'<p>Recientes:</p><div class="row">'+
+ rec.map(n=>'<button data-recent="'+n+'">'+n+'</button>').join("")+"</div>":"";
+ document.querySelectorAll("[data-recent]").forEach(b=>b.onclick=()=>{
+  $("friend-nick").value=b.dataset.recent;$("friend-go").click();});}
+renderRecent();
 /* ajustes reales */
 $("song-play").onclick=()=>{const a=$("music");
  if(a.paused){if(!a.src)DH_PlayMusic(song);else a.play().catch(()=>{});$("song-play").textContent="⏸ Pausa";}
@@ -336,9 +517,14 @@ $("form").onsubmit=async e=>{e.preventDefault();const err=$("err");err.textConte
  }catch(ex){err.textContent=ex.message;}};
 renderMe();
 /* campos HTML realmente escribibles: el teclado es del formulario, no de Unity */
+/* login escribible: Unity no puede robar el teclado del formulario */
+["keydown","keyup","keypress"].forEach(ev=>{
+ document.addEventListener(ev,e=>{
+  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))e.stopImmediatePropagation();
+ },true);});
 document.querySelectorAll("input").forEach(inp=>{
- ["keydown","keyup","keypress"].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation()));
  inp.addEventListener("pointerdown",e=>{e.stopPropagation();inp.focus();});
+ inp.addEventListener("click",e=>{e.stopPropagation();inp.focus();});
 });
 /* carga Unity por chunks b64 anti-caché juntos */
 async function chunked(name,count){let b64="";
