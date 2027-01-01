@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>
     /// Jugador: movimiento WASD/flechas o joystick táctil, apuntado con ratón
