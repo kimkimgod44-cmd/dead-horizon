@@ -8,7 +8,7 @@ using UnityEngine.Networking;
 // Estructura de lobby tipo Free Fire MAX como referencia de organizacion,
 // con nombre, personajes, fondo y recursos propios. Sin recursos de Garena.
 // Todos los botones funcionales; sin banners de imagen ni eventos.
-public class DeadHorizon : MonoBehaviour
+public partial class DeadHorizon : MonoBehaviour
 {
     enum Pantalla { Login, Lobby, Tienda, Ruleta, Pase, Misiones, Perfil, Amigos, Armas, Personaje, Sala, Inventario, Preset, Especial, Ajustes, Correo, Partida, Pausa, Fin, Clan, Logros, Ranking, Rango, Estadisticas, Mapa, Cofres }
     Pantalla screen = Pantalla.Login;
@@ -33,7 +33,7 @@ public class DeadHorizon : MonoBehaviour
     float vida = 100f; int municion = 30; float cooldown = 0f, recargaT = 0f;
     bool sonido = true, calidadAlta = false, paseReclamado = false, correoReclamado = false;
     bool victoria=false; string clanNombre=""; bool logroReclamado=false; int tiendaTab=0, perfilTab=0, mapa=0; bool[] misionReclamada={false,false,false};
-    string[] mapas={"Costa Ceniza","Mapa original","Isla Delta","Nexterra","Ciudad 1000 km2"};
+    string[] mapas={"Mapa original"}; // unico mapa: el original de la principal, recreado en Unity (MapaOriginal.cs)
     float brillo=.8f, sensibilidad=.6f; int especialUsos=2;
     string aviso = "";
     bool modoRegistro=false, authCargando=false; string fGmail="",fUsuario="",fApodo="",fPass="",fPass2="",authMsg="";
@@ -44,10 +44,10 @@ public class DeadHorizon : MonoBehaviour
     Vector2 joy; bool disparando;
     Dictionary<string,Transform> huesos=new Dictionary<string,Transform>();
     GameObject rifleObj; float emoteT=0f; string emote=""; bool corriendo=false, apuntando=false, armaGuardada=false;
-    float saltoY=0f, saltoV=0f; bool enSalto=false; float retroceso=0f; List<float> zombieMuerte=new List<float>(); List<float> zombieFase=new List<float>(); bool ciudadGenerada=false; GameObject ciudadObj;
+    float saltoY=0f, saltoV=0f; bool enSalto=false; float retroceso=0f; List<float> zombieMuerte=new List<float>(); List<float> zombieFase=new List<float>(); 
     GUIStyle titulo, boton, botonAmarillo, texto, textoChico, centrado;
     Texture2D texBlanca; Texture2D[] bannerTex=new Texture2D[29]; string[] bannerNombres={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante","Pétalo Rosado Oscura","Kamm","Bloqueado","Mirada Brillante","Odió","Muerte Feliz","¿...?","Kambaz!!!","¿Que?","System Error 404","Huyy..","Kambaza","Estrella","El Esqueleto Emputado","404","???","Rencor","Chica Hermosa","Chica Celosa e Enojada"}; int bannerEquipado=-1; Vector2 bannerScroll=Vector2.zero; Texture2D portadaPase,portadaRuleta,fondoLobby; Dictionary<string,Texture2D> iconoTex=new Dictionary<string,Texture2D>(); bool cargandoPartida=false; Light luzRef; GUIStyle estiloBtn,estiloIcono,estiloIconoTxt,estiloAmarillo; bool estilosListos=false;
-    float gs=1f, gox, goy, ox, oy, curDx, safeL, safeR; Matrix4x4 baseM=Matrix4x4.identity; bool dispPrev;
+    float gs=1f, gox, goy, ox, oy, curDx, safeL, safeR; float fpsSuave=0f; bool mostrarFps=true; Matrix4x4 baseM=Matrix4x4.identity; bool dispPrev;
     Material baseMat;
     Dictionary<Color,Material> matCache=new Dictionary<Color,Material>(); Material Mat(Color c){ Material m; if(matCache.TryGetValue(c,out m)) return m; if(baseMat==null) baseMat=Resources.Load<Material>("DHUnlit"); m=new Material(baseMat); m.color=c; matCache[c]=m; return m; }
     void Pintar(GameObject g,Color c){ var r=g.GetComponent<Renderer>(); if(r){ r.sharedMaterial=Mat(c); r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows=false; } }
@@ -228,7 +228,7 @@ public class DeadHorizon : MonoBehaviour
         l.type=LightType.Directional; l.intensity=1.25f; l.shadows=LightShadows.None; luzRef=l;
         RenderSettings.fog=true; RenderSettings.fogColor=new Color(.45f,.6f,.66f); RenderSettings.fogDensity=.008f; l.color=new Color(1f,.85f,.7f);
         luz.transform.rotation=Quaternion.Euler(50,-30,0);
-        RenderSettings.ambientLight=new Color(.4f,.42f,.4f);
+        RenderSettings.ambientLight=new Color(.4f,.42f,.4f); Application.targetFrameRate=60;
         // suelo plaza con franjas
         var suelo=GameObject.CreatePrimitive(PrimitiveType.Plane);
         suelo.transform.localScale=new Vector3(10,1,10); Pintar(suelo,new Color(.18f,.32f,.34f));
@@ -320,11 +320,23 @@ public class DeadHorizon : MonoBehaviour
         var cam=camaraObj.AddComponent<Camera>();
         cam.clearFlags=CameraClearFlags.SolidColor; cam.backgroundColor=new Color(.35f,.62f,.72f); cam.farClipPlane=120f; cam.nearClipPlane=.1f;
         camaraObj.AddComponent<AudioListener>();
+        // Toda la escenografia del lobby va a un grupo: en partida se apaga
+        // para que solo se vea el mapa original recreado.
+        lobbyRoot=new GameObject("EscenografiaLobby");
+        var raices=new System.Collections.Generic.List<GameObject>();
+        foreach(var go in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects()) raices.Add(go);
+        foreach(var go in raices){
+            if(go==gameObject||go==jugador||go==camaraObj||go==lobbyRoot||go.name=="Luz") continue;
+            go.transform.SetParent(lobbyRoot.transform,true);
+        }
         SetCamaraLobby();
     }
 
     void SetCamaraLobby()
     {
+        if(lobbyRoot) lobbyRoot.SetActive(true);
+        if(mapaRoot) mapaRoot.SetActive(false);
+        RenderSettings.fogDensity=.008f;
         camaraObj.transform.position=new Vector3(0,1.75f,-6.2f);
         camaraObj.GetComponent<Camera>().backgroundColor=new Color(.35f,.62f,.72f);
         camaraObj.transform.LookAt(new Vector3(0,1.15f,0));
@@ -333,7 +345,7 @@ public class DeadHorizon : MonoBehaviour
         jugador.transform.localScale=Vector3.one*1.18f;
     }
 
-    void StartMatch(){ if(cargandoPartida||screen==Pantalla.Partida) return; StartCoroutine(StartMatchCo()); }
+    void StartMatch(){ if(cargandoPartida||screen==Pantalla.Partida||screen==Pantalla.Login) return; string tok=DHLeerLocal("deadHorizon.authToken"); if(string.IsNullOrEmpty(tok)||tok=="test-local"){ screen=Pantalla.Login; authMsg="Inicia sesión para jugar"; return; } StartCoroutine(StartMatchCo()); }
     IEnumerator StartMatchCo()
     {
         cargandoPartida=true; screen=Pantalla.Partida; aviso="Cargando partida..."; yield return null; yield return null;
@@ -341,25 +353,16 @@ public class DeadHorizon : MonoBehaviour
         zombies.Clear(); zombieVida.Clear(); zombieMuerte.Clear(); zombieFase.Clear(); emote=""; corriendo=false; enSalto=false; saltoY=0;
         vida=100; municion=Armamento.Stats[arma].cargador; cooldown=0; recargaT=0; bajas=0; oleada=1; spawnTimer=0; victoria=false; especialUsos=2;
         jugador.transform.localScale=Vector3.one;
-        jugador.transform.position=new Vector3(0,0,-2);
-        // Mapa Claude 1000 km2: 1700 objetos, zonas 500m, LOD 3 niveles, frustum nativo.
-        // Sin oclusion runtime (solo editor, 4km origen); sin static batching por LOD.
-        if(mapa==4){
-            if(!ciudadGenerada){
-                ciudadObj=new GameObject("GeneradorCiudad1000km");
-                var gen=ciudadObj.AddComponent<GeneradorCiudad1000km>();
-                gen.generarAlIniciar=false; yield return StartCoroutine(gen.GenerarCoroutine()); ciudadGenerada=true;
-            }
-            var cz=GameObject.Find("CiudadZombie"); if(cz) cz.SetActive(true);
-            RenderSettings.fogDensity=.0015f;
-            camaraObj.GetComponent<Camera>().farClipPlane=260f;
-            aviso="Ciudad 1000 km2: LOD+frustum, sin oclusion total";
-        } else {
-            var cz=GameObject.Find("CiudadZombie"); if(cz) cz.SetActive(false);
-            RenderSettings.fogDensity=.008f;
-            camaraObj.GetComponent<Camera>().farClipPlane=180f;
-        }
-        spawnTimer=.9f; cargandoPartida=false; aviso=""; screen=Pantalla.Partida;
+        ConstruirMapaOriginal();
+        if(lobbyRoot) lobbyRoot.SetActive(false);
+        if(mapaRoot) mapaRoot.SetActive(true);
+        RenderSettings.fogDensity=.0045f;
+        camaraObj.GetComponent<Camera>().farClipPlane=340f;
+        jugador.transform.position=new Vector3(0,0,16); // Base Central del mapa original
+        jugador.transform.rotation=Quaternion.Euler(0,0,0);
+        ActualizarSectores(jugador.transform.position);
+        aviso="Mapa original · Base Central";
+        spawnTimer=.9f; cargandoPartida=false; screen=Pantalla.Partida;
     }
 
     void Recargar()
@@ -383,7 +386,10 @@ public class DeadHorizon : MonoBehaviour
     {
         var z=new GameObject("Zombie");
         float a=Random.Range(0,Mathf.PI*2);
-        z.transform.position=jugador.transform.position+new Vector3(Mathf.Cos(a)*20,0,Mathf.Sin(a)*20);
+        Vector3 spawn=jugador.transform.position+new Vector3(Mathf.Cos(a)*22,0,Mathf.Sin(a)*22);
+        foreach(var sp in SpawnsOriginales)
+            if(Vector3.Distance(sp,jugador.transform.position)>18f&&Vector3.Distance(sp,jugador.transform.position)<70f){ spawn=sp; break; }
+        z.transform.position=ResolverColisiones(spawn,.42f,0f);
         Color pielZ=new Color(.42f,.68f,.32f), ropaZ=new Color(.24f,.3f,.2f);
         Parte(PrimitiveType.Capsule,z.transform,new Vector3(-.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f));
         Parte(PrimitiveType.Capsule,z.transform,new Vector3(.16f,.48f,0),new Vector3(.24f,.5f,.26f),new Color(.2f,.2f,.18f));
@@ -455,6 +461,8 @@ public class DeadHorizon : MonoBehaviour
 
     void Update()
     {
+        if(Time.deltaTime>0) fpsSuave=fpsSuave<=0?1f/Time.deltaTime:Mathf.Lerp(fpsSuave,1f/Time.deltaTime,.05f);
+        if(Input.GetKeyDown(KeyCode.F)) mostrarFps=!mostrarFps;
         if(ruletaTimer>0) ruletaTimer-=Time.deltaTime;
         if(screen==Pantalla.Lobby){ if(emote!="girar") jugador.transform.rotation=Quaternion.Euler(0,180+Mathf.Sin(Time.time*.6f)*16f,0);
             jugador.transform.position=new Vector3(0,.18f+Mathf.Abs(Mathf.Sin(Time.time*(emote=="bailar"?6f:2f)))*(emote=="bailar"?.16f:.03f),0); AnimarPersonaje(0); }
@@ -466,8 +474,11 @@ public class DeadHorizon : MonoBehaviour
         if((Input.GetKeyDown(KeyCode.J)||Input.GetKeyDown(KeyCode.LeftControl))&&!enSalto){enSalto=true;saltoV=5.2f;}
         if(enSalto){ saltoY+=saltoV*Time.deltaTime; saltoV-=13f*Time.deltaTime; if(saltoY<=0){saltoY=0;enSalto=false;} }
         var p=jugador.transform.position;
-        float lim=mapa==4?15500f:34f; p.x=Mathf.Clamp(p.x,-lim,lim); p.z=Mathf.Clamp(p.z,mapa==4?-lim:-14,lim); p.y=saltoY+(mov.magnitude>.1f&&!enSalto?Mathf.Abs(Mathf.Sin(Time.time*(corriendo?13f:9f)))*(corriendo?.14f:.09f):0);
+        p=ResolverColisiones(p,.45f,saltoY);
+        p.y=saltoY+(mov.magnitude>.1f&&!enSalto?Mathf.Abs(Mathf.Sin(Time.time*(corriendo?13f:9f)))*(corriendo?.14f:.09f):0);
         jugador.transform.position=p;
+        sectorTimer-=Time.deltaTime;
+        if(sectorTimer<=0){ sectorTimer=.6f; ActualizarSectores(p); }
         if(mov.magnitude>.1f) jugador.transform.rotation=Quaternion.LookRotation(mov);
         AnimarPersonaje(mov.magnitude);
         camaraObj.GetComponent<Camera>().backgroundColor=new Color(.5f,.66f,.7f);
@@ -485,7 +496,8 @@ public class DeadHorizon : MonoBehaviour
             Vector3 dir=p-z.transform.position; dir.y=0;
             float zvel=(z.transform.localScale.x>1.1f?1.25f:(z.transform.localScale.x<.95f?2.5f:1.7f))+oleada*.12f;
             z.transform.position+=dir.normalized*zvel*Time.deltaTime;
-            z.transform.position=new Vector3(z.transform.position.x,Mathf.Abs(Mathf.Sin(Time.time*7f+zombieFase[i]))*.07f,z.transform.position.z);
+            var zp=ResolverColisiones(z.transform.position,.42f,0f);
+            z.transform.position=new Vector3(zp.x,Mathf.Abs(Mathf.Sin(Time.time*7f+zombieFase[i]))*.07f,zp.z);
             if(dir.magnitude>.1f) z.transform.rotation=Quaternion.LookRotation(dir);
             var zpL=z.transform.Find("zpL"); var zpR=z.transform.Find("zpR"); var zbL=z.transform.Find("zbL"); var zbR=z.transform.Find("zbR");
             float zsw=Mathf.Sin(Time.time*7f+zombieFase[i])*32f;
@@ -738,20 +750,20 @@ public class DeadHorizon : MonoBehaviour
         GUI.Label(rc,t,ls);
         return GUI.Button(rc,GUIContent.none,GUIStyle.none);
     }
-    string CampoCristal(float x,float y,float w,string etiqueta,string valor,bool clave=false){
+    string CampoCristal(float x,float y,float w,string etiqueta,string valor,bool clave=false,bool compacto=false){
         Lab(x,y,w,30,etiqueta,new GUIStyle(textoChico){normal={textColor=Color.white}});
-        Cristal(x,y+34,w,62,31);
+        Cristal(x,y+(compacto?28:34),w,compacto?50:62,compacto?25:31);
         var st=new GUIStyle(GUI.skin.textField){fontSize=26,alignment=TextAnchor.MiddleLeft,border=new RectOffset(24,24,10,10)};
         st.normal.background=null; st.focused.background=null; st.hover.background=null;
         st.normal.textColor=Color.white; st.focused.textColor=Color.white;
         GUI.color=Color.white;
-        string v=clave?GUI.PasswordField(new UnityEngine.Rect(x+8,y+40,w-16,50),valor,'*',st)
-                      :GUI.TextField(new UnityEngine.Rect(x+8,y+40,w-16,50),valor,st);
+        string v=clave?GUI.PasswordField(new UnityEngine.Rect(x+8,y+(compacto?33:40),w-16,compacto?40:50),valor,'*',st)
+                      :GUI.TextField(new UnityEngine.Rect(x+8,y+(compacto?33:40),w-16,compacto?40:50),valor,st);
         GUI.color=Color.white; return v;
     }
     void PantallaLogin(){
-        Ancla(0); Full(new Color(.04f,.04f,.05f,.55f));
-        float cx=400, cw=800, cy=modoRegistro?96:150, ch=modoRegistro?700:590;
+        Ancla(0); Full(new Color(.03f,.03f,.04f,.86f));
+        float cx=400, cw=800, cy=modoRegistro?24:150, ch=modoRegistro?852:590;
         Cristal(cx,cy,cw,ch,42);
         Lab(cx,cy+26,cw,54,"DEAD HORIZON",titulo);
         Lab(cx,cy+84,cw,34,modoRegistro?"Crear cuenta":"Inicio de sesión",new GUIStyle(centrado){fontSize=26,normal={textColor=new Color(.82f,.84f,.88f)}});
@@ -759,19 +771,19 @@ public class DeadHorizon : MonoBehaviour
         Cristal(cx+150,cy+128,500,58,29);
         if(BtnCristal(cx+158,cy+134,242,46,"Iniciar sesión",!modoRegistro,22)){modoRegistro=false;authMsg="";}
         if(BtnCristal(cx+400,cy+134,242,46,"Registrarse",modoRegistro,22)){modoRegistro=true;authMsg="";}
-        float fx=cx+110, fw=580, fy=cy+206;
+        float fx=cx+110, fw=580, fy=cy+(modoRegistro?196:206);
         if(modoRegistro){
-            fGmail=CampoCristal(fx,fy,fw,"Gmail",fGmail); fy+=104;
-            fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario); fy+=104;
-            fApodo=CampoCristal(fx,fy,fw,"Apodo",fApodo); fy+=104;
-            fPass=CampoCristal(fx,fy,fw,"Contraseña",fPass,true); fy+=104;
-            fPass2=CampoCristal(fx,fy,fw,"Verificar contraseña",fPass2,true); fy+=112;
+            fGmail=CampoCristal(fx,fy,fw,"Gmail",fGmail,false,true); fy+=88;
+            fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario,false,true); fy+=88;
+            fApodo=CampoCristal(fx,fy,fw,"Apodo",fApodo,false,true); fy+=88;
+            fPass=CampoCristal(fx,fy,fw,"Contraseña",fPass,true,true); fy+=88;
+            fPass2=CampoCristal(fx,fy,fw,"Verificar contraseña",fPass2,true,true); fy+=94;
         } else {
             fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario); fy+=118;
             fPass=CampoCristal(fx,fy,fw,"Contraseña",fPass,true); fy+=126;
         }
-        if(BtnCristal(fx,fy,fw,72,authCargando?"Conectando...":(modoRegistro?"REGISTRARSE":"INICIAR SESIÓN"),true,28)) EnviarAuth();
-        if(authMsg!="") Lab(cx+60,fy+82,cw-120,58,authMsg,new GUIStyle(centrado){fontSize=21,wordWrap=true,normal={textColor=new Color(1f,.85f,.6f)}});
+        if(BtnCristal(fx,fy,fw,modoRegistro?64:72,authCargando?"Conectando...":(modoRegistro?"REGISTRARSE":"INICIAR SESIÓN"),true,28)) EnviarAuth();
+        if(authMsg!="") Lab(cx+60,fy+(modoRegistro?72:82),cw-120,58,authMsg,new GUIStyle(centrado){fontSize=21,wordWrap=true,normal={textColor=new Color(1f,.85f,.6f)}});
     }
 
     void OnGUI()
@@ -791,7 +803,7 @@ public class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v260":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v261":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
@@ -909,10 +921,9 @@ public class DeadHorizon : MonoBehaviour
                 for(int i=0;i<modos.Length;i++)
                     if(Btn(220,190+i*108,700,84,(i==modo?"> ":"")+modos[i],i==modo?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f))) modo=i;
                 Panel(1000,190,420,380,new Color(.08f,.2f,.26f));
-                Lab(1030,205,370,44,"Mapa: "+mapas[mapa],texto);
-                for(int m=0;m<mapas.Length;m++)
-                    if(Btn(1030,255+m*58,360,50,mapas[m],m==mapa?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),19)) mapa=m;
-                Lab(1030,548,370,44,"1000 km2: LOD+frustum, sin oclusion total",textoChico);
+                Lab(1030,205,370,44,"Mapa: Mapa original",texto);
+                Lab(1030,262,370,150,"El mismo mapa de la pagina\nprincipal, recreado en Unity:\n1920 x 1920 m, Base Central,\nCentro Urbano, Aeropuerto,\nBase Militar e Industrial.",textoChico);
+                Lab(1030,430,370,90,"Unico mapa del juego Unity.\nRefugios Alpha, Bravo y Charlie\ny cofres por lugar.",textoChico);
                 if(Btn(1000,610,420,96,"INICIAR",new Color(.85f,.65f,.08f))) StartMatch();
                 break;
             case Pantalla.Inventario:
@@ -982,9 +993,9 @@ public class DeadHorizon : MonoBehaviour
                 Lab(420,280,760,180,"Eliminados: "+bajas+"\nOleada maxima: "+oleada+"\nMonedas: "+monedas+"   Oro: "+oro+"\nPersonaje: "+personajes[personaje]+"   Arma: "+armas[arma],texto);
                 break;
             case Pantalla.Mapa:
-                FondoPantalla("MAPA");
-                for(int m=0;m<mapas.Length;m++)
-                    if(Btn(520,220+m*100,560,80,(m==mapa?"> ":"")+mapas[m],m==mapa?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f))) mapa=m;
+                FondoPantalla("MAPA ORIGINAL");
+                Lab(420,200,760,300,"1920 x 1920 m · calles cada 160 m\n\nBase Central (spawn) · Refugio Alpha\nRefugio Bravo · Refugio Charlie\nCentro Urbano · Distrito Industrial\nAeropuerto · Zona Restringida\nBase Militar · Bosque Periferico\n\nCofres en refugios, hospital, tienda,\nestacion, hangares, terminal y mando.",texto);
+                if(Btn(520,560,560,96,"INICIAR EN MAPA ORIGINAL",new Color(.85f,.65f,.08f),24)) StartMatch();
                 break;
             case Pantalla.Cofres:
                 FondoPantalla("COFRES");
@@ -995,7 +1006,7 @@ public class DeadHorizon : MonoBehaviour
                 if(cargandoPartida){ Ancla(0); Full(new Color(.03f,.08f,.1f,.96f)); Lab(400,380,800,70,"CARGANDO PARTIDA...",titulo); Lab(400,460,800,44,mapas[mapa]+"  -  "+modos[modo],centrado); break; }
                 Ancla(-1);
                 Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
-                Lab(40,24,490,36,"HUD NUEVO v258  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
+                Lab(40,24,490,36,"HUD v261"+(mostrarFps?" · FPS "+Mathf.Round(fpsSuave):"")+" · "+ZonaOriginal(jugador.transform.position)+"  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
                 Rect(40,62,320,12,new Color(.15f,.15f,.15f)); Rect(40,62,320*Mathf.Clamp01(vida/100f),12,new Color(.25f,.85f,.35f));
                 Ancla(0);
                 Rect(792,442,16,4,new Color(.2f,1f,.4f)); Rect(798,436,4,16,new Color(.2f,1f,.4f));
@@ -1004,7 +1015,9 @@ public class DeadHorizon : MonoBehaviour
                 Panel(1330,100,220,220,new Color(.05f,.18f,.14f,.9f));
                 Rect(1432,200,16,16,Color.white);
                 foreach(var z in zombies){ if(z==null) continue; Vector3 d=z.transform.position-jugador.transform.position; Rect(1432+Mathf.Clamp(d.x*3,-95,95),200+Mathf.Clamp(d.z*3,-95,95),10,10,new Color(.9f,.15f,.1f)); }
-                Lab(1330,326,220,28,mapas[mapa],new GUIStyle(textoChico){alignment=TextAnchor.MiddleCenter});
+                foreach(var cf in cofresPos){ Vector3 d=cf-jugador.transform.position; if(Mathf.Abs(d.x)<32&&Mathf.Abs(d.z)<32) Rect(1436+Mathf.Clamp(d.x*3,-95,95),204+Mathf.Clamp(d.z*3,-95,95),8,8,new Color(1f,.78f,.15f)); }
+                foreach(var rf in refugiosPos){ Vector3 d=rf-jugador.transform.position; if(Mathf.Abs(d.x)<32&&Mathf.Abs(d.z)<32) Rect(1434+Mathf.Clamp(d.x*3,-95,95),202+Mathf.Clamp(d.z*3,-95,95),12,12,new Color(.3f,.9f,.5f)); }
+                Lab(1280,326,320,28,"Mapa original · "+ZonaOriginal(jugador.transform.position),new GUIStyle(textoChico){alignment=TextAnchor.MiddleCenter});
                 Panel(1040,16,440,64,new Color(.04f,.14f,.18f,.85f));
                 Lab(1060,30,410,40,"Oleada "+oleada+"   Eliminados "+bajas,texto);
                 if(Btn(1500,16,80,64,"II",new Color(.08f,.2f,.26f))) screen=Pantalla.Pausa;
