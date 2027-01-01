@@ -34,7 +34,7 @@ public class DeadHorizon : MonoBehaviour
     float vida = 100f; int municion = 30;
     bool sonido = true, calidadAlta = true, paseReclamado = false, correoReclamado = false;
     bool victoria=false; int tiendaTab=0, perfilTab=0, mapa=0; bool[] misionReclamada={false,false,false};
-    string[] mapas={"Costa Ceniza","Mapa original","Isla Delta","Nexterra"};
+    string[] mapas={"Costa Ceniza","Mapa original","Isla Delta","Nexterra","Ciudad 1000 km2"};
     float brillo=.8f, sensibilidad=.6f; int especialUsos=2;
     string aviso = "Inicia sesion para ver tu cuenta real";
     string cuentaNombre="SIN SESION", cuentaId="--", cuentaBadge=""; bool cuentaOk=false;
@@ -60,7 +60,7 @@ public class DeadHorizon : MonoBehaviour
     float spawnTimer = 0f, ruletaTimer = 0f;
     Vector2 joy; bool disparando; bool saltoTouch=false, agachadoTouch=false, cambiarTouch=false;
     GUIStyle titulo, boton, botonAmarillo, texto, textoChico, centrado;
-    Texture2D texBlanca;
+    Texture2D texBlanca; Texture2D[] bannerTex=new Texture2D[10]; string[] bannerNombres={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante"}; int bannerEquipado=-1; bool ciudadGenerada=false; GameObject ciudadObj; float disparoCd=0,recargaT=0;
     Material baseMat;
     Material Mat(Color c){ if(baseMat==null) baseMat=Resources.Load<Material>("DHUnlit"); var m=new Material(baseMat); m.color=c; return m; }
     void Pintar(GameObject g,Color c){ var r=g.GetComponent<Renderer>(); if(r) r.material=Mat(c); }
@@ -139,7 +139,7 @@ public class DeadHorizon : MonoBehaviour
 
     void Start()
     {
-        texBlanca=Tex(Color.white);
+        texBlanca=Tex(Color.white); for(int bi=0;bi<10;bi++) bannerTex[bi]=Resources.Load<Texture2D>("Banners/banner"+(bi+1).ToString("00"));
         var luz=new GameObject("Luz"); var l=luz.AddComponent<Light>();
         l.type=LightType.Directional; l.intensity=1.25f; l.shadows=LightShadows.Soft; l.shadowStrength=.55f;
         RenderSettings.fog=true; RenderSettings.fogColor=new Color(.45f,.6f,.66f); RenderSettings.fogDensity=.008f; l.color=new Color(1f,.85f,.7f);
@@ -246,7 +246,7 @@ public class DeadHorizon : MonoBehaviour
     {
         foreach(var z in zombies) Destroy(z);
         zombies.Clear(); zombieVida.Clear();
-        vida=100; municion=30; bajas=0; oleada=1; spawnTimer=0; victoria=false; especialUsos=2;
+        vida=100; municion=Armamento.Stats[arma].cargador; disparoCd=0; recargaT=0; if(mapa==4){ if(!ciudadGenerada){ciudadObj=new GameObject("GeneradorCiudad1000km"); ciudadObj.AddComponent<GeneradorCiudad1000km>(); ciudadGenerada=true;} var cz=GameObject.Find("CiudadZombie"); if(cz) cz.SetActive(true); aviso="Ciudad 1000 km2: LOD+frustum, sin oclusion runtime"; } else { var cz=GameObject.Find("CiudadZombie"); if(cz) cz.SetActive(false); } bajas=0; oleada=1; spawnTimer=0; victoria=false; especialUsos=2;
         jugador.transform.localScale=Vector3.one;
         jugador.transform.position=new Vector3(0,0,-2); camYaw=0; velY=0; agachado=false; saltando=false;
         screen=Pantalla.Partida;
@@ -288,7 +288,7 @@ public class DeadHorizon : MonoBehaviour
         if(mov.magnitude>1) mov.Normalize();
         jugador.transform.position+=mov*(agachado?3f:6f)*Time.deltaTime;
         var p=jugador.transform.position;
-        p.x=Mathf.Clamp(p.x,-34,34); p.z=Mathf.Clamp(p.z,-14,34);
+        float lim=mapa==4?15000f:34f; p.x=Mathf.Clamp(p.x,-lim,lim); p.z=Mathf.Clamp(p.z,mapa==4?-15000f:-14f,mapa==4?15000f:34f);
         if(saltando){velY-=13f*Time.deltaTime;p.y+=velY*Time.deltaTime;if(p.y<=0){p.y=0;saltando=false;velY=0;}}
         else p.y=mov.magnitude>.1f?Mathf.Abs(Mathf.Sin(Time.time*9f))*.06f:0;
         jugador.transform.position=p;
@@ -308,17 +308,17 @@ public class DeadHorizon : MonoBehaviour
             if(dir.magnitude<1.4f) vida-=8*Time.deltaTime;
         }
         if(Input.GetKeyDown(KeyCode.Tab)||cambiarTouch){cambiarTouch=false;for(int k=1;k<=armas.Length;k++){int n=(arma+k)%armas.Length;if(armasTiene[n]){arma=n;aviso=armas[n];break;}}}
-        if((Input.GetMouseButtonDown(0)||disparando) && municion>0)
+        disparoCd-=Time.deltaTime; if(recargaT>0){recargaT-=Time.deltaTime; if(recargaT<=0) municion=Armamento.Stats[arma].cargador;} if((Input.GetMouseButtonDown(0)||disparando) && municion>0 && disparoCd<=0 && recargaT<=0)
         {
             // Solo disparo si el toque no fue en joystick/botones: disparando lo pone el boton DISPARAR.
             if(disparando||Input.mousePosition.x>UnityEngine.Screen.width*.35f){
-            municion--; disparando=false;
-            int mejor=-1; float md=30;
+            municion--; disparoCd=Armamento.Stats[arma].cadencia; disparando=false;
+            int mejor=-1; float md=Armamento.Stats[arma].alcance;
             for(int i=0;i<zombies.Count;i++){ Vector3 d=zombies[i].transform.position-p; float dist=d.magnitude; float ang=Vector3.Angle(fwd,d); if(dist<md&&ang<28){md=dist;mejor=i;} }
-            if(mejor>=0){ zombieVida[mejor]-=25; if(zombieVida[mejor]<=0){ Destroy(zombies[mejor]); zombies.RemoveAt(mejor); zombieVida.RemoveAt(mejor); bajas++; if(bajas%8==0) oleada++; } }
+            if(mejor>=0){ zombieVida[mejor]-=Armamento.Stats[arma].dano*Armamento.Stats[arma].perdigones; if(zombieVida[mejor]<=0){ Destroy(zombies[mejor]); zombies.RemoveAt(mejor); zombieVida.RemoveAt(mejor); bajas++; if(bajas%8==0) oleada++; } }
             }
         }
-        if(Input.GetKeyDown(KeyCode.R)) municion=30;
+        if(Input.GetKeyDown(KeyCode.R)&&recargaT<=0) recargaT=Armamento.Stats[arma].recarga;
         if(vida<=0){ victoria=false; screen=Pantalla.Fin; }
         if(bajas>=24){ victoria=true; monedas+=300; screen=Pantalla.Fin; }
     }
@@ -463,7 +463,7 @@ public class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v254":"ARMAS");
                 // Personaje a la izquierda con arma equipada (estructura de referencia, arte propio)
                 Panel(36,150,330,560,new Color(.07,.18,.22,.96f));
                 Rect(146,190,110,110,paleta[personaje,2]); Rect(146,190,110,34,paleta[personaje,1]);
@@ -475,8 +475,15 @@ public class DeadHorizon : MonoBehaviour
                 Lab(36,656,330,34,personajes[personaje]+"  ·  "+armas[arma],centrado);
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(400+tb*370,150,340,56,tabs[tb],tb==tiendaTab?new Color(.85f,.55f,.1f):new Color(.12f,.3f,.38f),21)) tiendaTab=tb;
+                    if(tiendaTab==1){
+                        for(int it=0;it<10;it++){ float x=400+(it%3)*380, yy=225+(it/3)*168; int pr=500+it*100;
+                            Panel(x,yy,350,150,it==bannerEquipado?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f));
+                            if(bannerTex[it]!=null) GUI.DrawTexture(new UnityEngine.Rect(x+15,yy+10,320,88),bannerTex[it]);
+                            Lab(x,yy+100,350,28,bannerNombres[it]+" 736x259",new GUIStyle(centrado){fontSize=18});
+                            if(Btn(x+65,yy+128,220,34,it==bannerEquipado?"EQUIPADO":"● "+pr+" EQUIPAR",new Color(.95f,.68f,.08f),16)){ if(monedas>=pr||it==bannerEquipado){bannerEquipado=it;aviso=bannerNombres[it]+" equipado";} else aviso="Te faltan monedas"; } }
+                        break; }
                     if(tiendaTab>0){
-                        string[,] items=tiendaTab==1?new[,]{{"pin01","Noche Sumergida","150","Raro"},{"pin02","Pulso Carmesi","180","Raro"},{"pin03","Sombra Carmesi","200","Epico"}}:new[,]{{"nv","Mira nocturna 3x","350","Epico"},{"sup","Silenciador universal","250","Raro"},{"municion","Municion","80","Comun"}};
+                        string[,] items=new[,]{{"nv","Mira nocturna 3x","350","Epico"},{"sup","Silenciador universal","250","Raro"},{"municion","Municion","80","Comun"}};
                         for(int it=0;it<3;it++){ float x=400+it*380; Panel(x,250,350,390,new Color(.08f,.2f,.26f)); Rect(x+95,300,160,130,tiendaTab==1?new Color(.65f,.15f,.35f):new Color(.2f,.5f,.3f)); Lab(x,455,350,40,items[it,1],centrado); Lab(x,500,350,32,items[it,3],centrado);
                         if(Btn(x+45,552,260,58,"● "+items[it,2]+" COMPRAR",new Color(.95f,.68f,.08f),19)){ if(!cuentaOk){aviso="Inicia sesion para comprar";AbrirLogin();} else {
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -491,7 +498,7 @@ public class DeadHorizon : MonoBehaviour
                     Color rc=rarezas[i]=="Legendaria"?new Color(.95f,.62f,.08f):rarezas[i]=="Epica"?new Color(.55f,.25f,.8f):rarezas[i]=="Rara"?new Color(.15f,.45f,.85f):new Color(.35f,.45f,.4f);
                     Panel(x,yy,350,150,new Color(.08f,.2f,.26f)); Rect(x,yy,350,10,rc);
                     Rect(x+70,yy+42,190,18,new Color(.1f,.1f,.12f)); Rect(x+205,yy+60,20,42,new Color(.1f,.1f,.12f)); Rect(x+45,yy+48,42,28,new Color(.35f,.2f,.1f));
-                    Lab(x+16,yy+18,318,32,armas[i]+"  ·  "+rarezas[i],new GUIStyle(centrado){fontSize=20});
+                    Lab(x+16,yy+14,318,28,armas[i]+"  ·  "+rarezas[i],new GUIStyle(centrado){fontSize=20}); Lab(x+10,yy+76,330,26,"DMG "+Armamento.Stats[i].dano+"x"+Armamento.Stats[i].perdigones+"  MAG "+Armamento.Stats[i].cargador+"  ALC "+Armamento.Stats[i].alcance+"m",new GUIStyle(centrado){fontSize=16});
                     string t=armasTiene[i]?(i==arma?"EQUIPADA":"EQUIPAR"):"● "+precio+" COMPRAR";
                     if(Btn(x+45,yy+104,260,40,t,i==arma?new Color(.2f,.55f,.25f):new Color(.95f,.68f,.08f),18))
                     {
@@ -584,11 +591,11 @@ public class DeadHorizon : MonoBehaviour
                 FondoPantalla("SALA Y MODO");
                 for(int i=0;i<modos.Length;i++)
                     if(Btn(220,190+i*108,700,84,(i==modo?"> ":"")+modos[i],i==modo?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f))) modo=i;
-                Panel(1000,210,420,240,new Color(.08f,.2f,.26f));
+                Panel(1000,190,420,390,new Color(.08f,.2f,.26f));
                 Lab(1030,240,370,60,"Mapa: "+mapas[mapa],texto);
                 for(int m=0;m<mapas.Length;m++)
                     if(Btn(1030,300+m*62,360,52,mapas[m],m==mapa?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),19)) mapa=m;
-                Lab(1030,560,370,60,"Zombies, loot y cofres\nSalas de 8 jugadores",textoChico);
+                Lab(1030,560,370,60,"Ciudad 1000 km2: LOD+frustum\nsin oclusion runtime",textoChico);
                 if(Btn(1000,500,420,96,"INICIAR",new Color(.85f,.65f,.08f))) StartMatch();
                 break;
             case Pantalla.Inventario:
@@ -635,7 +642,7 @@ public class DeadHorizon : MonoBehaviour
                 { oro+=50; correoReclamado=true; aviso="50 de oro reclamado"; }
                 break;
             case Pantalla.Partida:
-                // Minimapa arriba izquierda
+                Lab(300,16,500,34,"HUD NUEVO v254",new GUIStyle(centrado){fontSize=20}); // Minimapa arriba izquierda
                 Panel(20,16,230,230,new Color(.05f,.18f,.14f,.92f));
                 Rect(128,124,14,14,Color.white);
                 foreach(var z in zombies){ if(z==null) continue; Vector3 d=z.transform.position-jugador.transform.position; Rect(128+Mathf.Clamp(d.x*3,-100,100),124-Mathf.Clamp(d.z*3,-100,100),10,10,new Color(.9f,.15f,.1f)); }
@@ -656,7 +663,7 @@ public class DeadHorizon : MonoBehaviour
                 Lab(580,820,220,34,"HP "+Mathf.Ceil(vida)+"  EP 100",texto);
                 Rect(580,856,440,13,new Color(.15f,.15f,.15f)); Rect(580,856,440*Mathf.Clamp01(vida/100f),13,new Color(.25f,.85f,.35f)); Rect(580,844,440,8,new Color(.2f,.6f,1f));
                 Panel(1180,716,380,80,new Color(.04f,.14f,.18f,.88f));
-                Lab(1200,728,340,34,armas[arma],centrado); Lab(1200,760,340,30,municion+" / 30",centrado);
+                Lab(1200,728,340,34,armas[arma],centrado); Lab(1200,760,340,30,(recargaT>0?"RECARGANDO":municion+" / "+Armamento.Stats[arma].cargador),centrado);
                 // Joystick analogico abajo izquierda (mouse/tactil sobre el circulo)
                 Panel(50,610,240,240,new Color(.04f,.14f,.18f,.55f));
                 Rect(150,710,40,40,new Color(1,1,1,.35f));
@@ -669,7 +676,7 @@ public class DeadHorizon : MonoBehaviour
                     if(d.magnitude<150) joy=Vector2.ClampMagnitude(new Vector2(d.x/90f,-d.y/90f),1f);
                 }
                 if(Btn(1040,470,180,92,"ESPECIAL\n"+especialUsos,new Color(.45f,.25f,.6f,.95f),19)&&especialUsos>0){especialUsos--; if(especial==0)vida=Mathf.Min(100,vida+40); else if(especial==2)vida=Mathf.Min(100,vida+25); else {for(int zi=zombies.Count-1;zi>=0;zi--){Destroy(zombies[zi]);bajas++;} zombies.Clear();zombieVida.Clear();}}
-                if(Btn(1240,470,150,92,"RECARGAR",new Color(.08f,.2f,.26f,.9f),18)) municion=30;
+                if(Btn(1240,470,150,92,"RECARGAR",new Color(.08f,.2f,.26f,.9f),18)&&recargaT<=0) recargaT=Armamento.Stats[arma].recarga;
                 if(Btn(1410,470,150,92,"CAMBIAR\nARMA",new Color(.08f,.2f,.26f,.9f),18)) cambiarTouch=true;
                 if(Btn(880,580,140,92,"APUNTAR",new Color(.08f,.2f,.26f,.9f),18)) camYaw+=25f;
                 if(Btn(1040,580,150,92,"SALTAR",new Color(.08f,.2f,.26f,.9f),19)) saltoTouch=true;

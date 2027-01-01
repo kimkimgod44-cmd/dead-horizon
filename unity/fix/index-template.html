@@ -76,7 +76,7 @@ document.querySelector('#devBtn').onclick=()=>doLogin(true);
 document.querySelector('#closeBtn').onclick=()=>document.querySelector('#login').style.display='none';
 async function blobUrl(name,parts,type){
   let b64='';
-  for(let i=0;i<parts;i++){const r=await fetch(`Build/${name}.gz.b64.${String(i).padStart(2,'0')}.txt?v=253`,{cache:'no-store'});if(!r.ok)throw new Error(name+' parte '+i);b64+=(await r.text()).trim()}
+  for(let i=0;i<parts;i++){const r=await fetch(`Build/${name}.gz.b64.${String(i).padStart(2,'0')}.txt?v=254`,{cache:'no-store'});if(!r.ok)throw new Error(name+' parte '+i);b64+=(await r.text()).trim()}
   const bin=atob(b64);const bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -86,9 +86,9 @@ async function blobUrl(name,parts,type){
 (async()=>{
   try{
     const [dataUrl,codeUrl]=await Promise.all([blobUrl('webgl-build.data',DATA_PARTS,'application/octet-stream'),blobUrl('webgl-build.wasm',WASM_PARTS,'application/wasm')]);
-    const s=document.createElement('script');s.src='Build/webgl-build.loader.js?v=253';
+    const s=document.createElement('script');s.src='Build/webgl-build.loader.js?v=254';
     s.onload=()=>{
-      createUnityInstance(document.querySelector('#unity-canvas'),{dataUrl,frameworkUrl:'Build/webgl-build.framework.js?v=253',codeUrl,streamingAssetsUrl:'StreamingAssets',companyName:'Dead Horizon',productName:'Dead Horizon',productVersion:'253'},
+      createUnityInstance(document.querySelector('#unity-canvas'),{dataUrl,frameworkUrl:'Build/webgl-build.framework.js?v=254',codeUrl,streamingAssetsUrl:'StreamingAssets',companyName:'Dead Horizon',productName:'Dead Horizon',productVersion:'253'},
       p=>{document.querySelector('#msg').textContent='Cargando Dead Horizon Unity… '+Math.round(p*100)+'%'})
       .then(inst=>{unityInstance=inst;document.querySelector('#msg').remove();requestAccount();if(!token())openLogin()})
       .catch(e=>{document.querySelector('#msg').textContent='Error: '+e});
