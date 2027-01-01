@@ -3,7 +3,7 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>
     /// Construye toda la interfaz por código (sin prefabs ni escenas de UI).
