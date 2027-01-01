@@ -10,7 +10,7 @@ using UnityEngine.Networking;
 // Todos los botones funcionales; sin banners de imagen ni eventos.
 public class DeadHorizon : MonoBehaviour
 {
-    enum Pantalla { Lobby, Tienda, Ruleta, Pase, Misiones, Perfil, Amigos, Armas, Personaje, Sala, Inventario, Preset, Especial, Ajustes, Correo, Partida, Pausa, Fin }
+    enum Pantalla { Lobby, Tienda, Ruleta, Pase, Misiones, Perfil, Amigos, Armas, Personaje, Sala, Inventario, Preset, Especial, Ajustes, Correo, Partida, Pausa, Fin, Clan, Logros, Ranking, Rango, Estadisticas, Mapa, Cofres }
     Pantalla screen = Pantalla.Lobby;
     string[] personajes = { "Leo", "Kai", "Aria", "Elfa" };
     // ropa, pelo, piel, acento
@@ -32,7 +32,7 @@ public class DeadHorizon : MonoBehaviour
     int monedas = 0, oro = 0, nivel = 1, bajas = 0, oleada = 1, paseNivel = 1;
     float vida = 100f; int municion = 30; float cooldown = 0f, recargaT = 0f;
     bool sonido = true, calidadAlta = true, paseReclamado = false, correoReclamado = false;
-    bool victoria=false; int tiendaTab=0, perfilTab=0, mapa=0; bool[] misionReclamada={false,false,false};
+    bool victoria=false; string clanNombre=""; bool logroReclamado=false; int tiendaTab=0, perfilTab=0, mapa=0; bool[] misionReclamada={false,false,false};
     string[] mapas={"Costa Ceniza","Mapa original","Isla Delta","Nexterra","Ciudad 1000 km2"};
     float brillo=.8f, sensibilidad=.6f; int especialUsos=2;
     string aviso = "";
@@ -519,8 +519,7 @@ public class DeadHorizon : MonoBehaviour
         Rect(20,14,50,50,paleta[personaje,2]);
         Rect(20,14,50,16,paleta[personaje,1]);
         Rect(32,38,7,7,Color.black); Rect(51,38,7,7,Color.black);
-        Lab(82,10,250,30,nombreCuenta.ToUpper()+"  NV."+nivel,new GUIStyle(texto){fontStyle=FontStyle.Bold});
-        Lab(82,40,250,26,estadoCuenta,textoChico);
+        Lab(82,6,300,28,nombreCuenta.ToUpper()+"  NV."+nivel,new GUIStyle(texto){fontStyle=FontStyle.Bold}); Lab(82,36,300,24,estadoCuenta+(bannerEquipado>=0?" · "+bannerNombres[bannerEquipado]:""),textoChico);
         Ancla(0);
         // monedas y oro centro
         Panel(560,14,230,50,new Color(.06f,.1f,.12f,.9f));
@@ -561,7 +560,15 @@ public class DeadHorizon : MonoBehaviour
         if(BtnIcono(24,y,252,66,"P","PASE",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Pase; y+=78;
         if(BtnIcono(24,y,252,66,"=","MISIONES",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Misiones; y+=78;
         if(BtnIcono(24,y,252,66,"@","PERFIL",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Perfil; y+=78;
-        if(BtnIcono(24,y,252,66,"+","AMIGOS",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Amigos;
+        if(BtnIcono(24,y,252,66,"+","AMIGOS",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Amigos; y+=78;
+        if(BtnIcono(24,y,252,58,"C","CLAN",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Clan; y+=68;
+        if(BtnIcono(24,y,252,58,"★","LOGROS",new Color(.08f,.2f,.24f,.94f))) screen=Pantalla.Logros;
+        // fila extra estilo FF: ranking/rango/estadisticas/mapa/cofres
+        if(Btn(300,724,150,58,"RANKING",new Color(.08f,.2f,.26f,.94f),17)) screen=Pantalla.Ranking;
+        if(Btn(462,724,130,58,"RANGO",new Color(.08f,.2f,.26f,.94f),17)) screen=Pantalla.Rango;
+        if(Btn(604,724,190,58,"ESTADISTICAS",new Color(.08f,.2f,.26f,.94f),17)) screen=Pantalla.Estadisticas;
+        if(Btn(806,724,130,58,"MAPA",new Color(.08f,.2f,.26f,.94f),17)) screen=Pantalla.Mapa;
+        if(Btn(948,724,130,58,"COFRES",new Color(.55f,.4f,.1f,.95f),17)) screen=Pantalla.Cofres;
         Ancla(1);
         // columna amigos derecha
         string[] amigos={"Kary305","Yuki-test","Yuki2Muse","Invitar"};
@@ -623,7 +630,7 @@ public class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v255":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v256":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
@@ -638,7 +645,7 @@ public class DeadHorizon : MonoBehaviour
                                 else if(monedas>=pr){monedas-=pr;bannerEquipado=it;aviso="Compraste y equipaste "+bannerNombres[it];}
                                 else aviso="Te faltan monedas"; } }
                         break; }
-                    if(tiendaTab>0){ string[] items=new[]{"Mochila reforzada","Chaleco","Botiquin x3"};
+                    if(tiendaTab==2){ string[] items=new[]{"Mochila reforzada","Chaleco","Botiquin x3"};
                         for(int it=0;it<3;it++){ float x=180+it*450; Panel(x,280,400,300,new Color(.08f,.2f,.26f)); Rect(x+130,320,140,110,new Color(.2f,.5f,.3f)); Lab(x,470,400,40,items[it],centrado);
                         if(Btn(x+70,525,260,52,(500+it*250)+" monedas",new Color(.85f,.55f,.1f),20)){int pr=500+it*250; if(monedas>=pr){monedas-=pr;aviso="Compraste "+items[it];}else aviso="Te faltan monedas";} }
                         break; } }
@@ -784,10 +791,43 @@ public class DeadHorizon : MonoBehaviour
                 if(Btn(590,550,420,80,correoReclamado?"RECLAMADO":"RECLAMAR 50 ORO",new Color(.85f,.55f,.1f)) && !correoReclamado)
                 { oro+=50; correoReclamado=true; aviso="50 de oro reclamado"; }
                 break;
+            case Pantalla.Clan:
+                FondoPantalla("CLAN");
+                Lab(420,260,760,50,clanNombre==""?"Sin clan todavia":"Clan: "+clanNombre,centrado);
+                if(Btn(520,380,560,84,"CREAR CLAN DEAD HORIZON",new Color(.15f,.5f,.3f))){clanNombre="Dead Horizon";aviso="Clan creado: Dead Horizon";}
+                if(Btn(520,500,560,84,"UNIRSE A CLAN",new Color(.08f,.2f,.26f))){clanNombre="Dead Horizon";aviso="Te uniste al clan Dead Horizon";}
+                break;
+            case Pantalla.Logros:
+                FondoPantalla("LOGROS");
+                Lab(420,280,760,120,"Primer zombie: "+(bajas>0?"completado":"pendiente")+"\nOleada 3: "+(oleada>=3?"completado":"pendiente")+"\n24 eliminados: "+(bajas>=24?"completado":"pendiente"),texto);
+                if(Btn(560,520,480,84,logroReclamado?"RECLAMADO":"RECLAMAR 100 MONEDAS",new Color(.85f,.55f,.1f))&&!logroReclamado&&bajas>0){logroReclamado=true;monedas+=100;aviso="+100 monedas de logros";}
+                break;
+            case Pantalla.Ranking:
+                FondoPantalla("RANKING");
+                Lab(420,280,760,160,nombreCuenta+"  -  "+bajas+" eliminados\nKary305  -  sin datos\nYuki-test  -  sin datos\nYuki2Muse  -  sin datos",texto);
+                break;
+            case Pantalla.Rango:
+                FondoPantalla("RANGO");
+                Lab(420,300,760,120,"Nivel "+nivel+"\nRango actual segun tu nivel real de cuenta",centrado);
+                break;
+            case Pantalla.Estadisticas:
+                FondoPantalla("ESTADISTICAS");
+                Lab(420,280,760,180,"Eliminados: "+bajas+"\nOleada maxima: "+oleada+"\nMonedas: "+monedas+"   Oro: "+oro+"\nPersonaje: "+personajes[personaje]+"   Arma: "+armas[arma],texto);
+                break;
+            case Pantalla.Mapa:
+                FondoPantalla("MAPA");
+                for(int m=0;m<mapas.Length;m++)
+                    if(Btn(520,220+m*100,560,80,(m==mapa?"> ":"")+mapas[m],m==mapa?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f))) mapa=m;
+                break;
+            case Pantalla.Cofres:
+                FondoPantalla("COFRES");
+                Lab(420,280,760,60,"Cofre misterioso: 200 monedas",centrado);
+                if(Btn(520,420,560,96,"ABRIR COFRE",new Color(.85f,.55f,.1f))){ if(monedas>=200){monedas-=200;int pr=100+Random.Range(0,5)*100;monedas+=pr;aviso="Cofre abierto: +"+pr+" monedas";} else aviso="Te faltan monedas"; }
+                break;
             case Pantalla.Partida:
                 Ancla(-1);
                 Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
-                Lab(40,24,490,36,"HUD NUEVO v255  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
+                Lab(40,24,490,36,"HUD NUEVO v256  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
                 Rect(40,62,320,12,new Color(.15f,.15f,.15f)); Rect(40,62,320*Mathf.Clamp01(vida/100f),12,new Color(.25f,.85f,.35f));
                 Ancla(0);
                 Rect(792,442,16,4,new Color(.2f,1f,.4f)); Rect(798,436,4,16,new Color(.2f,1f,.4f));
