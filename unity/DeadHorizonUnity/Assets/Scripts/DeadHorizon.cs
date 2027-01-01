@@ -9,8 +9,10 @@ public class DeadHorizon : MonoBehaviour {
 #if UNITY_WEBGL && !UNITY_EDITOR
  [DllImport("__Internal")] static extern void DH_PlayMusic(int i);
  [DllImport("__Internal")] static extern void DH_ShowLogin();
+ [DllImport("__Internal")] static extern void DH_ShowLobby(string json);
+ [DllImport("__Internal")] static extern void DH_SetFps(float f);
 #endif
- public const string Version="v268-nuevo";
+ public const string Version="v269-lobby";
  enum State{Intro,Lobby,Play,Pause,Dead}
  State state=State.Intro; float stateT=0, fps=0, fpsT=0; int fpsN=0;
  Camera cam; Light sun, flash, muzzle; Transform player, camTarget;
@@ -20,7 +22,7 @@ public class DeadHorizon : MonoBehaviour {
  int ammo=30,reserve=120,wave=0,kills=0,loot=0,keys=0,bandages=1,food=0,water=0,fuel=1;
  float fireCd=0,reloadT=0,noise=0,genFuel=60,barricadeHp=100,dayT=.72f; bool raining=false,genOn=true;
  string nick="",playerId="",msg=""; long coins=-1,gold=-1; int level=0; bool logged=false;
- string panel=""; Vector2 scroll; int song=0;
+ string panel=""; Vector2 scroll; int song=0; string character="Leo"; bool lobbyCamMove=true;
  List<Zombie> zombies=new List<Zombie>(); List<Pickup> pickups=new List<Pickup>();
  List<Transform> collidersHint=new List<Transform>();
  Vector2 joy; bool joyActive; int joyId=-1,lookId=-1; Vector2 lookLast;
@@ -122,6 +124,19 @@ public class DeadHorizon : MonoBehaviour {
    else { Cyl("Tronco",new Vector3(x,1.6f,z),new Vector3(.5f,3.2f,.5f),trunkM);
     Sph("Copa",new Vector3(x,4.4f,z),new Vector3(3.4f,3.8f,3.4f),leafM); Sph("Copa2",new Vector3(x+1,3.6f,z+.6f),new Vector3(2.4f,2.6f,2.4f),leafM); } }
   BuildBase(crateM,pipeM); SpawnPickups();
+  // escenario del lobby: personaje grande centro, ciudad cerca, nada vacio
+  var platM=Mat(new Color(.22f,.2f,.24f),.35f,.7f,null,95);
+  Cyl("PlataformaLobby",new Vector3(0,.12f,6),new Vector3(7,.24f,7),platM,null,false);
+  var ringM=Mat(new Color(1,.45f,.08f),.25f,.2f,new Color(2.2f,.8f,.15f),96);
+  Cyl("AnilloLobby",new Vector3(0,.27f,6),new Vector3(7.3f,.06f,7.3f),ringM,null,false);
+  Box("ArcoIzq",new Vector3(-4.6f,3.4f,11),new Vector3(.55f,6.8f,.55f),pipeM,null,false);
+  Box("ArcoDer",new Vector3(4.6f,3.4f,11),new Vector3(.55f,6.8f,.55f),pipeM,null,false);
+  Box("ArcoNeon",new Vector3(0,6.9f,11),new Vector3(9.8f,.55f,.55f),ringM,null,false);
+  Box("CajaLobby",new Vector3(-3.4f,.65f,9.5f),new Vector3(1.3f,1.3f,1.3f),crateM,null,false,18);
+  Box("CajaLobby",new Vector3(3.6f,.65f,9.2f),new Vector3(1.3f,1.3f,1.3f),crateM,null,false,-14);
+  Cyl("BarrilLobby",new Vector3(4.4f,.65f,7.6f),new Vector3(.95f,1.3f,.95f),barrelM,null,false);
+  BuildCar(new Vector3(-7.5f,0,13),24,new Color(.75f,.08f,.1f));
+  BuildCar(new Vector3(8f,0,14),-18,new Color(.1f,.25f,.7f));
   // lluvia
   var rg=new GameObject("Lluvia"); var ps=rg.AddComponent<ParticleSystem>(); var main=ps.main;
   main.maxParticles=900; main.startLifetime=.7f; main.startSpeed=22; main.startSize=.05f; main.startColor=new Color(.7f,.8f,1,.55f);
@@ -234,7 +249,7 @@ public class DeadHorizon : MonoBehaviour {
   for(int i=0;i<n;i++)data[i]=Mathf.Clamp(fn(i/(float)rate),-1,1)*.8f;
   var c=AudioClip.Create("synth",n,1,rate,false); c.SetData(data,0); return c; }
  IEnumerator LoadBanners(){ for(int i=0;i<Banners.Length;i++){
-   string url="../assets/banners/img"+(i+1).ToString("00")+".webp";
+   string url="../assets/banners/img"+(i+1).ToString("00")+(i<19?".webp":".jpg");
    using(var req=UnityWebRequestTexture.GetTexture(url)){ yield return req.SendWebRequest();
     if(req.result==UnityWebRequest.Result.Success) bannerTex[i]=DownloadHandlerTexture.GetContent(req); } } }
  // llamado desde login HTML (SendMessage). JSON simple sin contrasena.
@@ -242,14 +257,38 @@ public class DeadHorizon : MonoBehaviour {
   nick=JsonStr(json,"nick"); if(nick=="")nick=JsonStr(json,"username");
   playerId=JsonStr(json,"playerId"); if(playerId=="")playerId=JsonStr(json,"id");
   coins=JsonLong(json,"coins"); gold=JsonLong(json,"gold"); level=(int)JsonLong(json,"level");
-  msg="Sesión iniciada: "+nick+" "+playerId; if(state==State.Intro)state=State.Lobby; }
+  msg="Sesión iniciada: "+nick+" "+playerId; state=State.Lobby;
+#if UNITY_WEBGL && !UNITY_EDITOR
+  DH_ShowLobby(json);
+#endif
+ }
  public void OnGuest(string _){ logged=false; nick="Revisión"; playerId="sin cuenta"; coins=-1; gold=-1;
-  msg="Modo revisión sin cuenta: sin saldo ni progreso guardado."; state=State.Lobby; }
+  msg="Modo revisión sin cuenta: sin saldo ni progreso guardado."; state=State.Lobby;
+#if UNITY_WEBGL && !UNITY_EDITOR
+  DH_ShowLobby("");
+#endif
+ }
  string JsonStr(string j,string k){ int i=j.IndexOf("\""+k+"\""); if(i<0)return ""; i=j.IndexOf(':',i); if(i<0)return "";
   i=j.IndexOf('"',i); if(i<0)return ""; int e=j.IndexOf('"',i+1); return e<0?"":j.Substring(i+1,e-i-1); }
  long JsonLong(string j,string k){ int i=j.IndexOf("\""+k+"\""); if(i<0)return -1; i=j.IndexOf(':',i); if(i<0)return -1;
   int s=i+1; while(s<j.Length&&!(char.IsDigit(j[s])||j[s]=='-'))s++; int e=s; if(e<j.Length&&j[e]=='-')e++;
   while(e<j.Length&&char.IsDigit(j[e]))e++; long v; return long.TryParse(j.Substring(s,e-s),out v)?v:-1; }
+ public void OnStartMatch(string ch){ if(ch!="")OnCharacter(ch); if(state==State.Lobby)StartMatch(); }
+ public void OnLobbyCam(string v){ lobbyCamMove=v!="0"; }
+ public void OnCharacter(string ch){ character=ch;
+  Color skin=new Color(.92f,.68f,.5f),hair=new Color(.16f,.1f,.07f),jacket=new Color(.05f,.55f,.6f);
+  if(ch=="Kai"){skin=new Color(.79f,.54f,.37f);hair=new Color(.06f,.06f,.06f);jacket=new Color(.9f,.29f,.03f);}
+  if(ch=="Aria"){skin=new Color(.95f,.77f,.61f);hair=new Color(.48f,.16f,.29f);jacket=new Color(.69f,.19f,.38f);}
+  if(ch=="Elfa"){skin=new Color(.96f,.84f,.72f);hair=new Color(.85f,.7f,.35f);jacket=new Color(.18f,.49f,.31f);}
+  if(player)foreach(var r in player.GetComponentsInChildren<Renderer>()){
+   if(r.gameObject.name=="Cabeza"||r.gameObject.name=="Mano")r.material.color=skin;
+   else if(r.gameObject.name=="Pelo")r.material.color=hair;
+   else if(r.gameObject.name=="Torso"||r.gameObject.name=="BrazoM")r.material.color=jacket; } }
+ void ReturnLobby(){ state=State.Lobby; panel="";
+#if UNITY_WEBGL && !UNITY_EDITOR
+  DH_ShowLobby("");
+#endif
+ }
  void StartMatch(){ state=State.Play; panel=""; hp=100;stam=100;hunger=100;thirst=100;infect=0;bleed=0;
   ammo=30;reserve=Mathf.Max(reserve,120);wave=0;kills=0; player.position=new Vector3(0,0,6);
   foreach(var z in zombies)if(z.root)Destroy(z.root.gameObject); zombies.Clear(); NextWave();
@@ -259,7 +298,11 @@ public class DeadHorizon : MonoBehaviour {
    SpawnZombie(new Vector3(Mathf.Sin(ang)*r,0,Mathf.Cos(ang)*r),wave>=2&&i%4==0); }
   msg="Oleada "+wave+" — "+n+" zombies"; }
  void Update(){ float dt=Time.deltaTime; stateT+=dt;
-  fpsT+=dt;fpsN++; if(fpsT>=.5f){fps=fpsN/fpsT;fpsT=0;fpsN=0;}
+  fpsT+=dt;fpsN++; if(fpsT>=.5f){fps=fpsN/fpsT;fpsT=0;fpsN=0;
+#if UNITY_WEBGL && !UNITY_EDITOR
+  DH_SetFps(fps);
+#endif
+ }
   // resolucion dinamica suave (graficos primero, 10-20 FPS aceptables)
   if(fps>0&&fps<12&&cam)cam.rect=new Rect(0,0,1,1);
   dayT=(dayT+dt/420f)%1f; float sunAng=Mathf.Lerp(8,64,Mathf.Sin(dayT*Mathf.PI));
@@ -269,7 +312,9 @@ public class DeadHorizon : MonoBehaviour {
   RenderSettings.fogColor=cam.backgroundColor; RenderSettings.fogDensity=raining?.014f:.0075f;
   if(rainPs){ var em=rainPs.emission; em.rateOverTime=raining?650:0; rainPs.transform.position=player.position+Vector3.up*26; }
   if(state==State.Intro){ OrbitCam(dt,true); if(stateT>3.2f){state=State.Lobby;stateT=0;} return; }
-  if(state==State.Lobby){ OrbitCam(dt,true); AnimateHumanoid(anim,dt,0); return; }
+  if(state==State.Lobby){ OrbitCam(dt,true); AnimateHumanoid(anim,dt,0);
+  if(anim!=null&&anim.body)anim.body.localPosition=new Vector3(0,Mathf.Sin(stateT*1.8f)*.02f,0); // idle respiracion
+  player.rotation=Quaternion.Slerp(player.rotation,Quaternion.Euler(0,180,0),2*dt); return; }
   if(state!=State.Play){ OrbitCam(dt,false); return; }
   // entrada
   Vector2 move=joy;
@@ -309,7 +354,7 @@ public class DeadHorizon : MonoBehaviour {
   if(a.legL)a.legL.localRotation=Quaternion.Euler(s,0,0); if(a.legR)a.legR.localRotation=Quaternion.Euler(-s,0,0);
   if(a.body)a.body.localPosition=new Vector3(0,Mathf.Abs(Mathf.Sin(a.phase))*.06f*moveAmt,0); }
  void OrbitCam(float dt,bool lobby){
-  float ty=lobby?stateT*14f:yaw, tp=lobby?16f:pitch, td=lobby?6.2f:camDist;
+  float ty=lobby?(lobbyCamMove?Mathf.Sin(stateT*.35f)*16f:0f):yaw, tp=lobby?13f:pitch, td=lobby?6.4f:camDist;
   Vector3 target=player.position+Vector3.up*1.65f;
   Quaternion q=Quaternion.Euler(tp,ty,0);
   Vector3 pos=target-q*Vector3.forward*td+Vector3.up*.6f;
@@ -387,7 +432,7 @@ public class DeadHorizon : MonoBehaviour {
   GUI.color=c; GUI.DrawTexture(new Rect(x,y,w*Mathf.Clamp01(v/100f),16),Texture2D.whiteTexture); GUI.color=Color.white;
   GUI.Label(new Rect(x+6,y-2,w,20),label,stSmall); }
  void OnGUI(){ Styles(); float W=Screen.width,H=Screen.height;
-  GUI.Label(new Rect(W-230,12,218,30),Version+" · "+fps.ToString("0")+" FPS",stSmall);
+  if(state==State.Play)GUI.Label(new Rect(W-230,12,218,30),Version+" · "+fps.ToString("0")+" FPS",stSmall);
   if(state==State.Intro){ GUI.color=new Color(.05f,.02f,.02f,Mathf.Clamp01(stateT)); GUI.DrawTexture(new Rect(0,0,W,H),Texture2D.whiteTexture); GUI.color=Color.white;
    var bio=new GUIStyle(stTitle){fontSize=(int)(H*.34f)}; bio.normal.textColor=new Color(1,.22f,.12f);
    GUI.Label(new Rect(0,H*.12f,W,H*.42f),"☣",bio);
@@ -396,17 +441,17 @@ public class DeadHorizon : MonoBehaviour {
    float p=Mathf.Clamp01(stateT/3.2f); GUI.color=new Color(1,.25f,.12f);
    GUI.DrawTexture(new Rect(W*.22f,H*.82f,W*.56f*p,4),Texture2D.whiteTexture); GUI.color=Color.white; return; }
   if(msg!="")GUI.Label(new Rect(W*.18f,H-46,W*.64f,34),msg,stTxt);
-  if(state==State.Lobby){ DrawLobby(W,H); return; }
+  if(state==State.Lobby){ return; } // lobby HTML profesional sobre la ciudad 3D
   if(state==State.Play||state==State.Pause||state==State.Dead)DrawHUD(W,H);
   if(state==State.Pause){ GUI.Box(new Rect(W*.34f,H*.3f,W*.32f,H*.4f),"",stPanel);
    GUI.Label(new Rect(W*.36f,H*.33f,W*.28f,50),"PAUSA",stTitle);
    if(GUI.Button(new Rect(W*.4f,H*.46f,W*.2f,56),"SEGUIR",stBtnBig))state=State.Play;
-   if(GUI.Button(new Rect(W*.4f,H*.56f,W*.2f,50),"LOBBY",stBtn))state=State.Lobby; }
+   if(GUI.Button(new Rect(W*.4f,H*.56f,W*.2f,50),"LOBBY",stBtn))ReturnLobby(); }
   if(state==State.Dead){ GUI.Box(new Rect(W*.3f,H*.28f,W*.4f,H*.44f),"",stPanel);
    GUI.Label(new Rect(W*.32f,H*.31f,W*.36f,60),"HAS MUERTO",stTitle);
    GUI.Label(new Rect(W*.34f,H*.43f,W*.32f,60),"Oleada "+wave+" · Eliminados "+kills,stTxt);
    if(GUI.Button(new Rect(W*.4f,H*.55f,W*.2f,56),"REINTENTAR",stBtnBig))StartMatch();
-   if(GUI.Button(new Rect(W*.4f,H*.64f,W*.2f,48),"LOBBY",stBtn))state=State.Lobby; }
+   if(GUI.Button(new Rect(W*.4f,H*.64f,W*.2f,48),"LOBBY",stBtn))ReturnLobby(); }
  }
  void DrawLobby(float W,float H){
   GUI.Label(new Rect(24,18,W*.5f,64),"DEAD HORIZON",stTitle);
