@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>Partes móviles de un personaje construido con primitivas.</summary>
     public class HumanoidVisual
@@ -70,7 +70,7 @@ namespace DeadHorizon
             var renderer = go.GetComponent<Renderer>();
             renderer.sharedMaterial = Mat(color, emission);
             renderer.shadowCastingMode = ShadowCastingMode.On;
-            renderer.receiveShadow = true;
+            renderer.receiveShadows = true;
             if (!keepCollider)
             {
                 var collider = go.GetComponent<Collider>();
