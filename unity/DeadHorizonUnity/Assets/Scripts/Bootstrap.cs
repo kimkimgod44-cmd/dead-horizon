@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>
     /// Arranque del juego. Está en la escena Main y, como red de seguridad,
