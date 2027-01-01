@@ -1,0 +1,503 @@
+using System; using System.Collections; using System.Collections.Generic;
+using UnityEngine; using UnityEngine.Networking; using UnityEngine.Rendering;
+#if UNITY_WEBGL && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
+// Dead Horizon NUEVO (Unity, solo pruebas). Proyecto limpio, sin codigo del Unity viejo.
+// Sin InputField de canvas: login es HTML real -> no se usa JS_MobileKeyboard_Show.
+public class DeadHorizon : MonoBehaviour {
+#if UNITY_WEBGL && !UNITY_EDITOR
+ [DllImport("__Internal")] static extern void DH_PlayMusic(int i);
+ [DllImport("__Internal")] static extern void DH_ShowLogin();
+#endif
+ public const string Version="v268-nuevo";
+ enum State{Intro,Lobby,Play,Pause,Dead}
+ State state=State.Intro; float stateT=0, fps=0, fpsT=0; int fpsN=0;
+ Camera cam; Light sun, flash, muzzle; Transform player, camTarget;
+ CharacterController cc; AnimatorDummy anim;
+ float yaw=20,pitch=18,camDist=9, vy=0; bool grounded;
+ float hp=100,stam=100,hunger=100,thirst=100,infect=0,bleed=0;
+ int ammo=30,reserve=120,wave=0,kills=0,loot=0,keys=0,bandages=1,food=0,water=0,fuel=1;
+ float fireCd=0,reloadT=0,noise=0,genFuel=60,barricadeHp=100,dayT=.72f; bool raining=false,genOn=true;
+ string nick="",playerId="",msg=""; long coins=-1,gold=-1; int level=0; bool logged=false;
+ string panel=""; Vector2 scroll; int song=0;
+ List<Zombie> zombies=new List<Zombie>(); List<Pickup> pickups=new List<Pickup>();
+ List<Transform> collidersHint=new List<Transform>();
+ Vector2 joy; bool joyActive; int joyId=-1,lookId=-1; Vector2 lookLast;
+ AudioSource audioSrc; AudioClip shotClip,hitClip,groanClip;
+ static readonly string[] Banners={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante","Pétalo Rosado Oscura","Kamm","Bloqueado","Mirada Brillante","Odió","Muerte Feliz","¿...?","Kambaz!!!","¿Que?","System Error 404","Huyy..","Kambaza","Estrella","El Esqueleto Emputado","404","???","Rencor","Chica Hermosa","Chica Celosa e Enojada"};
+ static readonly string[] BannerIcons={"👑","🐉","🌸","🏝","🌲","🌑","💙","🐰","👀","💘","🌺","⚡","🔒","✨","💔","💀","❓","💥","⁉","🖥","😱","🔥","⭐","💀","4️⃣","❔","😤","💃","😡"};
+ Dictionary<int,Texture2D> bannerTex=new Dictionary<int,Texture2D>();
+ [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+ static void Boot(){ if(FindObjectOfType<DeadHorizon>()==null){ var g=new GameObject("DeadHorizon"); DontDestroyOnLoad(g); g.AddComponent<DeadHorizon>(); } }
+ void Awake(){ Application.targetFrameRate=60; QualitySettings.shadows=ShadowQuality.All; QualitySettings.shadowDistance=90;
+  RenderSettings.fog=true; RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=.0075f;
+  RenderSettings.ambientMode=AmbientMode.Trilight; BuildWorld(); BuildPlayer(); BuildAudio(); StartCoroutine(LoadBanners()); }
+ // ---------- materiales PBR procedurales ----------
+ Texture2D NoiseTex(Color a,Color b,int seed,float scale=6){ int s=128; var t=new Texture2D(s,s); var r=new System.Random(seed);
+  float[,] n=new float[s,s]; for(int y=0;y<s;y++)for(int x=0;x<s;x++) n[x,y]=(float)r.NextDouble();
+  for(int y=0;y<s;y++)for(int x=0;x<s;x++){ float v=0,amp=1,f=1; for(int o=0;o<4;o++){ int xi=(int)(x*f/scale)%s, yi=(int)(y*f/scale)%s; v+=n[(xi+s)%s,(yi+s)%s]*amp; amp*=.5f; f*=2; } v/=1.875f;
+   t.SetPixel(x,y,Color.Lerp(a,b,v)); } t.wrapMode=TextureWrapMode.Repeat; t.Apply(); return t; }
+ Material Mat(Color c,float rough=.85f,float metal=0f,Color? emis=null,int seed=1){
+  var m=new Material(Shader.Find("Standard")); var tex=NoiseTex(c*.72f,c*1.18f,seed);
+  m.mainTexture=tex; m.SetTexture("_BumpMap",tex); m.SetFloat("_BumpScale",.6f);
+  m.SetFloat("_Glossiness",1f-rough); m.SetFloat("_Metallic",metal);
+  if(emis.HasValue){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",emis.Value); } return m; }
+ GameObject Box(string n,Vector3 p,Vector3 s,Material m,Transform parent=null,bool collide=true,float ry=0){
+  var g=GameObject.CreatePrimitive(PrimitiveType.Cube); g.name=n; g.transform.position=p; g.transform.localScale=s;
+  g.transform.rotation=Quaternion.Euler(0,ry,0); g.GetComponent<Renderer>().material=m;
+  if(parent)g.transform.SetParent(parent,true); if(!collide)Destroy(g.GetComponent<Collider>()); else collidersHint.Add(g.transform); return g; }
+ GameObject Cyl(string n,Vector3 p,Vector3 s,Material m,Transform parent=null,bool collide=true){
+  var g=GameObject.CreatePrimitive(PrimitiveType.Cylinder); g.name=n; g.transform.position=p; g.transform.localScale=s;
+  g.GetComponent<Renderer>().material=m; if(parent)g.transform.SetParent(parent,true); if(!collide)Destroy(g.GetComponent<Collider>()); return g; }
+ GameObject Sph(string n,Vector3 p,Vector3 s,Material m,Transform parent=null){
+  var g=GameObject.CreatePrimitive(PrimitiveType.Sphere); g.name=n; g.transform.position=p; g.transform.localScale=s;
+  g.GetComponent<Renderer>().material=m; if(parent)g.transform.SetParent(parent,true); Destroy(g.GetComponent<Collider>()); return g; }
+ // ---------- mundo: ciudad densa al atardecer ----------
+ void BuildWorld(){
+  cam=Camera.main; if(!cam){ var cg=new GameObject("Main Camera"); cg.tag="MainCamera"; cam=cg.AddComponent<Camera>(); }
+  cam.farClipPlane=420; cam.fieldOfView=62; cam.backgroundColor=new Color(.98f,.55f,.28f);
+  var sg=new GameObject("Sun"); sun=sg.AddComponent<Light>(); sun.type=LightType.Directional;
+  sun.color=new Color(1f,.72f,.45f); sun.intensity=2.6f; sun.shadows=LightShadows.Soft; sun.shadowStrength=.85f;
+  sg.transform.rotation=Quaternion.Euler(28,-55,0);
+  RenderSettings.ambientSkyColor=new Color(.55f,.62f,.85f); RenderSettings.ambientEquatorColor=new Color(.85f,.6f,.45f);
+  RenderSettings.ambientGroundColor=new Color(.25f,.2f,.16f); RenderSettings.fogColor=new Color(.92f,.58f,.38f);
+  var asphalt=Mat(new Color(.16f,.16f,.18f),.95f,0,null,11); asphalt.mainTextureScale=new Vector2(40,40);
+  var ground=Box("Suelo",new Vector3(0,-.5f,0),new Vector3(240,1,240),asphalt); ground.GetComponent<Renderer>().material=asphalt;
+  var sidewalk=Mat(new Color(.45f,.44f,.42f),.9f,0,null,12); var lineM=Mat(new Color(.95f,.8f,.2f),.6f,0,new Color(.4f,.3f,.05f),13);
+  for(int i=-2;i<=2;i++){ Box("CalleX",new Vector3(0,.02f,i*44),new Vector3(240,.04f,13),asphalt,null,false);
+   Box("CalleZ",new Vector3(i*44,.03f,0),new Vector3(13,.04f,240),asphalt,null,false);
+   for(int d=-110;d<115;d+=8){ Box("Linea",new Vector3(d,.06f,i*44),new Vector3(3.4f,.02f,.35f),lineM,null,false);
+    Box("Linea",new Vector3(i*44,.06f,d),new Vector3(.35f,.02f,3.4f),lineM,null,false); }
+   Box("Acera",new Vector3(0,.09f,i*44+7.6f),new Vector3(240,.18f,2.2f),sidewalk,null,false);
+   Box("Acera",new Vector3(0,.09f,i*44-7.6f),new Vector3(240,.18f,2.2f),sidewalk,null,false); }
+  // charcos reflectantes
+  var puddle=Mat(new Color(.35f,.5f,.65f),.05f,.9f,null,14);
+  var rnd=new System.Random(7);
+  for(int i=0;i<26;i++){ var p=Cyl("Charco",new Vector3((float)(rnd.NextDouble()*200-100),.07f,(float)(rnd.NextDouble()*200-100)),
+    new Vector3(2+(float)rnd.NextDouble()*4,.03f,1.4f+(float)rnd.NextDouble()*3),puddle,null,false); }
+  // edificios con ventanas, azotea, AC, tuberias, neon
+  Color[] walls={new Color(.62f,.48f,.38f),new Color(.5f,.52f,.58f),new Color(.7f,.58f,.44f),new Color(.42f,.46f,.52f),new Color(.66f,.4f,.34f)};
+  var winLit=Mat(new Color(1f,.8f,.45f),.2f,.1f,new Color(1.6f,1.1f,.45f),21);
+  var winDark=Mat(new Color(.12f,.2f,.3f),.08f,.85f,null,22);
+  var roofM=Mat(new Color(.3f,.29f,.3f),.95f,0,null,23); var pipeM=Mat(new Color(.55f,.57f,.6f),.35f,.9f,null,24);
+  Color[] neon={new Color(1,.2f,.5f),new Color(.1f,.9f,1),new Color(1,.55f,.1f),new Color(.5f,1,.3f)};
+  int bi=0;
+  for(int gx=-2;gx<=2;gx++)for(int gz=-2;gz<=2;gz++){ if(gx==0&&gz==0)continue;
+   for(int k=0;k<2;k++){ bi++; float bx=gx*44+(k==0?-13:13), bz=gz*44+(bi%2==0?-13:13);
+    float w=15+(bi%3)*3, d=14+(bi%4)*2, h=16+((bi*37)%38);
+    var wall=Mat(walls[bi%walls.Length],.88f,0,null,30+bi); wall.mainTextureScale=new Vector2(3,6);
+    Box("Edificio"+bi,new Vector3(bx,h/2,bz),new Vector3(w,h,d),wall);
+    Box("Azotea",new Vector3(bx,h+.35f,bz),new Vector3(w+.7f,.7f,d+.7f),roofM);
+    Box("AC",new Vector3(bx-w/4,h+1.1f,bz),new Vector3(2.4f,1.4f,2),pipeM);
+    Cyl("Tuberia",new Vector3(bx+w/2+.35f,h/2,bz-d/3),new Vector3(.45f,h,.45f),pipeM);
+    int floors=Mathf.Max(2,(int)(h/3.4f)), cols=Mathf.Max(3,(int)(w/3f));
+    for(int f=0;f<floors;f++)for(int c=0;c<cols;c++){ bool lit=((f*7+c*13+bi)%5)<2;
+     Box("Ventana",new Vector3(bx-w/2+1.8f+c*(w-3.6f)/Mathf.Max(1,cols-1),2.2f+f*3.3f,bz+d/2+.06f),
+      new Vector3(1.5f,2f,.1f),lit?winLit:winDark,null,false);
+     Box("Ventana",new Vector3(bx+w/2+.06f,2.2f+f*3.3f,bz-d/2+1.8f+c*(d-3.6f)/Mathf.Max(1,cols-1)),
+      new Vector3(.1f,2f,1.5f),lit?winDark:winLit,null,false); }
+    if(bi%3==0){ var nm=Mat(neon[bi%4],.3f,0,neon[bi%4]*2.2f,40+bi);
+     Box("Neon",new Vector3(bx,5.2f,bz+d/2+.35f),new Vector3(w*.62f,1.1f,.25f),nm,null,false);
+     var lg=new GameObject("NeonLight"); lg.transform.position=new Vector3(bx,5,bz+d/2+2.5f);
+     var li=lg.AddComponent<Light>(); li.type=LightType.Point; li.color=neon[bi%4]; li.intensity=14; li.range=16; }
+    // interior visible planta baja: puerta + mostrador + estantes
+    Box("Puerta",new Vector3(bx,1.5f,bz+d/2+.08f),new Vector3(2.2f,3f,.15f),winDark,null,false);
+   } }
+  // autos detallados
+  Color[] carC={new Color(.75f,.08f,.1f),new Color(.1f,.25f,.7f),new Color(.85f,.85f,.88f),new Color(.08f,.08f,.1f),new Color(.9f,.55f,.08f)};
+  for(int i=0;i<16;i++){ float x=(i%5-2)*44+((i*29)%17-8), z=((i/5)%3-1)*44+((i*41)%15-7); BuildCar(new Vector3(x,0,z),(i*47)%180,carC[i%5]); }
+  // farolas, cajas, barriles, arboles, escombros
+  var poleM=Mat(new Color(.2f,.22f,.25f),.4f,.8f,null,50); var lampM=Mat(new Color(1,.85f,.55f),.2f,0,new Color(2,1.5f,.7f),51);
+  for(int i=0;i<20;i++){ float x=(i%5-2)*44+8, z=(i/5-2)*44+8; Cyl("Farola",new Vector3(x,3.2f,z),new Vector3(.22f,6.4f,.22f),poleM);
+   Sph("Lampara",new Vector3(x,6.6f,z),new Vector3(.7f,.7f,.7f),lampM);
+   if(i%4==0){ var lg=new GameObject("FarolaLuz"); lg.transform.position=new Vector3(x,6.4f,z);
+    var li=lg.AddComponent<Light>(); li.type=LightType.Point; li.color=new Color(1,.8f,.5f); li.intensity=10; li.range=18; } }
+  var crateM=Mat(new Color(.55f,.4f,.24f),.9f,0,null,52); var barrelM=Mat(new Color(.65f,.18f,.12f),.45f,.7f,null,53);
+  var leafM=Mat(new Color(.16f,.42f,.18f),.95f,0,null,54); var trunkM=Mat(new Color(.35f,.24f,.15f),.95f,0,null,55);
+  for(int i=0;i<42;i++){ float x=(float)(rnd.NextDouble()*210-105), z=(float)(rnd.NextDouble()*210-105);
+   if(Mathf.Abs(x)<9&&Mathf.Abs(z)<9)continue;
+   if(i%3==0)Box("Caja",new Vector3(x,.65f,z),new Vector3(1.3f,1.3f,1.3f),crateM,null,true,(i*31)%90);
+   else if(i%3==1)Cyl("Barril",new Vector3(x,.65f,z),new Vector3(.95f,1.3f,.95f),barrelM);
+   else { Cyl("Tronco",new Vector3(x,1.6f,z),new Vector3(.5f,3.2f,.5f),trunkM);
+    Sph("Copa",new Vector3(x,4.4f,z),new Vector3(3.4f,3.8f,3.4f),leafM); Sph("Copa2",new Vector3(x+1,3.6f,z+.6f),new Vector3(2.4f,2.6f,2.4f),leafM); } }
+  BuildBase(crateM,pipeM); SpawnPickups();
+  // lluvia
+  var rg=new GameObject("Lluvia"); var ps=rg.AddComponent<ParticleSystem>(); var main=ps.main;
+  main.maxParticles=900; main.startLifetime=.7f; main.startSpeed=22; main.startSize=.05f; main.startColor=new Color(.7f,.8f,1,.55f);
+  var em=ps.emission; em.rateOverTime=0; var sh=ps.shape; sh.shapeType=ParticleSystemShapeType.Box; sh.scale=new Vector3(70,1,70);
+  rg.transform.position=new Vector3(0,26,0); rainPs=ps;
+ }
+ ParticleSystem rainPs; Transform generator,barricade;
+ void BuildCar(Vector3 p,float ry,Color c){ var root=new GameObject("Auto"); root.transform.position=p; root.transform.rotation=Quaternion.Euler(0,ry,0);
+  var paint=Mat(c,.18f,.85f,null,60+(int)(c.r*10)); var glass=Mat(new Color(.08f,.14f,.2f),.05f,.9f,null,61);
+  var tire=Mat(new Color(.05f,.05f,.06f),.95f,0,null,62); var chrome=Mat(new Color(.8f,.82f,.85f),.15f,1,null,63);
+  Box("Carroceria",p+root.transform.up*.75f,new Vector3(2,1.05f,4.6f),paint,root.transform);
+  Box("Cabina",p+root.transform.up*1.55f-root.transform.forward*.2f,new Vector3(1.8f,.85f,2.3f),glass,root.transform);
+  Box("Parachoques",p+root.transform.forward*2.45f+root.transform.up*.55f,new Vector3(2.05f,.4f,.3f),chrome,root.transform);
+  var hl=Mat(new Color(1,.9f,.6f),.2f,0,new Color(2,1.7f,.8f),64);
+  Box("Faro",p+root.transform.forward*2.32f+root.transform.right*.65f+root.transform.up*.85f,new Vector3(.45f,.3f,.1f),hl,root.transform,false);
+  Box("Faro",p+root.transform.forward*2.32f-root.transform.right*.65f+root.transform.up*.85f,new Vector3(.45f,.3f,.1f),hl,root.transform,false);
+  foreach(var o in new[]{new Vector3(.95f,.45f,1.55f),new Vector3(-.95f,.45f,1.55f),new Vector3(.95f,.45f,-1.55f),new Vector3(-.95f,.45f,-1.55f)}){
+   var w=Cyl("Rueda",p+root.transform.TransformDirection(o),new Vector3(.9f,.35f,.9f),tire,root.transform);
+   w.transform.rotation=root.transform.rotation*Quaternion.Euler(0,0,90); } }
+ void BuildBase(Material crateM,Material pipeM){
+  var conc=Mat(new Color(.5f,.5f,.48f),.9f,0,null,70);
+  for(int i=-3;i<=3;i++){ if(i!=0)Box("MuroBase",new Vector3(i*3,1.1f,-14),new Vector3(3,2.2f,.6f),conc);
+   Box("MuroBase",new Vector3(i*3,1.1f,14),new Vector3(3,2.2f,.6f),conc);
+   Box("MuroBase",new Vector3(-14,1.1f,i*3),new Vector3(.6f,2.2f,3),conc);
+   Box("MuroBase",new Vector3(14,1.1f,i*3),new Vector3(.6f,2.2f,3),conc); }
+  var wood=Mat(new Color(.5f,.35f,.18f),.92f,0,null,71);
+  barricade=new GameObject("Barricada").transform; barricade.position=new Vector3(0,0,-14);
+  for(int i=0;i<5;i++)Box("Tablon",new Vector3(0,.45f+i*.45f,-14),new Vector3(3.2f,.38f,.22f),wood,null,true,(i%2==0?4:-4));
+  var genM=Mat(new Color(.85f,.55f,.1f),.4f,.6f,null,72);
+  generator=new GameObject("Generador").transform; generator.position=new Vector3(-8,0,-8);
+  Box("Generador",new Vector3(-8,.8f,-8),new Vector3(2.6f,1.6f,1.6f),genM);
+  Cyl("Escape",new Vector3(-9.1f,1.9f,-8),new Vector3(.3f,1.2f,.3f),pipeM);
+  var gl=new GameObject("GenLuz"); gl.transform.position=new Vector3(-8,3.4f,-8);
+  var li=gl.AddComponent<Light>(); li.type=LightType.Point; li.color=new Color(1,.75f,.4f); li.intensity=18; li.range=24; genLight=li;
+  Box("TorretaBase",new Vector3(8,1.4f,-8),new Vector3(.7f,2.8f,.7f),pipeM);
+  Box("Torreta",new Vector3(8,3.1f,-8),new Vector3(.8f,.6f,1.6f),Mat(new Color(.15f,.16f,.18f),.35f,.85f,null,73));
+ }
+ Light genLight;
+ // ---------- personajes con partes, colores reales, nada gris ----------
+ class AnimatorDummy{ public Transform armL,armR,legL,legR,head,body; public float phase; }
+ AnimatorDummy BuildHumanoid(Transform root,Color skin,Color hair,Color jacket,Color pants,bool zombie=false){
+  var a=new AnimatorDummy(); var skinM=Mat(skin,.65f,0,null,80); var hairM=Mat(hair,.9f,0,null,81);
+  var jackM=Mat(jacket,.85f,0,null,82); var pantM=Mat(pants,.9f,0,null,83);
+  var shoeM=Mat(new Color(.12f,.12f,.14f),.7f,.1f,null,84);
+  a.body=Box("Torso",root.position+Vector3.up*1.32f,new Vector3(.62f,.78f,.36f),jackM,root.transform,false).transform;
+  Box("Chaleco",root.position+Vector3.up*1.36f+root.forward*.2f,new Vector3(.5f,.6f,.08f),Mat(new Color(.18f,.2f,.16f),.9f,0,null,85),root.transform,false);
+  a.head=Sph("Cabeza",root.position+Vector3.up*2.02f,new Vector3(.46f,.52f,.46f),skinM,root.transform).transform;
+  Sph("Pelo",root.position+Vector3.up*2.18f-root.forward*.05f,new Vector3(.5f,.34f,.5f),hairM,root.transform);
+  var eyeM=Mat(zombie?new Color(1,.15f,.1f):new Color(.05f,.05f,.08f),.3f,0,zombie?new Color(1.5f,.1f,.05f):(Color?)null,86);
+  Sph("Ojo",root.position+Vector3.up*2.06f+root.forward*.22f+root.right*.1f,new Vector3(.07f,.07f,.07f),eyeM,root.transform);
+  Sph("Ojo",root.position+Vector3.up*2.06f+root.forward*.22f-root.right*.1f,new Vector3(.07f,.07f,.07f),eyeM,root.transform);
+  Box("Boca",root.position+Vector3.up*1.9f+root.forward*.23f,new Vector3(.16f,.045f,.03f),Mat(new Color(.35f,.12f,.12f),.8f,0,null,87),root.transform,false);
+  System.Func<float,bool,Transform> limb=(x,arm)=>{
+   var pivot=new GameObject(arm?"Brazo":"Pierna"); pivot.transform.position=root.position+new Vector3(x,arm?1.62f:.95f,0);
+   pivot.transform.SetParent(root,true);
+   Box(arm?"BrazoM":"PiernaM",pivot.transform.position+Vector3.down*(arm?.32f:.42f),
+    arm?new Vector3(.2f,.68f,.2f):new Vector3(.24f,.88f,.24f),arm?jackM:pantM,pivot.transform,false);
+   if(arm)Sph("Mano",pivot.transform.position+Vector3.down*.72f,new Vector3(.19f,.19f,.19f),skinM,pivot.transform);
+   else Box("Zapato",pivot.transform.position+Vector3.down*.92f+root.forward*.08f,new Vector3(.26f,.14f,.42f),shoeM,pivot.transform,false);
+   return pivot.transform; };
+  a.armL=limb(-.42f,true); a.armR=limb(.42f,true); a.legL=limb(-.18f,false); a.legR=limb(.18f,false);
+  if(zombie){ a.armL.localRotation=Quaternion.Euler(-78,0,8); a.armR.localRotation=Quaternion.Euler(-84,0,-8); }
+  return a; }
+ void BuildPlayer(){
+  var g=new GameObject("Jugador"); g.transform.position=new Vector3(0,0,6); player=g.transform;
+  cc=g.AddComponent<CharacterController>(); cc.height=1.9f; cc.radius=.42f; cc.center=new Vector3(0,.95f,0);
+  anim=BuildHumanoid(player,new Color(.92f,.68f,.5f),new Color(.16f,.1f,.07f),new Color(.05f,.55f,.6f),new Color(.16f,.18f,.28f));
+  // rifle detallado a dos manos
+  var gun=new GameObject("Rifle"); gun.transform.position=player.position+new Vector3(.28f,1.42f,.55f); gun.transform.SetParent(player,true);
+  var gm=Mat(new Color(.13f,.14f,.16f),.3f,.9f,null,90); var wood=Mat(new Color(.45f,.28f,.14f),.8f,0,null,91);
+  Box("Canon",gun.transform.position+Vector3.forward*.45f,new Vector3(.09f,.09f,1.05f),gm,gun.transform,false);
+  Box("CuerpoArma",gun.transform.position,new Vector3(.14f,.22f,.62f),gm,gun.transform,false);
+  Box("Culata",gun.transform.position-Vector3.forward*.42f,new Vector3(.13f,.3f,.34f),wood,gun.transform,false);
+  Box("Cargador",gun.transform.position+Vector3.down*.24f+Vector3.forward*.08f,new Vector3(.11f,.34f,.16f),gm,gun.transform,false);
+  Cyl("Mira",gun.transform.position+Vector3.up*.2f+Vector3.forward*.1f,new Vector3(.11f,.34f,.11f),gm,gun.transform,false)
+   .transform.rotation=Quaternion.Euler(90,0,0);
+  Box("Empunadura",gun.transform.position+Vector3.down*.2f-Vector3.forward*.18f,new Vector3(.1f,.26f,.12f),wood,gun.transform,false);
+  muzzlePoint=gun.transform.position+Vector3.forward*1.05f;
+  var ml=new GameObject("Muzzle"); ml.transform.position=muzzlePoint; ml.transform.SetParent(gun.transform,true);
+  muzzle=ml.AddComponent<Light>(); muzzle.type=LightType.Point; muzzle.color=new Color(1,.65f,.25f); muzzle.intensity=0; muzzle.range=9;
+  anim.armR.localRotation=Quaternion.Euler(-62,0,-18); anim.armL.localRotation=Quaternion.Euler(-70,0,26);
+  var fl=new GameObject("Linterna"); fl.transform.position=player.position+Vector3.up*1.7f; fl.transform.SetParent(player,true);
+  flash=fl.AddComponent<Light>(); flash.type=LightType.Spot; flash.intensity=0; flash.range=42; flash.spotAngle=52;
+  flash.color=new Color(1,.92f,.75f); flash.shadows=LightShadows.Soft;
+ }
+ Vector3 muzzlePoint;
+ class Zombie{ public Transform root; public AnimatorDummy a; public float hp=100,speed=2.2f,atkCd=0,phase; public bool dead; }
+ void SpawnZombie(Vector3 p,bool runner){
+  var g=new GameObject(runner?"ZombieCorredor":"Zombie"); g.transform.position=p;
+  var cap=g.AddComponent<CapsuleCollider>(); cap.height=1.9f; cap.radius=.45f; cap.center=new Vector3(0,.95f,0);
+  var z=new Zombie{root=g.transform,hp=runner?70:130,speed=runner?4.6f:2.1f+UnityEngine.Random.value,phase=UnityEngine.Random.value*6};
+  z.a=BuildHumanoid(g.transform,new Color(.55f,.68f,.42f),new Color(.1f,.12f,.08f),
+   runner?new Color(.6f,.12f,.1f):new Color(.28f,.34f,.2f),new Color(.22f,.2f,.18f),true);
+  zombies.Add(z); }
+ class Pickup{ public Transform root; public string kind; public float bob; }
+ void SpawnPickups(){
+  string[] kinds={"comida","agua","municion","venda","llave","combustible","comida","agua","municion","venda"};
+  Color[] cols={new Color(.9f,.5f,.1f),new Color(.15f,.55f,1),new Color(.85f,.7f,.15f),new Color(.95f,.95f,.95f),new Color(1,.85f,.2f),new Color(.8f,.2f,.12f)};
+  for(int i=0;i<30;i++){ float x=((i*53)%190)-95, z=((i*71)%190)-95; if(Mathf.Abs(x)<8&&Mathf.Abs(z)<8)x+=18;
+   var g=new GameObject("Botin_"+kinds[i%kinds.Length]); g.transform.position=new Vector3(x,.55f,z);
+   var m=Mat(cols[i%cols.Length],.35f,.3f,cols[i%cols.Length]*.55f,100+i);
+   Box("Botin",g.transform.position,new Vector3(.55f,.55f,.55f),m,g.transform,false);
+   Sph("Brillo",g.transform.position+Vector3.up*.5f,new Vector3(.18f,.18f,.18f),m,g.transform);
+   pickups.Add(new Pickup{root=g.transform,kind=kinds[i%kinds.Length],bob=i}); } }
+ void BuildAudio(){ audioSrc=gameObject.AddComponent<AudioSource>(); audioSrc.spatialBlend=0;
+  shotClip=Synth(.16f,f=>Mathf.Exp(-f*28)*(UnityEngine.Random.value*2-1));
+  hitClip=Synth(.12f,f=>Mathf.Sin(f*900)*Mathf.Exp(-f*18));
+  groanClip=Synth(.8f,f=>Mathf.Sin(f*140+Mathf.Sin(f*9)*2)*.5f*Mathf.Sin(f*3.9f)); }
+ AudioClip Synth(float dur,Func<float,float> fn){ int rate=22050,n=(int)(dur*rate); var data=new float[n];
+  for(int i=0;i<n;i++)data[i]=Mathf.Clamp(fn(i/(float)rate),-1,1)*.8f;
+  var c=AudioClip.Create("synth",n,1,rate,false); c.SetData(data,0); return c; }
+ IEnumerator LoadBanners(){ for(int i=0;i<Banners.Length;i++){
+   string url="../assets/banners/img"+(i+1).ToString("00")+".webp";
+   using(var req=UnityWebRequestTexture.GetTexture(url)){ yield return req.SendWebRequest();
+    if(req.result==UnityWebRequest.Result.Success) bannerTex[i]=DownloadHandlerTexture.GetContent(req); } } }
+ // llamado desde login HTML (SendMessage). JSON simple sin contrasena.
+ public void OnLogin(string json){ logged=true;
+  nick=JsonStr(json,"nick"); if(nick=="")nick=JsonStr(json,"username");
+  playerId=JsonStr(json,"playerId"); if(playerId=="")playerId=JsonStr(json,"id");
+  coins=JsonLong(json,"coins"); gold=JsonLong(json,"gold"); level=(int)JsonLong(json,"level");
+  msg="Sesión iniciada: "+nick+" "+playerId; if(state==State.Intro)state=State.Lobby; }
+ public void OnGuest(string _){ logged=false; nick="Revisión"; playerId="sin cuenta"; coins=-1; gold=-1;
+  msg="Modo revisión sin cuenta: sin saldo ni progreso guardado."; state=State.Lobby; }
+ string JsonStr(string j,string k){ int i=j.IndexOf("\""+k+"\""); if(i<0)return ""; i=j.IndexOf(':',i); if(i<0)return "";
+  i=j.IndexOf('"',i); if(i<0)return ""; int e=j.IndexOf('"',i+1); return e<0?"":j.Substring(i+1,e-i-1); }
+ long JsonLong(string j,string k){ int i=j.IndexOf("\""+k+"\""); if(i<0)return -1; i=j.IndexOf(':',i); if(i<0)return -1;
+  int s=i+1; while(s<j.Length&&!(char.IsDigit(j[s])||j[s]=='-'))s++; int e=s; if(e<j.Length&&j[e]=='-')e++;
+  while(e<j.Length&&char.IsDigit(j[e]))e++; long v; return long.TryParse(j.Substring(s,e-s),out v)?v:-1; }
+ void StartMatch(){ state=State.Play; panel=""; hp=100;stam=100;hunger=100;thirst=100;infect=0;bleed=0;
+  ammo=30;reserve=Mathf.Max(reserve,120);wave=0;kills=0; player.position=new Vector3(0,0,6);
+  foreach(var z in zombies)if(z.root)Destroy(z.root.gameObject); zombies.Clear(); NextWave();
+  msg="Sobrevive. Defiende el generador y la barricada."; }
+ void NextWave(){ wave++; int n=4+wave*2;
+  for(int i=0;i<n;i++){ float ang=i*(360f/n)*Mathf.Deg2Rad; float r=52+UnityEngine.Random.value*22;
+   SpawnZombie(new Vector3(Mathf.Sin(ang)*r,0,Mathf.Cos(ang)*r),wave>=2&&i%4==0); }
+  msg="Oleada "+wave+" — "+n+" zombies"; }
+ void Update(){ float dt=Time.deltaTime; stateT+=dt;
+  fpsT+=dt;fpsN++; if(fpsT>=.5f){fps=fpsN/fpsT;fpsT=0;fpsN=0;}
+  // resolucion dinamica suave (graficos primero, 10-20 FPS aceptables)
+  if(fps>0&&fps<12&&cam)cam.rect=new Rect(0,0,1,1);
+  dayT=(dayT+dt/420f)%1f; float sunAng=Mathf.Lerp(8,64,Mathf.Sin(dayT*Mathf.PI));
+  sun.transform.rotation=Quaternion.Euler(sunAng,-55+dayT*70,0);
+  float day=Mathf.Clamp01(Mathf.Sin(dayT*Mathf.PI)*1.4f);
+  sun.intensity=Mathf.Lerp(.25f,2.6f,day); cam.backgroundColor=Color.Lerp(new Color(.08f,.1f,.22f),new Color(.98f,.55f,.28f),day);
+  RenderSettings.fogColor=cam.backgroundColor; RenderSettings.fogDensity=raining?.014f:.0075f;
+  if(rainPs){ var em=rainPs.emission; em.rateOverTime=raining?650:0; rainPs.transform.position=player.position+Vector3.up*26; }
+  if(state==State.Intro){ OrbitCam(dt,true); if(stateT>3.2f){state=State.Lobby;stateT=0;} return; }
+  if(state==State.Lobby){ OrbitCam(dt,true); AnimateHumanoid(anim,dt,0); return; }
+  if(state!=State.Play){ OrbitCam(dt,false); return; }
+  // entrada
+  Vector2 move=joy;
+  if(Input.GetKey(KeyCode.W))move.y+=1; if(Input.GetKey(KeyCode.S))move.y-=1;
+  if(Input.GetKey(KeyCode.A))move.x-=1; if(Input.GetKey(KeyCode.D))move.x+=1;
+  if(Input.GetKey(KeyCode.LeftArrow))yaw-=90*dt; if(Input.GetKey(KeyCode.RightArrow))yaw+=90*dt;
+  if(Input.GetKey(KeyCode.UpArrow))pitch=Mathf.Clamp(pitch+60*dt,4,62); if(Input.GetKey(KeyCode.DownArrow))pitch=Mathf.Clamp(pitch-60*dt,4,62);
+  bool sprint=(Input.GetKey(KeyCode.LeftShift)||move.magnitude>.92f)&&stam>2;
+  float speed=sprint?8.2f:4.8f; if(sprint&&move.magnitude>.1f)stam=Mathf.Max(0,stam-16*dt); else stam=Mathf.Min(100,stam+11*dt);
+  Vector3 fwd=Quaternion.Euler(0,yaw,0)*Vector3.forward, right=Quaternion.Euler(0,yaw,0)*Vector3.right;
+  Vector3 dir=(fwd*move.y+right*move.x); if(dir.magnitude>1)dir.Normalize();
+  grounded=cc.isGrounded; if(grounded&&vy<0)vy=-2;
+  if((Input.GetKeyDown(KeyCode.Space)||jumpQueued)&&grounded){vy=7.2f;jumpQueued=false;}
+  vy-=19*dt; cc.Move((dir*speed+Vector3.up*vy)*dt);
+  if(dir.magnitude>.1f){ player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(dir),12*dt); noise=Mathf.Min(1,noise+(sprint?.5f:.12f)*dt); }
+  else noise=Mathf.Max(0,noise-dt*.25f);
+  AnimateHumanoid(anim,dt,dir.magnitude*(sprint?1.6f:1f));
+  OrbitCam(dt,false);
+  fireCd-=dt; if(reloadT>0){reloadT-=dt; if(reloadT<=0){int take=Mathf.Min(30-ammo,reserve);ammo+=take;reserve-=take;}}
+  if((Input.GetMouseButton(0)&&Input.mousePosition.x>Screen.width*.35f)||fireQueued)Shoot();
+  if(Input.GetKeyDown(KeyCode.R))Reload(); if(Input.GetKeyDown(KeyCode.F))flash.intensity=flash.intensity>0?0:55;
+  if(Input.GetKeyDown(KeyCode.E))Interact(); if(Input.GetKeyDown(KeyCode.Q))UseBandage();
+  if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P))state=State.Pause;
+  // supervivencia
+  hunger=Mathf.Max(0,hunger-dt*.55f); thirst=Mathf.Max(0,thirst-dt*.8f);
+  if(hunger<=0||thirst<=0)hp-=dt*1.6f; if(bleed>0){hp-=dt*bleed*.35f;bleed=Mathf.Max(0,bleed-dt*.15f);}
+  infect=Mathf.Clamp(infect+dt*(hp<45?.22f:-.05f),0,100); if(infect>=100)hp-=dt*3;
+  if(hp<=0){hp=0;state=State.Dead;msg="Moriste en la oleada "+wave+". Zombies eliminados: "+kills;}
+  genFuel=Mathf.Max(0,genFuel-dt*.32f); genOn=genFuel>0; if(genLight)genLight.intensity=genOn?18:0;
+  UpdateZombies(dt); UpdatePickups(dt);
+  if(zombies.FindAll(z=>!z.dead).Count==0&&state==State.Play)NextWave();
+  if(UnityEngine.Random.value<dt*.01f)raining=!raining;
+ }
+ bool jumpQueued,fireQueued;
+ void AnimateHumanoid(AnimatorDummy a,float dt,float moveAmt){ if(a==null)return; a.phase+=dt*(2+moveAmt*7);
+  float s=Mathf.Sin(a.phase)*38*moveAmt;
+  if(a.legL)a.legL.localRotation=Quaternion.Euler(s,0,0); if(a.legR)a.legR.localRotation=Quaternion.Euler(-s,0,0);
+  if(a.body)a.body.localPosition=new Vector3(0,Mathf.Abs(Mathf.Sin(a.phase))*.06f*moveAmt,0); }
+ void OrbitCam(float dt,bool lobby){
+  float ty=lobby?stateT*14f:yaw, tp=lobby?16f:pitch, td=lobby?6.2f:camDist;
+  Vector3 target=player.position+Vector3.up*1.65f;
+  Quaternion q=Quaternion.Euler(tp,ty,0);
+  Vector3 pos=target-q*Vector3.forward*td+Vector3.up*.6f;
+  cam.transform.position=Vector3.Lerp(cam.transform.position,pos,lobby?2.5f*dt:14*dt);
+  cam.transform.LookAt(target+Vector3.up*.15f);
+  if(flash)flash.transform.rotation=Quaternion.Euler(pitch*.4f,yaw,0); }
+ void Shoot(){ if(fireCd>0||reloadT>0)return; if(ammo<=0){Reload();return;}
+  fireCd=.13f; ammo--; noise=1; audioSrc.PlayOneShot(shotClip,.9f);
+  muzzle.intensity=26; StartCoroutine(MuzzleOff());
+  Vector3 origin=cam.transform.position, dir=cam.transform.forward;
+  RaycastHit hit; if(Physics.Raycast(origin,dir,out hit,160)){
+   var z=zombies.Find(zz=>zz.root&&hit.transform.IsChildOf(zz.root));
+   if(z!=null&&!z.dead){ bool head=hit.transform.name=="Cabeza"; z.hp-=head?90:34; audioSrc.PlayOneShot(hitClip,.7f);
+    if(z.hp<=0){z.dead=true;kills++;z.root.rotation=Quaternion.Euler(-88,0,0);z.root.position+=Vector3.up*.35f;
+     Destroy(z.root.gameObject,4); msg="Zombie eliminado ("+kills+")";} }
+   else if(hit.transform.name=="Barril"){ msg="¡Barril alcanzado!"; Explode(hit.transform.position); Destroy(hit.transform.gameObject); } } }
+ IEnumerator MuzzleOff(){ yield return new WaitForSeconds(.045f); if(muzzle)muzzle.intensity=0; }
+ void Explode(Vector3 p){ audioSrc.PlayOneShot(shotClip,1); foreach(var z in zombies)
+   if(!z.dead&&Vector3.Distance(z.root.position,p)<7){z.hp-=120; if(z.hp<=0){z.dead=true;kills++;Destroy(z.root.gameObject,2);}}
+  if(Vector3.Distance(player.position,p)<5)hp-=22; }
+ void Reload(){ if(reloadT<=0&&ammo<30&&reserve>0){reloadT=1.5f;msg="Recargando…";} }
+ void UseBandage(){ if(bandages>0&&(hp<100||bleed>0)){bandages--;hp=Mathf.Min(100,hp+38);bleed=0;infect=Mathf.Max(0,infect-18);msg="Venda usada.";} }
+ void Interact(){
+  if(Vector3.Distance(player.position,new Vector3(-8,0,-8))<4){
+   if(fuel>0){fuel--;genFuel=Mathf.Min(100,genFuel+45);msg="Generador recargado: "+(int)genFuel+"%";}
+   else msg="Sin combustible. Busca botín rojo."; return; }
+  if(Vector3.Distance(player.position,new Vector3(0,0,-14))<4){
+   if(barricadeHp<100){barricadeHp=Mathf.Min(100,barricadeHp+35);msg="Barricada reparada: "+(int)barricadeHp+"%";}
+   else msg="Barricada al 100%."; return; }
+  if(food>0&&hunger<70){food--;hunger=Mathf.Min(100,hunger+45);hp=Mathf.Min(100,hp+8);msg="Comiste.";return;}
+  if(water>0&&thirst<70){water--;thirst=Mathf.Min(100,thirst+50);msg="Bebiste agua.";return;}
+  msg="Acércate al generador, barricada o botín. E interactúa."; }
+ void UpdateZombies(float dt){ foreach(var z in zombies){ if(z.dead||!z.root)continue;
+   Vector3 target=(genOn&&Vector3.Distance(z.root.position,new Vector3(-8,0,-8))<Vector3.Distance(z.root.position,player.position)*.55f)
+    ?new Vector3(-8,0,-8):player.position;
+   if(noise>.55f)target=player.position;
+   Vector3 to=target-z.root.position; to.y=0; float dist=to.magnitude;
+   z.root.rotation=Quaternion.Slerp(z.root.rotation,Quaternion.LookRotation(to.normalized),5*dt);
+   // barricada bloquea entrada sur
+   bool blocked=Mathf.Abs(z.root.position.x)<2.2f&&z.root.position.z<-13.2f&&z.root.position.z>-16&&barricadeHp>0;
+   if(blocked){ barricadeHp=Mathf.Max(0,barricadeHp-dt*4.5f); if(barricadeHp<=0)msg="¡La barricada cayó!"; }
+   else if(dist>1.55f) z.root.position+=to.normalized*z.speed*dt;
+   else { z.atkCd-=dt; if(z.atkCd<=0){z.atkCd=.85f;
+     if(target==player.position){hp-=9;bleed=Mathf.Min(10,bleed+2.5f);infect=Mathf.Min(100,infect+4);msg="¡Te mordieron! Sangrado e infección.";}
+     else {genFuel=Mathf.Max(0,genFuel-6);msg="¡Atacan el generador!";} } }
+   z.phase+=dt*(4+z.speed*2); float s=Mathf.Sin(z.phase)*30;
+   if(z.a.legL)z.a.legL.localRotation=Quaternion.Euler(s,0,0);
+   if(z.a.legR)z.a.legR.localRotation=Quaternion.Euler(-s,0,0);
+   if(z.a.armL)z.a.armL.localRotation=Quaternion.Euler(-78+Mathf.Sin(z.phase*1.3f)*14,0,8);
+   if(z.a.armR)z.a.armR.localRotation=Quaternion.Euler(-84+Mathf.Cos(z.phase*1.3f)*14,0,-8);
+   if(UnityEngine.Random.value<dt*.05f&&dist<26)audioSrc.PlayOneShot(groanClip,.35f);
+  } }
+ void UpdatePickups(float dt){ for(int i=pickups.Count-1;i>=0;i--){ var p=pickups[i]; if(!p.root){pickups.RemoveAt(i);continue;}
+   p.bob+=dt*2.4f; p.root.position=new Vector3(p.root.position.x,.55f+Mathf.Sin(p.bob)*.14f,p.root.position.z);
+   p.root.Rotate(0,55*dt,0);
+   if(Vector3.Distance(player.position,p.root.position)<1.7f){ loot++;
+    switch(p.kind){case "comida":food++;break;case "agua":water++;break;case "municion":reserve+=36;break;
+     case "venda":bandages++;break;case "llave":keys++;break;case "combustible":fuel++;break;}
+    msg="Botín: "+p.kind+" (total "+loot+")"; Destroy(p.root.gameObject); pickups.RemoveAt(i); } } }
+ // ---------- interfaz moderna (sin campos de texto en canvas) ----------
+ GUIStyle stTitle,stBtn,stBtnBig,stTxt,stSmall,stPanel;
+ void Styles(){ float s=Mathf.Clamp(Screen.height/900f,.55f,1.5f);
+  stTitle=new GUIStyle(GUI.skin.label){fontSize=(int)(54*s),fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+  stTitle.normal.textColor=Color.white;
+  stBtn=new GUIStyle(GUI.skin.button){fontSize=(int)(21*s),fontStyle=FontStyle.Bold};
+  stBtn.normal.background=Tex(new Color(.07f,.1f,.16f,.88f)); stBtn.hover.background=Tex(new Color(.95f,.42f,.08f,.95f));
+  stBtn.active.background=Tex(new Color(.1f,.75f,.8f,.95f)); stBtn.normal.textColor=Color.white; stBtn.hover.textColor=Color.white;
+  stBtnBig=new GUIStyle(stBtn){fontSize=(int)(30*s)}; stBtnBig.normal.background=Tex(new Color(.95f,.42f,.08f,.96f));
+  stTxt=new GUIStyle(GUI.skin.label){fontSize=(int)(20*s),fontStyle=FontStyle.Bold}; stTxt.normal.textColor=Color.white;
+  stSmall=new GUIStyle(stTxt){fontSize=(int)(15*s)}; stPanel=new GUIStyle(GUI.skin.box);
+  stPanel.normal.background=Tex(new Color(.04f,.06f,.1f,.82f)); }
+ Texture2D Tex(Color c){ var t=new Texture2D(1,1); t.SetPixel(0,0,c); t.Apply(); return t; }
+ void Bar(float x,float y,float w,float v,Color c,string label){
+  GUI.color=new Color(0,0,0,.55f); GUI.DrawTexture(new Rect(x,y,w,16),Texture2D.whiteTexture);
+  GUI.color=c; GUI.DrawTexture(new Rect(x,y,w*Mathf.Clamp01(v/100f),16),Texture2D.whiteTexture); GUI.color=Color.white;
+  GUI.Label(new Rect(x+6,y-2,w,20),label,stSmall); }
+ void OnGUI(){ Styles(); float W=Screen.width,H=Screen.height;
+  GUI.Label(new Rect(W-230,12,218,30),Version+" · "+fps.ToString("0")+" FPS",stSmall);
+  if(state==State.Intro){ GUI.color=new Color(.05f,.02f,.02f,Mathf.Clamp01(stateT)); GUI.DrawTexture(new Rect(0,0,W,H),Texture2D.whiteTexture); GUI.color=Color.white;
+   var bio=new GUIStyle(stTitle){fontSize=(int)(H*.34f)}; bio.normal.textColor=new Color(1,.22f,.12f);
+   GUI.Label(new Rect(0,H*.12f,W,H*.42f),"☣",bio);
+   GUI.Label(new Rect(0,H*.58f,W,70),"DEAD HORIZON",stTitle);
+   GUI.Label(new Rect(0,H*.58f+62,W,34),"Sobrevive al apocalipsis zombie",stTxt);
+   float p=Mathf.Clamp01(stateT/3.2f); GUI.color=new Color(1,.25f,.12f);
+   GUI.DrawTexture(new Rect(W*.22f,H*.82f,W*.56f*p,4),Texture2D.whiteTexture); GUI.color=Color.white; return; }
+  if(msg!="")GUI.Label(new Rect(W*.18f,H-46,W*.64f,34),msg,stTxt);
+  if(state==State.Lobby){ DrawLobby(W,H); return; }
+  if(state==State.Play||state==State.Pause||state==State.Dead)DrawHUD(W,H);
+  if(state==State.Pause){ GUI.Box(new Rect(W*.34f,H*.3f,W*.32f,H*.4f),"",stPanel);
+   GUI.Label(new Rect(W*.36f,H*.33f,W*.28f,50),"PAUSA",stTitle);
+   if(GUI.Button(new Rect(W*.4f,H*.46f,W*.2f,56),"SEGUIR",stBtnBig))state=State.Play;
+   if(GUI.Button(new Rect(W*.4f,H*.56f,W*.2f,50),"LOBBY",stBtn))state=State.Lobby; }
+  if(state==State.Dead){ GUI.Box(new Rect(W*.3f,H*.28f,W*.4f,H*.44f),"",stPanel);
+   GUI.Label(new Rect(W*.32f,H*.31f,W*.36f,60),"HAS MUERTO",stTitle);
+   GUI.Label(new Rect(W*.34f,H*.43f,W*.32f,60),"Oleada "+wave+" · Eliminados "+kills,stTxt);
+   if(GUI.Button(new Rect(W*.4f,H*.55f,W*.2f,56),"REINTENTAR",stBtnBig))StartMatch();
+   if(GUI.Button(new Rect(W*.4f,H*.64f,W*.2f,48),"LOBBY",stBtn))state=State.Lobby; }
+ }
+ void DrawLobby(float W,float H){
+  GUI.Label(new Rect(24,18,W*.5f,64),"DEAD HORIZON",stTitle);
+  GUI.Label(new Rect(34,86,W*.5f,34),(logged?nick+" · "+playerId:"Sin sesión")+
+   (coins>=0?"   🪙 "+coins+"   🏆 "+gold:"   · sin saldo (inicia sesión)"),stTxt);
+  float bx=W*.68f,bw=W*.28f;
+  if(GUI.Button(new Rect(bx,H*.24f,bw,78),"▶  SOLITARIO",stBtnBig))StartMatch();
+  if(GUI.Button(new Rect(bx,H*.24f+92,bw,58),"👥 MULTIJUGADOR",stBtn))panel="multi";
+  if(GUI.Button(new Rect(bx,H*.24f+162,bw,58),"🛒 TIENDA / BANNERS",stBtn))panel="tienda";
+  if(GUI.Button(new Rect(bx,H*.24f+232,bw,58),"👤 PERFIL",stBtn))panel="perfil";
+  if(GUI.Button(new Rect(bx,H*.24f+302,bw,58),"🎵 CANCIÓN "+(song+1)+"/16",stBtn)){
+   song=(song+1)%16;
+#if UNITY_WEBGL && !UNITY_EDITOR
+   DH_PlayMusic(song);
+#endif
+   msg="Canción "+(song+1)+" de 16 (archivos conservados)."; }
+  if(GUI.Button(new Rect(24,H-76,220,52),"Iniciar sesión",stBtn)){
+#if UNITY_WEBGL && !UNITY_EDITOR
+   DH_ShowLogin();
+#else
+   msg="Login HTML real en la build WebGL.";
+#endif
+  }
+  if(panel=="perfil"){ GUI.Box(new Rect(W*.08f,H*.16f,W*.5f,H*.62f),"",stPanel);
+   // banner negro rayas rojas + avatar + plaquita ID real
+   GUI.color=Color.black; GUI.DrawTexture(new Rect(W*.1f,H*.19f,W*.46f,H*.24f),Texture2D.whiteTexture);
+   GUI.color=new Color(.85f,.08f,.08f);
+   for(int i=0;i<6;i++)GUI.DrawTexture(new Rect(W*.1f+i*W*.08f,H*.19f,10,H*.24f),Texture2D.whiteTexture);
+   GUI.color=Color.white;
+   GUI.Label(new Rect(W*.13f,H*.3f,120,90),"◉",stTitle);
+   GUI.Label(new Rect(W*.24f,H*.32f,W*.3f,44),logged?nick:"Sin sesión",stTxt);
+   GUI.Label(new Rect(W*.24f,H*.38f,W*.3f,34),"Nivel "+(level>0?level.ToString():"—")+" · Leo",stSmall);
+   GUI.Box(new Rect(W*.34f,H*.45f,W*.2f,42),"ID  "+(logged?playerId:"sin cuenta"),stBtn);
+   GUI.Label(new Rect(W*.12f,H*.54f,W*.42f,90),"RESUMEN   INSIGNIAS   HISTORIAL\n"+
+    (coins>=0?"Monedas "+coins+" · Oro "+gold:"Saldo solo con sesión real (API)."),stTxt);
+   if(GUI.Button(new Rect(W*.5f,H*.18f,44,40),"✕",stBtn))panel=""; }
+  if(panel=="tienda"){ GUI.Box(new Rect(W*.05f,H*.12f,W*.56f,H*.76f),"",stPanel);
+   GUI.Label(new Rect(W*.08f,H*.14f,W*.4f,44),"TIENDA · BANNERS (29)",stTxt);
+   scroll=GUI.BeginScrollView(new Rect(W*.07f,H*.2f,W*.52f,H*.62f),scroll,new Rect(0,0,W*.48f,Banners.Length*64));
+   for(int i=0;i<Banners.Length;i++){ float y=i*64;
+    if(bannerTex.ContainsKey(i))GUI.DrawTexture(new Rect(0,y,104,56),bannerTex[i],ScaleMode.ScaleAndCrop);
+    else {GUI.color=new Color(.16f,.1f,.14f);GUI.DrawTexture(new Rect(0,y,104,56),Texture2D.whiteTexture);GUI.color=Color.white;}
+    GUI.Label(new Rect(116,y+12,W*.3f,36),BannerIcons[i]+"  "+Banners[i],stTxt); }
+   GUI.EndScrollView();
+   if(GUI.Button(new Rect(W*.54f,H*.14f,44,40),"✕",stBtn))panel=""; }
+  if(panel=="multi"){ GUI.Box(new Rect(W*.08f,H*.18f,W*.5f,H*.56f),"",stPanel);
+   GUI.Label(new Rect(W*.11f,H*.21f,W*.44f,50),"MULTIJUGADOR",stTitle);
+   GUI.Label(new Rect(W*.12f,H*.32f,W*.42f,H*.3f),
+    "Sala privada con código, listo/no listo, chat rápido, ping y reconexión.\n\n"+
+    "Estado honesto: diseño listo, red segura aún no activada.\n"+
+    "No se crea sala falsa ni se arriesga el servidor compartido.",stTxt);
+   if(GUI.Button(new Rect(W*.5f,H*.2f,44,40),"✕",stBtn))panel=""; }
+ }
+ void DrawHUD(float W,float H){
+  GUI.Label(new Rect(W/2-14,H/2-18,28,36),"+",stTitle);
+  Bar(24,24,230,hp,new Color(.9f,.18f,.14f),"❤ "+(int)hp);
+  Bar(24,48,230,stam,new Color(.2f,.85f,.45f),"⚡ energía");
+  Bar(24,72,230,hunger,new Color(.95f,.6f,.15f),"🍗 hambre");
+  Bar(24,96,230,thirst,new Color(.2f,.65f,1),"💧 sed");
+  if(infect>2)Bar(24,120,230,infect,new Color(.55f,.9f,.2f),"☣ infección");
+  GUI.Label(new Rect(W-300,52,276,40),"Oleada "+wave+" · Zombies "+zombies.FindAll(z=>!z.dead).Count,stTxt);
+  GUI.Label(new Rect(W-300,92,276,40),"🔫 "+ammo+" / "+reserve+(reloadT>0?"  recargando":""),stTxt);
+  GUI.Label(new Rect(W-300,132,276,34),"Generador "+(int)genFuel+"% · Barricada "+(int)barricadeHp+"%",stSmall);
+  GUI.Label(new Rect(W-300,164,276,34),"🎒 comida "+food+" agua "+water+" venda "+bandages+" llave "+keys+" fuel "+fuel,stSmall);
+  // minimapa
+  float mx=W-176,my=H-176; GUI.color=new Color(.03f,.08f,.1f,.75f);
+  GUI.DrawTexture(new Rect(mx,my,152,152),Texture2D.whiteTexture); GUI.color=Color.white;
+  GUI.Label(new Rect(mx+58,my+58,36,36),"▲",stTxt);
+  foreach(var z in zombies){ if(z.dead)continue; Vector3 d=z.root.position-player.position;
+   float px=mx+76+Mathf.Clamp(d.x*1.1f,-70,70), py=my+76+Mathf.Clamp(d.z*1.1f,-70,70);
+   GUI.color=Color.red; GUI.DrawTexture(new Rect(px,py,6,6),Texture2D.whiteTexture); GUI.color=Color.white; }
+  // controles tactiles
+  TouchInput(W,H);
+  if(GUI.RepeatButton(new Rect(W-132,H-330,104,104),"🔥",stBtnBig))fireQueued=true; else fireQueued=false;
+  if(GUI.Button(new Rect(W-248,H-300,88,88),"⬆",stBtn))jumpQueued=true;
+  if(GUI.Button(new Rect(W-248,H-196,88,72),"E",stBtn))Interact();
+  if(GUI.Button(new Rect(W-132,H-196,104,72),"↻",stBtn))Reload();
+  if(GUI.Button(new Rect(24,H-92,150,58),"⏸ PAUSA",stBtn))state=State.Pause;
+ }
+ void TouchInput(float W,float H){
+  // joystick izquierdo + mirar arrastrando derecha (raton y tactil)
+  Event e=Event.current;
+  if(e.type==EventType.MouseDown){ if(e.mousePosition.x<W*.38f&&e.mousePosition.y>H*.45f){joyActive=true;}
+   else {lookId=0;lookLast=e.mousePosition;} }
+  if(e.type==EventType.MouseDrag){ if(joyActive){ joy=new Vector2(
+     Mathf.Clamp((e.mousePosition.x-130)/70f,-1,1),Mathf.Clamp((H-150-e.mousePosition.y)/70f,-1,1)); }
+   else if(lookId==0){ Vector2 d=e.mousePosition-lookLast; lookLast=e.mousePosition;
+     yaw+=d.x*.22f; pitch=Mathf.Clamp(pitch+d.y*.18f,4,62); } }
+  if(e.type==EventType.MouseUp){joyActive=false;joy=Vector2.zero;lookId=-1;}
+  GUI.color=new Color(1,1,1,.22f); GUI.DrawTexture(new Rect(58,H-222,144,144),Texture2D.whiteTexture);
+  GUI.color=new Color(1,1,1,.55f); GUI.DrawTexture(new Rect(112+joy.x*44,H-168-joy.y*44,52,52),Texture2D.whiteTexture);
+  GUI.color=Color.white;
+ }
+}
