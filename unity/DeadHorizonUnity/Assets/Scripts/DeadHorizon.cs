@@ -131,6 +131,18 @@ public class DeadHorizon : MonoBehaviour
         Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.08f,-.2f,0),new Vector3(.12f,.3f,.09f),metal,new Vector3(0,0,12));
         Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.18f,.14f,0),new Vector3(.22f,.09f,.09f),metal);
         Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.3f,-.02f,.08f),new Vector3(.5f,.07f,.04f),ropa);
+        // Silueta 3D distinta por arma equipada (no solo color)
+        if(arma==0||arma==9){ rifle.transform.localScale=new Vector3(.55f,.8f,.8f); } // pistolas cortas
+        if(arma==1||arma==8){ Parte(PrimitiveType.Cylinder,rifle.transform,new Vector3(.45f,-.12f,0),new Vector3(.07f,.4f,.07f),new Color(.45f,.28f,.14f),new Vector3(0,0,90)); } // escopeta tubo inferior, sin mira optica
+        if(arma==2){ Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.05f,-.32f,0),new Vector3(.1f,.34f,.08f),metal,new Vector3(0,0,-18)); } // MP40 cargador largo
+        if(arma==3||arma==4){ Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.28f,.2f,0),new Vector3(.16f,.1f,.07f),metal); Parte(PrimitiveType.Sphere,rifle.transform,new Vector3(.28f,.2f,.05f),new Vector3(.05f,.05f,.03f),new Color(.2f,.7f,.9f)); } // mira x4
+        if(arma==5||arma==6){ rifle.transform.localScale=new Vector3(1.35f,.85f,.85f); Parte(PrimitiveType.Cylinder,rifle.transform,new Vector3(.15f,.24f,0),new Vector3(.09f,.34f,.09f),metal,new Vector3(0,0,90)); Parte(PrimitiveType.Sphere,rifle.transform,new Vector3(.15f,.24f,.06f),new Vector3(.06f,.06f,.03f),new Color(.2f,.7f,.9f)); } // francotirador mira x8 larga
+        if(arma==7){ Parte(PrimitiveType.Cube,rifle.transform,new Vector3(.02f,-.3f,0),new Vector3(.34f,.3f,.22f),new Color(.22f,.3f,.18f)); Parte(PrimitiveType.Cylinder,rifle.transform,new Vector3(.55f,.16f,0),new Vector3(.04f,.3f,.04f),metal,new Vector3(0,0,90)); } // M249 caja + bipode
+        // Rasgos 3D por personaje
+        if(personaje==0) Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(-.3f,.95f,-.34f),new Vector3(.34f,.7f,.06f),ropa,new Vector3(8,0,6)); // Leo capa corta
+        if(personaje==1){ Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.22f,.24f),new Vector3(.5f,.55f,.08f),new Color(.15f,.2f,.3f)); Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.22f,.29f),new Vector3(.4f,.08f,.03f),acento); } // Kai chaleco
+        if(personaje==2) Parte(PrimitiveType.Cylinder,cuerpo.transform,new Vector3(0,.78f,0),new Vector3(.72f,.28f,.72f),acento); // Aria falda
+        if(personaje==3) Parte(PrimitiveType.Cube,cuerpo.transform,new Vector3(0,1.05f,-.36f),new Vector3(.62f,1.15f,.06f),new Color(.12f,.4f,.28f),new Vector3(6,0,0)); // Elfa capa
     }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -330,6 +342,18 @@ public class DeadHorizon : MonoBehaviour
         Parte(PrimitiveType.Sphere,z.transform,new Vector3(.1f,1.86f,.21f),new Vector3(.07f,.07f,.04f),new Color(.9f,.1f,.08f));
         Parte(PrimitiveType.Cube,z.transform,new Vector3(.12f,1.25f,.22f),new Vector3(.3f,.42f,.05f),new Color(.55f,.08f,.06f));
         Parte(PrimitiveType.Cube,z.transform,new Vector3(0,1.62f,.2f),new Vector3(.3f,.1f,.08f),new Color(.4f,.06f,.05f));
+        // detalle zombie: mandibula, dientes, garras, ropa rota, heridas, pelo
+        int variante=Random.Range(0,3);
+        Parte(PrimitiveType.Cube,z.transform,new Vector3(0,1.56f,.24f),new Vector3(.24f,.07f,.14f),pielZ,new Vector3(18,0,0));
+        for(int d=-2;d<=2;d++) Parte(PrimitiveType.Cube,z.transform,new Vector3(d*.055f,1.63f,.27f),new Vector3(.035f,.07f,.03f),new Color(.92f,.9f,.78f));
+        foreach(var sx in new[]{-1f,1f}) for(int g=0;g<3;g++)
+            Parte(PrimitiveType.Cube,z.transform,new Vector3(sx*.42f+(g-1)*.06f,1.02f,.62f),new Vector3(.035f,.16f,.035f),new Color(.85f,.82f,.7f),new Vector3(35,0,(g-1)*14));
+        Parte(PrimitiveType.Cube,z.transform,new Vector3(-.18f,1.05f,.23f),new Vector3(.22f,.3f,.04f),pielZ,new Vector3(0,0,12)); // roto
+        Parte(PrimitiveType.Sphere,z.transform,new Vector3(.2f,1.9f,.16f),new Vector3(.16f,.12f,.08f),new Color(.5f,.06f,.05f)); // herida cabeza
+        Parte(PrimitiveType.Sphere,z.transform,new Vector3(-.14f,2.04f,-.05f),new Vector3(.3f,.14f,.3f),new Color(.12f,.1f,.08f)); // pelo
+        if(variante==0) Parte(PrimitiveType.Cube,z.transform,new Vector3(0,1.3f,.24f),new Vector3(.44f,.12f,.04f),new Color(.6f,.1f,.08f)); // banda sangre
+        if(variante==1){ z.transform.localScale=Vector3.one*1.18f; Parte(PrimitiveType.Capsule,z.transform,new Vector3(0,1.25f,0),new Vector3(.78f,.5f,.5f),ropaZ); } // bruto
+        if(variante==2){ z.transform.localScale=Vector3.one*.88f; } // rapido chico
         zombies.Add(z); zombieVida.Add(30+oleada*10);
     }
 
@@ -599,7 +623,7 @@ public class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v254":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v255":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
@@ -763,7 +787,7 @@ public class DeadHorizon : MonoBehaviour
             case Pantalla.Partida:
                 Ancla(-1);
                 Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
-                Lab(40,24,490,36,"HUD NUEVO v254  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
+                Lab(40,24,490,36,"HUD NUEVO v255  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
                 Rect(40,62,320,12,new Color(.15f,.15f,.15f)); Rect(40,62,320*Mathf.Clamp01(vida/100f),12,new Color(.25f,.85f,.35f));
                 Ancla(0);
                 Rect(792,442,16,4,new Color(.2f,1f,.4f)); Rect(798,436,4,16,new Color(.2f,1f,.4f));
