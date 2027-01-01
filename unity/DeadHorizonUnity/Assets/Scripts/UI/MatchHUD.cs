@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>Botón que avisa mientras se mantiene pulsado (disparo táctil).</summary>
     public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
