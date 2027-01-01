@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>
     /// Zombi de oleada: persigue al jugador, esquiva obstáculos de forma simple,
