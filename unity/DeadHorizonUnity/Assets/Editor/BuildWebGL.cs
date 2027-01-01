@@ -110,7 +110,7 @@ namespace DeadHorizon.EditorTools
             var scene = EditorSceneManager.NewScene(
                 NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var bootstrap = new GameObject("DeadHorizonBootstrap");
-            bootstrap.AddComponent<Bootstrap>();
+            bootstrap.AddComponent<DeadHorizonGame.Bootstrap>();
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.Refresh();
             Debug.Log("[Dead Horizon] Escena Main creada en " + ScenePath);
