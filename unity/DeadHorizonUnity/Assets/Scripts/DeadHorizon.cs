@@ -357,7 +357,7 @@ public partial class DeadHorizon : MonoBehaviour
         LimpiarZombies(); tiempoPartida=0f; cofresAbiertos.Clear(); emote=""; corriendo=false; enSalto=false; saltoY=0;
         vida=100; energia=100f; municion=Armamento.Stats[arma].cargador; cooldown=0; recargaT=0; bajas=0; oleada=1; spawnTimer=0; victoria=false; especialUsos=2;
         jugador.transform.localScale=Vector3.one;
-        ConstruirMapaOriginal();
+        ConstruirMapaOriginal(); IniciarSupervivenciaV264();
         if(lobbyRoot) lobbyRoot.SetActive(false);
         if(mapaRoot) mapaRoot.SetActive(true);
         RenderSettings.fogDensity=.0038f; RenderSettings.fogColor=new Color(.88f,.58f,.42f);
@@ -497,7 +497,7 @@ public partial class DeadHorizon : MonoBehaviour
         if(sectorTimer<=0){ sectorTimer=.6f; ActualizarSectores(p); }
         if(mov.magnitude>.1f) jugador.transform.rotation=Quaternion.LookRotation(mov);
         AnimarPersonaje(mov.magnitude);
-        camaraObj.GetComponent<Camera>().backgroundColor=new Color(.94f,.58f,.38f);
+        ActualizarSupervivenciaV264(p,mov);
         camaraObj.transform.position=p+(apuntando?new Vector3(1.1f,3.1f,-4.2f):new Vector3(0,6.4f,-7.2f));
         camaraObj.transform.LookAt(p+Vector3.up*1.15f);
         spawnTimer-=Time.deltaTime;
@@ -509,7 +509,7 @@ public partial class DeadHorizon : MonoBehaviour
                 z.transform.rotation=Quaternion.Euler(-88f*k,z.transform.eulerAngles.y,0);
                 z.transform.position=new Vector3(z.transform.position.x,.25f*k-Mathf.Max(0f,zombieMuerte[i]-.8f)*.8f,z.transform.position.z);
                 if(zombieMuerte[i]>1.6f){Destroy(z);zombies.RemoveAt(i);zombieVida.RemoveAt(i);zombieMuerte.RemoveAt(i);zombieFase.RemoveAt(i);zombieExtremidades.RemoveAt(i);zombieGolpe.RemoveAt(i);zombieAtaque.RemoveAt(i);} continue; }
-            Vector3 dir=p-z.transform.position; dir.y=0;
+            Vector3 objetivo=ObjetivoZombie(z.transform.position,p); Vector3 dir=objetivo-z.transform.position; dir.y=0;
             float zvel=(z.transform.localScale.x>1.1f?1.25f:(z.transform.localScale.x<.95f?2.5f:1.7f))+oleada*.12f;
             if(i<zombieGolpe.Count) zombieGolpe[i]=Mathf.Max(0f,zombieGolpe[i]-Time.deltaTime*4f);
             Vector3 paso=dir.normalized*zvel*Time.deltaTime*(i<zombieGolpe.Count?1f-zombieGolpe[i]*.65f:1f);
@@ -526,11 +526,12 @@ public partial class DeadHorizon : MonoBehaviour
             if(i<zombieExtremidades.Count&&zombieExtremidades[i]!=null&&zombieExtremidades[i].Length==4){ zpL=zombieExtremidades[i][0]; zpR=zombieExtremidades[i][1]; zbL=zombieExtremidades[i][2]; zbR=zombieExtremidades[i][3]; }
             float zsw=Mathf.Sin(Time.time*7f+zombieFase[i])*32f;
             if(zpL) zpL.localRotation=Quaternion.Euler(zsw,0,0); if(zpR) zpR.localRotation=Quaternion.Euler(-zsw,0,0);
-            bool ataca=dir.magnitude<2.2f;
+            bool ataca=dir.magnitude<2.2f; bool atacaBarricada=objetivo==posBarricada;
             if(zbL) zbL.localRotation=Quaternion.Euler(ataca?95+Mathf.Sin(Time.time*14f)*35f:75+Mathf.Sin(Time.time*5f+zombieFase[i])*10f,0,15);
             if(zbR) zbR.localRotation=Quaternion.Euler(ataca?95-Mathf.Sin(Time.time*14f)*35f:75-Mathf.Sin(Time.time*5f+zombieFase[i])*10f,0,-15);
             if(i<zombieAtaque.Count) zombieAtaque[i]-=Time.deltaTime;
-            if(dir.magnitude<1.4f){ vida-=8*Time.deltaTime; danoFlash=1f; if(i<zombieAtaque.Count&&zombieAtaque[i]<=0f){ zombieAtaque[i]=.9f; Sonido("impacto",.65f,.65f); } }
+            if(atacaBarricada&&dir.magnitude<1.9f){ if(i<zombieAtaque.Count&&zombieAtaque[i]<=0f){ zombieAtaque[i]=.9f; vidaBarricada=Mathf.Max(0f,vidaBarricada-14f); ActualizarDefensaVisual(); Efecto(posBarricada+Vector3.up,new Color(.55f,.38f,.18f,.9f),12,2f,.07f); Sonido("impacto",.6f,.6f); if(vidaBarricada<=0f) aviso="¡Barricada rota! Los zombies entran a la base"; } }
+            else if(dir.magnitude<1.4f){ vida-=8*Time.deltaTime; danoFlash=1f; if(i<zombieAtaque.Count&&zombieAtaque[i]<=0f){ zombieAtaque[i]=.9f; DanarJugadorZombie(); Sonido("impacto",.65f,.65f); } }
         }
         var st=Armamento.Stats[arma];
         cooldown-=Time.deltaTime;
@@ -543,9 +544,9 @@ public partial class DeadHorizon : MonoBehaviour
             if(Input.GetKeyDown(KeyCode.R)) Recargar();
         }
         if(Input.GetKeyDown(KeyCode.E)) InteractuarMapa(p);
-        if(vida<=0){ victoria=false; screen=Pantalla.Fin; }
+        if(vida<=0){ victoria=false; if(causaMuerte=="") causaMuerte="zombies"; screen=Pantalla.Fin; }
         int metaBajas=modo==3?24:modo==4?32:16;
-        if(bajas>=metaBajas||(modo==4&&tiempoPartida>=240f)){ victoria=true; screen=Pantalla.Fin; }
+        if(bajas>=metaBajas||(modo==4&&tiempoPartida>=240f&&combustibleGenerador>0f)){ victoria=true; screen=Pantalla.Fin; }
     }
 
     // ---------- GUI 1600x900 escalada ----------
@@ -848,7 +849,7 @@ public partial class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v263":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v264":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
@@ -1071,7 +1072,7 @@ public partial class DeadHorizon : MonoBehaviour
                 if(cargandoPartida){ Ancla(0); Full(new Color(.03f,.08f,.1f,.96f)); Lab(400,380,800,70,"CARGANDO PARTIDA...",titulo); Lab(400,460,800,44,mapas[mapa]+"  -  "+modos[modo],centrado); break; }
                 Ancla(-1);
                 Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
-                Lab(40,24,490,36,"HUD v263"+(mostrarFps?" · FPS "+Mathf.Round(fpsSuave):"")+" · "+ZonaOriginal(jugador.transform.position)+"  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
+                Lab(40,24,490,36,"HUD v264"+(mostrarFps?" · FPS "+Mathf.Round(fpsSuave):"")+" · "+ZonaOriginal(jugador.transform.position)+"  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
                 Rect(40,62,320,12,new Color(.15f,.15f,.15f)); Rect(40,62,320*Mathf.Clamp01(vida/100f),12,new Color(.25f,.85f,.35f));
                 Rect(370,62,130,12,new Color(.15f,.15f,.15f)); Rect(370,62,130*Mathf.Clamp01(energia/100f),12,new Color(.25f,.75f,1f));
                 if(danoFlash>0f) Full(new Color(.65f,.05f,.04f,danoFlash*.28f));
@@ -1117,6 +1118,7 @@ public partial class DeadHorizon : MonoBehaviour
                 if(Btn(1420,590,140,86,"EMOTE",new Color(.1f,.3f,.38f,.94f),17)) IniciarEmote(emote=="saludar"?"bailar":"saludar");
                 bool dh=BtnHold(1240,700,320,150,"DISPARAR",new Color(.75f,.16f,.12f,.95f),30);
                 if(Event.current.type==EventType.Repaint){ if(dh && (Armamento.Stats[arma].auto||!dispPrev)) disparando=true; dispPrev=dh; }
+                DibujarSupervivenciaHUD();
                 break;
             case Pantalla.Pausa:
                 Ancla(0);
@@ -1130,7 +1132,7 @@ public partial class DeadHorizon : MonoBehaviour
                 Ancla(0);
                 Full(victoria?new Color(.03f,.12f,.07f,.93f):new Color(.1f,.04f,.04f,.93f));
                 Lab(400,220,800,70,victoria?"VICTORIA":"DERROTA",titulo);
-                Lab(500,340,600,50,"Eliminados "+bajas+"   Oleada "+oleada,centrado);
+                Lab(500,340,600,50,"Eliminados "+bajas+"   Oleada "+oleada+(victoria?"":"\nCausa: "+causaMuerte),centrado);
                 if(Btn(560,470,480,96,"VOLVER AL LOBBY",new Color(.85f,.55f,.1f))){ screen=Pantalla.Lobby; SetCamaraLobby(); }
                 break;
         }

@@ -334,33 +334,7 @@ public partial class DeadHorizon
         RenderSettings.fogDensity = .008f;
     }
 
-    void InteractuarMapa(Vector3 p)
-    {
-        foreach (var cf in cofresPos)
-        {
-            string clave = Mathf.RoundToInt(cf.x) + "," + Mathf.RoundToInt(cf.z);
-            if (Vector3.Distance(p, cf) < 3.2f)
-            {
-                if (cofresAbiertos.Contains(clave)) { aviso = "Ese cofre ya está abierto"; return; }
-                cofresAbiertos.Add(clave);
-                municion = Armamento.Stats[arma].cargador;
-                vida = Mathf.Min(100f, vida + 25f);
-                aviso = "Cofre abierto: munición completa y +25 de vida";
-                Efecto(cf + Vector3.up, new Color(1f, .78f, .2f, .95f), 30, 2.6f, .08f);
-                Sonido("ui", .75f, 1.2f);
-                return;
-            }
-        }
-        if (Vector3.Distance(p, new Vector3(0, 0, 16)) < 9f)
-        {
-            vida = Mathf.Min(100f, vida + 35f);
-            municion = Armamento.Stats[arma].cargador;
-            aviso = "Estación de la base: vida y munición restauradas";
-            Sonido("ui", .65f, 1.05f);
-            return;
-        }
-        aviso = "Acércate a un cofre dorado o a la base y pulsa E / ABRIR";
-    }
+    void InteractuarMapa(Vector3 p){ InteractuarV264(p); }
 
     void DetallePersonajeExtra()
     {
