@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -104,6 +105,24 @@ public class GeneradorCiudad1000km : MonoBehaviour
         int total = 0;
         foreach (var v in conteo.Values) total += v;
         Debug.Log($"Ciudad generada: {total} objetos en {Lado * Lado / 1e6f:0} km2");
+    }
+
+    // Generacion por partes: no congela al dar INICIAR en telefono/WebGL.
+    public IEnumerator GenerarCoroutine()
+    {
+        Limpiar();
+        baseMat = Resources.Load<Material>("DHUnlit");
+        if (baseMat == null) baseMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+        rnd = new System.Random(Semilla);
+        var raiz = new GameObject("CiudadZombie").transform;
+        int hechos = 0;
+        foreach (var p in Plan)
+            for (int i = 0; i < p.n; i++)
+            {
+                Vector3 pos = PosicionAleatoria(p.rMin, p.rMax);
+                Construir(p.tipo, ChunkPara(raiz, pos), pos);
+                if (++hechos % 35 == 0) yield return null;
+            }
     }
 
     // ---------- Colocacion ----------
@@ -351,7 +370,7 @@ public class GeneradorCiudad1000km : MonoBehaviour
         g.transform.localPosition = pos;
         g.transform.localScale = escala;
         g.transform.localRotation = Quaternion.Euler(rot);
-        g.GetComponent<Renderer>().sharedMaterial = Mat(color);
+        var rr=g.GetComponent<Renderer>(); rr.sharedMaterial = Mat(color); rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; rr.receiveShadows=false;
         if (!colision)
         {
             var c = g.GetComponent<Collider>();
