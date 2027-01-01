@@ -28,7 +28,7 @@ public class DeadHorizon : MonoBehaviour
     int arma = 3;
     string[] especiales = { "Botiquin rapido", "Granada de ceniza", "Escudo de chatarra", "Vision nocturna" };
     int especial = 0;
-    string nombreCuenta="Sin sesion", estadoCuenta="Inicia sesion en la web de pruebas";
+    string nombreCuenta="Sin sesión", estadoCuenta="Inicia sesión en la web de pruebas";
     int monedas = 0, oro = 0, nivel = 1, bajas = 0, oleada = 1, paseNivel = 1;
     float vida = 100f; int municion = 30; float cooldown = 0f, recargaT = 0f;
     bool sonido = true, calidadAlta = false, paseReclamado = false, correoReclamado = false;
@@ -46,7 +46,7 @@ public class DeadHorizon : MonoBehaviour
     GameObject rifleObj; float emoteT=0f; string emote=""; bool corriendo=false, apuntando=false, armaGuardada=false;
     float saltoY=0f, saltoV=0f; bool enSalto=false; float retroceso=0f; List<float> zombieMuerte=new List<float>(); List<float> zombieFase=new List<float>(); bool ciudadGenerada=false; GameObject ciudadObj;
     GUIStyle titulo, boton, botonAmarillo, texto, textoChico, centrado;
-    Texture2D texBlanca; Texture2D[] bannerTex=new Texture2D[29]; string[] bannerNombres={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante","Luna Ceniza","Rey Zombie","Angel Caido","Dragon Rojo","Noche Eterna","Bosque Neon","Flor Sangre","Ojo del Abismo","Corazon Cristal","Lobo Lunar","Cuervo Negro","Reina Ceniza","Trueno Azul","Sol Muerto","Mar de Sombras","Fuego Violeta","Hielo Roto","Estrella Caida","Horizonte Final"}; int bannerEquipado=-1; int bannerPag=0; Texture2D portadaPase,portadaRuleta,fondoLobby; Dictionary<string,Texture2D> iconoTex=new Dictionary<string,Texture2D>(); bool cargandoPartida=false; Light luzRef; GUIStyle estiloBtn,estiloIcono,estiloIconoTxt,estiloAmarillo; bool estilosListos=false;
+    Texture2D texBlanca; Texture2D[] bannerTex=new Texture2D[29]; string[] bannerNombres={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante","Pétalo Rosado Oscura","Kamm","Bloqueado","Mirada Brillante","Odió","Muerte Feliz","¿...?","Kambaz!!!","¿Que?","System Error 404","Huyy..","Kambaza","Estrella","El Esqueleto Emputado","404","???","Rencor","Chica Hermosa","Chica Celosa e Enojada"}; int bannerEquipado=-1; Vector2 bannerScroll=Vector2.zero; Texture2D portadaPase,portadaRuleta,fondoLobby; Dictionary<string,Texture2D> iconoTex=new Dictionary<string,Texture2D>(); bool cargandoPartida=false; Light luzRef; GUIStyle estiloBtn,estiloIcono,estiloIconoTxt,estiloAmarillo; bool estilosListos=false;
     float gs=1f, gox, goy, ox, oy, curDx, safeL, safeR; Matrix4x4 baseM=Matrix4x4.identity; bool dispPrev;
     Material baseMat;
     Dictionary<Color,Material> matCache=new Dictionary<Color,Material>(); Material Mat(Color c){ Material m; if(matCache.TryGetValue(c,out m)) return m; if(baseMat==null) baseMat=Resources.Load<Material>("DHUnlit"); m=new Material(baseMat); m.color=c; matCache[c]=m; return m; }
@@ -164,7 +164,7 @@ public class DeadHorizon : MonoBehaviour
         if(!string.IsNullOrEmpty(cache)){
             try{ var u=JsonUtility.FromJson<UsuarioReal>(cache); AplicarCuenta(u); }catch{}
         }
-        if(string.IsNullOrEmpty(token)||token=="test-local"){ estadoCuenta="Sin sesion real"; if(screen==Pantalla.Login) authMsg="Inicia sesion o registrate para jugar"; yield break; }
+        if(string.IsNullOrEmpty(token)||token=="test-local"){ estadoCuenta="Sin sesión real"; if(screen==Pantalla.Login) authMsg="Inicia sesión o regístrate para jugar"; yield break; }
         if(screen==Pantalla.Login) screen=Pantalla.Lobby;
         using(var req=UnityWebRequest.Get("https://zombi-servidor.onrender.com/api/auth/me")){
             req.SetRequestHeader("Authorization","Bearer "+token);
@@ -202,22 +202,23 @@ public class DeadHorizon : MonoBehaviour
                 if(r.user!=null){ AplicarCuenta(r.user); DHGuardarLocal("deadHorizon.authUser",JsonUtility.ToJson(r.user)); }
                 fPass=""; fPass2=""; authMsg=""; screen=Pantalla.Lobby; SetCamaraLobby();
                 StartCoroutine(CargarCuentaReal());
-            } else authMsg=(r!=null&&!string.IsNullOrEmpty(r.error))?r.error:"No se pudo iniciar sesion. Revisa tus datos.";
+            } else authMsg=(r!=null&&!string.IsNullOrEmpty(r.error))?r.error:"No se pudo iniciar sesión. Revisa tus datos.";
         }
     }
     void EnviarAuth(){
         if(authCargando) return;
         if(modoRegistro){
-            if(string.IsNullOrEmpty(fGmail)||string.IsNullOrEmpty(fUsuario)||string.IsNullOrEmpty(fApodo)||string.IsNullOrEmpty(fPass)||string.IsNullOrEmpty(fPass2)){authMsg="Completa Gmail, Usuario, Apodo, Contrasena y Verificar contrasena";return;}
-            if(!fGmail.Contains("@gmail.com")&&!fGmail.Contains("@googlemail.com")){authMsg="Escribe un Gmail valido";return;}
-            if(fPass.Length<8){authMsg="La contrasena debe tener 8 o mas caracteres";return;}
-            if(fPass!=fPass2){authMsg="Las contrasenas no coinciden";return;}
-        } else if(string.IsNullOrEmpty(fUsuario)||string.IsNullOrEmpty(fPass)){authMsg="Escribe tu Usuario y tu Contrasena";return;}
+            if(string.IsNullOrEmpty(fGmail)||string.IsNullOrEmpty(fUsuario)||string.IsNullOrEmpty(fApodo)||string.IsNullOrEmpty(fPass)||string.IsNullOrEmpty(fPass2)){authMsg="Completa Gmail, Usuario, Apodo, Contraseña y Verificar contraseña";return;}
+            if(!fGmail.Contains("@gmail.com")&&!fGmail.Contains("@googlemail.com")){authMsg="Escribe un Gmail válido";return;}
+            if(fPass.Length<8){authMsg="La contraseña debe tener 8 o más caracteres";return;}
+            if(fPass!=fPass2){authMsg="Las contraseñas no coinciden";return;}
+        } else if(string.IsNullOrEmpty(fUsuario)||string.IsNullOrEmpty(fPass)){authMsg="Escribe tu Usuario y tu Contraseña";return;}
         StartCoroutine(Autenticar());
     }
 
     void Start()
     {
+        string tok0=DHLeerLocal("deadHorizon.authToken"); if(!string.IsNullOrEmpty(tok0)&&tok0!="test-local") screen=Pantalla.Lobby;
         texBlanca=Tex(Color.white);
         for(int bi=0;bi<29;bi++) bannerTex[bi]=Resources.Load<Texture2D>("Banners/banner"+(bi+1).ToString("00"));
         portadaPase=Resources.Load<Texture2D>("Portadas/pase"); portadaRuleta=Resources.Load<Texture2D>("Portadas/ruleta"); fondoLobby=Resources.Load<Texture2D>("FondoLobby");
@@ -738,12 +739,12 @@ public class DeadHorizon : MonoBehaviour
         return GUI.Button(rc,GUIContent.none,GUIStyle.none);
     }
     string CampoCristal(float x,float y,float w,string etiqueta,string valor,bool clave=false){
-        Lab(x,y,w,30,etiqueta,new GUIStyle(textoChico){normal={textColor=new Color(.85f,.87f,.9f)}});
+        Lab(x,y,w,30,etiqueta,new GUIStyle(textoChico){normal={textColor=Color.white}});
         Cristal(x,y+34,w,62,31);
         var st=new GUIStyle(GUI.skin.textField){fontSize=26,alignment=TextAnchor.MiddleLeft,border=new RectOffset(24,24,10,10)};
-        st.normal.background=texBlanca; st.focused.background=texBlanca; st.hover.background=texBlanca;
+        st.normal.background=null; st.focused.background=null; st.hover.background=null;
         st.normal.textColor=Color.white; st.focused.textColor=Color.white;
-        GUI.color=new Color(.1f,.1f,.11f,.55f);
+        GUI.color=Color.white;
         string v=clave?GUI.PasswordField(new UnityEngine.Rect(x+8,y+40,w-16,50),valor,'*',st)
                       :GUI.TextField(new UnityEngine.Rect(x+8,y+40,w-16,50),valor,st);
         GUI.color=Color.white; return v;
@@ -753,10 +754,10 @@ public class DeadHorizon : MonoBehaviour
         float cx=400, cw=800, cy=modoRegistro?96:150, ch=modoRegistro?700:590;
         Cristal(cx,cy,cw,ch,42);
         Lab(cx,cy+26,cw,54,"DEAD HORIZON",titulo);
-        Lab(cx,cy+84,cw,34,modoRegistro?"Crear cuenta":"Inicio de sesion",new GUIStyle(centrado){fontSize=26,normal={textColor=new Color(.82f,.84f,.88f)}});
-        // pildora Iniciar sesion | Registrarse
+        Lab(cx,cy+84,cw,34,modoRegistro?"Crear cuenta":"Inicio de sesión",new GUIStyle(centrado){fontSize=26,normal={textColor=new Color(.82f,.84f,.88f)}});
+        // pildora Iniciar sesión | Registrarse
         Cristal(cx+150,cy+128,500,58,29);
-        if(BtnCristal(cx+158,cy+134,242,46,"Iniciar sesion",!modoRegistro,22)){modoRegistro=false;authMsg="";}
+        if(BtnCristal(cx+158,cy+134,242,46,"Iniciar sesión",!modoRegistro,22)){modoRegistro=false;authMsg="";}
         if(BtnCristal(cx+400,cy+134,242,46,"Registrarse",modoRegistro,22)){modoRegistro=true;authMsg="";}
         float fx=cx+110, fw=580, fy=cy+206;
         if(modoRegistro){
@@ -769,7 +770,7 @@ public class DeadHorizon : MonoBehaviour
             fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario); fy+=118;
             fPass=CampoCristal(fx,fy,fw,"Contraseña",fPass,true); fy+=126;
         }
-        if(BtnCristal(fx,fy,fw,72,authCargando?"Conectando...":(modoRegistro?"REGISTRARSE":"INICIAR SESION"),true,28)) EnviarAuth();
+        if(BtnCristal(fx,fy,fw,72,authCargando?"Conectando...":(modoRegistro?"REGISTRARSE":"INICIAR SESIÓN"),true,28)) EnviarAuth();
         if(authMsg!="") Lab(cx+60,fy+82,cw-120,58,authMsg,new GUIStyle(centrado){fontSize=21,wordWrap=true,normal={textColor=new Color(1f,.85f,.6f)}});
     }
 
@@ -783,14 +784,6 @@ public class DeadHorizon : MonoBehaviour
         if(Event.current.type==EventType.Repaint) joy=Vector2.zero;
         baseM=Matrix4x4.TRS(new Vector3(gox,goy,0),Quaternion.identity,Vector3.one*escala); GUI.matrix=baseM;
         Styles();
-        if(UnityEngine.Screen.height>UnityEngine.Screen.width)
-        {
-            GUI.matrix=Matrix4x4.identity;
-            Rect(0,0,UnityEngine.Screen.width,UnityEngine.Screen.height,new Color(.03f,.08f,.1f,1f));
-            var gi=new GUIStyle(centrado){fontSize=Mathf.Max(24,(int)(UnityEngine.Screen.width*.07f)),wordWrap=true};
-            GUI.Label(new UnityEngine.Rect(0,0,UnityEngine.Screen.width,UnityEngine.Screen.height),"GIRA TU TELEFONO\nA HORIZONTAL",gi);
-            return;
-        }
         if(screen==Pantalla.Login){ PantallaLogin(); GUI.matrix=Matrix4x4.identity; return; }
         if(screen!=Pantalla.Partida && screen!=Pantalla.Pausa) TopBar();
         Ancla(0);
@@ -798,23 +791,24 @@ public class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v258":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v260":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
-                        // 29 banners: 10 de Yumi + 19 nuevos, paginados
-                        Lab(90,205,700,30,"29 BANNERS  Pagina "+(bannerPag+1)+"/3",textoChico);
-                        if(Btn(1120,198,170,44,"ANTERIOR",new Color(.12f,.3f,.38f),17)) bannerPag=(bannerPag+2)%3;
-                        if(Btn(1310,198,170,44,"SIGUIENTE",new Color(.85f,.55f,.1f),17)) bannerPag=(bannerPag+1)%3;
-                        for(int k=0;k<10;k++){ int it=bannerPag*10+k; if(it>=29) break; float x=90+(k%5)*290, yy=250+(k/5)*255;
+                        if(bannerTex[0]!=null) GUI.DrawTexture(new UnityEngine.Rect(640,158,44,38),bannerTex[0]);
+                        Lab(90,205,900,30,"29 BANNERS DE YUMI  ·  desliza hacia abajo",textoChico);
+                        bannerScroll=GUI.BeginScrollView(new UnityEngine.Rect(70,238,1460,575),bannerScroll,new UnityEngine.Rect(0,0,1420,6*255));
+                        for(int it=0;it<29;it++){ float x=20+(it%5)*290, yy=(it/5)*255;
                             Panel(x,yy,270,240,it==bannerEquipado?new Color(.55f,.4f,.1f):new Color(.08f,.2f,.26f));
                             if(bannerTex[it]!=null) GUI.DrawTexture(new UnityEngine.Rect(x+10,yy+10,250,88),bannerTex[it]);
-                            Lab(x,yy+105,270,36,bannerNombres[it],centrado);
+                            if(bannerTex[it]!=null) GUI.DrawTexture(new UnityEngine.Rect(x+12,yy+106,42,30),bannerTex[it]);
+                            Lab(x+58,yy+103,202,40,bannerNombres[it],new GUIStyle(texto){fontSize=19,alignment=TextAnchor.MiddleLeft,wordWrap=true});
                             int pr=500+it*100;
                             if(Btn(x+25,yy+155,220,56,it==bannerEquipado?"EQUIPADO":pr+" monedas",new Color(.85f,.55f,.1f),19)){
                                 if(it==bannerEquipado) aviso=bannerNombres[it]+" ya equipado";
                                 else if(monedas>=pr){monedas-=pr;bannerEquipado=it;aviso="Compraste y equipaste "+bannerNombres[it];}
                                 else aviso="Te faltan monedas"; } }
+                        GUI.EndScrollView();
                         break; }
                     if(tiendaTab==2){ string[] items=new[]{"Mochila reforzada","Chaleco","Botiquin x3"};
                         for(int it=0;it<3;it++){ float x=180+it*450; Panel(x,280,400,300,new Color(.08f,.2f,.26f)); Rect(x+130,320,140,110,new Color(.2f,.5f,.3f)); Lab(x,470,400,40,items[it],centrado);
