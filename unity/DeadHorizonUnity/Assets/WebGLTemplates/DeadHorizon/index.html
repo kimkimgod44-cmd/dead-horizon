@@ -31,11 +31,11 @@ document.getElementById('guest').onclick=()=>{document.getElementById('login').s
 document.getElementById('form').onsubmit=async e=>{e.preventDefault();const err=document.getElementById('err');err.textContent='';
  const u=document.getElementById('user').value.trim(),p=document.getElementById('pass').value;
  document.getElementById('pass').value='';
- try{let r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
-   credentials:'same-origin',body:JSON.stringify({username:u,email:u,password:p})});
+ try{let r=await fetch('https://zombi-servidor.onrender.com/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+   credentials:'same-origin',body:JSON.stringify({identifier:u,password:p})});
   if(!r.ok)throw new Error('No se pudo iniciar sesión ('+r.status+'). Revisa tus datos.');
-  let me=await fetch('/api/auth/me',{credentials:'same-origin'});
-  let data=me.ok?await me.json():await r.json().catch(()=>({}));
+  let loginData=await r.json().catch(()=>({}));let me=await fetch('https://zombi-servidor.onrender.com/api/auth/me',{headers:loginData.token?{Authorization:'Bearer '+loginData.token}:{}});
+  let data=me.ok?await me.json():loginData;
   let user=data.user||data.profile||data;
   document.getElementById('login').style.display='none';
   if(unity)unity.SendMessage('DeadHorizon','OnLogin',JSON.stringify(user));
