@@ -20,6 +20,9 @@ public static class BuildWeb
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
         PlayerSettings.companyName = "Dead Horizon";
         PlayerSettings.productName = "Dead Horizon";
+        PlayerSettings.SplashScreen.show = false;
+        PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.SplashScreen.backgroundColor = Color.black;
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
         PlayerSettings.WebGL.decompressionFallback = true;
         // Pantalla completa sin bordes negros: plantilla propia + orientacion horizontal
