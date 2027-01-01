@@ -154,10 +154,33 @@ public partial class DeadHorizon : MonoBehaviour
 #if UNITY_WEBGL && !UNITY_EDITOR
     [DllImport("__Internal")] static extern string DHLeerLocal(string clave);
     [DllImport("__Internal")] static extern void DHGuardarLocal(string clave,string valor);
+    [DllImport("__Internal")] static extern void DHAuthEstado(string json);
 #else
     static string DHLeerLocal(string clave){ return ""; }
     static void DHGuardarLocal(string clave,string valor){}
+    static void DHAuthEstado(string json){}
 #endif
+    string ultimoAuthHtml="";
+    [System.Serializable] class AuthHtml{ public string modo; public string email; public string usuario; public string apodo; public string password; public string password2; }
+    // Llamado desde el formulario HTML (index.html) con SendMessage.
+    // La contrasena solo vive en memoria el tiempo de enviarla al servidor:
+    // no se guarda en localStorage, no se registra y se limpia al construir el JSON.
+    public void AuthDesdeHtml(string json){
+        AuthHtml a=null; try{ a=JsonUtility.FromJson<AuthHtml>(json); }catch{}
+        if(a==null){ authMsg="No se pudo leer el formulario. Inténtalo otra vez."; return; }
+        modoDesarrollador=a.modo=="developer"; modoRegistro=a.modo=="register";
+        fGmail=a.email??""; fUsuario=a.usuario??""; fApodo=a.apodo??""; fPass=a.password??""; fPass2=a.password2??"";
+        EnviarAuth();
+    }
+    public void AuthModoDesdeHtml(string modo){
+        modoDesarrollador=modo=="developer"; modoRegistro=modo=="register"; authMsg="";
+    }
+    void NotificarAuthHtml(){
+        string modo=modoDesarrollador?"developer":modoRegistro?"register":"login";
+        string firma=(screen==Pantalla.Login?"1":"0")+"|"+modo+"|"+(authCargando?"1":"0")+"|"+authMsg;
+        if(firma==ultimoAuthHtml) return; ultimoAuthHtml=firma;
+        DHAuthEstado("{\"visible\":"+(screen==Pantalla.Login?"true":"false")+",\"modo\":\""+modo+"\",\"cargando\":"+(authCargando?"true":"false")+",\"mensaje\":\""+EscaparJson(authMsg)+"\"}");
+    }
     [System.Serializable] class UsuarioReal{ public string nick; public string username; public string handle; public string playerId; public int coins; public int gold; public int level; public bool verified; public bool developer; public bool isDeveloper; }
     [System.Serializable] class RespuestaMe{ public bool success; public UsuarioReal user; }
     IEnumerator CargarCuentaReal(){
@@ -191,6 +214,7 @@ public partial class DeadHorizon : MonoBehaviour
         string json=modoRegistro&&!modoDesarrollador
           ? "{\"email\":\""+EscaparJson(fGmail.Trim().ToLower())+"\",\"handle\":\""+EscaparJson(fUsuario.Trim())+"\",\"username\":\""+EscaparJson(fApodo.Trim())+"\",\"password\":\""+EscaparJson(fPass)+"\"}"
           : "{\"identifier\":\""+EscaparJson(fUsuario.Trim())+"\",\"password\":\""+EscaparJson(fPass)+"\"}";
+        fPass=""; fPass2="";
         using(var req=new UnityWebRequest(url,"POST")){
             byte[] body=System.Text.Encoding.UTF8.GetBytes(json);
             req.uploadHandler=new UploadHandlerRaw(body); req.downloadHandler=new DownloadHandlerBuffer();
@@ -208,7 +232,7 @@ public partial class DeadHorizon : MonoBehaviour
         }
     }
     void EnviarAuth(){
-        if(authCargando) return;
+        if(authCargando){ fPass=""; fPass2=""; return; }
         if(modoRegistro){
             if(string.IsNullOrEmpty(fGmail)||string.IsNullOrEmpty(fUsuario)||string.IsNullOrEmpty(fApodo)||string.IsNullOrEmpty(fPass)||string.IsNullOrEmpty(fPass2)){authMsg="Completa Gmail, Usuario, Apodo, Contraseña y Verificar contraseña";return;}
             string gm=fGmail.Trim().ToLower(); if(!gm.EndsWith("@gmail.com")&&!gm.EndsWith("@googlemail.com")&&!gm.EndsWith("@muse.ai")){authMsg="Escribe un Gmail o correo Muse válido";return;}
@@ -475,7 +499,7 @@ public partial class DeadHorizon : MonoBehaviour
     {
         ActualizarEfectos();
         if(Time.deltaTime>0) fpsSuave=fpsSuave<=0?1f/Time.deltaTime:Mathf.Lerp(fpsSuave,1f/Time.deltaTime,.05f);
-        if(Input.GetKeyDown(KeyCode.F)) mostrarFps=!mostrarFps;
+        mostrarFps=true; NotificarAuthHtml();
         if(ruletaTimer>0) ruletaTimer-=Time.deltaTime;
         if(screen==Pantalla.Lobby){ if(emote!="girar") jugador.transform.rotation=Quaternion.Euler(0,180+Mathf.Sin(Time.time*.6f)*16f,0);
             jugador.transform.position=new Vector3(0,.18f+Mathf.Abs(Mathf.Sin(Time.time*(emote=="bailar"?6f:2f)))*(emote=="bailar"?.16f:.03f),0); AnimarPersonaje(0); }
@@ -565,7 +589,7 @@ public partial class DeadHorizon : MonoBehaviour
         botonAmarillo=new GUIStyle(boton){fontSize=44};
         botonAmarillo.normal.textColor=new Color(.12f,.09f,.02f);
         botonAmarillo.hover.textColor=new Color(.12f,.09f,.02f);
-        botonAmarillo.active.textColor=new Color(.12f,.09f,.02f); estiloBtn=new GUIStyle(centrado){wordWrap=false}; estiloIcono=new GUIStyle(centrado){fontSize=34}; estiloIcono.normal.textColor=new Color(1f,.62f,.08f); estiloIconoTxt=new GUIStyle(centrado){alignment=TextAnchor.MiddleLeft,fontSize=27}; estiloIconoTxt.normal.textColor=new Color(1f,.85f,.6f); estiloAmarillo=new GUIStyle(centrado){fontSize=44}; estiloAmarillo.normal.textColor=new Color(.12f,.09f,.02f);
+        botonAmarillo.active.textColor=new Color(.12f,.09f,.02f); estiloBtn=new GUIStyle(centrado){wordWrap=false}; estiloIcono=new GUIStyle(centrado){fontSize=34}; estiloIcono.normal.textColor=new Color(.45f,.9f,1f); estiloIconoTxt=new GUIStyle(centrado){alignment=TextAnchor.MiddleLeft,fontSize=27}; estiloIconoTxt.normal.textColor=Color.white; estiloAmarillo=new GUIStyle(centrado){fontSize=44}; estiloAmarillo.normal.textColor=new Color(.12f,.09f,.02f);
     }
     void Rect(float x,float y,float w,float h,Color c)
     { GUI.color=c; GUI.DrawTexture(new UnityEngine.Rect(x,y,w,h),texBlanca); GUI.color=Color.white; }
@@ -608,14 +632,18 @@ public partial class DeadHorizon : MonoBehaviour
     }
     void DibujarBtn(float x,float y,float w,float h,string t,Color c,int fuente,bool hover,bool press)
     {
-        float off=press?3f:0f, r=Mathf.Min(16f,h*.3f);
-        RR(x,y+6,w,h,new Color(0,0,0,.45f),r);
-        RR(x-2,y-2+off,w+4,h+4,hover?new Color(1f,.82f,.35f,1f):new Color(1f,.62f,.08f,.95f),r+2);
-        Color cc=press?Color.Lerp(c,Color.black,.28f):(hover?Color.Lerp(c,Color.white,.16f):c);
-        RR(x,y+off,w,h,cc,r);
-        RR(x+5,y+off+3,w-10,h*.38f,new Color(1,1,1,.11f),Mathf.Max(2f,r-3f));
-        estiloBtn.fontSize=fuente; estiloBtn.normal.textColor=Color.white; var ls=estiloBtn;
-        GUI.Label(new UnityEngine.Rect(x,y+off,w,h),t,ls);
+        float off=press?2f:0f, r=Mathf.Min(18f,Mathf.Max(10f,h*.32f));
+        bool calido=c.r>.55f&&c.g>.3f&&c.b<.3f;
+        Color acento=calido?new Color(1f,.72f,.18f):new Color(.25f,.85f,1f);
+        Color baseC=Color.Lerp(c,new Color(.05f,.08f,.11f),.45f); baseC.a=Mathf.Max(c.a,.92f);
+        if(press) baseC=Color.Lerp(baseC,Color.black,.25f); else if(hover) baseC=Color.Lerp(baseC,Color.white,.14f);
+        RR(x,y+5,w,h,new Color(0,0,0,.38f),r);                                  // sombra suave
+        RR(x,y+off,w,h,new Color(1,1,1,hover?.34f:.18f),r);                     // borde fino
+        RR(x+1,y+off+1,w-2,h-2,baseC,r-1);                                      // cristal oscuro
+        RR(x+5,y+off+3,w-10,h*.42f,new Color(1,1,1,.10f),Mathf.Max(3f,r-4f));  // brillo superior
+        RR(x+10,y+off+h-5,w-20,3,acento,2);                                     // acento inferior
+        estiloBtn.fontSize=fuente; estiloBtn.normal.textColor=Color.white;
+        GUI.Label(new UnityEngine.Rect(x+4,y+off-2,w-8,h),t,estiloBtn);
     }
     bool Btn(float x,float y,float w,float h,string t,Color c,int fuente=25)
     {
@@ -631,13 +659,14 @@ public partial class DeadHorizon : MonoBehaviour
         var rc=new UnityEngine.Rect(x,y,w,h);
         bool dentro=rc.Contains(Event.current.mousePosition);
         bool hover=dentro && !Input.touchSupported, press=dentro && Input.GetMouseButton(0);
-        float off=press?3f:0f;
-        RR(x,y+7,w,h,new Color(0,0,0,.45f),18);
-        RR(x-3,y-3+off,w+6,h+6,new Color(.42f,.24f,.02f),20);
-        Color c=new Color(1f,.78f,.08f); if(press) c=Color.Lerp(c,Color.black,.2f); else if(hover) c=Color.Lerp(c,Color.white,.2f);
-        RR(x,y+off,w,h,c,17);
-        RR(x+6,y+off+4,w-12,h*.35f,new Color(1,1,1,.32f),12);
-        GUI.Label(new UnityEngine.Rect(x,y+off,w,h),t,estiloAmarillo);
+        float off=press?2f:0f, r=22f;
+        RR(x,y+6,w,h,new Color(0,0,0,.42f),r);
+        RR(x,y+off,w,h,new Color(1f,.9f,.55f,.95f),r);
+        Color c=new Color(1f,.72f,.12f); if(press) c=Color.Lerp(c,Color.black,.18f); else if(hover) c=Color.Lerp(c,Color.white,.16f);
+        RR(x+1,y+off+1,w-2,h-2,c,r-1);
+        RR(x+6,y+off+4,w-12,h*.4f,new Color(1,1,1,.34f),16);
+        RR(x+14,y+off+h-7,w-28,4,new Color(.35f,.18f,.02f,.55f),2);
+        GUI.Label(new UnityEngine.Rect(x,y+off-2,w,h),t,estiloAmarillo);
         return GUI.Button(rc,GUIContent.none,GUIStyle.none);
     }
     bool BtnHold(float x,float y,float w,float h,string t,Color c,int fuente=25)
@@ -649,11 +678,13 @@ public partial class DeadHorizon : MonoBehaviour
     bool BtnIcono(float x,float y,float w,float h,string icono,string t,Color c)
     {
         bool r=Btn(x,y,w,h,"",c);
-        // icono propio naranja grande a la izquierda, texto blanco (como la referencia)
+        float chip=Mathf.Min(52f,h-12f);
+        RR(x+10,y+(h-chip)/2,chip,chip,new Color(.25f,.85f,1f,.16f),14);
+        RR(x+10,y+(h-chip)/2,chip,2,new Color(.25f,.85f,1f,.55f),1);
         Texture2D itex; string clave=t.ToLower();
-        if(iconoTex.TryGetValue(clave,out itex)&&itex!=null) GUI.DrawTexture(new UnityEngine.Rect(x+12,y+h/2-26,52,52),itex);
-        else GUI.Label(new UnityEngine.Rect(x+10,y,52,h),icono,estiloIcono);
-        GUI.Label(new UnityEngine.Rect(x+66,y,w-70,h),t,estiloIconoTxt);
+        if(iconoTex.TryGetValue(clave,out itex)&&itex!=null) GUI.DrawTexture(new UnityEngine.Rect(x+14,y+h/2-chip/2+4,chip-8,chip-8),itex);
+        else GUI.Label(new UnityEngine.Rect(x+10,y+(h-chip)/2,chip,chip),icono,estiloIcono);
+        GUI.Label(new UnityEngine.Rect(x+72,y-2,w-76,h),t,estiloIconoTxt);
         return r;
     }
     void Lab(float x,float y,float w,float h,string t,GUIStyle s=null)
@@ -694,7 +725,7 @@ public partial class DeadHorizon : MonoBehaviour
         Panel(810,14,190,50,new Color(.06f,.1f,.12f,.9f));
         Rect(828,26,26,26,new Color(.3f,.75f,1f));
         Lab(862,22,125,34,oro.ToString(),centrado);
-        Lab(610,84,380,26,"DEAD HORIZON",new GUIStyle(textoChico){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold});
+        Lab(610,84,380,26,"DEAD HORIZON · v265",new GUIStyle(textoChico){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold});
         Ancla(1);
         // iconos derecha funcionales
         if(Btn(1180,12,92,54,"CORREO",new Color(.1f,.3f,.38f),16)) screen=Pantalla.Correo;
@@ -777,59 +808,43 @@ public partial class DeadHorizon : MonoBehaviour
         if(BtnIcono(1320,822,256,62,"@","PERSONAJE",new Color(.08f,.2f,.26f))) screen=Pantalla.Personaje;
     }
 
-    // Tarjeta/boton cristal gris y negro (referencia Yumi, sin morado)
+    // Panel cristal moderno (fondo de login; el formulario es HTML real).
     void Cristal(float x,float y,float w,float h,float r=28){
-        RR(x,y+8,w,h,new Color(0,0,0,.45f),r);
-        RR(x,y,w,h,new Color(.16f,.17f,.19f,.82f),r);
-        RR(x+2,y+2,w-4,h-4,new Color(.38f,.4f,.44f,.28f),r-2);
-        RR(x+8,y+6,w-16,h*.32f,new Color(1,1,1,.14f),r-6);
-        RR(x,y,w,2,new Color(1,1,1,.45f),1);
+        RR(x,y+8,w,h,new Color(0,0,0,.4f),r);
+        RR(x,y,w,h,new Color(1,1,1,.16f),r);
+        RR(x+1,y+1,w-2,h-2,new Color(.05f,.08f,.11f,.84f),r-1);
+        RR(x+8,y+6,w-16,h*.3f,new Color(1,1,1,.08f),Mathf.Max(4f,r-6f));
+        RR(x+18,y+h-6,w-36,3,new Color(.25f,.85f,1f,.8f),2);
     }
     bool BtnCristal(float x,float y,float w,float h,string t,bool activo=false,int fuente=26){
         var rc=new UnityEngine.Rect(x,y,w,h); bool dentro=rc.Contains(Event.current.mousePosition);
-        float r=h/2f;
-        RR(x,y+5,w,h,new Color(0,0,0,.5f),r);
-        RR(x,y,w,h,activo?new Color(.92f,.93f,.95f,.96f):new Color(.22f,.23f,.26f,.78f),r);
-        RR(x+6,y+4,w-12,h*.42f,new Color(1,1,1,activo?.35f:.16f),r-4);
-        var ls=new GUIStyle(centrado){fontSize=fuente}; ls.normal.textColor=activo?new Color(.05f,.05f,.06f):Color.white;
-        GUI.Label(rc,t,ls);
+        bool press=dentro&&Input.GetMouseButton(0); float off=press?2f:0f, r=Mathf.Min(18f,h*.36f);
+        RR(x,y+5,w,h,new Color(0,0,0,.38f),r);
+        RR(x,y+off,w,h,new Color(1,1,1,.22f),r);
+        RR(x+1,y+off+1,w-2,h-2,activo?new Color(1f,.72f,.12f,.97f):new Color(.07f,.11f,.15f,.9f),r-1);
+        RR(x+6,y+off+3,w-12,h*.4f,new Color(1,1,1,activo?.3f:.1f),Mathf.Max(3f,r-4f));
+        RR(x+12,y+off+h-5,w-24,3,activo?new Color(.35f,.18f,.02f,.5f):new Color(.25f,.85f,1f,.85f),2);
+        var ls=new GUIStyle(centrado){fontSize=fuente}; ls.normal.textColor=activo?new Color(.1f,.07f,.02f):Color.white;
+        GUI.Label(new UnityEngine.Rect(x,y+off-2,w,h),t,ls);
         return GUI.Button(rc,GUIContent.none,GUIStyle.none);
     }
-    string CampoCristal(float x,float y,float w,string etiqueta,string valor,bool clave=false,bool compacto=false){
-        Lab(x,y,w,30,etiqueta,new GUIStyle(textoChico){normal={textColor=Color.white}});
-        Cristal(x,y+(compacto?28:34),w,compacto?50:62,compacto?25:31);
-        var st=new GUIStyle(GUI.skin.textField){fontSize=26,alignment=TextAnchor.MiddleLeft,border=new RectOffset(24,24,10,10)};
-        st.normal.background=null; st.focused.background=null; st.hover.background=null;
-        st.normal.textColor=Color.white; st.focused.textColor=Color.white;
-        GUI.color=Color.white;
-        string v=clave?GUI.PasswordField(new UnityEngine.Rect(x+8,y+(compacto?33:40),w-16,compacto?40:50),valor,'*',st)
-                      :GUI.TextField(new UnityEngine.Rect(x+8,y+(compacto?33:40),w-16,compacto?40:50),valor,st);
-        GUI.color=Color.white; return v;
-    }
+    // v265: sin campos IMGUI en canvas (en telefono no abrian teclado).
+    // El formulario HTML superpuesto de index.html recoge login/registro/
+    // desarrollador y lo envia con SendMessage a AuthDesdeHtml. Aqui solo
+    // queda el fondo 3D con velo; version y FPS van en la pildora permanente.
     void PantallaLogin(){
-        Ancla(0); Full(new Color(.03f,.03f,.04f,.86f));
-        float cx=400, cw=800, cy=modoRegistro?24:150, ch=modoRegistro?852:590;
-        Cristal(cx,cy,cw,ch,42);
-        Lab(cx,cy+26,cw,54,"DEAD HORIZON",titulo);
-        Lab(cx,cy+84,cw,34,modoRegistro?"Crear cuenta":"Inicio de sesión",new GUIStyle(centrado){fontSize=26,normal={textColor=new Color(.82f,.84f,.88f)}});
-        // pildora Iniciar sesión | Registrarse
-        Cristal(cx+150,cy+128,500,58,29);
-        if(BtnCristal(cx+158,cy+134,242,46,"Iniciar sesión",!modoRegistro,22)){modoRegistro=false;authMsg="";}
-        if(BtnCristal(cx+400,cy+134,242,46,"Registrarse",modoRegistro,22)){modoRegistro=true;authMsg="";}
-        float fx=cx+110, fw=580, fy=cy+(modoRegistro?196:206);
-        if(modoRegistro){
-            fGmail=CampoCristal(fx,fy,fw,"Gmail o correo Muse",fGmail,false,true); fy+=88;
-            fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario,false,true); fy+=88;
-            fApodo=CampoCristal(fx,fy,fw,"Apodo",fApodo,false,true); fy+=88;
-            fPass=CampoCristal(fx,fy,fw,"Contraseña",fPass,true,true); fy+=88;
-            fPass2=CampoCristal(fx,fy,fw,"Verificar contraseña",fPass2,true,true); fy+=94;
-        } else {
-            fUsuario=CampoCristal(fx,fy,fw,"Usuario",fUsuario); fy+=118;
-            fPass=CampoCristal(fx,fy,fw,modoDesarrollador?"Clave de desarrollador":"Contraseña",fPass,true); fy+=126;
-        }
-        if(BtnCristal(fx,fy,fw,modoRegistro?64:72,authCargando?"Conectando...":(modoRegistro?"REGISTRARSE":modoDesarrollador?"ENTRAR COMO DESARROLLADOR":"INICIAR SESIÓN"),true,28)) EnviarAuth();
-        if(!modoRegistro&&BtnCristal(fx,fy+86,fw,54,modoDesarrollador?"VOLVER A INICIO NORMAL":"ENTRAR COMO DESARROLLADOR",false,21)){ modoDesarrollador=!modoDesarrollador; authMsg=modoDesarrollador?"Usuario y clave de desarrollador (solo pruebas)":""; }
-        if(authMsg!="") Lab(cx+60,fy+(modoRegistro?72:82),cw-120,58,authMsg,new GUIStyle(centrado){fontSize=21,wordWrap=true,normal={textColor=new Color(1f,.85f,.6f)}});
+        Ancla(0); Full(new Color(.02f,.04f,.06f,.55f));
+        Rect(-ox-2,806,1600+2*ox+4,94+oy+2,new Color(.02f,.04f,.06f,.72f));
+        Lab(36,842,760,36,"Inicio de sesión seguro · Pruebas v265",new GUIStyle(textoChico){normal={textColor=new Color(.85f,.9f,.95f)}});
+        Lab(820,842,744,36,"Si no aparece el formulario, recarga la página",new GUIStyle(textoChico){alignment=TextAnchor.MiddleRight,normal={textColor=new Color(.7f,.78f,.85f)}});
+    }
+    void DibujarVersionFps(float x,float y){
+        Ancla(0);
+        RR(x,y,172,38,new Color(0,0,0,.42f),19);
+        RR(x,y,172,38,new Color(1,1,1,.2f),19);
+        RR(x+1,y+1,170,36,new Color(.04f,.07f,.1f,.88f),18);
+        Rect(x+16,y+15,8,8,new Color(.3f,.95f,.55f));
+        Lab(x+30,y+3,138,32,"v265 · FPS "+Mathf.Round(fpsSuave),new GUIStyle(textoChico){fontStyle=FontStyle.Bold,normal={textColor=Color.white}});
     }
 
     void OnGUI()
@@ -842,14 +857,14 @@ public partial class DeadHorizon : MonoBehaviour
         if(Event.current.type==EventType.Repaint) joy=Vector2.zero;
         baseM=Matrix4x4.TRS(new Vector3(gox,goy,0),Quaternion.identity,Vector3.one*escala); GUI.matrix=baseM;
         Styles();
-        if(screen==Pantalla.Login){ PantallaLogin(); GUI.matrix=Matrix4x4.identity; return; }
+        if(screen==Pantalla.Login){ PantallaLogin(); DibujarVersionFps(1396,18); GUI.matrix=Matrix4x4.identity; return; }
         if(screen!=Pantalla.Partida && screen!=Pantalla.Pausa) TopBar();
         Ancla(0);
         switch(screen)
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v264":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v265":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
@@ -1072,7 +1087,7 @@ public partial class DeadHorizon : MonoBehaviour
                 if(cargandoPartida){ Ancla(0); Full(new Color(.03f,.08f,.1f,.96f)); Lab(400,380,800,70,"CARGANDO PARTIDA...",titulo); Lab(400,460,800,44,mapas[mapa]+"  -  "+modos[modo],centrado); break; }
                 Ancla(-1);
                 Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
-                Lab(40,24,490,36,"HUD v264"+(mostrarFps?" · FPS "+Mathf.Round(fpsSuave):"")+" · "+ZonaOriginal(jugador.transform.position)+"  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
+                Lab(40,24,490,36,"HUD v265"+" · "+ZonaOriginal(jugador.transform.position)+"  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
                 Rect(40,62,320,12,new Color(.15f,.15f,.15f)); Rect(40,62,320*Mathf.Clamp01(vida/100f),12,new Color(.25f,.85f,.35f));
                 Rect(370,62,130,12,new Color(.15f,.15f,.15f)); Rect(370,62,130*Mathf.Clamp01(energia/100f),12,new Color(.25f,.75f,1f));
                 if(danoFlash>0f) Full(new Color(.65f,.05f,.04f,danoFlash*.28f));
@@ -1136,6 +1151,9 @@ public partial class DeadHorizon : MonoBehaviour
                 if(Btn(560,470,480,96,"VOLVER AL LOBBY",new Color(.85f,.55f,.1f))){ screen=Pantalla.Lobby; SetCamaraLobby(); }
                 break;
         }
+        if(screen==Pantalla.Partida) DibujarVersionFps(714,62);
+        else if(screen==Pantalla.Pausa||screen==Pantalla.Fin) DibujarVersionFps(1396,18);
+        else DibujarVersionFps(1006,20);
         GUI.matrix=Matrix4x4.identity;
     }
 }
