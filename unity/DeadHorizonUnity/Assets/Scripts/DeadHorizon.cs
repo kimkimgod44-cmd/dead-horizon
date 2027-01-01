@@ -599,7 +599,7 @@ public class DeadHorizon : MonoBehaviour
         {
             case Pantalla.Lobby: Lobby(); break;
             case Pantalla.Tienda: case Pantalla.Armas:
-                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v253":"ARMAS");
+                FondoPantalla(screen==Pantalla.Tienda?"TIENDA NUEVA v254":"ARMAS");
                 if(screen==Pantalla.Tienda){ string[] tabs={"ARMAS","BANNERS","EQUIPO"};
                     for(int tb=0;tb<3;tb++) if(Btn(420+tb*270,150,250,54,tabs[tb],tb==tiendaTab?new Color(.55f,.4f,.1f):new Color(.12f,.3f,.38f),20)) tiendaTab=tb;
                     if(tiendaTab==1){
@@ -625,9 +625,10 @@ public class DeadHorizon : MonoBehaviour
                     Panel(x,yy,268,210,new Color(.08f,.2f,.26f));
                     Rect(x+84,yy+42,100,16,new Color(.1f,.1f,.12f));
                     Rect(x+150,yy+58,14,34,new Color(.1f,.1f,.12f));
-                    Lab(x,yy+92,268,36,armas[i],centrado);
+                    Lab(x,yy+88,268,34,armas[i],centrado);
+                    Lab(x,yy+118,268,28,"DMG "+Armamento.Stats[i].dano+"  MAG "+Armamento.Stats[i].cargador+"  "+(Armamento.Stats[i].auto?"AUTO":"SEMI"),new GUIStyle(centrado){fontSize=17,normal={textColor=new Color(1f,.8f,.35f)}});
                     string t=armasTiene[i]?(i==arma?"EQUIPADA":"EQUIPAR"):precio+" monedas";
-                    if(Btn(x+24,yy+140,220,52,t,i==arma?new Color(.2f,.55f,.25f):new Color(.85f,.55f,.1f)))
+                    if(Btn(x+24,yy+148,220,50,t,i==arma?new Color(.2f,.55f,.25f):new Color(.85f,.55f,.1f)))
                     {
                         if(armasTiene[i]){ arma=i; aviso=armas[i]+" equipada"; }
                         else if(monedas>=precio){ monedas-=precio; armasTiene[i]=true; arma=i; aviso="Compraste "+armas[i]; }
@@ -762,8 +763,11 @@ public class DeadHorizon : MonoBehaviour
             case Pantalla.Partida:
                 Ancla(-1);
                 Panel(20,16,520,64,new Color(.04f,.14f,.18f,.85f));
-                Lab(40,24,490,36,"HUD NUEVO v253  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
+                Lab(40,24,490,36,"HUD NUEVO v254  Vida "+Mathf.Ceil(vida)+"   "+armas[arma]+" "+(recargaT>0?"recargando...":municion+"/"+Armamento.Stats[arma].cargador),texto);
                 Rect(40,62,320,12,new Color(.15f,.15f,.15f)); Rect(40,62,320*Mathf.Clamp01(vida/100f),12,new Color(.25f,.85f,.35f));
+                Ancla(0);
+                Rect(792,442,16,4,new Color(.2f,1f,.4f)); Rect(798,436,4,16,new Color(.2f,1f,.4f));
+                Lab(700,760,200,60,municion+" / "+Armamento.Stats[arma].cargador,new GUIStyle(centrado){fontSize=42,fontStyle=FontStyle.Bold});
                 Ancla(1);
                 Panel(1330,100,220,220,new Color(.05f,.18f,.14f,.9f));
                 Rect(1432,200,16,16,Color.white);
