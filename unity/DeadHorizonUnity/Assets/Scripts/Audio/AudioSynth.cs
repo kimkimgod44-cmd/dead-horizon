@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DeadHorizon
+namespace DeadHorizonGame
 {
     /// <summary>
     /// Efectos de sonido generados por código (sin archivos de audio):
