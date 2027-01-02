@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Dead Horizon · Pruebas v275</title>
+<title>Dead Horizon · Pruebas v276</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050a08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
-#unity-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;background:#07120c}
+#unity-canvas{position:fixed;inset:0;width:100dvw;height:100dvh;display:block;background:#07120c}
 button{font:inherit;color:#fff;border:1px solid #ffffff38;background:linear-gradient(160deg,#1b2a3fee,#0c1420ee);border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px #0008,inset 0 1px 0 #ffffff2e;transition:transform .08s,background .15s,border-color .15s}
 button:hover{border-color:#ffb066;background:linear-gradient(160deg,#2a3d57f2,#101c2cf2)}
 button:active{transform:scale(.96);background:linear-gradient(160deg,#0e7c86,#0a4a56)}
@@ -187,13 +187,32 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 #login .meter{height:5px;background:#ffffff14;border-radius:3px;margin-top:5px;overflow:hidden}#login .meter i{display:block;height:100%;width:0;transition:.25s}
 #login .mlabel{font-size:11px;color:#8fb8a8;margin-top:3px}#login .hide{display:none!important}
 @media (orientation:portrait){#login{align-items:flex-end;justify-content:center;background:linear-gradient(0deg,#02060488,transparent 70%)}#login .card{max-height:88dvh}}
+
+/* v276 portrait: sin encimes, personaje visible entre rail y modos */
+@media (orientation:portrait){
+ #topbar{flex-wrap:nowrap}#saldos{gap:5px}.saldo{padding:6px 9px;font-size:13px}.saldo small{display:none}
+ #avatar{width:40px;height:40px;font-size:19px}#nick{font-size:14px;max-width:26vw}#subid{font-size:11px}
+ #rail{bottom:198px}#rail button{padding:8px 10px;font-size:12px}
+ #modes{gap:6px}.mode{padding:8px 11px}.mode .ic{font-size:22px}.mode b{font-size:15px}.mode span{display:none}
+ #start{padding:14px;font-size:23px}.diff button{padding:8px 4px;font-size:13px}
+ #ver{left:8px;right:auto;bottom:auto;top:64px;font-size:11px;padding:3px 8px}
+ #hud-top{top:8px}#hud-compass{font-size:11px;padding:4px 10px;letter-spacing:1px}
+ #hud-bars{top:42px;left:8px;width:min(138px,38vw)}.hbar{height:15px}.hbar span{font-size:11px;line-height:15px}
+ #hud-info{top:42px;right:8px;font-size:13px;max-width:40vw}
+ #minimap{top:118px;right:8px;width:64px;height:64px}
+ #hud-msg{top:118px;left:8px;transform:none;max-width:58vw;font-size:12px;padding:6px 10px;text-align:left}
+ #hotbar{bottom:142px;gap:5px}.slot{min-width:40px;font-size:16px;padding:4px 4px}.slot b{font-size:12px}
+ #joy{width:96px;height:96px;left:12px;bottom:18px}#joy i{left:30px;top:30px;width:44px;height:44px}
+ #hud-btns{right:10px;bottom:14px;grid-template-columns:56px 68px;gap:6px}
+ #hud-btns button{height:56px;font-size:20px}#btn-fire{height:68px!important}
+}
 </style></head>
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" muted autoplay playsinline preload="auto"></video>
 </div>
 <div id="bar"><div id="fill"></div></div>
-<div id="ver">v275 · pruebas · <span id="fps">FPS …</span></div>
+<div id="ver">v276 · pruebas · <span id="fps">FPS …</span></div>
 
 <div id="login"><div class="card" role="dialog" aria-label="Inicio de sesión">
 <h1>DEAD <span>HORIZON</span></h1><div class="sub">INICIA SESIÓN PARA CONTINUAR</div>
@@ -389,7 +408,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
    <button id="set-reset">Restablecer ajustes</button></div>
   <p id="set-out" role="status"></p>
  </div>
- <p>Dead Horizon · web de pruebas v275. La principal sigue en v212, intacta.</p></div></div>
+ <p>Dead Horizon · web de pruebas v276. La principal sigue en v212, intacta.</p></div></div>
 
 <div class="modal" id="m-perfil"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2 style="margin-bottom:12px">PERFIL</h2>
@@ -478,7 +497,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <audio id="music" preload="none"></audio>
 <script>
-const V="v275";
+const V="v276";
 if(!location.search.includes("v="+V)&&!sessionStorage.getItem("dh_"+V)){sessionStorage.setItem("dh_"+V,"1");location.replace(location.pathname+"?v="+V);}let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
 const API="https://zombi-servidor.onrender.com";
 const songs=["00_felices_fiestas_dead_horizon","01_amor_de_siempre","02_de_nube_en_nube","03_aun_te_pienso","04_dejate_querer","05_lo_que_siento","06_regresen_el_tiempo","07_lover_is_a_day","08_monalisa","09_piel_canela","10_nina_elegante","11_piel_con_piel","12_sexto_sentido","13_tocame","14_solo_mintio","15_vete_ya"];
@@ -776,7 +795,7 @@ $("set-copy-id").onclick=()=>$("pf-copy").click();
 $("set-privacy").onclick=()=>{$("set-out").textContent=
  "Privacidad: tus ajustes y personaje se guardan en este dispositivo. Tu cuenta, saldo e ID viven en el servidor del juego. Nunca compartas tu contraseña.";};
 $("set-credits").onclick=()=>{$("set-out").textContent=
- "Dead Horizon de Yumi · web de pruebas v275 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
+ "Dead Horizon de Yumi · web de pruebas v276 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
 $("set-reset").onclick=()=>{Object.keys(SETDEF).forEach(k=>localStorage.removeItem("dh_set_"+k));
  ["dh_sfx","dh_vol","dh_sens"].forEach(k=>localStorage.removeItem(k));
  $("set-out").textContent="Ajustes restablecidos. Cierra y abre Ajustes para ver los valores.";};
@@ -921,7 +940,7 @@ async function chunked(name,count){let b64="";
   chunked("unity.framework.js.unityweb",1),
   chunked("unity.wasm.unityweb",12)]);
  const config={dataUrl,frameworkUrl,codeUrl,streamingAssetsUrl:"StreamingAssets",
-  companyName:"Yumi",productName:"Dead Horizon",productVersion:V,keyboardListeningElement:$("unity-canvas")};
+  companyName:"Yumi",productName:"Dead Horizon",productVersion:V,keyboardListeningElement:$("unity-canvas"),matchWebGLToCanvasSize:true,devicePixelRatio:1};
  const s=document.createElement("script");s.src="Build/unity.loader.js?v="+V;
  s.onload=()=>{createUnityInstance($("unity-canvas"),config,p=>{
    $("fill").style.width=(p*100)+"%";})
