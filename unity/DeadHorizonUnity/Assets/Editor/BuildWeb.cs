@@ -31,7 +31,7 @@ public static class BuildWeb{
   AssetDatabase.Refresh();
   Debug.Log("BUILD shaders forzados incluidos: Standard + DH* (total "+arr.arraySize+")");
   PlayerSettings.companyName="Yumi"; PlayerSettings.productName="Dead Horizon";
-  PlayerSettings.bundleVersion="v277";
+  PlayerSettings.bundleVersion="v278";
   PlayerSettings.SplashScreen.show=false; // via legitima Personal, sin logo Unity
   PlayerSettings.WebGL.template="PROJECT:DeadHorizon";
   PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
