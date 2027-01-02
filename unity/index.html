@@ -4,7 +4,8 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050a08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
-#unity-canvas{position:fixed;inset:0;width:100dvw;height:100dvh;display:block;background:#07120c}
+#fondo-video{position:fixed;inset:0;width:100dvw;height:100dvh;object-fit:cover;z-index:0;background:#050a08}
+#unity-canvas{position:fixed;inset:0;width:100dvw;height:100dvh;display:block;background:transparent;z-index:1}
 button{font:inherit;color:#fff;border:1px solid #ffffff38;background:linear-gradient(160deg,#1b2a3fee,#0c1420ee);border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px #0008,inset 0 1px 0 #ffffff2e;transition:transform .08s,background .15s,border-color .15s}
 button:hover{border-color:#ffb066;background:linear-gradient(160deg,#2a3d57f2,#101c2cf2)}
 button:active{transform:scale(.96);background:linear-gradient(160deg,#0e7c86,#0a4a56)}
@@ -71,7 +72,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 .hbar i{position:absolute;inset:0;width:100%;transform-origin:left}
 .hbar span{position:relative;font-size:12px;font-weight:900;padding-left:10px;line-height:18px;text-shadow:0 1px 3px #000}
 #hud-info{position:absolute;right:14px;top:14px;text-align:right;font-weight:900;text-shadow:0 2px 8px #000;font-size:17px}
-#joy{position:absolute;left:18px;bottom:24px;width:112px;height:112px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff44;pointer-events:auto;touch-action:none}
+#joy{z-index:26;position:absolute;left:18px;bottom:24px;width:112px;height:112px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff44;pointer-events:auto;touch-action:none}
 #joy i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#ffffff66}
 #hud-btns{position:absolute;right:14px;bottom:20px;display:grid;grid-template-columns:64px 80px;gap:8px}
 #hud-btns button{height:64px;border-radius:50%;font-size:24px}
@@ -86,7 +87,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 .slot{background:#0a111cd9;border:1px solid #ffffff33;border-radius:12px;min-width:48px;padding:5px 6px;text-align:center;font-size:20px;box-shadow:0 8px 24px #0009}
 .slot b{display:block;font-size:14px}.slot small{display:block;font-size:9px;color:#94a3b8;letter-spacing:1px}
 .slot.zero{opacity:.45}
-#hud-msg{position:absolute;left:50%;top:64px;bottom:auto;transform:translateX(-50%);background:#000b;border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px;max-width:92vw;text-align:center;pointer-events:none}
+#hud-msg{position:absolute;left:50%;top:64px;max-height:44px;overflow:hidden;bottom:auto;transform:translateX(-50%);background:#000b;border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px;max-width:92vw;text-align:center;pointer-events:none}
 #hud-btns button small{display:block;font-size:10px;letter-spacing:1px}
 @media (max-height:520px){#minimap{width:96px;height:96px;top:104px}.slot{min-width:48px;padding:5px 6px;font-size:16px}#hud-msg{bottom:82px}}
 @media (orientation:portrait){#minimap{top:150px;bottom:auto;width:88px;height:88px}#hotbar{bottom:150px}#hud-msg{top:112px;bottom:auto}#hud-compass{font-size:12px;padding:5px 12px}#hud-bars{width:min(170px,44vw)}#hud-info{font-size:14px}}
@@ -216,6 +217,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 }
 </style></head>
 <body>
+<video id="fondo-video" muted autoplay loop playsinline preload="auto" aria-hidden="true"></video>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" muted autoplay playsinline preload="auto"></video>
 </div>
@@ -560,24 +562,31 @@ function finishIntro(){if(introDone)return;introDone=true;
   const bin=atob(b64),bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   v.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
-  v.onended=finishIntro;v.onerror=()=>{if(!v.currentTime)setTimeout(()=>{v.load();v.muted=true;v.play().catch(()=>finishIntro());},400);};
+  v.onended=finishIntro;v.onerror=()=>{if(!v.currentTime)finishIntro();};
   v.addEventListener("canplay",()=>{v.muted=true;v.play().catch(()=>{});},{once:true});
   $("intro").addEventListener("pointerdown",()=>{ /* toque: reproducir si el navegador bloqueo autoplay */
    if(v.paused){v.muted=true;v.play().catch(()=>finishIntro());} });
-  setTimeout(finishIntro,20000); /* nunca bloquear */
+  setTimeout(finishIntro,20000);setTimeout(()=>{if(!v.currentTime)finishIntro();},6000); /* QA intro negra: si no reproduce, salir */
   v.muted=true;v.setAttribute("muted","");try{await v.play();}
   catch(e){v.muted=true;
    try{await v.play();}
    catch(e2){finishIntro();}}
  }catch(e){finishIntro();}
 })();
+(async()=>{try{const parts=await Promise.all(Array.from({length:3},async(_,i)=>{
+  const r=await fetch("fondo278.mp4.b64."+String(i).padStart(2,"0")+".txt?v="+V,{cache:"no-store"});
+  if(!r.ok)throw new Error("fondo "+r.status);return (await r.text()).trim();}));
+ const bin=atob(parts.join("")),bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ const fv=$("fondo-video");fv.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
+ fv.muted=true;fv.loop=true;fv.play().catch(()=>{});}catch(e){console.error(e);}})();
 let fpsUnityAt=0;window.DH_SetFps=f=>{fpsUnityAt=Date.now();$("fps").textContent=Math.round(f)+" FPS";};
 setInterval(()=>{if(Date.now()-fpsUnityAt>2500)$("fps").textContent="FPS …";},1000);
-window.DH_ShowLobby=json=>{try{if(json)me=JSON.parse(json);}catch(e){}renderMe();$("lobby").style.display="block";};
+window.DH_ShowLobby=json=>{try{if(json)me=JSON.parse(json);}catch(e){}renderMe();$("fondo-video").style.display="block";$("fondo-video").play().catch(()=>{});$("lobby").style.display="block";};
 function fmt(v){return v==null||v<0?"Sin cuenta":Number(v).toLocaleString("es-MX");}
 function renderMe(){
- const nick=me?(me.nick||me.username||me.name||"Jugador"):null;
- const id=me?(me.playerId||me.id||me.player_id||""):null;
+ const nick=me?(me.nick||me.username||me.handle||me.name||"Jugador"):null;
+ const id=me?String(me.playerId||me.player_id||me.id||"").replace(/^-+/,"").replace(/--+/g,"-"):null;
  const lvl=me?(me.level??me.nivel):null;
  $("nick").textContent=nick||"Sin sesión";
  $("subid").textContent="Nivel "+(lvl??"—")+" · ID "+(id||"sin cuenta")+" · "+character;
@@ -621,7 +630,7 @@ $("start").onclick=()=>{
  if(panelOpen)return;
  if(mode!=="solo"){openPanel("multi");return;}
  if(!unity){hint("El juego aún está cargando…");return;}
- closePanels();$("lobby").style.display="none";$("hud").style.display="block";
+ closePanels();$("lobby").style.display="none";$("fondo-video").style.display="none";$("hud").style.display="block";
  unity.SendMessage("DeadHorizon","OnDifficulty",localStorage.getItem("dh_diff")||"normal");
  unity.SendMessage("DeadHorizon","OnStartMatch",character);
 };
@@ -720,24 +729,29 @@ window.DH_SetHud=j=>{try{const d=JSON.parse(j);
  .forEach(([k,v])=>{const el=$("slot-"+k);if(el){el.querySelector("b").textContent=v||0;
   el.classList.toggle("zero",!v);}});
  drawMinimap(d);
- if(d.dead){$("hud").style.display="none";$("lobby").style.display="block";}
+ if(d.dead){$("hud").style.display="none";$("fondo-video").style.display="block";$("fondo-video").play().catch(()=>{});$("lobby").style.display="block";}
 }catch(e){}};
 function send(m,v){if(unity)unity.SendMessage("DeadHorizon",m,v||"");}
 let lastFire=0;const fireNow=e=>{e.preventDefault();const n=Date.now();if(n-lastFire<180)return;lastFire=n;send("OnFireBtn");};$("btn-fire").addEventListener("pointerdown",fireNow);$("btn-fire").addEventListener("click",fireNow);
 $("btn-jump").onclick=()=>send("OnJumpBtn");
 $("btn-interact").onclick=()=>send("OnInteractBtn");
 $("btn-reload").onclick=()=>send("OnReloadBtn");
-$("btn-exit").onclick=()=>{send("OnExitMatch");$("hud").style.display="none";$("lobby").style.display="block";};
-(function(){const joyEl=$("joy"),knob=joyEl.querySelector("i");let active=false;
+$("btn-exit").onclick=()=>{send("OnExitMatch");$("hud").style.display="none";$("fondo-video").style.display="block";$("fondo-video").play().catch(()=>{});$("lobby").style.display="block";};
+(function(){const joyEl=$("joy"),knob=joyEl.querySelector("i");let active=false,lastXY="0,0";
  function move(e){const r=joyEl.getBoundingClientRect();
   let x=((e.clientX-r.left)/r.width-.5)*2,y=-(((e.clientY-r.top)/r.height-.5)*2);
   x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));
   knob.style.transform="translate("+(x*34)+"px,"+(-y*34)+"px)";
-  send("OnJoy",x.toFixed(2)+","+y.toFixed(2));}
- joyEl.addEventListener("pointerdown",e=>{active=true;joyEl.setPointerCapture(e.pointerId);move(e);});
+  lastXY=x.toFixed(2)+","+y.toFixed(2);send("OnJoy",lastXY);}
+ let rep=null;
+ joyEl.addEventListener("pointerdown",e=>{active=true;try{joyEl.setPointerCapture(e.pointerId);}catch(_){}move(e);
+  clearInterval(rep);rep=setInterval(()=>{if(active)send("OnJoy",lastXY);},120);});
  joyEl.addEventListener("pointermove",e=>{if(active)move(e);});
- const end=()=>{active=false;knob.style.transform="";send("OnJoy","0,0");};
- joyEl.addEventListener("pointerup",end);joyEl.addEventListener("pointercancel",end);})();
+ const end=()=>{active=false;clearInterval(rep);knob.style.transform="";send("OnJoy","0,0");};
+ joyEl.addEventListener("pointerup",end);joyEl.addEventListener("pointercancel",end);
+ joyEl.addEventListener("touchstart",e=>{e.preventDefault();active=true;move(e.touches[0]);},{passive:false});
+ joyEl.addEventListener("touchmove",e=>{e.preventDefault();if(active)move(e.touches[0]);},{passive:false});
+ joyEl.addEventListener("touchend",end);})();
 /* amigos */
 $("friend-go").onclick=async()=>{
  const nick=$("friend-nick").value.trim(),out=$("friend-out");
@@ -857,8 +871,14 @@ $("char-view").onclick=closePanels;
 $("cofre-how").onclick=()=>{$("cofre-out").textContent=
  "Se abren con Monedas ganadas jugando. La compra se activa con entrega API verificada: sin cobros falsos.";};
 async function refreshMe(){ if(!token){hint("Inicia sesión para ver tu saldo real.");return false;}
- try{const r=await fetch(API+"/api/auth/me",{headers:{Authorization:"Bearer "+token}});
-  if(!r.ok)throw 0; const d=await r.json(); me=d.user||d.profile||d; renderMe(); return true;
+ try{const H={Authorization:"Bearer "+token};
+  const [r,rs,rm]=await Promise.all([fetch(API+"/api/auth/me",{headers:H}),
+   fetch(API+"/api/shop/state",{headers:H}).catch(()=>null),
+   fetch(API+"/api/mail",{headers:H}).catch(()=>null)]);
+  if(!r.ok)throw 0; const d=await r.json(); me=d.user||d.profile||d;
+  if(rs&&rs.ok){const st=await rs.json(); if(st.coins!=null)me.coins=st.coins;}
+  if(rm&&rm.ok){const ml=await rm.json(); if(ml.gold!=null)me.gold=ml.gold;}
+  me.nick=me.username||me.handle||me.nick; renderMe(); return true;
  }catch(e){hint("No se pudo actualizar desde el servidor.");return false;} }
 $("cofre-refresh").onclick=async()=>{$("cofre-out").textContent=await refreshMe()?"Saldo actualizado.":"";};
 $("pf-refresh").onclick=refreshMe;
@@ -914,7 +934,13 @@ $("form").onsubmit=async e=>{e.preventDefault();const err=$("err");err.textConte
   let loginData=await r.json().catch(()=>({}));token=loginData.token||"";
   let mr=await fetch(API+"/api/auth/me",{headers:token?{Authorization:"Bearer "+token}:{}});
   let data=mr.ok?await mr.json():loginData;
-  me=data.user||data.profile||data;
+  me=data.user||data.profile||data; me.nick=me.username||me.handle||me.nick;
+  try{const H={Authorization:"Bearer "+token};
+   const [rs,rm]=await Promise.all([fetch(API+"/api/shop/state",{headers:H}).catch(()=>null),
+    fetch(API+"/api/mail",{headers:H}).catch(()=>null)]);
+   if(rs&&rs.ok){const st=await rs.json(); if(st.coins!=null)me.coins=st.coins;}
+   if(rm&&rm.ok){const ml=await rm.json(); if(ml.gold!=null)me.gold=ml.gold;}
+  }catch(e){}
   $("unity-canvas").style.pointerEvents="auto";$("login").style.display="none";renderMe();$("lobby").style.display="block";
   if(unity)unity.SendMessage("DeadHorizon","OnLogin",JSON.stringify(me));
  }catch(ex){err.textContent=ex.message;}};
@@ -996,7 +1022,7 @@ async function chunked(name,count){let b64="";
   chunked("unity.framework.js.unityweb",1),
   chunked("unity.wasm.unityweb",12)]);
  const config={dataUrl,frameworkUrl,codeUrl,streamingAssetsUrl:"StreamingAssets",
-  companyName:"Yumi",productName:"Dead Horizon",productVersion:V,keyboardListeningElement:$("unity-canvas"),matchWebGLToCanvasSize:true,devicePixelRatio:1};
+  companyName:"Yumi",productName:"Dead Horizon",productVersion:V,keyboardListeningElement:$("unity-canvas"),matchWebGLToCanvasSize:true,devicePixelRatio:1,webglContextAttributes:{alpha:true,preserveDrawingBuffer:false}};
  const s=document.createElement("script");s.src="Build/unity.loader.js?v="+V;
  s.onload=()=>{createUnityInstance($("unity-canvas"),config,p=>{
    $("fill").style.width=(p*100)+"%";})
