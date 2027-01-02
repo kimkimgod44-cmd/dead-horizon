@@ -29,7 +29,7 @@ public class DeadHorizon : MonoBehaviour {
  // ambiente v272 (reimplementado propio, sin codigo de terceros)
  List<Transform> sway=new List<Transform>(); List<Vector3> swayBase=new List<Vector3>();
  List<Transform> fogPlanes=new List<Transform>(); Transform skyDome,flameA,flameB,flashCone;
- Light campLight; ParticleSystem fireflies,embers; Material postMat,grassMat; bool postOn=true;
+ Light campLight; GameObject campLobby; ParticleSystem fireflies,embers; Material postMat,grassMat; bool postOn=true;
  Vector2 joy; bool joyActive; int joyId=-1,lookId=-1; Vector2 lookLast;
  AudioSource audioSrc; AudioClip shotClip,hitClip,groanClip;
  static readonly string[] Banners={"Rey Ángel","Dragón Black","Noche de Flor","Paraiso","Bosque De La Muerte","Flor oscura","Flor azul","Conejos Locos","Ojos Lindos","Amor Reflejante","Pétalo Rosado Oscura","Kamm","Bloqueado","Mirada Brillante","Odió","Muerte Feliz","¿...?","Kambaz!!!","¿Que?","System Error 404","Huyy..","Kambaza","Estrella","El Esqueleto Emputado","404","???","Rencor","Chica Hermosa","Chica Celosa e Enojada"};
@@ -44,6 +44,9 @@ public class DeadHorizon : MonoBehaviour {
   try{ BuildWorld(); }catch(System.Exception e){ Debug.LogError("DH BuildWorld: "+e); FallbackWorld(); }
   try{ BuildPlayer(); }catch(System.Exception e){ Debug.LogError("DH BuildPlayer: "+e); }
   try{ BuildAudio(); }catch(System.Exception e){ Debug.LogError("DH BuildAudio: "+e); }
+  try{ var camp=new GameObject("CampamentoLobby"); camp.transform.position=new Vector3(-8.5f,0,-8f);
+   camp.transform.localScale=Vector3.one*.85f; var cb=camp.AddComponent<CampamentoBuilder>(); cb.fondoLobby=true; campLobby=camp; }
+  catch(System.Exception e){ Debug.LogError("DH CampamentoLobby: "+e); }
   SnapLobbyCam(); /* banners en HTML: sin descargas duplicadas en Unity (lag) */ }
  void FallbackWorld(){
   if(!cam){ var cg=new GameObject("Main Camera"); cg.tag="MainCamera"; cam=cg.AddComponent<Camera>(); }
@@ -175,6 +178,9 @@ public class DeadHorizon : MonoBehaviour {
    Box("PosteValla",new Vector3(x-2.1f,.9f,z),new Vector3(.28f,1.8f,.28f),trunkM); }
   for(int i=0;i<12;i++){ float x=(float)(rnd.NextDouble()*180-90),z=(float)(rnd.NextDouble()*180-90);
    if(Mathf.Abs(x)<16&&Mathf.Abs(z)<16)continue; Box("Escombro",new Vector3(x,.35f,z),new Vector3(1.4f,.7f,1f),rockM,null,true,(i*43)%180); }
+  foreach(var fp in new[]{new Vector3(-7,0,8),new Vector3(7,0,8),new Vector3(-10,0,-2),new Vector3(10,0,-2),new Vector3(-8,0,-14),new Vector3(8,0,-14),new Vector3(-13,0,16),new Vector3(13,0,16)}){
+   Cyl("PinoSpawn",fp+Vector3.up*3.4f,new Vector3(.6f,6.8f,.6f),trunkM);
+   Cyl("PinoSpawnCopa",fp+Vector3.up*8.6f,new Vector3(4.4f,5.8f,4.4f),darkLeaf,null,false); }
   BuildForestZones(crateM,trunkM,leafM,rockM);
   BuildPerplexityMap(crateM,trunkM,leafM,rockM);
   BuildBase(crateM,pipeM); SpawnPickups();
@@ -594,7 +600,7 @@ public class DeadHorizon : MonoBehaviour {
    Vector3 baseP=player?player.position:new Vector3(0,0,16);
    SpawnZombie(baseP+new Vector3(Mathf.Sin(ang)*r,0,-Mathf.Cos(ang)*r),wave>=2&&i%4==0); }
   msg="Oleada "+wave+" — "+n+" zombies"; }
- void Update(){ float dt=Time.deltaTime; stateT+=dt;
+ void Update(){ float dt=Time.deltaTime; stateT+=dt; if(campLobby)campLobby.SetActive(state==State.Intro||state==State.Lobby); if(cam)cam.fieldOfView=cam.aspect<1f?78f:60f;
   fpsT+=dt;fpsN++; if(fpsT>=.5f){fps=fpsN/fpsT;fpsT=0;fpsN=0;
 #if UNITY_WEBGL && !UNITY_EDITOR
   DH_SetFps(fps);

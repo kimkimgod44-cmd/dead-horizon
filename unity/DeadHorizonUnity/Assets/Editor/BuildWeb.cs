@@ -16,6 +16,8 @@ public static class BuildWeb{
   var gs=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0];
   var so=new SerializedObject(gs); var arr=so.FindProperty("m_AlwaysIncludedShaders");
   var wanted=new System.Collections.Generic.List<Shader>{std};
+  foreach(var n in new[]{"Unlit/Color","Legacy Shaders/Particles/Additive","Legacy Shaders/Particles/Alpha Blended"}){
+   var sh2=Shader.Find(n); if(sh2)wanted.Add(sh2); }
   foreach(var n in new[]{"DHSky","DHGrass","DHGlow","DHPost"}){
    var sh=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Resources/"+n+".shader");
    if(sh)wanted.Add(sh); else Debug.LogWarning("BUILD: falta Assets/Resources/"+n+".shader"); }
