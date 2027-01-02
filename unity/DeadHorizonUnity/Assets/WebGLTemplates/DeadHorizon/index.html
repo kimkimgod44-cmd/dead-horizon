@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Dead Horizon · Pruebas v274</title>
+<title>Dead Horizon · Pruebas v275</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050a08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
@@ -152,7 +152,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  .mode span{font-size:11px}#start{padding:12px;font-size:22px}
  .diff button{padding:7px 4px}#char-name{bottom:10px;font-size:15px;padding:5px 14px}
  #avatar{width:42px;height:42px}.saldo{padding:6px 10px;font-size:14px}
- #ver{bottom:auto;top:8px;right:auto;left:50%;transform:translateX(-50%)}
+ #ver{bottom:8px;top:auto;right:10px;left:auto;transform:none}
 }
 @media (orientation:portrait){
  #modes{left:12px;right:12px;width:auto;bottom:max(12px,env(safe-area-inset-bottom))}
@@ -161,7 +161,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  #quickbar{top:132px;right:12px}
  #title{top:82px}#char-name{bottom:252px}
  #topbar{flex-wrap:wrap}#nick{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- #ver{bottom:auto;top:8px;right:auto;left:50%;transform:translateX(-50%)}
+ #ver{bottom:8px;top:auto;right:10px;left:auto;transform:none}
 }
 @media (orientation:portrait){#title{display:none}#char-name{display:none}#quickbar{display:none}#rail{bottom:252px}#hud-top{top:118px}#hud-compass{font-size:11px;letter-spacing:1px}#minimap{top:196px;width:72px;height:72px}#hud-msg{top:168px;max-width:70vw}#hud-bars{width:min(150px,42vw)}#hud-info{font-size:13px;max-width:42vw}}
 @media (max-width:760px){#event{display:none}}
@@ -193,7 +193,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 <div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" muted autoplay playsinline preload="auto"></video>
 </div>
 <div id="bar"><div id="fill"></div></div>
-<div id="ver">v274 · pruebas · <span id="fps">FPS …</span></div>
+<div id="ver">v275 · pruebas · <span id="fps">FPS …</span></div>
 
 <div id="login"><div class="card" role="dialog" aria-label="Inicio de sesión">
 <h1>DEAD <span>HORIZON</span></h1><div class="sub">INICIA SESIÓN PARA CONTINUAR</div>
@@ -389,7 +389,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
    <button id="set-reset">Restablecer ajustes</button></div>
   <p id="set-out" role="status"></p>
  </div>
- <p>Dead Horizon · web de pruebas v274. La principal sigue en v212, intacta.</p></div></div>
+ <p>Dead Horizon · web de pruebas v275. La principal sigue en v212, intacta.</p></div></div>
 
 <div class="modal" id="m-perfil"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2 style="margin-bottom:12px">PERFIL</h2>
@@ -478,7 +478,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <audio id="music" preload="none"></audio>
 <script>
-const V="v274";
+const V="v275";
 if(!location.search.includes("v="+V)&&!sessionStorage.getItem("dh_"+V)){sessionStorage.setItem("dh_"+V,"1");location.replace(location.pathname+"?v="+V);}let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
 const API="https://zombi-servidor.onrender.com";
 const songs=["00_felices_fiestas_dead_horizon","01_amor_de_siempre","02_de_nube_en_nube","03_aun_te_pienso","04_dejate_querer","05_lo_que_siento","06_regresen_el_tiempo","07_lover_is_a_day","08_monalisa","09_piel_canela","10_nina_elegante","11_piel_con_piel","12_sexto_sentido","13_tocame","14_solo_mintio","15_vete_ya"];
@@ -776,7 +776,7 @@ $("set-copy-id").onclick=()=>$("pf-copy").click();
 $("set-privacy").onclick=()=>{$("set-out").textContent=
  "Privacidad: tus ajustes y personaje se guardan en este dispositivo. Tu cuenta, saldo e ID viven en el servidor del juego. Nunca compartas tu contraseña.";};
 $("set-credits").onclick=()=>{$("set-out").textContent=
- "Dead Horizon de Yumi · web de pruebas v274 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
+ "Dead Horizon de Yumi · web de pruebas v275 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
 $("set-reset").onclick=()=>{Object.keys(SETDEF).forEach(k=>localStorage.removeItem("dh_set_"+k));
  ["dh_sfx","dh_vol","dh_sens"].forEach(k=>localStorage.removeItem(k));
  $("set-out").textContent="Ajustes restablecidos. Cierra y abre Ajustes para ver los valores.";};
