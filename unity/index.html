@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Dead Horizon · Pruebas v272</title>
+<title>Dead Horizon · Pruebas v273</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050a08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
@@ -38,14 +38,14 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 #saldos{display:flex;gap:8px}
 .saldo{background:#0a111cd9;border:1px solid #ffffff30;border-radius:999px;padding:10px 16px;font-weight:900;font-size:17px;box-shadow:0 10px 30px #0009;backdrop-filter:blur(6px)}
 .saldo small{display:block;font-size:10px;color:#94a3b8;letter-spacing:1px}
-#title{position:absolute;left:16px;top:96px;pointer-events:none;text-shadow:0 4px 18px #000}
+#title{position:absolute;left:14px;top:88px;pointer-events:none;text-shadow:0 4px 18px #000}
 #title h1{margin:0;font-size:clamp(24px,3.6vw,42px);letter-spacing:2px;font-style:italic;
  background:linear-gradient(180deg,#fff,#ffd9a8 55%,#ff7a1e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px #000c)}
 #title p{margin:2px 0 0;color:#ffe7cc;font-weight:700;font-size:clamp(13px,1.8vw,18px)}
-#rail{position:absolute;left:12px;bottom:14px;display:grid;grid-template-columns:repeat(2,minmax(118px,1fr));gap:7px;width:min(292px,44vw);max-height:calc(100dvh - 196px);overflow-y:auto;overflow-x:hidden;padding:2px;scrollbar-width:thin}
-#rail button{display:flex;align-items:center;gap:7px;min-width:0;padding:10px 11px;font-size:14px;text-align:left;border-radius:14px;white-space:nowrap}
+#rail{position:absolute;left:10px;bottom:12px;display:grid;grid-template-columns:1fr;gap:5px;width:min(168px,34vw);max-height:calc(100dvh - 210px);overflow-y:auto;overflow-x:hidden;padding:2px;scrollbar-width:thin}
+#rail button{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 10px;font-size:13px;text-align:left;border-radius:14px;white-space:nowrap}
 #rail .ic{font-size:19px;width:24px;text-align:center;flex:none}
-#quickbar{position:absolute;right:14px;top:92px;display:flex;gap:7px}
+#quickbar{position:absolute;right:12px;top:88px;display:flex;gap:7px}
 #quickbar button{padding:9px 12px;font-size:14px;border-radius:999px}
 .set-sec{margin-top:18px;border:1px solid #ffffff22;border-radius:18px;padding:6px 16px 12px;background:#0d162466}
 .set-sec h3{margin:12px 0 4px;font-size:17px;letter-spacing:1px;color:#ffd9a8}
@@ -56,8 +56,8 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 .mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .mapgrid button{text-align:left;padding:14px}
 .mapgrid span{display:block;color:#cbd5e1;font-size:12px;font-weight:600;margin-top:3px}
-#modes{position:absolute;right:14px;bottom:18px;width:min(320px,40vw);display:flex;flex-direction:column;gap:10px;max-height:calc(100dvh - 120px);overflow-y:auto}
-.mode{display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left;border-radius:18px}
+#modes{position:absolute;right:12px;bottom:14px;width:min(272px,38vw);display:flex;flex-direction:column;gap:10px;max-height:calc(100dvh - 120px);overflow-y:auto}
+.mode{display:flex;align-items:center;gap:10px;padding:10px 13px;text-align:left;border-radius:18px}
 .mode .ic{font-size:30px}.mode b{font-size:19px;display:block}.mode span{font-size:13px;color:#cbd5e1;font-weight:600}
 .mode.sel b{color:#ffd9a8}
 #start{animation:pulse 1.6s ease-in-out infinite;padding:20px;font-size:clamp(24px,3.4vw,34px);letter-spacing:3px;border-radius:20px;
@@ -66,31 +66,31 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;background:#000b;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;display:none;max-width:92vw;text-align:center}
 #hud{position:fixed;inset:0;z-index:25;display:none;pointer-events:none}
 #hud button{pointer-events:auto}
-#hud-bars{position:absolute;left:14px;top:14px;width:min(260px,42vw);display:grid;gap:6px}
+#hud-bars{position:absolute;left:12px;top:12px;width:min(210px,36vw);display:grid;gap:6px}
 .hbar{background:#000a;border-radius:999px;height:18px;position:relative;overflow:hidden;border:1px solid #ffffff33}
 .hbar i{position:absolute;inset:0;width:100%;transform-origin:left}
 .hbar span{position:relative;font-size:12px;font-weight:900;padding-left:10px;line-height:18px;text-shadow:0 1px 3px #000}
 #hud-info{position:absolute;right:14px;top:14px;text-align:right;font-weight:900;text-shadow:0 2px 8px #000;font-size:17px}
-#joy{position:absolute;left:26px;bottom:30px;width:128px;height:128px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff44;pointer-events:auto;touch-action:none}
+#joy{position:absolute;left:18px;bottom:24px;width:112px;height:112px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff44;pointer-events:auto;touch-action:none}
 #joy i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#ffffff66}
-#hud-btns{position:absolute;right:18px;bottom:26px;display:grid;grid-template-columns:76px 92px;gap:10px}
-#hud-btns button{height:76px;border-radius:50%;font-size:24px}
-#btn-fire{height:92px!important;background:linear-gradient(160deg,#ff8a1e,#d63c06)}
+#hud-btns{position:absolute;right:14px;bottom:20px;display:grid;grid-template-columns:64px 80px;gap:8px}
+#hud-btns button{height:64px;border-radius:50%;font-size:24px}
+#btn-fire{height:80px!important;background:linear-gradient(160deg,#ff8a1e,#d63c06)}
 /* HUD estilo Perplexity (solo HUD): brujula, minimapa circular, hotbar con contadores */
 #hud-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
 #hud-compass{background:#000a;border:1px solid #ffffff33;border-radius:999px;padding:6px 18px;font-weight:900;letter-spacing:2px;font-size:14px}
-#hud-wave2{margin-top:6px;font-weight:900;text-shadow:0 2px 8px #000;font-size:17px}
-#minimap{position:absolute;right:14px;top:118px;width:132px;height:132px;border-radius:50%;border:2px solid #ffffff44;background:#04120cd9;box-shadow:0 10px 30px #000a}
+#hud-wave2{display:none;margin-top:6px;font-weight:900;text-shadow:0 2px 8px #000;font-size:17px}
+#minimap{position:absolute;right:12px;top:132px;width:104px;height:104px;border-radius:50%;border:2px solid #ffffff44;background:#04120cd9;box-shadow:0 10px 30px #000a}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;font-weight:300;text-shadow:0 0 6px #000;pointer-events:none}
-#hotbar{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
-.slot{background:#0a111cd9;border:1px solid #ffffff33;border-radius:14px;min-width:58px;padding:7px 8px;text-align:center;font-size:20px;box-shadow:0 8px 24px #0009}
+#hotbar{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+.slot{background:#0a111cd9;border:1px solid #ffffff33;border-radius:12px;min-width:48px;padding:5px 6px;text-align:center;font-size:20px;box-shadow:0 8px 24px #0009}
 .slot b{display:block;font-size:14px}.slot small{display:block;font-size:9px;color:#94a3b8;letter-spacing:1px}
 .slot.zero{opacity:.45}
-#hud-msg{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#000b;border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px;max-width:92vw;text-align:center;pointer-events:none}
+#hud-msg{position:absolute;left:50%;top:64px;bottom:auto;transform:translateX(-50%);background:#000b;border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px;max-width:92vw;text-align:center;pointer-events:none}
 #hud-btns button small{display:block;font-size:10px;letter-spacing:1px}
 @media (max-height:520px){#minimap{width:96px;height:96px;top:104px}.slot{min-width:48px;padding:5px 6px;font-size:16px}#hud-msg{bottom:82px}}
 @media (orientation:portrait){#minimap{top:auto;bottom:210px}#hotbar{bottom:196px}#hud-msg{bottom:262px}}
-#char-name{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:#000a;border:1px solid #ffb066;
+#char-name{position:absolute;left:50%;bottom:14px;top:auto;transform:translateX(-50%);background:#000a;border:1px solid #ffb066;
  border-radius:999px;padding:7px 20px;font-weight:900;font-size:18px;pointer-events:none}
 /* ---------- paneles modales ---------- */
 .modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000000b8;padding:14px}
@@ -132,7 +132,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 .toggle button{min-width:96px}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 .sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(18px);opacity:.4}to{transform:none;opacity:1}}
-#event{position:absolute;left:16px;top:190px;width:230px;background:linear-gradient(160deg,#3d0d14e6,#12060ae6);
+#event{display:none;position:absolute;left:16px;top:190px;width:230px;background:linear-gradient(160deg,#3d0d14e6,#12060ae6);
  border:1px solid #ff5a3c88;border-radius:18px;padding:14px;pointer-events:auto;box-shadow:0 14px 36px #000a}
 #event b{font-size:17px}#event p{margin:6px 0 10px;color:#ffd9cc;font-size:13px;line-height:1.35}
 #event button{width:100%;padding:11px}
@@ -150,7 +150,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  #quickbar{display:none}
  #modes{bottom:10px;width:min(300px,44vw);gap:6px}.mode{padding:8px 11px}.mode b{font-size:15px}
  .mode span{font-size:11px}#start{padding:12px;font-size:22px}
- .diff button{padding:7px 4px}#char-name{top:74px;font-size:15px;padding:5px 14px}
+ .diff button{padding:7px 4px}#char-name{bottom:10px;font-size:15px;padding:5px 14px}
  #avatar{width:42px;height:42px}.saldo{padding:6px 10px;font-size:14px}
  #ver{bottom:auto;top:8px;right:auto;left:50%;transform:translateX(-50%)}
 }
@@ -159,7 +159,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  #rail{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;top:auto;bottom:258px;left:12px;right:12px;width:auto;gap:6px;max-height:none}
  #rail button{padding:9px 11px;flex:none}
  #quickbar{top:132px;right:12px}
- #title{top:82px}#char-name{top:128px}
+ #title{top:82px}#char-name{bottom:252px}
  #topbar{flex-wrap:wrap}#nick{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #ver{bottom:auto;top:8px;right:auto;left:50%;transform:translateX(-50%)}
 }
@@ -169,7 +169,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 <div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" muted autoplay playsinline preload="auto"></video>
 </div>
 <div id="bar"><div id="fill"></div></div>
-<div id="ver">v272 · pruebas · <span id="fps">FPS …</span></div>
+<div id="ver">v273 · pruebas · <span id="fps">FPS …</span></div>
 
 <div id="login"><form class="card" id="form"><h1>Iniciar sesión</h1><p>Dead Horizon · web de pruebas</p>
 <label for="user">Usuario o correo</label><input id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -344,7 +344,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
    <button id="set-reset">Restablecer ajustes</button></div>
   <p id="set-out" role="status"></p>
  </div>
- <p>Dead Horizon · web de pruebas v272. La principal sigue en v212, intacta.</p></div></div>
+ <p>Dead Horizon · web de pruebas v273. La principal sigue en v212, intacta.</p></div></div>
 
 <div class="modal" id="m-perfil"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2 style="margin-bottom:12px">PERFIL</h2>
@@ -433,7 +433,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <audio id="music" preload="none"></audio>
 <script>
-const V="v272";
+const V="v273";
 if(!location.search.includes("v="+V)&&!sessionStorage.getItem("dh_"+V)){sessionStorage.setItem("dh_"+V,"1");location.replace(location.pathname+"?v="+V);}let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
 const API="https://zombi-servidor.onrender.com";
 const songs=["00_felices_fiestas_dead_horizon","01_amor_de_siempre","02_de_nube_en_nube","03_aun_te_pienso","04_dejate_querer","05_lo_que_siento","06_regresen_el_tiempo","07_lover_is_a_day","08_monalisa","09_piel_canela","10_nina_elegante","11_piel_con_piel","12_sexto_sentido","13_tocame","14_solo_mintio","15_vete_ya"];
@@ -454,18 +454,18 @@ function finishIntro(){if(introDone)return;introDone=true;
 (async()=>{ /* intro de Yumi: logo alas/fenix, completa, con fallback */
  const v=$("intro-video");
  try{
-  const parts=await Promise.all(Array.from({length:4},async(_,i)=>{
-   const r=await fetch("intro.mp4.b64."+String(i).padStart(2,"0")+".txt?v="+V,{cache:"no-store"});
+  const parts=await Promise.all(Array.from({length:2},async(_,i)=>{
+   const r=await fetch("intro273.mp4.b64."+String(i).padStart(2,"0")+".txt?v="+V,{cache:"no-store"});
    if(!r.ok)throw new Error("intro "+r.status);return (await r.text()).trim();}));
   let b64=parts.join("");
   const bin=atob(b64),bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   v.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
-  v.onended=finishIntro;v.onerror=finishIntro;
+  v.onended=finishIntro;v.onerror=()=>{if(!v.currentTime)setTimeout(()=>{v.load();v.muted=true;v.play().catch(()=>finishIntro());},400);};
   v.addEventListener("canplay",()=>{v.muted=true;v.play().catch(()=>{});},{once:true});
   $("intro").addEventListener("pointerdown",()=>{ /* toque: reproducir si el navegador bloqueo autoplay */
    if(v.paused){v.muted=true;v.play().catch(()=>finishIntro());} });
-  setTimeout(finishIntro,22000); /* nunca bloquear */
+  setTimeout(finishIntro,20000); /* nunca bloquear */
   v.muted=true;v.setAttribute("muted","");try{await v.play();}
   catch(e){v.muted=true;
    try{await v.play();}
@@ -732,7 +732,7 @@ $("set-copy-id").onclick=()=>$("pf-copy").click();
 $("set-privacy").onclick=()=>{$("set-out").textContent=
  "Privacidad: tus ajustes y personaje se guardan en este dispositivo. Tu cuenta, saldo e ID viven en el servidor del juego. Nunca compartas tu contraseña.";};
 $("set-credits").onclick=()=>{$("set-out").textContent=
- "Dead Horizon de Yumi · web de pruebas v272 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
+ "Dead Horizon de Yumi · web de pruebas v273 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
 $("set-reset").onclick=()=>{Object.keys(SETDEF).forEach(k=>localStorage.removeItem("dh_set_"+k));
  ["dh_sfx","dh_vol","dh_sens"].forEach(k=>localStorage.removeItem(k));
  $("set-out").textContent="Ajustes restablecidos. Cierra y abre Ajustes para ver los valores.";};
