@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Dead Horizon · Pruebas v271</title>
+<title>Dead Horizon · Pruebas v272</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050a08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
@@ -42,10 +42,21 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 #title h1{margin:0;font-size:clamp(24px,3.6vw,42px);letter-spacing:2px;font-style:italic;
  background:linear-gradient(180deg,#fff,#ffd9a8 55%,#ff7a1e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px #000c)}
 #title p{margin:2px 0 0;color:#ffe7cc;font-weight:700;font-size:clamp(13px,1.8vw,18px)}
-#rail{position:absolute;left:14px;bottom:18px;display:flex;flex-direction:column;gap:10px}
-#rail button{display:flex;align-items:center;gap:10px;min-width:178px;padding:13px 16px;font-size:16px;text-align:left;border-radius:16px}
-#rail .ic{font-size:21px;width:28px;text-align:center}
-#modes{position:absolute;right:14px;bottom:18px;width:min(320px,40vw);display:flex;flex-direction:column;gap:10px}
+#rail{position:absolute;left:12px;bottom:14px;display:grid;grid-template-columns:repeat(2,minmax(118px,1fr));gap:7px;width:min(292px,44vw);max-height:calc(100dvh - 196px);overflow-y:auto;overflow-x:hidden;padding:2px;scrollbar-width:thin}
+#rail button{display:flex;align-items:center;gap:7px;min-width:0;padding:10px 11px;font-size:14px;text-align:left;border-radius:14px;white-space:nowrap}
+#rail .ic{font-size:19px;width:24px;text-align:center;flex:none}
+#quickbar{position:absolute;right:14px;top:92px;display:flex;gap:7px}
+#quickbar button{padding:9px 12px;font-size:14px;border-radius:999px}
+.set-sec{margin-top:18px;border:1px solid #ffffff22;border-radius:18px;padding:6px 16px 12px;background:#0d162466}
+.set-sec h3{margin:12px 0 4px;font-size:17px;letter-spacing:1px;color:#ffd9a8}
+.seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.seg button{min-width:0;padding:9px 12px}
+.toggle input[type=range]{width:min(180px,42vw);padding:0}
+.badge{background:#e64a08;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.mapgrid button{text-align:left;padding:14px}
+.mapgrid span{display:block;color:#cbd5e1;font-size:12px;font-weight:600;margin-top:3px}
+#modes{position:absolute;right:14px;bottom:18px;width:min(320px,40vw);display:flex;flex-direction:column;gap:10px;max-height:calc(100dvh - 120px);overflow-y:auto}
 .mode{display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left;border-radius:18px}
 .mode .ic{font-size:30px}.mode b{font-size:19px;display:block}.mode span{font-size:13px;color:#cbd5e1;font-weight:600}
 .mode.sel b{color:#ffd9a8}
@@ -65,6 +76,20 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 #hud-btns{position:absolute;right:18px;bottom:26px;display:grid;grid-template-columns:76px 92px;gap:10px}
 #hud-btns button{height:76px;border-radius:50%;font-size:24px}
 #btn-fire{height:92px!important;background:linear-gradient(160deg,#ff8a1e,#d63c06)}
+/* HUD estilo Perplexity (solo HUD): brujula, minimapa circular, hotbar con contadores */
+#hud-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#hud-compass{background:#000a;border:1px solid #ffffff33;border-radius:999px;padding:6px 18px;font-weight:900;letter-spacing:2px;font-size:14px}
+#hud-wave2{margin-top:6px;font-weight:900;text-shadow:0 2px 8px #000;font-size:17px}
+#minimap{position:absolute;right:14px;top:118px;width:132px;height:132px;border-radius:50%;border:2px solid #ffffff44;background:#04120cd9;box-shadow:0 10px 30px #000a}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;font-weight:300;text-shadow:0 0 6px #000;pointer-events:none}
+#hotbar{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+.slot{background:#0a111cd9;border:1px solid #ffffff33;border-radius:14px;min-width:58px;padding:7px 8px;text-align:center;font-size:20px;box-shadow:0 8px 24px #0009}
+.slot b{display:block;font-size:14px}.slot small{display:block;font-size:9px;color:#94a3b8;letter-spacing:1px}
+.slot.zero{opacity:.45}
+#hud-msg{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#000b;border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px;max-width:92vw;text-align:center;pointer-events:none}
+#hud-btns button small{display:block;font-size:10px;letter-spacing:1px}
+@media (max-height:520px){#minimap{width:96px;height:96px;top:104px}.slot{min-width:48px;padding:5px 6px;font-size:16px}#hud-msg{bottom:82px}}
+@media (orientation:portrait){#minimap{top:auto;bottom:210px}#hotbar{bottom:196px}#hud-msg{bottom:262px}}
 #char-name{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:#000a;border:1px solid #ffb066;
  border-radius:999px;padding:7px 20px;font-weight:900;font-size:18px;pointer-events:none}
 /* ---------- paneles modales ---------- */
@@ -114,26 +139,41 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 @media (max-width:900px){#event{display:none}}
 @media (max-width:760px){
  #title{top:84px}#title p{display:none}
- #rail{bottom:auto;top:150px}#rail button{min-width:0;padding:11px 13px}#rail .lb{display:none}
+ #rail{bottom:14px;top:auto;width:min(250px,52vw)}#rail button{padding:9px 10px;font-size:13px}
+ #quickbar{top:84px}
  #modes{width:min(340px,62vw);bottom:14px}.mode{padding:11px 13px}.mode b{font-size:16px}
  #nick{font-size:16px}#avatar{width:44px;height:44px}.saldo{padding:7px 11px;font-size:15px}
 }
+@media (max-height:520px){
+ #event{display:none}#title{top:78px}#title p{display:none}
+ #rail{bottom:10px;gap:5px;width:min(262px,46vw);max-height:calc(100dvh - 150px)}#rail button{padding:7px 9px;font-size:13px}
+ #quickbar{display:none}
+ #modes{bottom:10px;width:min(300px,44vw);gap:6px}.mode{padding:8px 11px}.mode b{font-size:15px}
+ .mode span{font-size:11px}#start{padding:12px;font-size:22px}
+ .diff button{padding:7px 4px}#char-name{top:74px;font-size:15px;padding:5px 14px}
+ #avatar{width:42px;height:42px}.saldo{padding:6px 10px;font-size:14px}
+ #ver{bottom:auto;top:8px;right:auto;left:50%;transform:translateX(-50%)}
+}
 @media (orientation:portrait){
- #modes{left:12px;right:12px;width:auto}
- #rail{flex-direction:row;top:auto;bottom:238px;left:12px}
- #title{top:82px}
+ #modes{left:12px;right:12px;width:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+ #rail{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;top:auto;bottom:258px;left:12px;right:12px;width:auto;gap:6px;max-height:none}
+ #rail button{padding:9px 11px;flex:none}
+ #quickbar{top:132px;right:12px}
+ #title{top:82px}#char-name{top:128px}
+ #topbar{flex-wrap:wrap}#nick{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #ver{bottom:auto;top:8px;right:auto;left:50%;transform:translateX(-50%)}
 }
 </style></head>
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
-<div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" playsinline preload="auto"></video>
+<div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" muted autoplay playsinline preload="auto"></video>
 </div>
 <div id="bar"><div id="fill"></div></div>
-<div id="ver">v271 · pruebas · <span id="fps">FPS …</span></div>
+<div id="ver">v272 · pruebas · <span id="fps">FPS …</span></div>
 
 <div id="login"><form class="card" id="form"><h1>Iniciar sesión</h1><p>Dead Horizon · web de pruebas</p>
-<label for="user">Usuario o correo</label><input id="user" autocomplete="username" required>
-<label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password" required>
+<label for="user">Usuario o correo</label><input id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label for="pass">Contraseña</label><input id="pass" name="password" type="password" autocomplete="current-password" required>
 <button type="submit" class="primary">Entrar</button><button type="button" class="ghost" id="guest">Revisar sin cuenta (sin saldo)</button>
 <div id="err" role="alert"></div></form></div>
 
@@ -148,17 +188,34 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  <div id="event"><b>☣ EVENTO · DEFENDE EL GENERADOR</b>
  <p>Sobrevive oleadas, repara la barricada y gana Monedas.</p>
  <button data-panel="misiones">Ver misiones</button></div>
- <nav id="rail">
+ <div id="quickbar">
+  <button data-panel="correo" aria-label="Correo">✉️ Correo</button>
+  <button data-panel="ranking" aria-label="Ranking">🏆 Ranking</button>
+  <button data-panel="ayuda" aria-label="Ayuda">❔ Ayuda</button>
+ </div>
+ <nav id="rail" aria-label="Menú del lobby">
   <button data-panel="personajes"><span class="ic">🧑‍🤝‍🧑</span><span class="lb">Personajes</span></button>
   <button data-panel="tienda"><span class="ic">🛒</span><span class="lb">Tienda</span></button>
   <button data-panel="cofres"><span class="ic">🎁</span><span class="lb">Cofres</span></button>
-  <button data-panel="amigos"><span class="ic">👥</span><span class="lb">Amigos</span></button>
+  <button data-panel="armas"><span class="ic">🔫</span><span class="lb">Armas</span></button>
+  <button data-panel="inventario"><span class="ic">🎒</span><span class="lb">Inventario</span></button>
   <button data-panel="misiones"><span class="ic">🎯</span><span class="lb">Misiones</span></button>
+  <button data-panel="eventos"><span class="ic">☣️</span><span class="lb">Eventos</span></button>
+  <button data-panel="mapa"><span class="ic">🗺️</span><span class="lb">Mapa</span></button>
+  <button data-panel="amigos"><span class="ic">👥</span><span class="lb">Amigos</span></button>
+  <button data-panel="clan"><span class="ic">🛡️</span><span class="lb">Clan</span></button>
+  <button data-panel="ranking"><span class="ic">🏆</span><span class="lb">Ranking</span></button>
+  <button data-panel="correo"><span class="ic">✉️</span><span class="lb">Correo</span></button>
+  <button data-panel="perfil"><span class="ic">👤</span><span class="lb">Perfil</span></button>
   <button data-panel="ajustes"><span class="ic">⚙️</span><span class="lb">Ajustes</span></button>
  </nav>
  <div id="modes">
-  <button class="mode sel" id="mode-solo"><span class="ic">☣️</span><span><b>SOLITARIO</b><span>Ciudad abandonada · oleadas · generador</span></span></button>
+  <button class="mode sel" id="mode-solo"><span class="ic">☣️</span><span><b>SOLITARIO</b><span>Bosque oscuro · lago · cabañas · oleadas</span></span></button>
   <button class="mode" id="mode-multi"><span class="ic">👥</span><span><b>MULTIJUGADOR</b><span>Sala privada con código · red en preparación</span></span></button>
+  <div class="diff" role="group" aria-label="Mapa">
+   <button data-map="bosque" class="sel">🌲 Bosque oscuro</button>
+   <button data-map="lago">🏞️ Lago</button>
+   <button data-map="cabanas">🏠 Cabañas</button></div>
   <div class="diff" role="group" aria-label="Dificultad">
    <button data-diff="facil">Fácil</button><button data-diff="normal" class="sel">Normal</button><button data-diff="pesadilla">Pesadilla</button></div>
   <button id="start">▶ INICIAR</button>
@@ -172,12 +229,23 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
   <div class="hbar"><i id="hb-hu" style="background:#f59e0b"></i><span>🍗 hambre</span></div>
   <div class="hbar"><i id="hb-th" style="background:#38bdf8"></i><span>💧 sed</span></div>
  </div>
+ <div id="hud-top"><div id="hud-compass">N · NE · E · SE · S · SO · O · NO</div>
+ <div id="hud-wave2">☣ Oleada 1 · Zombies 0</div></div>
  <div id="hud-info"><div id="hud-wave">Oleada 1</div><div id="hud-ammo">🔫 30 / 120</div>
  <div id="hud-gen" style="font-size:13px">Generador · Barricada</div>
  <button id="btn-exit" style="margin-top:8px;padding:9px 14px">⏸ Lobby</button></div>
+ <canvas id="minimap" width="264" height="264" aria-label="Minimapa bosque oscuro"></canvas>
+ <div id="cross">+</div><div id="hud-msg" role="status"></div>
+ <div id="hotbar">
+  <div class="slot" id="slot-food">🍗<b>0</b><small>COMIDA</small></div>
+  <div class="slot" id="slot-water">💧<b>0</b><small>AGUA</small></div>
+  <div class="slot" id="slot-bandages">🩹<b>1</b><small>VENDA</small></div>
+  <div class="slot" id="slot-keys">🔑<b>0</b><small>LLAVE</small></div>
+  <div class="slot" id="slot-fuel">⛽<b>1</b><small>FUEL</small></div>
+ </div>
  <div id="joy"><i></i></div>
- <div id="hud-btns"><button id="btn-jump">⬆</button><button id="btn-fire">🔥</button>
- <button id="btn-interact">E</button><button id="btn-reload">↻</button></div>
+ <div id="hud-btns"><button id="btn-jump">⬆<small>SALTO</small></button><button id="btn-fire">🔥<small>FUEGO</small></button>
+ <button id="btn-interact">E<small>USAR</small></button><button id="btn-reload">↻<small>RECARGA</small></button></div>
 </div>
 
 <div class="modal" id="m-personajes"><div class="sheet" role="dialog" aria-modal="true">
@@ -221,18 +289,62 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <div class="modal" id="m-ajustes"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>AJUSTES</h2>
- <div class="toggle"><span>🎵 Canción <span id="song-n">1/16</span></span>
-  <span><button id="song-play">▶ Sonar</button> <button id="song-prev">⏮ Anterior</button> <button id="song-next">Siguiente ⏭</button></span></div>
- <div class="toggle"><span>Mostrar versión y FPS</span><button id="tg-fps">Sí</button></div>
- <div class="toggle"><span>Cámara del lobby en movimiento</span><button id="tg-cam">Sí</button></div>
- <div class="toggle"><span>Volumen música</span><input id="vol" type="range" min="0" max="100" value="70" style="width:150px"></div>
- <div class="toggle"><span>Calidad gráfica</span><span>
-  <button data-quality="rendimiento">Fluido</button> <button data-quality="equilibrada">Equilibrada</button>
-  <button data-quality="alta" class="sel">Alta</button></span></div>
- <div class="toggle"><span>Vibración al tocar</span><button id="tg-vib">Sí</button></div>
- <div class="toggle"><span>Sesión</span><span><button id="btn-login2">Iniciar sesión</button>
- <button id="btn-logout">Cerrar sesión</button></span></div>
- <p>Dead Horizon · web de pruebas v271. La principal sigue en v212, intacta.</p></div></div>
+ <p>Todo se guarda en este dispositivo. Lo que aún no aplica en partida se dice tal cual, sin botones muertos.</p>
+
+ <div class="set-sec"><h3>🎮 GRÁFICOS</h3>
+  <div class="toggle"><span>Calidad gráfica</span><span class="seg">
+   <button data-quality="rendimiento">Fluido</button><button data-quality="equilibrada">Equilibrada</button>
+   <button data-quality="alta" class="sel">Alta</button></span></div>
+  <div class="toggle"><span>FPS objetivo</span><span class="seg" data-seg="fps">
+   <button data-val="30">30</button><button data-val="60">60</button><button data-val="auto">Auto</button></span></div>
+  <div class="toggle"><span>Sombras</span><span class="seg" data-seg="sombras">
+   <button data-val="off">No</button><button data-val="media">Medias</button><button data-val="alta">Altas</button></span></div>
+  <div class="toggle"><span>Resolución</span><span class="seg" data-seg="resolucion">
+   <button data-val="baja">Baja</button><button data-val="media">Media</button><button data-val="alta">Alta</button></span></div>
+  <div class="toggle"><span>Efectos (niebla, luciérnagas, lluvia)</span><button data-set="efectos">Sí</button></div>
+  <div class="toggle"><span>Mostrar versión y FPS</span><button id="tg-fps">Sí</button></div>
+  <div class="toggle"><span>Cámara del lobby en movimiento</span><button id="tg-cam">Sí</button></div>
+ </div>
+
+ <div class="set-sec"><h3>🔊 AUDIO</h3>
+  <div class="toggle"><span>🎵 Canción <span id="song-n">1/16</span></span>
+   <span class="seg"><button id="song-play">▶ Sonar</button><button id="song-prev">⏮</button><button id="song-next">⏭</button></span></div>
+  <div class="toggle"><span>Volumen música</span><input id="vol" type="range" min="0" max="100" value="70"></div>
+  <div class="toggle"><span>Volumen efectos (SFX)</span><input id="vol-sfx" type="range" min="0" max="100" value="80"></div>
+  <div class="toggle"><span>Silencio total</span><button data-set="silencio">No</button></div>
+ </div>
+
+ <div class="set-sec"><h3>🕹️ CONTROLES</h3>
+  <div class="toggle"><span>Sensibilidad de cámara</span><input id="sens" type="range" min="20" max="200" value="100"></div>
+  <div class="toggle"><span>Tamaño del joystick</span><span class="seg" data-seg="joystick">
+   <button data-val="chico">Chico</button><button data-val="normal">Normal</button><button data-val="grande">Grande</button></span></div>
+  <div class="toggle"><span>Invertir cámara vertical</span><button data-set="invertir">No</button></div>
+  <div class="toggle"><span>Vibración al tocar</span><button id="tg-vib">Sí</button></div>
+  <div class="toggle"><span>Correr automático</span><button data-set="correr">No</button></div>
+ </div>
+
+ <div class="set-sec"><h3>🌐 GENERAL</h3>
+  <div class="toggle"><span>Idioma</span><span class="seg" data-seg="idioma">
+   <button data-val="es">Español</button><button data-val="en">English</button></span></div>
+  <div class="toggle"><span>Notificaciones</span><button id="tg-notif">Activar</button></div>
+  <div class="toggle"><span>Modo ahorro de datos</span><button data-set="ahorro">No</button></div>
+ </div>
+
+ <div class="set-sec"><h3>👤 CUENTA Y SESIÓN</h3>
+  <div class="toggle"><span>Sesión</span><span class="seg"><button id="btn-login2">Iniciar sesión</button>
+   <button id="btn-logout">Cerrar sesión</button></span></div>
+  <div class="row"><button data-panel="perfil">👤 Mi perfil</button>
+   <button id="set-copy-id">Copiar ID</button><button data-panel="correo">✉️ Correo</button>
+   <button data-panel="amigos">👥 Amigos</button></div>
+ </div>
+
+ <div class="set-sec"><h3>🔒 PRIVACIDAD · AYUDA · CRÉDITOS</h3>
+  <div class="row"><button id="set-privacy">Privacidad</button>
+   <button data-panel="ayuda">❔ Ayuda</button><button id="set-credits">Créditos</button>
+   <button id="set-reset">Restablecer ajustes</button></div>
+  <p id="set-out" role="status"></p>
+ </div>
+ <p>Dead Horizon · web de pruebas v272. La principal sigue en v212, intacta.</p></div></div>
 
 <div class="modal" id="m-perfil"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2 style="margin-bottom:12px">PERFIL</h2>
@@ -263,14 +375,72 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  ni se arriesga el servidor compartido. Mientras tanto, Solitario está jugable.</p>
  <button class="primary" id="multi-solo">Jugar Solitario</button></div></div>
 
+
+<div class="modal" id="m-eventos"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>EVENTOS</h2>
+ <div id="events"></div>
+ <div class="row"><button class="primary" data-play-solo>▶ Jugar evento</button>
+ <button data-panel="misiones">🎯 Misiones</button><button data-panel="cofres">🎁 Cofres</button></div></div></div>
+
+<div class="modal" id="m-ranking"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>RANKING</h2>
+ <p id="rank-out" role="status">Clasificación en preparación: aún no hay tabla real del servidor, no se inventan posiciones.</p>
+ <div class="row"><button id="rank-me">👤 Mi perfil</button><button id="rank-refresh">↻ Actualizar</button>
+ <button class="primary" data-play-solo>▶ Jugar y subir</button></div></div></div>
+
+<div class="modal" id="m-clan"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>CLAN</h2>
+ <p>Clan en preparación con la red segura. Puedes preparar tu invitación; no se crea un clan falso.</p>
+ <div class="row"><input id="clan-name" placeholder="Nombre de clan (borrador local)" autocomplete="off">
+ <button id="clan-save">Guardar borrador</button></div>
+ <div class="row"><button id="clan-invite">🔗 Copiar invitación</button>
+ <button data-panel="amigos">👥 Amigos</button><button data-panel="multi">Sala privada</button></div>
+ <p id="clan-out" role="status"></p></div></div>
+
+<div class="modal" id="m-correo"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>CORREO</h2>
+ <p>El <b>Oro</b> solo llega por correo. Aquí verás regalos y avisos de tu cuenta real.</p>
+ <div class="saldo-bar"><div class="saldo"><img class="coin sm" src="__ICON_ORO__" alt="Oro"> <span data-gold>Sin cuenta</span><small>ORO</small></div></div>
+ <p id="mail-out" role="status">Inicia sesión para revisar tu correo.</p>
+ <div class="row"><button id="mail-refresh">↻ Revisar correo</button>
+ <button id="mail-login">Iniciar sesión</button><button data-panel="cofres">🎁 Cofres</button></div></div></div>
+
+<div class="modal" id="m-inventario"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>INVENTARIO</h2><div id="inv-list"></div>
+ <div class="row"><button data-panel="armas">🔫 Armas</button><button data-panel="tienda">🛒 Tienda</button>
+ <button data-panel="personajes">🧑 Personaje</button><button data-panel="cofres">🎁 Cofres</button></div></div></div>
+
+<div class="modal" id="m-armas"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>ARMAS</h2>
+ <p>Equipa tu arma. Sin compra falsa: el desbloqueo real llega con entrega por API verificada.</p>
+ <div id="weapons-list"></div>
+ <div class="row"><button data-panel="tienda">🛒 Tienda</button><button data-panel="inventario">🎒 Inventario</button></div></div></div>
+
+<div class="modal" id="m-mapa"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>MAPA · BOSQUE OSCURO</h2>
+ <p>Elige zona de aparición. Se guarda y se usa al iniciar Solitario.</p>
+ <div class="mapgrid" id="map-zones"></div>
+ <div class="row"><button class="primary" data-play-solo>▶ Jugar aquí</button>
+ <button data-panel="eventos">☣️ Eventos</button><button data-panel="misiones">🎯 Misiones</button></div></div></div>
+
+<div class="modal" id="m-ayuda"><div class="sheet" role="dialog" aria-modal="true">
+ <button class="close" data-close>✕</button><h2>AYUDA</h2>
+ <p><b>Teléfono:</b> joystick izquierdo para moverte, arrastra para mirar, botones FUEGO / SALTO / USAR / RECARGA.</p>
+ <p><b>Teclado:</b> WASD moverte · Espacio saltar · F fuego · E usar · R recargar · Esc cerrar panel.</p>
+ <p><b>Economía:</b> Monedas jugando, misiones y regalos (máx. 150). Oro solo por correo.</p>
+ <div class="row"><button data-panel="ajustes">⚙️ Ajustes</button><button data-panel="correo">✉️ Correo</button>
+ <button data-panel="mapa">🗺️ Mapa</button><button class="primary" data-play-solo>▶ Jugar</button></div></div></div>
+
 <audio id="music" preload="none"></audio>
 <script>
-const V="v271";let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
+const V="v272";
+if(!location.search.includes("v="+V)&&!sessionStorage.getItem("dh_"+V)){sessionStorage.setItem("dh_"+V,"1");location.replace(location.pathname+"?v="+V);}let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
 const API="https://zombi-servidor.onrender.com";
 const songs=["00_felices_fiestas_dead_horizon","01_amor_de_siempre","02_de_nube_en_nube","03_aun_te_pienso","04_dejate_querer","05_lo_que_siento","06_regresen_el_tiempo","07_lover_is_a_day","08_monalisa","09_piel_canela","10_nina_elegante","11_piel_con_piel","12_sexto_sentido","13_tocame","14_solo_mintio","15_vete_ya"];
 const BANNERS=[["Rey Ángel","👑"],["Dragón Black","🐉"],["Noche de Flor","🌸"],["Paraiso","🏝️"],["Bosque De La Muerte","🌲"],["Flor oscura","🌑"],["Flor azul","💙"],["Conejos Locos","🐰"],["Ojos Lindos","👀"],["Amor Reflejante","💘"],["Pétalo Rosado Oscura","🌺"],["Kamm","⚡"],["Bloqueado","🔒"],["Mirada Brillante","✨"],["Odió","💔"],["Muerte Feliz","💀"],["¿...?","❓"],["Kambaz!!!","💥"],["¿Que?","⁉️"],["System Error 404","🖥️"],["Huyy..","😱"],["Kambaza","🔥"],["Estrella","⭐"],["El Esqueleto Emputado","💀"],["404","4️⃣"],["???","❔"],["Rencor","😤"],["Chica Hermosa","💃"],["Chica Celosa e Enojada","😡"]];
 const CHARS=[["Leo","#e8a87c","#2a1a10","#0e8a94","Explorador"],["Kai","#c98a5e","#101010","#e64a08","Asalto"],["Aria","#f2c49b","#7a2a4a","#b03060","Francotiradora"],["Elfa","#f6d7b8","#d8b25a","#2e7d4f","Superviviente"]];
 let character=localStorage.getItem("dh_character")||"Leo";
+if(!["Leo","Kai","Aria","Elfa"].includes(character))character="Leo";
 let bannerSel=+(localStorage.getItem("dh_banner")||-1);
 const $=id=>document.getElementById(id);
 function hint(t){const h=$("hint");h.textContent=t;h.style.display="block";clearTimeout(h._t);h._t=setTimeout(()=>h.style.display="none",3600);}
@@ -283,13 +453,18 @@ function finishIntro(){if(introDone)return;introDone=true;
  if(loginWanted||unityReady)DH_ShowLogin();}
 (async()=>{ /* intro de Yumi: logo alas/fenix, completa, con fallback */
  const v=$("intro-video");
- try{let b64="";
-  for(let i=0;i<__INTRO_CHUNKS__;i++){const r=await fetch("intro.mp4.b64."+String(i).padStart(2,"0")+".txt?v="+V);
-   if(!r.ok)throw new Error("intro "+r.status);b64+=(await r.text()).trim();}
+ try{
+  const parts=await Promise.all(Array.from({length:__INTRO_CHUNKS__},async(_,i)=>{
+   const r=await fetch("intro.mp4.b64."+String(i).padStart(2,"0")+".txt?v="+V,{cache:"no-store"});
+   if(!r.ok)throw new Error("intro "+r.status);return (await r.text()).trim();}));
+  let b64=parts.join("");
   const bin=atob(b64),bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   v.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
   v.onended=finishIntro;v.onerror=finishIntro;
+  v.addEventListener("canplay",()=>{v.muted=true;v.play().catch(()=>{});},{once:true});
+  $("intro").addEventListener("pointerdown",()=>{ /* toque: reproducir si el navegador bloqueo autoplay */
+   if(v.paused){v.muted=true;v.play().catch(()=>finishIntro());} });
   setTimeout(finishIntro,22000); /* nunca bloquear */
   v.muted=true;v.setAttribute("muted","");try{await v.play();}
   catch(e){v.muted=true;
@@ -330,7 +505,10 @@ function pfTab(t){
 }
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>pfTab(b.dataset.tab));
 /* paneles: bloquean lo de detrás */
-function openPanel(name){document.querySelectorAll(".modal").forEach(m=>m.style.display="none");
+function openPanel(name){if(name==="tienda")loadBannersOnce();
+ if(name==="inventario"&&window.renderInventory)renderInventory();
+ if(name==="armas"&&window.renderWeapons)renderWeapons();
+ document.querySelectorAll(".modal").forEach(m=>m.style.display="none");
  const m=$("m-"+name);if(m){m.style.display="flex";panelOpen=true;m.querySelector(".close")?.focus();}}
 function closePanels(){document.querySelectorAll(".modal").forEach(m=>m.style.display="none");panelOpen=false;}
 document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
@@ -369,10 +547,12 @@ $("banners").innerHTML=BANNERS.map((b,i)=>'<button class="bcard'+(i===bannerSel?
  '<img alt="'+b[0]+'" data-bimg="'+i+'">'+
  '<div class="bn"><img alt="" data-bicon="'+i+'"><span>'+b[0]+'</span></div>'+
  '<div class="bp">'+(i===bannerSel?"EQUIPADO":"Equipar en perfil")+'</div></button>').join("");
+let bannersLoaded=false;
+function loadBannersOnce(){ if(bannersLoaded)return; bannersLoaded=true;
 BANNERS.forEach(async(b,i)=>{ try{const u=await loadBanner(i);
  document.querySelectorAll('[data-bimg="'+i+'"],[data-bicon="'+i+'"]').forEach(el=>el.src=u);
  if(i===bannerSel)$("pf-banner").innerHTML='<img alt="" src="'+u+'">';
- }catch(e){console.error(e);} });
+ }catch(e){console.error(e);} }); }
 document.querySelectorAll("[data-banner]").forEach(b=>b.onclick=async()=>{
  bannerSel=+b.dataset.banner;localStorage.setItem("dh_banner",bannerSel);
  document.querySelectorAll("[data-banner]").forEach(x=>{x.classList.toggle("sel",x===b);
@@ -400,15 +580,42 @@ function shopList(kind){const list=kind==="armas"?WEAPONS:GEAR,cur=kind==="armas
   hint("Equipado: "+name);shopList(k);});}
 document.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("[data-shop]").forEach(x=>x.classList.toggle("sel",x===b));shopList(b.dataset.shop);});
-/* HUD HTML real (visible aunque OnGUI vaya lento) */
+/* HUD HTML estilo Perplexity (solo HUD): barras, brujula, minimapa, hotbar contadores */
+const POIS=[[0,-29,"🏠"],[-52,-46,"🏠"],[58,-52,"🏠"],[-56,48,"🏠"],[54,42,"💧"],
+ [-30,-8,"⛲"],[34,14,"⛲"],[-18,58,"⛲"],[44,-24,"✦"],[-44,26,"✦"],[0,20,"🔥"],[-8,-8,"⚙"]];
+function drawMinimap(d){const c=$("minimap");if(!c)return;const g=c.getContext("2d");
+ const S=c.width,R=S/2,scale=R/95;g.clearRect(0,0,S,S);
+ g.fillStyle="#071a10";g.beginPath();g.arc(R,R,R-3,0,7);g.fill();
+ g.strokeStyle="#ffffff22";[32,64,95].forEach(r=>{g.beginPath();g.arc(R,R,r*scale,0,7);g.stroke();});
+ const dot=(x,z,col,r)=>{let dx=(x-d.px)*scale,dz=(z-d.pz)*scale;
+  const m=Math.hypot(dx,dz),max=R-12;if(m>max){dx*=max/m;dz*=max/m;}
+  g.fillStyle=col;g.beginPath();g.arc(R+dx,R+dz,r,0,7);g.fill();};
+ POIS.forEach(p=>{let dx=(p[0]-d.px)*scale,dz=(p[1]-d.pz)*scale;
+  const m=Math.hypot(dx,dz),max=R-16;if(m>max){dx*=max/m;dz*=max/m;}
+  g.font="19px system-ui";g.textAlign="center";g.fillText(p[2],R+dx,R+dz+6);});
+ (d.zp||[]).forEach(z=>dot(z[0],z[1],"#ef4444",5));
+ const a=(d.yaw||0)*Math.PI/180;g.fillStyle="#fff";g.beginPath();
+ g.moveTo(R+Math.sin(a)*15,R+Math.cos(a)*15);
+ g.lineTo(R+Math.sin(a+2.5)*10,R+Math.cos(a+2.5)*10);
+ g.lineTo(R+Math.sin(a-2.5)*10,R+Math.cos(a-2.5)*10);g.closePath();g.fill();
+ g.fillStyle="#fff";g.font="900 20px system-ui";g.fillText("N",R,24);}
 window.DH_SetHud=j=>{try{const d=JSON.parse(j);
  $("hb-hp").style.transform="scaleX("+(d.hp/100)+")";$("ht-hp").textContent="❤ "+Math.round(d.hp);
  $("hb-st").style.transform="scaleX("+(d.stam/100)+")";
  $("hb-hu").style.transform="scaleX("+(d.hunger/100)+")";
  $("hb-th").style.transform="scaleX("+(d.thirst/100)+")";
  $("hud-wave").textContent="Oleada "+d.wave+" · Zombies "+d.zombies;
+ $("hud-wave2").textContent="☣ Oleada "+d.wave+" · Zombies "+d.zombies+" · Bajas "+(d.kills||0);
+ const dirs=["S","SO","O","NO","N","NE","E","SE"];
+ const dir=dirs[Math.round((((d.yaw||0)%360)+360)%360/45)%8];
+ $("hud-compass").textContent="◂ "+dir+" ▸  ·  X "+Math.round(d.px||0)+" Z "+Math.round(d.pz||0);
  $("hud-ammo").textContent="🔫 "+d.ammo+" / "+d.reserve;
  $("hud-gen").textContent="Generador "+Math.round(d.gen)+"% · Barricada "+Math.round(d.barr)+"%";
+ $("hud-msg").textContent=d.msg||"";$("hud-msg").style.display=d.msg?"block":"none";
+ [["food",d.food],["water",d.water],["bandages",d.bandages],["keys",d.keys],["fuel",d.fuel]]
+ .forEach(([k,v])=>{const el=$("slot-"+k);if(el){el.querySelector("b").textContent=v||0;
+  el.classList.toggle("zero",!v);}});
+ drawMinimap(d);
  if(d.dead){$("hud").style.display="none";$("lobby").style.display="block";}
 }catch(e){}};
 function send(m,v){if(unity)unity.SendMessage("DeadHorizon",m,v||"");}
@@ -439,7 +646,98 @@ $("friend-go").onclick=async()=>{
   out.textContent=(u.nick||u.username||nick)+" · Nivel "+(u.level??"—")+" · ID "+(u.playerId||u.id||"—");
   let rec=JSON.parse(localStorage.getItem("dh_friends")||"[]");
   if(!rec.includes(nick)){rec.unshift(nick);localStorage.setItem("dh_friends",JSON.stringify(rec.slice(0,6)));}
-  renderRecent();
+  
+/* lobby ampliado: eventos/ranking/clan/correo/inventario/armas/mapa/ayuda + ajustes completos */
+const EVENTS=[["☣️","Defiende el generador","Oleadas, barricada y Monedas"],
+ ["🌕","Noche de luna llena","Más zombies, más botín"],["🏞️","El lago oscuro","Explora la orilla y los pozos"],
+ ["🏠","Cabañas abandonadas","Botín y llaves en cada cabaña"]];
+$("events").innerHTML=EVENTS.map(e=>'<div class="wrow"><span class="wi">'+e[0]+'</span><span><b>'+e[1]+
+ '</b><span>'+e[2]+'</span></span><button data-event="'+e[1]+'">Jugar</button></div>').join("");
+document.querySelectorAll("[data-event]").forEach(b=>b.onclick=()=>{
+ localStorage.setItem("dh_event",b.dataset.event);closePanels();$("mode-solo").click();$("start").click();});
+document.querySelectorAll("[data-play-solo]").forEach(b=>b.onclick=()=>{
+ closePanels();$("mode-solo").click();$("start").click();});
+$("rank-me").onclick=()=>openPanel("perfil");
+$("rank-refresh").onclick=()=>{$("rank-out").textContent=me?
+ "Tu cuenta: "+(me.nick||me.username||"Jugador")+" · Nivel "+(me.level??"—")+
+ ". La tabla global aún no está activa en el servidor.":
+ "Sin cuenta no hay posición. Inicia sesión; la tabla global aún no está activa.";};
+$("clan-name").value=localStorage.getItem("dh_clan")||"";
+$("clan-save").onclick=()=>{localStorage.setItem("dh_clan",$("clan-name").value.trim());
+ $("clan-out").textContent="Borrador guardado en este dispositivo. El clan real llega con la red segura.";};
+$("clan-invite").onclick=async()=>{const u=location.origin+"/unity/";
+ try{await navigator.clipboard.writeText(u);$("clan-out").textContent="Invitación copiada: "+u;}
+ catch(e){$("clan-out").textContent=u;}};
+$("mail-login").onclick=()=>{closePanels();DH_ShowLogin();};
+$("mail-refresh").onclick=async()=>{$("mail-out").textContent=await refreshMe()?
+ "Correo revisado: Oro "+fmt(me?me.gold:null)+". Sin regalos nuevos que mostrar.":
+ "Inicia sesión para revisar tu correo.";};
+window.renderInventory=function renderInventory(){const rows=[["🧑","Personaje",character],["🔫","Arma equipada",weapon],
+ ["🎒","Equipo equipado",gear],["🖼️","Banner",bannerSel>=0?BANNERS[bannerSel][0]:"Sin banner"],
+ ["🪙","Monedas",fmt(me?me.coins:null)],["🏆","Oro",fmt(me?me.gold:null)]];
+ $("inv-list").innerHTML=rows.map(r=>'<div class="wrow"><span class="wi">'+r[0]+'</span><span><b>'+r[1]+
+  '</b><span>'+r[2]+'</span></span></div>').join("");}
+window.renderWeapons=function renderWeapons(){$("weapons-list").innerHTML=WEAPONS.map(w=>'<div class="wrow"><span class="wi">'+w[0]+
+ '</span><span><b>'+w[1]+'</b><span>'+w[2]+'</span></span><button data-weapon="'+w[1]+'"'+
+ (w[1]===weapon?' class="sel"':"")+'>'+(w[1]===weapon?"EQUIPADA":"Equipar")+'</button></div>').join("");
+ document.querySelectorAll("[data-weapon]").forEach(b=>b.onclick=()=>{
+  weapon=b.dataset.weapon;localStorage.setItem("dh_weapon",weapon);renderWeapons();renderInventory();
+  hint("Arma equipada: "+weapon);});}
+const ZONES=[["bosque","🌲 Bosque oscuro","Pinos, niebla y fogata"],["lago","🏞️ Lago","Orilla, juncos y pozos"],
+ ["cabanas","🏠 Cabañas","Botín y refugio"],["ruinas","🏚️ Ruinas","Santuarios y cristal"],
+ ["generador","⚙️ Generador","Defiende la base"],["sendero","🛤️ Sendero","Ruta entre zonas"]];
+let mapSel=localStorage.getItem("dh_map")||"bosque";
+function renderZones(){$("map-zones").innerHTML=ZONES.map(z=>'<button data-zone="'+z[0]+'"'+
+ (z[0]===mapSel?' class="sel"':"")+'>'+z[1]+'<span>'+z[2]+'</span></button>').join("");
+ document.querySelectorAll("[data-zone]").forEach(b=>b.onclick=()=>selectMap(b.dataset.zone));}
+function selectMap(m){mapSel=m;localStorage.setItem("dh_map",m);renderZones();
+ document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("sel",x.dataset.map===m));
+ if(unity)unity.SendMessage("DeadHorizon","OnMap",m);
+ hint("Mapa: "+(ZONES.find(z=>z[0]===m)||[])[1]);}
+document.querySelectorAll("[data-map]").forEach(b=>b.onclick=()=>selectMap(b.dataset.map));
+renderInventory();renderWeapons();renderZones();selectMap(mapSel);
+/* ajustes: persistencia + aplicación real donde existe */
+const SETDEF={fps:"auto",sombras:"media",resolucion:"media",joystick:"normal",idioma:"es",
+ efectos:"Sí",silencio:"No",invertir:"No",correr:"No",ahorro:"No"};
+function getSet(k){return localStorage.getItem("dh_set_"+k)||SETDEF[k];}
+function applySet(k,v){localStorage.setItem("dh_set_"+k,v);
+ if(unity)unity.SendMessage("DeadHorizon","OnSetting",k+"="+v);
+ if(k==="silencio")$("music").muted=(v==="Sí");
+ if(k==="joystick"){const px={chico:104,normal:128,grande:156}[v]||128;
+  $("joy").style.width=px+"px";$("joy").style.height=px+"px";}
+ if(k==="idioma"&&v==="en")hint("English: se aplica al reiniciar. Interfaz actual en español.");
+ if(k==="ahorro")hint(v==="Sí"?"Ahorro de datos: banners se cargan solo al abrir Tienda.":"Ahorro de datos apagado.");}
+document.querySelectorAll("[data-seg]").forEach(seg=>{const k=seg.dataset.seg;
+ seg.querySelectorAll("button").forEach(b=>{b.classList.toggle("sel",b.dataset.val===getSet(k));
+  b.onclick=()=>{seg.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
+   applySet(k,b.dataset.val);hint("Ajuste guardado.");};});});
+document.querySelectorAll("[data-set]").forEach(b=>{const k=b.dataset.set;
+ b.textContent=getSet(k);
+ b.onclick=()=>{const v=b.textContent==="Sí"?"No":"Sí";b.textContent=v;applySet(k,v);};});
+$("vol-sfx").value=localStorage.getItem("dh_sfx")||80;
+$("vol-sfx").oninput=e=>{localStorage.setItem("dh_sfx",e.target.value);
+ if(unity)unity.SendMessage("DeadHorizon","OnSfxVolume",e.target.value);};
+$("vol").value=localStorage.getItem("dh_vol")||70;$("music").volume=$("vol").value/100;
+$("vol").addEventListener("input",e=>localStorage.setItem("dh_vol",e.target.value));
+$("sens").value=localStorage.getItem("dh_sens")||100;
+$("sens").oninput=e=>{localStorage.setItem("dh_sens",e.target.value);
+ if(unity)unity.SendMessage("DeadHorizon","OnSensitivity",e.target.value);};
+$("tg-notif").onclick=async()=>{if(!("Notification" in window)){
+  hint("Este navegador no soporta notificaciones.");return;}
+ const r=await Notification.requestPermission();
+ $("tg-notif").textContent=r==="granted"?"Activadas":"Bloqueadas";
+ hint(r==="granted"?"Notificaciones activadas.":"Notificaciones no activadas ("+r+").");};
+if("Notification" in window&&Notification.permission==="granted")$("tg-notif").textContent="Activadas";
+$("set-copy-id").onclick=()=>$("pf-copy").click();
+$("set-privacy").onclick=()=>{$("set-out").textContent=
+ "Privacidad: tus ajustes y personaje se guardan en este dispositivo. Tu cuenta, saldo e ID viven en el servidor del juego. Nunca compartas tu contraseña.";};
+$("set-credits").onclick=()=>{$("set-out").textContent=
+ "Dead Horizon de Yumi · web de pruebas v272 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
+$("set-reset").onclick=()=>{Object.keys(SETDEF).forEach(k=>localStorage.removeItem("dh_set_"+k));
+ ["dh_sfx","dh_vol","dh_sens"].forEach(k=>localStorage.removeItem(k));
+ $("set-out").textContent="Ajustes restablecidos. Cierra y abre Ajustes para ver los valores.";};
+Object.keys(SETDEF).forEach(k=>applySet(k,getSet(k)));
+renderRecent();
  }catch(e){out.textContent=e.message;}};
 /* botones extra interfaces */
 document.querySelectorAll("[data-diff]").forEach(b=>b.onclick=()=>{
@@ -517,8 +815,8 @@ renderMe();
 /* campos HTML realmente escribibles: el teclado es del formulario, no de Unity */
 /* login escribible: Unity no puede robar el teclado del formulario */
 ["keydown","keyup","keypress"].forEach(ev=>{
- document.addEventListener(ev,e=>{
-  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))e.stopImmediatePropagation();
+ window.addEventListener(ev,e=>{
+  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)){e.stopPropagation();e.stopImmediatePropagation();}
  },true);});
 document.querySelectorAll("input").forEach(inp=>{
  inp.addEventListener("pointerdown",e=>{e.stopPropagation();inp.focus();});
