@@ -31,13 +31,13 @@ public static class BuildWeb{
   AssetDatabase.Refresh();
   Debug.Log("BUILD shaders forzados incluidos: Standard + DH* (total "+arr.arraySize+")");
   PlayerSettings.companyName="Yumi"; PlayerSettings.productName="Dead Horizon";
-  PlayerSettings.bundleVersion="v273";
+  PlayerSettings.bundleVersion="v274";
   PlayerSettings.SplashScreen.show=false; // via legitima Personal, sin logo Unity
   PlayerSettings.WebGL.template="PROJECT:DeadHorizon";
   PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
   PlayerSettings.WebGL.decompressionFallback=true;
   PlayerSettings.WebGL.memorySize=512;
-  QualitySettings.SetQualityLevel(QualitySettings.names.Length-1,true);
+  QualitySettings.SetQualityLevel(0,true);
   string outDir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../build/unity"));
   Directory.CreateDirectory(outDir);
   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{

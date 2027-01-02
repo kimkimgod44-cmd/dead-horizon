@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Dead Horizon · Pruebas v273</title>
+<title>Dead Horizon · Pruebas v274</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050a08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
@@ -163,19 +163,64 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  #topbar{flex-wrap:wrap}#nick{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #ver{bottom:auto;top:8px;right:auto;left:50%;transform:translateX(-50%)}
 }
+@media (orientation:portrait){#title{display:none}#char-name{display:none}#quickbar{display:none}#rail{bottom:252px}#hud-top{top:118px}#hud-compass{font-size:11px;letter-spacing:1px}#minimap{top:196px;width:72px;height:72px}#hud-msg{top:168px;max-width:70vw}#hud-bars{width:min(150px,42vw)}#hud-info{font-size:13px;max-width:42vw}}
+@media (max-width:760px){#event{display:none}}
+/* login bosque Yumi adaptado a plantilla Unity: fondo campamento visible, campos HTML reales */
+#login{background:linear-gradient(90deg,#02060466,transparent 65%);justify-content:flex-start;padding:18px}
+#login .card{width:min(390px,92vw);max-height:94dvh;overflow-y:auto;color:#dff;background:linear-gradient(180deg,#07130fe8,#040b09f2);border:1px solid #9fe8c844;border-radius:16px;padding:22px 24px 18px;backdrop-filter:blur(8px);box-shadow:0 24px 70px #000c}
+#login h1{margin:0;font:700 clamp(22px,4.2vh,34px) Georgia,serif;letter-spacing:.14em;text-align:center;color:#dfffee;text-shadow:0 0 22px #3fe0a8aa}
+#login h1 span{color:#9fffd6}#login .sub{text-align:center;color:#8fb8a8;font-size:11px;letter-spacing:.22em;margin:4px 0 14px}
+#login .tabs{display:flex;border:1px solid #9fe8c833;border-radius:10px;overflow:hidden;margin-bottom:14px}
+#login .tabs button{flex:1;width:auto;margin:0;padding:9px 0;background:#0008;border:0;border-radius:0;color:#9bc;font-size:14px;letter-spacing:.08em;box-shadow:none}
+#login .tabs button.on{background:linear-gradient(180deg,#2e9a70,#17664a);color:#fff}
+#login .fld{position:relative;margin-bottom:10px}#login .fld label{font-size:11px;letter-spacing:.16em;color:#8fb8a8;text-transform:uppercase;margin:0 0 3px}
+#login .fld input{padding:10px 40px 10px 12px;background:#0a1a15cc;border-color:#9fe8c855;border-radius:9px;color:#eafff6;font-size:16px}
+#login .fld input:focus{border-color:#7fffd4;box-shadow:0 0 0 3px #3fe0a833;outline:none}
+#login .eye{position:absolute;right:4px;bottom:2px;width:34px;height:34px;margin:0;padding:0;background:none;border:0;box-shadow:none;font-size:17px}
+#login .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin:6px 0 12px}
+#login .row label{display:flex;align-items:center;gap:6px;margin:0;font-size:13px}#login .row input{width:16px;height:16px;accent-color:#2e9a70}
+#login .lnk{width:auto;margin:0;padding:0;background:none;border:0;box-shadow:none;color:#7fffd4;text-decoration:underline;font-size:13px}
+#login .btn{letter-spacing:.14em;background:linear-gradient(180deg,#2e9a70,#125a40);border-color:#bfffe6aa;border-radius:10px;padding:12px;font-size:15px}
+#login .btn.alt{background:linear-gradient(180deg,#1f4a3bdd,#0d241dee);border-color:#9fe8c877;font-size:13px;margin-top:8px}
+#login .sep{display:flex;align-items:center;gap:10px;color:#6f9a8a;font-size:12px;margin:12px 0 0;letter-spacing:.2em}
+#login .sep:before,#login .sep:after{content:"";flex:1;height:1px;background:#9fe8c833}
+#login .meter{height:5px;background:#ffffff14;border-radius:3px;margin-top:5px;overflow:hidden}#login .meter i{display:block;height:100%;width:0;transition:.25s}
+#login .mlabel{font-size:11px;color:#8fb8a8;margin-top:3px}#login .hide{display:none!important}
+@media (orientation:portrait){#login{align-items:flex-end;justify-content:center;background:linear-gradient(0deg,#02060488,transparent 70%)}#login .card{max-height:88dvh}}
 </style></head>
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" muted autoplay playsinline preload="auto"></video>
 </div>
 <div id="bar"><div id="fill"></div></div>
-<div id="ver">v273 · pruebas · <span id="fps">FPS …</span></div>
+<div id="ver">v274 · pruebas · <span id="fps">FPS …</span></div>
 
-<div id="login"><form class="card" id="form"><h1>Iniciar sesión</h1><p>Dead Horizon · web de pruebas</p>
-<label for="user">Usuario o correo</label><input id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-<label for="pass">Contraseña</label><input id="pass" name="password" type="password" autocomplete="current-password" required>
-<button type="submit" class="primary">Entrar</button><button type="button" class="ghost" id="guest">Revisar sin cuenta (sin saldo)</button>
-<div id="err" role="alert"></div></form></div>
+<div id="login"><div class="card" role="dialog" aria-label="Inicio de sesión">
+<h1>DEAD <span>HORIZON</span></h1><div class="sub">INICIA SESIÓN PARA CONTINUAR</div>
+<div class="tabs" role="tablist"><button type="button" id="tLogin" class="on" role="tab">ENTRAR</button><button type="button" id="tReg" role="tab">REGISTRARSE</button></div>
+<form id="form" novalidate autocomplete="on">
+<div class="fld"><label for="user">Usuario o correo</label><input id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+<div class="fld"><label for="pass">Contraseña</label><input id="pass" name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye="pass" aria-label="Mostrar contraseña">👁</button></div>
+<div class="row"><label><input id="lRem" type="checkbox" checked> Recordarme</label><button type="button" class="lnk" id="bForgot">¿Olvidaste tu contraseña?</button></div>
+<button type="submit" class="btn" id="bLogin">INICIAR SESIÓN</button>
+<div class="sep">O</div><button type="button" class="btn alt" id="guest">CONTINUAR COMO INVITADO</button>
+</form>
+<form id="fReg" class="hide" novalidate autocomplete="on">
+<div class="fld"><label for="rUser">Nombre de usuario</label><input id="rUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16"></div>
+<div class="fld"><label for="rNick">Apodo</label><input id="rNick" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="16"></div>
+<div class="fld"><label for="rMail">Correo Gmail</label><input id="rMail" type="email" autocomplete="email" spellcheck="false"></div>
+<div class="fld"><label for="rPw">Contraseña</label><input id="rPw" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="rPw" aria-label="Mostrar contraseña">👁</button><div class="meter"><i id="mBar"></i></div><div class="mlabel" id="mLab">Mínimo 8 caracteres</div></div>
+<div class="fld"><label for="rPw2">Repite la contraseña</label><input id="rPw2" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="rPw2" aria-label="Mostrar contraseña">👁</button></div>
+<div class="row"><label><input id="rTos" type="checkbox"> Acepto los términos y la privacidad</label></div>
+<button type="submit" class="btn" id="bReg">CREAR CUENTA</button>
+</form>
+<form id="fForgot" class="hide" novalidate>
+<p style="font-size:13px;color:#bcd">Escribe tu correo. La recuperación por correo aún no está activa en el servidor; no se enviará nada falso.</p>
+<div class="fld"><label for="fMail">Correo electrónico</label><input id="fMail" type="email" autocomplete="email"></div>
+<button type="submit" class="btn" id="bSend">ENVIAR INSTRUCCIONES</button>
+<button type="button" class="btn alt" id="bBack">VOLVER</button>
+</form>
+<div id="err" role="alert"></div></div></div>
 
 <div id="lobby" aria-label="Lobby">
  <div id="topbar">
@@ -293,8 +338,8 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
  <div class="set-sec"><h3>🎮 GRÁFICOS</h3>
   <div class="toggle"><span>Calidad gráfica</span><span class="seg">
-   <button data-quality="rendimiento">Fluido</button><button data-quality="equilibrada">Equilibrada</button>
-   <button data-quality="alta" class="sel">Alta</button></span></div>
+   <button data-quality="rendimiento">Fluido</button><button data-quality="equilibrada" class="sel">Equilibrada</button>
+   <button data-quality="alta">Alta</button></span></div>
   <div class="toggle"><span>FPS objetivo</span><span class="seg" data-seg="fps">
    <button data-val="30">30</button><button data-val="60">60</button><button data-val="auto">Auto</button></span></div>
   <div class="toggle"><span>Sombras</span><span class="seg" data-seg="sombras">
@@ -344,7 +389,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
    <button id="set-reset">Restablecer ajustes</button></div>
   <p id="set-out" role="status"></p>
  </div>
- <p>Dead Horizon · web de pruebas v273. La principal sigue en v212, intacta.</p></div></div>
+ <p>Dead Horizon · web de pruebas v274. La principal sigue en v212, intacta.</p></div></div>
 
 <div class="modal" id="m-perfil"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2 style="margin-bottom:12px">PERFIL</h2>
@@ -433,7 +478,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <audio id="music" preload="none"></audio>
 <script>
-const V="v273";
+const V="v274";
 if(!location.search.includes("v="+V)&&!sessionStorage.getItem("dh_"+V)){sessionStorage.setItem("dh_"+V,"1");location.replace(location.pathname+"?v="+V);}let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
 const API="https://zombi-servidor.onrender.com";
 const songs=["00_felices_fiestas_dead_horizon","01_amor_de_siempre","02_de_nube_en_nube","03_aun_te_pienso","04_dejate_querer","05_lo_que_siento","06_regresen_el_tiempo","07_lover_is_a_day","08_monalisa","09_piel_canela","10_nina_elegante","11_piel_con_piel","12_sexto_sentido","13_tocame","14_solo_mintio","15_vete_ya"];
@@ -473,9 +518,7 @@ function finishIntro(){if(introDone)return;introDone=true;
  }catch(e){finishIntro();}
 })();
 let fpsUnityAt=0;window.DH_SetFps=f=>{fpsUnityAt=Date.now();$("fps").textContent=Math.round(f)+" FPS";};
-(function(){let n=0,t=performance.now();function loop(now){n++;
- if(now-t>=500){if(Date.now()-fpsUnityAt>1200)$("fps").textContent=Math.round(n*1000/(now-t))+" FPS";
-  n=0;t=now;}requestAnimationFrame(loop);}requestAnimationFrame(loop);})();
+setInterval(()=>{if(Date.now()-fpsUnityAt>2500)$("fps").textContent="FPS …";},1000);
 window.DH_ShowLobby=json=>{try{if(json)me=JSON.parse(json);}catch(e){}renderMe();$("lobby").style.display="block";};
 function fmt(v){return v==null||v<0?"Sin cuenta":Number(v).toLocaleString("es-MX");}
 function renderMe(){
@@ -547,6 +590,7 @@ $("banners").innerHTML=BANNERS.map((b,i)=>'<button class="bcard'+(i===bannerSel?
  '<img alt="'+b[0]+'" data-bimg="'+i+'">'+
  '<div class="bn"><img alt="" data-bicon="'+i+'"><span>'+b[0]+'</span></div>'+
  '<div class="bp">'+(i===bannerSel?"EQUIPADO":"Equipar en perfil")+'</div></button>').join("");
+if(bannerSel>=0)loadBanner(bannerSel).then(u=>{$("pf-banner").innerHTML='<img alt="" src="'+u+'">';}).catch(()=>{});
 let bannersLoaded=false;
 function loadBannersOnce(){ if(bannersLoaded)return; bannersLoaded=true;
 BANNERS.forEach(async(b,i)=>{ try{const u=await loadBanner(i);
@@ -732,7 +776,7 @@ $("set-copy-id").onclick=()=>$("pf-copy").click();
 $("set-privacy").onclick=()=>{$("set-out").textContent=
  "Privacidad: tus ajustes y personaje se guardan en este dispositivo. Tu cuenta, saldo e ID viven en el servidor del juego. Nunca compartas tu contraseña.";};
 $("set-credits").onclick=()=>{$("set-out").textContent=
- "Dead Horizon de Yumi · web de pruebas v273 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
+ "Dead Horizon de Yumi · web de pruebas v274 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
 $("set-reset").onclick=()=>{Object.keys(SETDEF).forEach(k=>localStorage.removeItem("dh_set_"+k));
  ["dh_sfx","dh_vol","dh_sens"].forEach(k=>localStorage.removeItem(k));
  $("set-out").textContent="Ajustes restablecidos. Cierra y abre Ajustes para ver los valores.";};
@@ -772,10 +816,12 @@ $("missions").innerHTML=[["Sobrevive 3 oleadas","Monedas"],["Defiende el generad
 $("mission-play").onclick=()=>{closePanels();$("mode-solo").click();$("start").click();};
 $("song-prev").onclick=()=>{DH_PlayMusic(song-1);$("song-play").textContent="⏸ Pausa";};
 $("vol").oninput=e=>{$("music").volume=e.target.value/100;};
-document.querySelectorAll("[data-quality]").forEach(b=>b.onclick=()=>{
- document.querySelectorAll("[data-quality]").forEach(x=>x.classList.toggle("sel",x===b));
+const qualitySel=localStorage.getItem("dh_quality")||"equilibrada";
+document.querySelectorAll("[data-quality]").forEach(b=>{b.classList.toggle("sel",b.dataset.quality===qualitySel);
+ b.onclick=()=>{document.querySelectorAll("[data-quality]").forEach(x=>x.classList.toggle("sel",x===b));
+ localStorage.setItem("dh_quality",b.dataset.quality);
  if(unity)unity.SendMessage("DeadHorizon","OnQuality",b.dataset.quality);
- hint("Calidad: "+b.textContent);});
+ hint("Calidad: "+b.textContent);};});
 $("tg-vib").onclick=e=>{const on=e.target.textContent==="Sí";e.target.textContent=on?"No":"Sí";
  if(!on&&navigator.vibrate)navigator.vibrate(40);};
 $("btn-logout").onclick=()=>{token="";me=null;renderMe();closePanels();DH_ShowLogin();hint("Sesión cerrada.");};
@@ -803,7 +849,7 @@ $("form").onsubmit=async e=>{e.preventDefault();const err=$("err");err.textConte
  const u=$("user").value.trim(),p=$("pass").value;$("pass").value="";
  try{let r=await fetch(API+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({identifier:u,password:p})});
-  if(!r.ok)throw new Error("No se pudo iniciar sesión ("+r.status+"). Revisa tus datos.");
+  if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||("No se pudo iniciar sesión ("+r.status+"). Revisa tus datos."));}
   let loginData=await r.json().catch(()=>({}));token=loginData.token||"";
   let mr=await fetch(API+"/api/auth/me",{headers:token?{Authorization:"Bearer "+token}:{}});
   let data=mr.ok?await mr.json():loginData;
@@ -811,6 +857,40 @@ $("form").onsubmit=async e=>{e.preventDefault();const err=$("err");err.textConte
   $("unity-canvas").style.pointerEvents="auto";$("login").style.display="none";renderMe();$("lobby").style.display="block";
   if(unity)unity.SendMessage("DeadHorizon","OnLogin",JSON.stringify(me));
  }catch(ex){err.textContent=ex.message;}};
+
+/* login bosque: tabs/registro/olvide/invitado con API real */
+function authShow(id){["form","fReg","fForgot"].forEach(x=>$(x).classList.toggle("hide",x!==id));
+ $("tLogin").classList.toggle("on",id==="form");$("tReg").classList.toggle("on",id==="fReg");
+ $("tLogin").style.display=$("tReg").style.display=id==="fForgot"?"none":"";$("err").textContent="";}
+$("tLogin").onclick=()=>authShow("form");$("tReg").onclick=()=>authShow("fReg");
+$("bForgot").onclick=()=>{authShow("fForgot");$("fMail").focus();};
+$("bBack").onclick=()=>authShow("form");
+document.querySelectorAll("[data-eye]").forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);i.type=i.type==="password"?"text":"password";i.focus();});
+$("rPw").addEventListener("input",e=>{const v=e.target.value;let sc=0;
+ if(v.length>=8)sc++;if(v.length>=12)sc++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))sc++;if(/\d/.test(v))sc++;if(/[^A-Za-z0-9]/.test(v))sc++;
+ const L=["Muy débil","Débil","Aceptable","Buena","Excelente"],C=["#ff6b5b","#ff6b5b","#ffb347","#9be15d","#3fe0a8"];
+ const i=Math.max(0,Math.min(4,sc-1));$("mBar").style.width=(v?(i+1)*20:0)+"%";$("mBar").style.background=C[i];
+ $("mLab").textContent=v?("Seguridad: "+L[i]):"Mínimo 8 caracteres";});
+$("fReg").onsubmit=async e=>{e.preventDefault();const err=$("err");err.textContent="";
+ const handle=$("rUser").value.trim(),username=$("rNick").value.trim(),email=$("rMail").value.trim().toLowerCase();
+ const password=$("rPw").value,password2=$("rPw2").value;$("rPw").value="";$("rPw2").value="";
+ if(!/^[A-Za-z0-9_.-]{3,16}$/.test(handle)||!/^[A-Za-z0-9_.-]{3,16}$/.test(username)){err.textContent="Usuario y apodo: 3 a 16 caracteres (letras, números, _ . -).";return;}
+ if(!/^[a-z0-9._%+-]{6,64}@(gmail|googlemail)\.com$/.test(email)){err.textContent="Escribe un Gmail válido.";return;}
+ if(password.length<8){err.textContent="La contraseña debe tener al menos 8 caracteres.";return;}
+ if(password!==password2){err.textContent="Las contraseñas no coinciden.";return;}
+ if(!$("rTos").checked){err.textContent="Acepta los términos y la privacidad.";return;}
+ $("bReg").disabled=true;$("bReg").textContent="CREANDO CUENTA…";
+ try{const r=await fetch(API+"/api/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({email,handle,username,password})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||("No se pudo crear la cuenta ("+r.status+")."));
+  authShow("form");$("user").value=handle;$("pass").value="";
+  err.style.color="#b6ffe3";err.textContent=d.message||"Cuenta creada. Revisa tu Gmail y verifica tu cuenta antes de iniciar sesión.";
+  $("pass").focus();
+ }catch(ex){err.style.color="";err.textContent=ex.message;}
+ finally{$("bReg").disabled=false;$("bReg").textContent="CREAR CUENTA";}};
+$("fForgot").onsubmit=e=>{e.preventDefault();
+ $("err").style.color="";$("err").textContent="La recuperación por correo aún no está activa en el servidor. No se envió ningún correo.";};
 renderMe();
 /* campos HTML realmente escribibles: el teclado es del formulario, no de Unity */
 /* login escribible: Unity no puede robar el teclado del formulario */
@@ -846,7 +926,7 @@ async function chunked(name,count){let b64="";
  s.onload=()=>{createUnityInstance($("unity-canvas"),config,p=>{
    $("fill").style.width=(p*100)+"%";})
   .then(u=>{unity=u;unityReady=true;$("bar").style.display="none";
-   unity.SendMessage("DeadHorizon","OnCharacter",character);DH_ShowLogin();})
+   unity.SendMessage("DeadHorizon","OnQuality",localStorage.getItem("dh_quality")||"equilibrada");unity.SendMessage("DeadHorizon","OnCharacter",character);DH_ShowLogin();})
   .catch(e=>{$("err").textContent=String(e);DH_ShowLogin();});};
  document.body.appendChild(s);
 }catch(e){$("err").textContent=String(e);DH_ShowLogin();}})();

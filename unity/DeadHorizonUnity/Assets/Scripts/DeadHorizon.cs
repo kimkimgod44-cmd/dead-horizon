@@ -13,7 +13,7 @@ public class DeadHorizon : MonoBehaviour {
  [DllImport("__Internal")] static extern void DH_SetFps(float f);
  [DllImport("__Internal")] static extern void DH_SetHud(string json);
 #endif
- public const string Version="v273";
+ public const string Version="v274";
  enum State{Intro,Lobby,Play,Pause,Dead}
  State state=State.Intro; float stateT=0, fps=0, fpsT=0; int fpsN=0;
  Camera cam; Light sun, flash, muzzle; Transform player, camTarget;
@@ -37,20 +37,30 @@ public class DeadHorizon : MonoBehaviour {
  Dictionary<int,Texture2D> bannerTex=new Dictionary<int,Texture2D>();
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
  static void Boot(){ if(FindObjectOfType<DeadHorizon>()==null){ var g=new GameObject("DeadHorizon"); DontDestroyOnLoad(g); g.AddComponent<DeadHorizon>(); } }
- void Awake(){ Application.targetFrameRate=30; QualitySettings.shadows=ShadowQuality.HardOnly; QualitySettings.shadowDistance=34; QualitySettings.shadowResolution=ShadowResolution.Low; QualitySettings.pixelLightCount=1; QualitySettings.antiAliasing=0; QualitySettings.shadowCascades=2; QualitySettings.shadowProjection=ShadowProjection.CloseFit; QualitySettings.vSyncCount=0;
-  RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear; RenderSettings.fogStartDistance=22f; RenderSettings.fogEndDistance=105f;
-  RenderSettings.ambientMode=AmbientMode.Trilight;
+ void Awake(){ Application.targetFrameRate=30; QualitySettings.shadows=ShadowQuality.Disable; QualitySettings.shadowDistance=24; QualitySettings.shadowResolution=ShadowResolution.Low; QualitySettings.pixelLightCount=1; QualitySettings.antiAliasing=0; QualitySettings.shadowCascades=2; QualitySettings.shadowProjection=ShadowProjection.CloseFit; QualitySettings.vSyncCount=0;
+  RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear; RenderSettings.fogStartDistance=34f; RenderSettings.fogEndDistance=150f; RenderSettings.fogColor=new Color(.12f,.2f,.24f);
+  RenderSettings.ambientMode=AmbientMode.Trilight; RenderSettings.ambientIntensity=1.45f; RenderSettings.ambientSkyColor=new Color(.48f,.62f,.8f); RenderSettings.ambientEquatorColor=new Color(.32f,.48f,.36f); RenderSettings.ambientGroundColor=new Color(.18f,.26f,.16f);
   // NUNCA escena vacia: cada fase protegida; si algo falla, mundo minimo visible y error en log
   try{ BuildWorld(); }catch(System.Exception e){ Debug.LogError("DH BuildWorld: "+e); FallbackWorld(); }
   try{ BuildPlayer(); }catch(System.Exception e){ Debug.LogError("DH BuildPlayer: "+e); }
   try{ BuildAudio(); }catch(System.Exception e){ Debug.LogError("DH BuildAudio: "+e); }
-  try{ var camp=new GameObject("CampamentoLobby"); camp.transform.position=new Vector3(-8.5f,0,-8f);
+  try{ var camp=new GameObject("CampamentoLobby"); camp.transform.position=new Vector3(-6.5f,0,-7f);
    camp.transform.localScale=Vector3.one*.85f; var cb=camp.AddComponent<CampamentoBuilder>(); cb.fondoLobby=true; campLobby=camp; }
   catch(System.Exception e){ Debug.LogError("DH CampamentoLobby: "+e); }
-  SnapLobbyCam(); /* banners en HTML: sin descargas duplicadas en Unity (lag) */ }
+  EnsurePlayerVisible(); CombineStaticWorld(); SnapLobbyCam(); /* banners en HTML: sin descargas duplicadas en Unity (lag) */ }
+ void EnsurePlayerVisible(){ if(!player)return; player.gameObject.SetActive(true); player.position=new Vector3(0,0,6); player.rotation=Quaternion.identity; lobbyYaw=0;
+  foreach(var r in player.GetComponentsInChildren<Renderer>(true)){ r.enabled=true; r.shadowCastingMode=ShadowCastingMode.Off; } }
+ void CombineStaticWorld(){ try{ var gos=new List<GameObject>();
+   foreach(var r in FindObjectsOfType<MeshRenderer>()){ var g=r.gameObject;
+    if(player&&g.transform.IsChildOf(player))continue;
+    if(campLobby&&g.transform.IsChildOf(campLobby.transform))continue;
+    if(g.name.StartsWith("Botin")||g.name=="Brillo"||g.name.StartsWith("Fuego")||g.name=="CieloLuna"||g.name=="HierbaViento"||g.name=="NieblaBaja"||g.name=="HazLinterna")continue;
+    r.shadowCastingMode=ShadowCastingMode.Off; r.receiveShadows=false; gos.Add(g); }
+   var batchRoot=new GameObject("MundoEstatico"); StaticBatchingUtility.Combine(gos.ToArray(),batchRoot);
+   Debug.Log("DH static batch objetos="+gos.Count); }catch(System.Exception e){ Debug.LogWarning("DH static batch: "+e.Message); } }
  void FallbackWorld(){
   if(!cam){ var cg=new GameObject("Main Camera"); cg.tag="MainCamera"; cam=cg.AddComponent<Camera>(); }
-  cam.backgroundColor=new Color(.03f,.06f,.1f); cam.farClipPlane=420;
+  cam.backgroundColor=new Color(.08f,.14f,.2f); cam.farClipPlane=420;
   if(!sun){ var sg=new GameObject("Sun"); sun=sg.AddComponent<Light>(); sun.type=LightType.Directional;
    sun.intensity=1.1f; sun.color=new Color(.65f,.78f,1f); sg.transform.rotation=Quaternion.Euler(38,-55,0); }
   Box("SueloFallback",new Vector3(0,-.5f,0),new Vector3(160,1,160),Mat(new Color(.08f,.16f,.09f),.98f,0,null,11));
@@ -111,12 +121,12 @@ public class DeadHorizon : MonoBehaviour {
  // ---------- mundo: ciudad densa al atardecer ----------
  void BuildWorld(){
   cam=Camera.main; if(!cam){ var cg=new GameObject("Main Camera"); cg.tag="MainCamera"; cam=cg.AddComponent<Camera>(); }
-  cam.farClipPlane=190; cam.fieldOfView=60; cam.allowHDR=false; cam.backgroundColor=new Color(.03f,.06f,.1f);
+  cam.farClipPlane=190; cam.fieldOfView=60; cam.allowHDR=false; cam.backgroundColor=new Color(.08f,.14f,.2f);
   var sg=new GameObject("Sun"); sun=sg.AddComponent<Light>(); sun.type=LightType.Directional;
-  sun.color=new Color(.65f,.78f,1f); sun.intensity=1.75f; sun.shadows=LightShadows.Hard; sun.shadowStrength=.85f; sun.shadowBias=.04f; sun.shadowNormalBias=.45f;
+  sun.color=new Color(.65f,.78f,1f); sun.intensity=1.9f; sun.shadows=LightShadows.None; sun.shadowStrength=.85f; sun.shadowBias=.04f; sun.shadowNormalBias=.45f;
   sg.transform.rotation=Quaternion.Euler(28,-55,0);
-  RenderSettings.ambientSkyColor=new Color(.3f,.42f,.58f); RenderSettings.ambientEquatorColor=new Color(.2f,.34f,.26f); RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear; RenderSettings.fogStartDistance=22f; RenderSettings.fogEndDistance=105f;
-  RenderSettings.ambientGroundColor=new Color(.1f,.16f,.1f); RenderSettings.fogColor=new Color(.07f,.13f,.16f);
+  RenderSettings.ambientSkyColor=new Color(.48f,.62f,.8f); RenderSettings.ambientEquatorColor=new Color(.32f,.48f,.36f); RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear; RenderSettings.fogStartDistance=34f; RenderSettings.fogEndDistance=150f;
+  RenderSettings.ambientGroundColor=new Color(.18f,.26f,.16f); RenderSettings.fogColor=new Color(.12f,.2f,.24f); RenderSettings.ambientIntensity=1.45f;
   var asphalt=Mat(new Color(.16f,.26f,.13f),.98f,0,null,11); asphalt.mainTextureScale=new Vector2(40,40);
   var ground=Box("Suelo",new Vector3(0,-.5f,0),new Vector3(240,1,240),asphalt); ground.GetComponent<Renderer>().material=asphalt;
   var sidewalk=Mat(new Color(.28f,.2f,.12f),.98f,0,null,12); var lineM=Mat(new Color(.42f,.3f,.16f),.95f,0,null,13);
@@ -163,7 +173,7 @@ public class DeadHorizon : MonoBehaviour {
   var crateM=Mat(new Color(.55f,.4f,.24f),.9f,0,null,52); var barrelM=Mat(new Color(.65f,.18f,.12f),.45f,.7f,null,53);
   var leafM=Mat(new Color(.16f,.42f,.18f),.95f,0,null,54); var trunkM=Mat(new Color(.35f,.24f,.15f),.95f,0,null,55);
   var rockM=Mat(new Color(.28f,.3f,.32f),.95f,0,null,56); var darkLeaf=Mat(new Color(.05f,.18f,.08f),.98f,0,null,57);
-  for(int i=0;i<90;i++){ float x=(float)(rnd.NextDouble()*220-110), z=(float)(rnd.NextDouble()*220-110);
+  for(int i=0;i<46;i++){ float x=(float)(rnd.NextDouble()*220-110), z=(float)(rnd.NextDouble()*220-110);
    if(Mathf.Abs(x)<16&&Mathf.Abs(z)<16)continue; if(Mathf.Abs(x%44)<4||Mathf.Abs(z%44)<4)continue;
    int k=i%10;
    if(k<6){ float th=4.5f+(i%5); Cyl("PinoTronco",new Vector3(x,th/2,z),new Vector3(.55f,th,.55f),trunkM);
@@ -203,7 +213,7 @@ public class DeadHorizon : MonoBehaviour {
   BuildCar(new Vector3(10f,0,-5),-18,new Color(.1f,.25f,.7f));
   // lluvia
   var rg=new GameObject("Lluvia"); var ps=rg.AddComponent<ParticleSystem>(); var main=ps.main;
-  main.maxParticles=350; main.startLifetime=.7f; main.startSpeed=22; main.startSize=.05f; main.startColor=new Color(.7f,.8f,1,.55f);
+  main.maxParticles=180; main.startLifetime=.7f; main.startSpeed=22; main.startSize=.05f; main.startColor=new Color(.7f,.8f,1,.55f);
   var em=ps.emission; em.rateOverTime=0; var sh=ps.shape; sh.shapeType=ParticleSystemShapeType.Box; sh.scale=new Vector3(70,1,70);
   rg.transform.position=new Vector3(0,26,0); rainPs=ps;
   var rr=ps.GetComponent<ParticleSystemRenderer>(); rr.renderMode=ParticleSystemRenderMode.Stretch;
@@ -225,7 +235,7 @@ public class DeadHorizon : MonoBehaviour {
   if(grassSh){ grassMat=new Material(grassSh);
    var verts=new List<Vector3>(); var uvs=new List<Vector2>(); var cols=new List<Color>(); var tris=new List<int>();
    var gr=new System.Random(272); int placed=0;
-   for(int i=0;i<2600&&placed<1200;i++){ float x=(float)(gr.NextDouble()*130-65), z=(float)(gr.NextDouble()*130-65);
+   for(int i=0;i<2600&&placed<600;i++){ float x=(float)(gr.NextDouble()*130-65), z=(float)(gr.NextDouble()*130-65);
     if(Mathf.Abs(x)<4.5f&&Mathf.Abs(z-6)<4.5f)continue;
     if(Mathf.Abs(x%44)<3.2f||Mathf.Abs(z%44)<3.2f)continue;
     float h=.45f+(float)gr.NextDouble()*.55f, w=.26f+(float)gr.NextDouble()*.2f;
@@ -245,7 +255,7 @@ public class DeadHorizon : MonoBehaviour {
    grr.shadowCastingMode=ShadowCastingMode.Off; grr.receiveShadows=false; }
   // bancos de niebla baja a la deriva (6 planos, shader radial aditivo suave)
   var glowSh=Resources.Load<Shader>("DHGlow");
-  if(glowSh){ var fogM=new Material(glowSh); fogM.SetColor("_Color",new Color(.45f,.6f,.75f,.10f)); fogM.SetFloat("_Mode",0);
+  if(false&&glowSh){ var fogM=new Material(glowSh); fogM.SetColor("_Color",new Color(.45f,.6f,.75f,.10f)); fogM.SetFloat("_Mode",0);
    var fr=new System.Random(99);
    for(int i=0;i<3;i++){ var q=GameObject.CreatePrimitive(PrimitiveType.Quad); q.name="NieblaBaja";
     Destroy(q.GetComponent<Collider>());
@@ -257,7 +267,7 @@ public class DeadHorizon : MonoBehaviour {
   // viento: solo hierba en shader (mecer copas por CPU bajaba FPS a 3-6)
   // luciernagas que vagan (particulas, sin draw calls extra por bicho)
   var fg=new GameObject("Luciernagas"); fireflies=fg.AddComponent<ParticleSystem>();
-  var fm=fireflies.main; fm.maxParticles=45; fm.startLifetime=7; fm.startSpeed=.32f;
+  var fm=fireflies.main; fm.maxParticles=24; fm.startLifetime=7; fm.startSpeed=.32f;
   fm.startSize=new ParticleSystem.MinMaxCurve(.07f,.15f);
   fm.startColor=new Color(.75f,1f,.35f,.85f); fm.simulationSpace=ParticleSystemSimulationSpace.World;
   var fe=fireflies.emission; fe.rateOverTime=6;
@@ -266,7 +276,7 @@ public class DeadHorizon : MonoBehaviour {
   fg.transform.position=new Vector3(0,1.8f,0);
   // brasas de la fogata
   var eg=new GameObject("Brasas"); eg.transform.position=new Vector3(0,1.1f,20); embers=eg.AddComponent<ParticleSystem>();
-  var em2=embers.main; em2.maxParticles=60; em2.startLifetime=new ParticleSystem.MinMaxCurve(.9f,1.9f);
+  var em2=embers.main; em2.maxParticles=30; em2.startLifetime=new ParticleSystem.MinMaxCurve(.9f,1.9f);
   em2.startSpeed=.5f; em2.startSize=new ParticleSystem.MinMaxCurve(.04f,.1f);
   em2.startColor=new Color(1f,.55f,.12f,.95f); em2.gravityModifier=-.22f;
   var ee=embers.emission; ee.rateOverTime=12;
@@ -274,7 +284,7 @@ public class DeadHorizon : MonoBehaviour {
   var ev=embers.velocityOverLifetime; ev.enabled=true; ev.y=new ParticleSystem.MinMaxCurve(1.6f,2.6f);
   // tonemapping filmico ACES + vineta (1 pase, resolucion dinamica lo protege)
   var postSh=Resources.Load<Shader>("DHPost"); if(postSh)postMat=new Material(postSh);
-  postOn=false; if(postMat&&cam){ var fx=cam.gameObject.GetComponent<DHPostFx>()??cam.gameObject.AddComponent<DHPostFx>();
+  postOn=false; if(false&&postMat&&cam){ var fx=cam.gameObject.GetComponent<DHPostFx>()??cam.gameObject.AddComponent<DHPostFx>();
    fx.mat=postMat; fx.owner=this; }
  }
  public bool PostOn{get{return postOn;}}
@@ -325,7 +335,7 @@ public class DeadHorizon : MonoBehaviour {
   var fl=new GameObject("LuzFogata"); fl.transform.position=new Vector3(0,2.2f,20); var fli=fl.AddComponent<Light>();
   fli.type=LightType.Point; fli.color=new Color(1,.52f,.16f); fli.intensity=26; fli.range=19; campLight=fli;
   for(int i=0;i<4;i++){ var lg2=Cyl("BancoTronco",new Vector3(Mathf.Cos(i*1.57f)*3.4f,.45f,20+Mathf.Sin(i*1.57f)*3.4f),new Vector3(.75f,3.2f,.75f),woodM); lg2.transform.rotation=Quaternion.Euler(90,i*90,0); }
-  for(int i=0;i<26;i++){ float a=i*(360f/26)*Mathf.Deg2Rad; float rr=21+(i%4)*4;
+  for(int i=0;i<18;i++){ float a=i*(360f/18)*Mathf.Deg2Rad; float rr=21+(i%4)*4;
    float x=Mathf.Sin(a)*rr,z=Mathf.Cos(a)*rr; if(z<-16&&Mathf.Abs(x)<10)continue;
    Cyl("PinoCercano",new Vector3(x,3.4f,z),new Vector3(.6f,6.8f,.6f),woodM);
    Cyl("PinoCercanoCopa",new Vector3(x,8.6f,z),new Vector3(4.2f,5.6f,4.2f),leafM,null,false); }
@@ -391,17 +401,17 @@ public class DeadHorizon : MonoBehaviour {
    sli.intensity=9; sli.range=13; }
   // pinos muertos y hongos brillantes de ambiente (solo visual, sin sistemas ajenos)
   var mr=new System.Random(1337);
-  for(int i=0;i<36;i++){ float x=(float)(mr.NextDouble()*210-105),z=(float)(mr.NextDouble()*210-105);
+  for(int i=0;i<18;i++){ float x=(float)(mr.NextDouble()*210-105),z=(float)(mr.NextDouble()*210-105);
    if(Mathf.Abs(x)<18&&Mathf.Abs(z)<18)continue;
    Cyl("PinoMuerto",new Vector3(x,3.2f,z),new Vector3(.42f,6.4f,.42f),deadM);
    var br=Cyl("RamaMuerta",new Vector3(x+.8f,5.2f,z),new Vector3(.16f,2.2f,.16f),deadM,null,false);
    br.transform.rotation=Quaternion.Euler(0,i*37,62); }
-  for(int i=0;i<28;i++){ float x=(float)(mr.NextDouble()*180-90),z=(float)(mr.NextDouble()*180-90);
+  for(int i=0;i<14;i++){ float x=(float)(mr.NextDouble()*180-90),z=(float)(mr.NextDouble()*180-90);
    if(Mathf.Abs(x)<14&&Mathf.Abs(z)<14)continue;
    Cyl("HongoTallo",new Vector3(x,.22f,z),new Vector3(.16f,.44f,.16f),woodM,null,false);
    Sph("HongoBrillante",new Vector3(x,.52f,z),new Vector3(.5f,.3f,.5f),glowM); }
   // anillo limite del bosque: el mapa se lee cerrado sin muro invisible
-  for(int i=0;i<44;i++){ float a=i*(360f/44)*Mathf.Deg2Rad;
+  for(int i=0;i<28;i++){ float a=i*(360f/28)*Mathf.Deg2Rad;
    float x=Mathf.Sin(a)*112,z=Mathf.Cos(a)*112;
    Cyl("PinoLimite",new Vector3(x,4,z),new Vector3(.7f,8,.7f),woodM);
    Cyl("PinoLimiteCopa",new Vector3(x,10.4f,z),new Vector3(5.2f,6.8f,5.2f),leafM,null,false); }
@@ -441,7 +451,7 @@ public class DeadHorizon : MonoBehaviour {
  class AnimatorDummy{ public Transform armL,armR,legL,legR,head,body; public Vector3 bodyBase; public float phase; }
  AnimatorDummy BuildHumanoid(Transform root,Color skin,Color hair,Color jacket,Color pants,bool zombie=false){
   var a=new AnimatorDummy(); var skinM=Mat(skin,.65f,0,null,80); var hairM=Mat(hair,.9f,0,null,81);
-  var jackM=Mat(jacket,.85f,0,null,82); var pantM=Mat(pants,.9f,0,null,83);
+  var jackM=Mat(jacket,.85f,0,jacket*(zombie?.55f:.22f),82); var pantM=Mat(pants,.9f,0,null,83);
   var shoeM=Mat(new Color(.12f,.12f,.14f),.7f,.1f,null,84);
   a.body=Box("Torso",root.position+Vector3.up*1.32f,new Vector3(.62f,.78f,.36f),jackM,root.transform,false).transform;
   Box("Chaleco",root.position+Vector3.up*1.36f+root.forward*.2f,new Vector3(.5f,.6f,.08f),Mat(new Color(.18f,.2f,.16f),.9f,0,null,85),root.transform,false);
@@ -487,7 +497,7 @@ public class DeadHorizon : MonoBehaviour {
   flash.shadowBias=.03f; flash.shadowNormalBias=.3f;
   // cono de luz visible de la linterna (aditivo, se apaga con ella)
   var glowSh2=Resources.Load<Shader>("DHGlow");
-  if(glowSh2){ var cone=new GameObject("HazLinterna");
+  if(false&&glowSh2){ var cone=new GameObject("HazLinterna");
    var cm=new Mesh(); var cv=new List<Vector3>(); var cu=new List<Vector2>(); var ct=new List<int>();
    int seg=18; cv.Add(Vector3.zero); cu.Add(new Vector2(.5f,1));
    for(int i=0;i<=seg;i++){ float a=i*(Mathf.PI*2/seg);
@@ -509,7 +519,7 @@ public class DeadHorizon : MonoBehaviour {
   var z=new Zombie{root=g.transform,hp=runner?70:130,speed=runner?3.4f:1.55f+UnityEngine.Random.value*.35f,phase=UnityEngine.Random.value*6};
   z.hp*=diffMul; z.speed*=diffMul; z.a=BuildHumanoid(g.transform,new Color(.55f,.68f,.42f),new Color(.1f,.12f,.08f),
    runner?new Color(.85f,.18f,.12f):new Color(.45f,.55f,.28f),new Color(.22f,.2f,.18f),true);
-  zombies.Add(z); }
+  g.transform.localScale=Vector3.one*1.14f; zombies.Add(z); }
  class Pickup{ public Transform root; public string kind; public float bob; }
  void SpawnPickups(){
   string[] kinds={"comida","agua","municion","venda","llave","combustible","comida","agua","municion","venda"};
@@ -536,13 +546,13 @@ public class DeadHorizon : MonoBehaviour {
   nick=JsonStr(json,"nick"); if(nick=="")nick=JsonStr(json,"username");
   playerId=JsonStr(json,"playerId"); if(playerId=="")playerId=JsonStr(json,"id");
   coins=JsonLong(json,"coins"); gold=JsonLong(json,"gold"); level=(int)JsonLong(json,"level");
-  msg="Sesión iniciada: "+nick+" "+playerId; state=State.Lobby;
+  msg="Sesión iniciada: "+nick+" "+playerId; state=State.Lobby; EnsurePlayerVisible(); SnapLobbyCam();
 #if UNITY_WEBGL && !UNITY_EDITOR
   DH_ShowLobby(json);
 #endif
  }
  public void OnGuest(string _){ logged=false; nick="Revisión"; playerId="sin cuenta"; coins=-1; gold=-1;
-  msg="Modo revisión sin cuenta: sin saldo ni progreso guardado."; state=State.Lobby;
+  msg="Modo revisión sin cuenta: sin saldo ni progreso guardado."; state=State.Lobby; EnsurePlayerVisible(); SnapLobbyCam();
 #if UNITY_WEBGL && !UNITY_EDITOR
   DH_ShowLobby("");
 #endif
@@ -554,6 +564,13 @@ public class DeadHorizon : MonoBehaviour {
   while(e<j.Length&&char.IsDigit(j[e]))e++; long v; return long.TryParse(j.Substring(s,e-s),out v)?v:-1; }
  public void OnStartMatch(string ch){ if(ch!="")OnCharacter(ch); if(state==State.Lobby)StartMatch(); }
  public void OnLobbyCam(string v){ lobbyCamMove=v!="0"; }
+ public void OnSetting(string v){ var p=v.Split('='); if(p.Length<2)return;
+  if(p[0]=="sombras"){ QualitySettings.shadows=p[1]=="sin"?ShadowQuality.Disable:ShadowQuality.HardOnly; QualitySettings.shadowDistance=p[1]=="alta"?34:24; }
+  if(p[0]=="resolucion"){ resScale=p[1]=="baja"?.5f:p[1]=="alta"?.8f:.62f; ApplyRes(); }
+  if(p[0]=="efectos"){ postOn=false; if(fireflies)fireflies.gameObject.SetActive(p[1]=="Sí"); if(embers)embers.gameObject.SetActive(p[1]=="Sí"); } }
+ public void OnSfxVolume(string v){ float x; if(audioSrc&&float.TryParse(v,out x))audioSrc.volume=Mathf.Clamp01(x/100f); }
+ float sensMul=1; public void OnSensitivity(string v){ float x; if(float.TryParse(v,out x))sensMul=Mathf.Clamp(x/100f,.3f,2.5f); }
+ public void OnMap(string v){ msg="Mapa: "+v; }
  public void OnFireBtn(string v){ if(state==State.Play){ fireQueued=true; Shoot(); } }
  public void OnJumpBtn(string v){ jumpQueued=true; }
  public void OnInteractBtn(string v){ if(state==State.Play)Interact(); }
@@ -568,9 +585,9 @@ public class DeadHorizon : MonoBehaviour {
  public void OnQuality(string v){
   if(v=="rendimiento"){QualitySettings.shadowDistance=24;QualitySettings.shadows=ShadowQuality.Disable;resScale=.55f;postOn=false;}
   else if(v=="equilibrada"){QualitySettings.shadowDistance=34;QualitySettings.shadows=ShadowQuality.HardOnly;resScale=.75f;postOn=false;}
-  else {QualitySettings.shadowDistance=44;QualitySettings.shadows=ShadowQuality.HardOnly;resScale=.9f;postOn=true;}
+  else {QualitySettings.shadowDistance=34;QualitySettings.shadows=ShadowQuality.HardOnly;resScale=.8f;postOn=false;}
   ApplyRes(); msg="Calidad: "+v; }
- float resScale=.75f,resT=0; int baseW=0,baseH=0;
+ float resScale=.62f,resT=0; int baseW=0,baseH=0;
  void ApplyRes(){ if(baseW==0){baseW=Screen.width;baseH=Screen.height;}
   int w=Mathf.Max(480,(int)(baseW*resScale)),h=Mathf.Max(270,(int)(baseH*resScale));
   if(Mathf.Abs(Screen.width-w)>8)Screen.SetResolution(w,h,false); }
@@ -584,7 +601,7 @@ public class DeadHorizon : MonoBehaviour {
    else if(r.gameObject.name=="Pelo")r.sharedMaterial=Mat(hair,.9f,0,null,181);
    else if(r.gameObject.name=="Torso"||r.gameObject.name=="BrazoM")r.sharedMaterial=Mat(jacket,.85f,0,null,182); }
   SnapLobbyCam(); }
- void ReturnLobby(){ state=State.Lobby; panel=""; if(player)player.position=new Vector3(0,0,6); SnapLobbyCam();
+ void ReturnLobby(){ state=State.Lobby; panel=""; EnsurePlayerVisible(); SnapLobbyCam();
 #if UNITY_WEBGL && !UNITY_EDITOR
   DH_ShowLobby("");
 #endif
@@ -596,7 +613,7 @@ public class DeadHorizon : MonoBehaviour {
  float waveGrace=0;
  void NextWave(){ wave++; waveGrace=6f; int n=Mathf.Min(3+wave*2,10);
   for(int i=0;i<n;i++){ float ang=(-70f+140f*(n==1?.5f:i/(float)(n-1)))*Mathf.Deg2Rad;
-   float r=19+UnityEngine.Random.value*6;
+   float r=12.5f+UnityEngine.Random.value*4.5f;
    Vector3 baseP=player?player.position:new Vector3(0,0,16);
    SpawnZombie(baseP+new Vector3(Mathf.Sin(ang)*r,0,-Mathf.Cos(ang)*r),wave>=2&&i%4==0); }
   msg="Oleada "+wave+" — "+n+" zombies"; }
@@ -623,12 +640,12 @@ public class DeadHorizon : MonoBehaviour {
  }
   // resolucion dinamica real: baja si hay lag, sube si sobra (graficos buenos, fluido)
   resT+=dt; if(resT>2.5f&&fps>0){resT=0;
-   if(fps<20&&resScale>.5f){resScale=Mathf.Max(.5f,resScale-.15f);ApplyRes();}
-   else if(fps>28&&resScale<.9f){resScale=Mathf.Min(1f,resScale+.06f);ApplyRes();} }
+   if(fps<22&&resScale>.45f){resScale=Mathf.Max(.45f,resScale-.12f);ApplyRes();}
+   else if(fps>29&&resScale<.75f){resScale=Mathf.Min(.75f,resScale+.04f);ApplyRes();} }
   // bosque oscuro fijo: luna, niebla, linterna (sin atardecer que lave la escena)
-  sun.transform.rotation=Quaternion.Euler(38,-55,0); sun.intensity=1.05f;
-  cam.backgroundColor=new Color(.03f,.06f,.1f);
-  RenderSettings.fogColor=new Color(.07f,.13f,.16f); RenderSettings.fogEndDistance=raining?82f:105f;
+  sun.transform.rotation=Quaternion.Euler(38,-55,0); sun.intensity=1.9f;
+  cam.backgroundColor=new Color(.08f,.14f,.2f);
+  RenderSettings.fogColor=new Color(.12f,.2f,.24f); RenderSettings.fogStartDistance=34f; RenderSettings.fogEndDistance=raining?110f:150f;
   if(rainPs){ var em=rainPs.emission; em.rateOverTime=raining?260:0; rainPs.transform.position=player.position+Vector3.up*26; }
   UpdateAtmosphere(dt);
   if(state==State.Intro){ OrbitCam(dt,true); AnimateHumanoid(anim,dt,0); return; } // intro HTML exacta encima; detras, lobby vivo
