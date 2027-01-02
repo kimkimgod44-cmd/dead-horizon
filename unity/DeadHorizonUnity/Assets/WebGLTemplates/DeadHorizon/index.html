@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-store"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Dead Horizon · Pruebas v276</title>
+<title>Dead Horizon · Pruebas v277</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050a08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
@@ -126,6 +126,13 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  background:radial-gradient(circle at 35% 30%,#ffd9a8,#e08a4c 55%,#8a4a1e);border:4px solid #f8fafc;box-shadow:0 0 24px #ffffff66}
 #pf-id{margin-left:auto;background:#0a111ce6;border:1px solid #ffb066;border-radius:12px;padding:10px 16px;font-weight:900;font-size:17px}
 .tabs{display:flex;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
+.subtabs{position:sticky;top:0;z-index:2;background:linear-gradient(170deg,#121e30,#0a1322);padding:10px 0;margin:14px 0 10px;border-bottom:1px solid #ffffff22;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.subtabs button{flex:none;padding:10px 16px;border-radius:999px;font-size:14px;letter-spacing:.04em}
+.subpane{display:none}.subpane.on{display:block;animation:up .18s ease-out}
+.subpane h3{margin:6px 0 10px;font-size:17px;letter-spacing:.05em}
+.icongrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.icard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;text-align:center}
+.icard .big{font-size:42px;line-height:1}.icard b{font-size:13px}.icard span{font-size:11px;color:#ffd9a8;font-weight:800}
 .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .row input{flex:1;min-width:180px}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid #ffffff1c;font-weight:700}
@@ -188,20 +195,21 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 #login .mlabel{font-size:11px;color:#8fb8a8;margin-top:3px}#login .hide{display:none!important}
 @media (orientation:portrait){#login{align-items:flex-end;justify-content:center;background:linear-gradient(0deg,#02060488,transparent 70%)}#login .card{max-height:88dvh}}
 
-/* v276 portrait: sin encimes, personaje visible entre rail y modos */
+/* v277 portrait: sin encimes, personaje visible entre rail y modos */
 @media (orientation:portrait){
  #topbar{flex-wrap:nowrap}#saldos{gap:5px}.saldo{padding:6px 9px;font-size:13px}.saldo small{display:none}
  #avatar{width:40px;height:40px;font-size:19px}#nick{font-size:14px;max-width:26vw}#subid{font-size:11px}
- #rail{bottom:198px}#rail button{padding:8px 10px;font-size:12px}
+ #rail{bottom:212px;max-height:calc(100dvh - 310px)}#rail button{padding:8px 10px;font-size:12px}
+ #title{display:none}#char-name{display:none}
  #modes{gap:6px}.mode{padding:8px 11px}.mode .ic{font-size:22px}.mode b{font-size:15px}.mode span{display:none}
  #start{padding:14px;font-size:23px}.diff button{padding:8px 4px;font-size:13px}
- #ver{left:8px;right:auto;bottom:auto;top:64px;font-size:11px;padding:3px 8px}
+ #ver{left:50%;right:auto;bottom:6px;top:auto;transform:translateX(-50%);font-size:11px;padding:3px 8px}
  #hud-top{top:8px}#hud-compass{font-size:11px;padding:4px 10px;letter-spacing:1px}
  #hud-bars{top:42px;left:8px;width:min(138px,38vw)}.hbar{height:15px}.hbar span{font-size:11px;line-height:15px}
  #hud-info{top:42px;right:8px;font-size:13px;max-width:40vw}
  #minimap{top:118px;right:8px;width:64px;height:64px}
  #hud-msg{top:118px;left:8px;transform:none;max-width:58vw;font-size:12px;padding:6px 10px;text-align:left}
- #hotbar{bottom:142px;gap:5px}.slot{min-width:40px;font-size:16px;padding:4px 4px}.slot b{font-size:12px}
+ #hotbar{bottom:152px;gap:4px}.slot{min-width:36px;font-size:15px;padding:4px 3px}.slot b{font-size:11px}
  #joy{width:96px;height:96px;left:12px;bottom:18px}#joy i{left:30px;top:30px;width:44px;height:44px}
  #hud-btns{right:10px;bottom:14px;grid-template-columns:56px 68px;gap:6px}
  #hud-btns button{height:56px;font-size:20px}#btn-fire{height:68px!important}
@@ -212,7 +220,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 <div id="intro" aria-label="Intro Dead Horizon"><video id="intro-video" muted autoplay playsinline preload="auto"></video>
 </div>
 <div id="bar"><div id="fill"></div></div>
-<div id="ver">v276 · pruebas · <span id="fps">FPS …</span></div>
+<div id="ver">v277 · pruebas · <span id="fps">FPS …</span></div>
 
 <div id="login"><div class="card" role="dialog" aria-label="Inicio de sesión">
 <h1>DEAD <span>HORIZON</span></h1><div class="sub">INICIA SESIÓN PARA CONTINUAR</div>
@@ -315,26 +323,31 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 <div class="modal" id="m-personajes"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>PERSONAJES</h2>
  <p>Elige tu personaje. Se guarda en este dispositivo y es el mismo en lobby, perfil y partida.</p>
- <div class="grid" id="chars"></div>
+ <div class="tabs subtabs" data-subtabs="personajes"><button class="sel" data-sub="lista">🧑 PERSONAJES</button><button data-sub="vista">👁️ VISTA EN LOBBY</button></div>
+ <section class="subpane on" data-pane="personajes:lista"><div class="grid" id="chars"></div></section>
+ <section class="subpane" data-pane="personajes:vista"><p>Gira el personaje, elige uno al azar o vuelve al lobby para verlo junto a la fogata.</p>
  <div class="row"><button id="char-rotate">↻ Girar personaje</button>
- <button id="char-random">🎲 Aleatorio</button><button id="char-view" class="primary">Ver en lobby</button></div></div></div>
+ <button id="char-random">🎲 Aleatorio</button><button id="char-view" class="primary">Ver en lobby</button></div></section></div></div>
 
 <div class="modal" id="m-tienda"><div class="sheet" role="dialog" aria-modal="true">
- <button class="close" data-close>✕</button><h2>TIENDA · BANNERS</h2>
- <p id="tienda-nota">Los 29 banners de Yumi, imagen e icono correctos, scroll continuo. Toca uno para equiparlo en tu perfil.</p>
- <div class="saldo-bar"><div class="saldo"><img class="coin sm" src="__ICON_MONEDA__" alt="Monedas"> <span data-coins>Sin cuenta</span><small>MONEDAS</small></div><div class="saldo"><img class="coin sm" src="__ICON_ORO__" alt="Oro"> <span data-gold>Sin cuenta</span><small>ORO</small></div></div><div class="tabs"><button class="sel" data-shop="banners">BANNERS</button>
- <button data-shop="armas">ARMAS</button><button data-shop="equipo">EQUIPO</button></div>
- <div class="grid" id="banners"></div><div id="shop-list"></div></div></div>
+ <button class="close" data-close>✕</button><h2>TIENDA</h2>
+ <p id="tienda-nota">Cada subapartado tiene su propia lista: banners, iconos, armas y equipo, sin mezclar.</p>
+ <div class="saldo-bar"><div class="saldo"><img class="coin sm" src="__ICON_MONEDA__" alt="Monedas"> <span data-coins>Sin cuenta</span><small>MONEDAS</small></div><div class="saldo"><img class="coin sm" src="__ICON_ORO__" alt="Oro"> <span data-gold>Sin cuenta</span><small>ORO</small></div></div><div class="tabs subtabs" role="tablist"><button class="sel" data-shop="banners">🖼️ BANNERS</button>
+ <button data-shop="iconos">⭐ ICONOS</button><button data-shop="armas">🔫 ARMAS</button><button data-shop="equipo">🦺 EQUIPO</button></div>
+ <section class="subpane on" id="pane-banners"><h3>Banners · los 29 de Yumi</h3><div class="grid" id="banners"></div></section>
+ <section class="subpane" id="pane-iconos"><h3>Iconos · los 29 de Yumi</h3><div class="icongrid" id="iconos"></div></section>
+ <section class="subpane" id="pane-armas"><h3>Armas</h3><div id="shop-armas"></div></section>
+ <section class="subpane" id="pane-equipo"><h3>Equipo</h3><div id="shop-equipo"></div></section></div></div>
 
 <div class="modal" id="m-cofres"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>COFRES</h2>
  <p>Los cofres se abren con <img class="coin sm" src="__ICON_MONEDA__" alt=""> <b>Monedas</b> (máx. 150 jugando, misiones y regalos). El <b>Oro</b> solo llega por correo.</p>
  <div class="saldo-bar"><div class="saldo"><img class="coin sm" src="__ICON_MONEDA__" alt="Monedas"> <span data-coins>Sin cuenta</span><small>MONEDAS</small></div><div class="saldo"><img class="coin sm" src="__ICON_ORO__" alt="Oro"> <span data-gold>Sin cuenta</span><small>ORO</small></div></div><p id="cofre-saldo">Saldo: inicia sesión para ver tu saldo real.</p>
- <div class="grid">
-  <div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">📦</div><b class="nm">Cofre de supervivencia</b><span>Botín, vendas y munición</span></div>
-  <div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">🧰</div><b class="nm">Cofre de armas</b><span>Armas y accesorios</span></div>
-  <div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">🎁</div><b class="nm">Cofre de banners</b><span>Banners de la tienda</span></div>
- </div>
+ <div class="tabs subtabs" data-subtabs="cofres"><button class="sel" data-sub="supervivencia">📦 SUPERVIVENCIA</button><button data-sub="armas">🧰 ARMAS</button><button data-sub="banners">🎁 BANNERS</button><button data-sub="iconos">⭐ ICONOS</button></div>
+ <section class="subpane on" data-pane="cofres:supervivencia"><div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">📦</div><b class="nm">Cofre de supervivencia</b><span>Botín, vendas y munición</span></div></section>
+ <section class="subpane" data-pane="cofres:armas"><div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">🧰</div><b class="nm">Cofre de armas</b><span>Armas y accesorios</span></div></section>
+ <section class="subpane" data-pane="cofres:banners"><div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">🎁</div><b class="nm">Cofre de banners</b><span>Solo banners de la tienda</span></div></section>
+ <section class="subpane" data-pane="cofres:iconos"><div class="pcard" style="border:1px solid #ffffff2a"><div style="font-size:52px">⭐</div><b class="nm">Cofre de iconos</b><span>Solo iconos de la tienda</span></div></section>
  <p>La compra se activa cuando la entrega por API real esté verificada; aquí no se cobra ni se inventa saldo.</p>
  <div class="row"><button id="cofre-refresh">↻ Actualizar saldo</button>
  <button data-panel="misiones">🎯 Ganar monedas</button>
@@ -343,7 +356,10 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <div class="modal" id="m-amigos"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>AMIGOS</h2>
- <p>Busca un jugador por su apodo para ver su perfil real.</p>
+ <div class="tabs subtabs" data-subtabs="amigos"><button class="sel" data-sub="buscar">🔎 BUSCAR</button><button data-sub="recientes">🕘 RECIENTES</button><button data-sub="invitar">🔗 INVITAR</button></div>
+ <section class="subpane on" data-pane="amigos:buscar"><p>Busca un jugador por su apodo para ver su perfil real.</p></section>
+ <section class="subpane" data-pane="amigos:recientes"><p>Tus búsquedas recientes aparecen abajo.</p></section>
+ <section class="subpane" data-pane="amigos:invitar"><p>Copia la invitación y compártela.</p></section>
  <div class="row"><input id="friend-nick" placeholder="Apodo del jugador" autocomplete="off">
  <button id="friend-go" class="primary">Buscar</button></div>
  <div class="row"><button id="friend-clear">Limpiar</button>
@@ -354,8 +370,9 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 <div class="modal" id="m-ajustes"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>AJUSTES</h2>
  <p>Todo se guarda en este dispositivo. Lo que aún no aplica en partida se dice tal cual, sin botones muertos.</p>
+ <div class="tabs subtabs" data-subtabs="ajustes"><button class="sel" data-sub="graficos">🎮 GRÁFICOS</button><button data-sub="audio">🔊 AUDIO</button><button data-sub="controles">🕹️ CONTROLES</button><button data-sub="general">🌐 GENERAL</button><button data-sub="cuenta">👤 CUENTA</button><button data-sub="privacidad">🔒 PRIVACIDAD</button></div>
 
- <div class="set-sec"><h3>🎮 GRÁFICOS</h3>
+ <div class="set-sec subpane on" data-pane="ajustes:graficos"><h3>🎮 GRÁFICOS</h3>
   <div class="toggle"><span>Calidad gráfica</span><span class="seg">
    <button data-quality="rendimiento">Fluido</button><button data-quality="equilibrada" class="sel">Equilibrada</button>
    <button data-quality="alta">Alta</button></span></div>
@@ -370,7 +387,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
   <div class="toggle"><span>Cámara del lobby en movimiento</span><button id="tg-cam">Sí</button></div>
  </div>
 
- <div class="set-sec"><h3>🔊 AUDIO</h3>
+ <div class="set-sec subpane" data-pane="ajustes:audio"><h3>🔊 AUDIO</h3>
   <div class="toggle"><span>🎵 Canción <span id="song-n">1/16</span></span>
    <span class="seg"><button id="song-play">▶ Sonar</button><button id="song-prev">⏮</button><button id="song-next">⏭</button></span></div>
   <div class="toggle"><span>Volumen música</span><input id="vol" type="range" min="0" max="100" value="70"></div>
@@ -378,7 +395,7 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
   <div class="toggle"><span>Silencio total</span><button data-set="silencio">No</button></div>
  </div>
 
- <div class="set-sec"><h3>🕹️ CONTROLES</h3>
+ <div class="set-sec subpane" data-pane="ajustes:controles"><h3>🕹️ CONTROLES</h3>
   <div class="toggle"><span>Sensibilidad de cámara</span><input id="sens" type="range" min="20" max="200" value="100"></div>
   <div class="toggle"><span>Tamaño del joystick</span><span class="seg" data-seg="joystick">
    <button data-val="chico">Chico</button><button data-val="normal">Normal</button><button data-val="grande">Grande</button></span></div>
@@ -387,14 +404,14 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
   <div class="toggle"><span>Correr automático</span><button data-set="correr">No</button></div>
  </div>
 
- <div class="set-sec"><h3>🌐 GENERAL</h3>
+ <div class="set-sec subpane" data-pane="ajustes:general"><h3>🌐 GENERAL</h3>
   <div class="toggle"><span>Idioma</span><span class="seg" data-seg="idioma">
    <button data-val="es">Español</button><button data-val="en">English</button></span></div>
   <div class="toggle"><span>Notificaciones</span><button id="tg-notif">Activar</button></div>
   <div class="toggle"><span>Modo ahorro de datos</span><button data-set="ahorro">No</button></div>
  </div>
 
- <div class="set-sec"><h3>👤 CUENTA Y SESIÓN</h3>
+ <div class="set-sec subpane" data-pane="ajustes:cuenta"><h3>👤 CUENTA Y SESIÓN</h3>
   <div class="toggle"><span>Sesión</span><span class="seg"><button id="btn-login2">Iniciar sesión</button>
    <button id="btn-logout">Cerrar sesión</button></span></div>
   <div class="row"><button data-panel="perfil">👤 Mi perfil</button>
@@ -402,13 +419,13 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
    <button data-panel="amigos">👥 Amigos</button></div>
  </div>
 
- <div class="set-sec"><h3>🔒 PRIVACIDAD · AYUDA · CRÉDITOS</h3>
+ <div class="set-sec subpane" data-pane="ajustes:privacidad"><h3>🔒 PRIVACIDAD · AYUDA · CRÉDITOS</h3>
   <div class="row"><button id="set-privacy">Privacidad</button>
    <button data-panel="ayuda">❔ Ayuda</button><button id="set-credits">Créditos</button>
    <button id="set-reset">Restablecer ajustes</button></div>
   <p id="set-out" role="status"></p>
  </div>
- <p>Dead Horizon · web de pruebas v276. La principal sigue en v212, intacta.</p></div></div>
+ <p>Dead Horizon · web de pruebas v277. La principal sigue en v212, intacta.</p></div></div>
 
 <div class="modal" id="m-perfil"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2 style="margin-bottom:12px">PERFIL</h2>
@@ -420,41 +437,51 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
  <div class="saldo-bar"><div class="saldo"><img class="coin sm" src="__ICON_MONEDA__" alt="Monedas"> <span data-coins>Sin cuenta</span><small>MONEDAS</small></div><div class="saldo"><img class="coin sm" src="__ICON_ORO__" alt="Oro"> <span data-gold>Sin cuenta</span><small>ORO</small></div></div><div class="tabs"><button class="sel" data-tab="resumen">RESUMEN</button>
   <button data-tab="insignias">INSIGNIAS</button><button data-tab="historial">HISTORIAL</button></div>
  <p id="pf-body"></p>
- <div class="row"><button data-panel="tienda">Cambiar banner</button>
- <button data-panel="personajes">Cambiar personaje</button>
+ <h3 style="margin:16px 0 8px">Cambiar apariencia</h3>
+ <div class="row"><button data-panel="tienda">🖼️ Banner</button><button data-panel="tienda">⭐ Icono</button>
+ <button data-panel="personajes">🧑 Personaje</button>
  <button id="pf-copy">Copiar ID</button><button id="pf-refresh">↻ Actualizar datos</button></div></div></div>
 
 <div class="modal" id="m-misiones"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>MISIONES</h2>
  <p>Gana <b>Monedas</b> jugando (máx. 150): sobrevive oleadas, defiende el generador y recoge botín.
- El <b>Oro</b> solo llega por correo.</p><div id="missions"></div>
+ El <b>Oro</b> solo llega por correo.</p>
+ <div class="tabs subtabs" data-filtertabs="missions"><button class="sel" data-filter="todas">🎯 TODAS</button><button data-filter="supervivencia">🌙 SUPERVIVENCIA</button><button data-filter="defensa">🛡️ DEFENSA</button><button data-filter="botin">🎒 BOTÍN</button></div>
+ <div id="missions"></div>
  <div class="row"><button class="primary" id="mission-play">▶ Jugar Solitario</button>
  <button data-panel="cofres">Ver cofres</button></div></div></div>
 
 <div class="modal" id="m-multi"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>MULTIJUGADOR</h2>
- <p>Sala privada con código corto, listo / no listo, mapa, modo y dificultad visibles, chat rápido,
- ping y reconexión sin duplicar. Cooperativo: revivir compañeros, botín individual y defender el generador entre todos.</p>
- <p><b>Estado honesto:</b> diseño listo, red segura aún no activada. No se crea una sala falsa
- ni se arriesga el servidor compartido. Mientras tanto, Solitario está jugable.</p>
+ <div class="tabs subtabs" data-subtabs="multi"><button class="sel" data-sub="sala">🔑 SALA PRIVADA</button><button data-sub="coop">🤝 COOPERATIVO</button><button data-sub="estado">📡 ESTADO</button></div>
+ <section class="subpane on" data-pane="multi:sala"><p>Sala privada con código corto, listo / no listo, mapa, modo y dificultad visibles, chat rápido, ping y reconexión sin duplicar.</p></section>
+ <section class="subpane" data-pane="multi:coop"><p>Revivir compañeros, botín individual y defender el generador entre todos.</p></section>
+ <section class="subpane" data-pane="multi:estado"><p><b>Estado honesto:</b> diseño listo, red segura aún no activada. No se crea una sala falsa ni se arriesga el servidor compartido. Mientras tanto, Solitario está jugable.</p></section>
  <button class="primary" id="multi-solo">Jugar Solitario</button></div></div>
 
 
 <div class="modal" id="m-eventos"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>EVENTOS</h2>
+ <div class="tabs subtabs" data-filtertabs="events"><button class="sel" data-filter="todos">☣️ TODOS</button><button data-filter="defensa">🛡️ DEFENSA</button><button data-filter="exploracion">🗺️ EXPLORACIÓN</button></div>
  <div id="events"></div>
  <div class="row"><button class="primary" data-play-solo>▶ Jugar evento</button>
  <button data-panel="misiones">🎯 Misiones</button><button data-panel="cofres">🎁 Cofres</button></div></div></div>
 
 <div class="modal" id="m-ranking"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>RANKING</h2>
+ <div class="tabs subtabs" data-subtabs="ranking"><button class="sel" data-sub="global">🏆 GLOBAL</button><button data-sub="micuenta">👤 MI CUENTA</button></div>
+ <section class="subpane on" data-pane="ranking:global"><p>Tabla global del servidor.</p></section>
+ <section class="subpane" data-pane="ranking:micuenta"><p>Tu posición y datos de cuenta.</p></section>
  <p id="rank-out" role="status">Clasificación en preparación: aún no hay tabla real del servidor, no se inventan posiciones.</p>
  <div class="row"><button id="rank-me">👤 Mi perfil</button><button id="rank-refresh">↻ Actualizar</button>
  <button class="primary" data-play-solo>▶ Jugar y subir</button></div></div></div>
 
 <div class="modal" id="m-clan"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>CLAN</h2>
- <p>Clan en preparación con la red segura. Puedes preparar tu invitación; no se crea un clan falso.</p>
+ <div class="tabs subtabs" data-subtabs="clan"><button class="sel" data-sub="crear">🛡️ CREAR</button><button data-sub="invitar">🔗 INVITAR</button><button data-sub="miembros">👥 MIEMBROS</button></div>
+ <section class="subpane on" data-pane="clan:crear"><p>Clan en preparación con la red segura. Puedes preparar tu borrador; no se crea un clan falso.</p></section>
+ <section class="subpane" data-pane="clan:invitar"><p>Comparte la invitación con tus amigos.</p></section>
+ <section class="subpane" data-pane="clan:miembros"><p>Los miembros aparecerán cuando la red segura esté activa.</p></section>
  <div class="row"><input id="clan-name" placeholder="Nombre de clan (borrador local)" autocomplete="off">
  <button id="clan-save">Guardar borrador</button></div>
  <div class="row"><button id="clan-invite">🔗 Copiar invitación</button>
@@ -463,41 +490,49 @@ button.ghost{background:#1c2a3d}#err{color:#fca5a5;min-height:22px;margin-top:10
 
 <div class="modal" id="m-correo"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>CORREO</h2>
- <p>El <b>Oro</b> solo llega por correo. Aquí verás regalos y avisos de tu cuenta real.</p>
+ <div class="tabs subtabs" data-subtabs="correo"><button class="sel" data-sub="bandeja">✉️ BANDEJA</button><button data-sub="regalos">🎁 REGALOS · ORO</button></div>
+ <section class="subpane on" data-pane="correo:bandeja"><p>Avisos de tu cuenta real.</p></section>
+ <section class="subpane" data-pane="correo:regalos"><p>El <b>Oro</b> solo llega por correo. Aquí verás tus regalos.</p></section>
  <div class="saldo-bar"><div class="saldo"><img class="coin sm" src="__ICON_ORO__" alt="Oro"> <span data-gold>Sin cuenta</span><small>ORO</small></div></div>
  <p id="mail-out" role="status">Inicia sesión para revisar tu correo.</p>
  <div class="row"><button id="mail-refresh">↻ Revisar correo</button>
  <button id="mail-login">Iniciar sesión</button><button data-panel="cofres">🎁 Cofres</button></div></div></div>
 
 <div class="modal" id="m-inventario"><div class="sheet" role="dialog" aria-modal="true">
- <button class="close" data-close>✕</button><h2>INVENTARIO</h2><div id="inv-list"></div>
+ <button class="close" data-close>✕</button><h2>INVENTARIO</h2>
+ <div class="tabs subtabs" data-filtertabs="inv-list"><button class="sel" data-filter="todo">🎒 TODO</button><button data-filter="personaje">🧑 PERSONAJE</button><button data-filter="arma">🔫 ARMA</button><button data-filter="equipo">🦺 EQUIPO</button><button data-filter="banner">🖼️ BANNER</button><button data-filter="icono">⭐ ICONO</button><button data-filter="monedas">🪙 MONEDAS</button></div>
+ <div id="inv-list"></div>
  <div class="row"><button data-panel="armas">🔫 Armas</button><button data-panel="tienda">🛒 Tienda</button>
  <button data-panel="personajes">🧑 Personaje</button><button data-panel="cofres">🎁 Cofres</button></div></div></div>
 
 <div class="modal" id="m-armas"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>ARMAS</h2>
  <p>Equipa tu arma. Sin compra falsa: el desbloqueo real llega con entrega por API verificada.</p>
+ <div class="tabs subtabs" data-filtertabs="weapons-list"><button class="sel" data-filter="todas">🔫 TODAS</button><button data-filter="fuego">💥 FUEGO</button><button data-filter="silenciosas">🏹 SILENCIOSAS</button><button data-filter="cuerpo">🪓 CUERPO A CUERPO</button></div>
  <div id="weapons-list"></div>
  <div class="row"><button data-panel="tienda">🛒 Tienda</button><button data-panel="inventario">🎒 Inventario</button></div></div></div>
 
 <div class="modal" id="m-mapa"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>MAPA · BOSQUE OSCURO</h2>
  <p>Elige zona de aparición. Se guarda y se usa al iniciar Solitario.</p>
- <div class="mapgrid" id="map-zones"></div>
+ <div class="tabs subtabs" data-subtabs="mapa"><button class="sel" data-sub="zonas">🗺️ ZONAS</button><button data-sub="jugar">▶ JUGAR</button></div>
+ <section class="subpane on" data-pane="mapa:zonas"><div class="mapgrid" id="map-zones"></div></section>
+ <section class="subpane" data-pane="mapa:jugar"><p>Empieza Solitario en la zona elegida.</p></section>
  <div class="row"><button class="primary" data-play-solo>▶ Jugar aquí</button>
  <button data-panel="eventos">☣️ Eventos</button><button data-panel="misiones">🎯 Misiones</button></div></div></div>
 
 <div class="modal" id="m-ayuda"><div class="sheet" role="dialog" aria-modal="true">
  <button class="close" data-close>✕</button><h2>AYUDA</h2>
- <p><b>Teléfono:</b> joystick izquierdo para moverte, arrastra para mirar, botones FUEGO / SALTO / USAR / RECARGA.</p>
- <p><b>Teclado:</b> WASD moverte · Espacio saltar · F fuego · E usar · R recargar · Esc cerrar panel.</p>
- <p><b>Economía:</b> Monedas jugando, misiones y regalos (máx. 150). Oro solo por correo.</p>
+ <div class="tabs subtabs" data-subtabs="ayuda"><button class="sel" data-sub="telefono">📱 TELÉFONO</button><button data-sub="teclado">⌨️ TECLADO</button><button data-sub="economia">🪙 ECONOMÍA</button></div>
+ <section class="subpane on" data-pane="ayuda:telefono"><p>Joystick izquierdo para moverte, arrastra para mirar, botones FUEGO / SALTO / USAR / RECARGA.</p></section>
+ <section class="subpane" data-pane="ayuda:teclado"><p>WASD moverte · Espacio saltar · F fuego · E usar · R recargar · Esc cerrar panel.</p></section>
+ <section class="subpane" data-pane="ayuda:economia"><p>Monedas jugando, misiones y regalos (máx. 150). Oro solo por correo.</p></section>
  <div class="row"><button data-panel="ajustes">⚙️ Ajustes</button><button data-panel="correo">✉️ Correo</button>
  <button data-panel="mapa">🗺️ Mapa</button><button class="primary" data-play-solo>▶ Jugar</button></div></div></div>
 
 <audio id="music" preload="none"></audio>
 <script>
-const V="v276";
+const V="v277";
 if(!location.search.includes("v="+V)&&!sessionStorage.getItem("dh_"+V)){sessionStorage.setItem("dh_"+V,"1");location.replace(location.pathname+"?v="+V);}let unity=null,me=null,token="",mode="solo",song=0,panelOpen=false,introDone=false,unityReady=false,loginWanted=false;
 const API="https://zombi-servidor.onrender.com";
 const songs=["00_felices_fiestas_dead_horizon","01_amor_de_siempre","02_de_nube_en_nube","03_aun_te_pienso","04_dejate_querer","05_lo_que_siento","06_regresen_el_tiempo","07_lover_is_a_day","08_monalisa","09_piel_canela","10_nina_elegante","11_piel_con_piel","12_sexto_sentido","13_tocame","14_solo_mintio","15_vete_ya"];
@@ -607,13 +642,13 @@ async function loadBanner(i){ if(bannerUrl[i])return bannerUrl[i];
  bannerUrl[i]="data:image/jpeg;base64,"+(await r.text()).trim(); return bannerUrl[i]; }
 $("banners").innerHTML=BANNERS.map((b,i)=>'<button class="bcard'+(i===bannerSel?" sel":"")+'" data-banner="'+i+'">'+
  '<img alt="'+b[0]+'" data-bimg="'+i+'">'+
- '<div class="bn"><img alt="" data-bicon="'+i+'"><span>'+b[0]+'</span></div>'+
+ '<div class="bn"><span>'+b[0]+'</span></div>'+
  '<div class="bp">'+(i===bannerSel?"EQUIPADO":"Equipar en perfil")+'</div></button>').join("");
 if(bannerSel>=0)loadBanner(bannerSel).then(u=>{$("pf-banner").innerHTML='<img alt="" src="'+u+'">';}).catch(()=>{});
 let bannersLoaded=false;
 function loadBannersOnce(){ if(bannersLoaded)return; bannersLoaded=true;
 BANNERS.forEach(async(b,i)=>{ try{const u=await loadBanner(i);
- document.querySelectorAll('[data-bimg="'+i+'"],[data-bicon="'+i+'"]').forEach(el=>el.src=u);
+ document.querySelectorAll('[data-bimg="'+i+'"]').forEach(el=>el.src=u);
  if(i===bannerSel)$("pf-banner").innerHTML='<img alt="" src="'+u+'">';
  }catch(e){console.error(e);} }); }
 document.querySelectorAll("[data-banner]").forEach(b=>b.onclick=async()=>{
@@ -622,18 +657,24 @@ document.querySelectorAll("[data-banner]").forEach(b=>b.onclick=async()=>{
   x.querySelector(".bp").textContent=+x.dataset.banner===bannerSel?"EQUIPADO":"Equipar en perfil";});
  try{$("pf-banner").innerHTML='<img alt="" src="'+await loadBanner(bannerSel)+'">';}catch(e){}
  hint("Banner equipado: "+BANNERS[bannerSel][0]);renderMe();});
+/* tienda iconos: lista propia separada de banners */
+let iconSel=+(localStorage.getItem("dh_icon")||-1);
+function renderIcons(){$("iconos").innerHTML=BANNERS.map((b,i)=>'<button class="icard'+(i===iconSel?" sel":"")+'" data-icon="'+i+'"><span class="big">'+b[1]+'</span><b>'+b[0]+'</b><span>'+(i===iconSel?"EQUIPADO":"Equipar icono")+'</span></button>').join("");
+ document.querySelectorAll("[data-icon]").forEach(x=>x.onclick=()=>{iconSel=+x.dataset.icon;localStorage.setItem("dh_icon",iconSel);renderIcons();hint("Icono equipado: "+BANNERS[iconSel][0]);});}
+renderIcons();
 /* tienda armas/equipo: equipar real local, sin compra falsa */
-const WEAPONS=[["🔫","Rifle de asalto","Daño 34 · cargador 30"],["🎯","Francotirador","Daño alto · mira larga"],
- ["💥","Escopeta","Daño cercano · dispersión"],["🔫","Subfusil","Ráfaga rápida · ligero"],
- ["🪓","Hacha","Cuerpo a cuerpo · sigilosa"],["🏹","Ballesta","Silenciosa · flechas"]];
+const WEAPONS=[["🔫","Rifle de asalto","Daño 34 · cargador 30","fuego"],["🎯","Francotirador","Daño alto · mira larga","fuego"],
+ ["💥","Escopeta","Daño cercano · dispersión","fuego"],["🔫","Subfusil","Ráfaga rápida · ligero","fuego"],
+ ["🪓","Hacha","Cuerpo a cuerpo · sigilosa","cuerpo"],["🏹","Ballesta","Silenciosa · flechas","silenciosas"]];
 const GEAR=[["🦺","Chaleco","Menos daño recibido"],["🎒","Mochila","Más botín"],
  ["🔦","Linterna potente","Luz en la noche"],["🩹","Kit médico","Vendas extra"],
  ["🧭","Brújula","Orientación en ciudad"],["🛡️","Barricada reforzada","Defensa de base"]];
 let weapon=localStorage.getItem("dh_weapon")||WEAPONS[0][1];
 let gear=localStorage.getItem("dh_gear")||GEAR[0][1];
-function shopList(kind){const list=kind==="armas"?WEAPONS:GEAR,cur=kind==="armas"?weapon:gear;
- $("banners").style.display=kind==="banners"?"grid":"none";
- $("shop-list").innerHTML=kind==="banners"?"":list.map(w=>'<div class="wrow"><span class="wi">'+w[0]+
+function shopList(kind){["banners","iconos","armas","equipo"].forEach(k=>$("pane-"+k).classList.toggle("on",k===kind));
+ if(kind==="banners"||kind==="iconos")return;
+ const list=kind==="armas"?WEAPONS:GEAR,cur=kind==="armas"?weapon:gear;
+ $("shop-"+kind).innerHTML=list.map(w=>'<div class="wrow"><span class="wi">'+w[0]+
   '</span><span><b>'+w[1]+'</b><span>'+w[2]+'</span></span><button data-equip="'+kind+':'+w[1]+'"'+
   (w[1]===cur?' class="sel"':"")+'>'+(w[1]===cur?"EQUIPADO":"Equipar")+'</button></div>').join("");
  document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{
@@ -711,10 +752,10 @@ $("friend-go").onclick=async()=>{
   if(!rec.includes(nick)){rec.unshift(nick);localStorage.setItem("dh_friends",JSON.stringify(rec.slice(0,6)));}
   
 /* lobby ampliado: eventos/ranking/clan/correo/inventario/armas/mapa/ayuda + ajustes completos */
-const EVENTS=[["☣️","Defiende el generador","Oleadas, barricada y Monedas"],
- ["🌕","Noche de luna llena","Más zombies, más botín"],["🏞️","El lago oscuro","Explora la orilla y los pozos"],
- ["🏠","Cabañas abandonadas","Botín y llaves en cada cabaña"]];
-$("events").innerHTML=EVENTS.map(e=>'<div class="wrow"><span class="wi">'+e[0]+'</span><span><b>'+e[1]+
+const EVENTS=[["☣️","Defiende el generador","Oleadas, barricada y Monedas","defensa"],
+ ["🌕","Noche de luna llena","Más zombies, más botín","defensa"],["🏞️","El lago oscuro","Explora la orilla y los pozos","exploracion"],
+ ["🏠","Cabañas abandonadas","Botín y llaves en cada cabaña","exploracion"]];
+$("events").innerHTML=EVENTS.map(e=>'<div class="wrow" data-cat="'+e[3]+'"><span class="wi">'+e[0]+'</span><span><b>'+e[1]+
  '</b><span>'+e[2]+'</span></span><button data-event="'+e[1]+'">Jugar</button></div>').join("");
 document.querySelectorAll("[data-event]").forEach(b=>b.onclick=()=>{
  localStorage.setItem("dh_event",b.dataset.event);closePanels();$("mode-solo").click();$("start").click();});
@@ -735,12 +776,13 @@ $("mail-login").onclick=()=>{closePanels();DH_ShowLogin();};
 $("mail-refresh").onclick=async()=>{$("mail-out").textContent=await refreshMe()?
  "Correo revisado: Oro "+fmt(me?me.gold:null)+". Sin regalos nuevos que mostrar.":
  "Inicia sesión para revisar tu correo.";};
-window.renderInventory=function renderInventory(){const rows=[["🧑","Personaje",character],["🔫","Arma equipada",weapon],
- ["🎒","Equipo equipado",gear],["🖼️","Banner",bannerSel>=0?BANNERS[bannerSel][0]:"Sin banner"],
- ["🪙","Monedas",fmt(me?me.coins:null)],["🏆","Oro",fmt(me?me.gold:null)]];
- $("inv-list").innerHTML=rows.map(r=>'<div class="wrow"><span class="wi">'+r[0]+'</span><span><b>'+r[1]+
+window.renderInventory=function renderInventory(){const rows=[["🧑","Personaje",character,"personaje"],["🔫","Arma equipada",weapon,"arma"],
+ ["🎒","Equipo equipado",gear,"equipo"],["🖼️","Banner",bannerSel>=0?BANNERS[bannerSel][0]:"Sin banner","banner"],
+ ["⭐","Icono",iconSel>=0?BANNERS[iconSel][1]+" "+BANNERS[iconSel][0]:"Sin icono","icono"],
+ ["🪙","Monedas",fmt(me?me.coins:null),"monedas"],["🏆","Oro",fmt(me?me.gold:null),"monedas"]];
+ $("inv-list").innerHTML=rows.map(r=>'<div class="wrow" data-cat="'+r[3]+'"><span class="wi">'+r[0]+'</span><span><b>'+r[1]+
   '</b><span>'+r[2]+'</span></span></div>').join("");}
-window.renderWeapons=function renderWeapons(){$("weapons-list").innerHTML=WEAPONS.map(w=>'<div class="wrow"><span class="wi">'+w[0]+
+window.renderWeapons=function renderWeapons(){$("weapons-list").innerHTML=WEAPONS.map(w=>'<div class="wrow" data-cat="'+w[3]+'"><span class="wi">'+w[0]+
  '</span><span><b>'+w[1]+'</b><span>'+w[2]+'</span></span><button data-weapon="'+w[1]+'"'+
  (w[1]===weapon?' class="sel"':"")+'>'+(w[1]===weapon?"EQUIPADA":"Equipar")+'</button></div>').join("");
  document.querySelectorAll("[data-weapon]").forEach(b=>b.onclick=()=>{
@@ -795,7 +837,7 @@ $("set-copy-id").onclick=()=>$("pf-copy").click();
 $("set-privacy").onclick=()=>{$("set-out").textContent=
  "Privacidad: tus ajustes y personaje se guardan en este dispositivo. Tu cuenta, saldo e ID viven en el servidor del juego. Nunca compartas tu contraseña.";};
 $("set-credits").onclick=()=>{$("set-out").textContent=
- "Dead Horizon de Yumi · web de pruebas v276 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
+ "Dead Horizon de Yumi · web de pruebas v277 · principal v212 intacta. Mapa/HUD estilo Perplexity y ambiente estilo Claude, reimplementados en Unity.";};
 $("set-reset").onclick=()=>{Object.keys(SETDEF).forEach(k=>localStorage.removeItem("dh_set_"+k));
  ["dh_sfx","dh_vol","dh_sens"].forEach(k=>localStorage.removeItem(k));
  $("set-out").textContent="Ajustes restablecidos. Cierra y abre Ajustes para ver los valores.";};
@@ -828,9 +870,9 @@ $("friend-me").onclick=()=>openPanel("perfil");
 $("friend-invite").onclick=async()=>{const u=location.origin+"/unity/";
  try{await navigator.clipboard.writeText(u);$("friend-out").textContent="Invitación copiada: "+u;}
  catch(e){$("friend-out").textContent=u;}};
-$("missions").innerHTML=[["Sobrevive 3 oleadas","Monedas"],["Defiende el generador","Monedas"],
- ["Recoge 10 botines","Monedas"],["Repara la barricada","Monedas"],["Sobrevive la noche","Monedas"]]
- .map(m=>'<div class="wrow"><span class="wi">🎯</span><span><b>'+m[0]+'</b><span>Recompensa: '+m[1]+
+$("missions").innerHTML=[["Sobrevive 3 oleadas","Monedas","supervivencia"],["Defiende el generador","Monedas","defensa"],
+ ["Recoge 10 botines","Monedas","botin"],["Repara la barricada","Monedas","defensa"],["Sobrevive la noche","Monedas","supervivencia"]]
+ .map(m=>'<div class="wrow" data-cat="'+m[2]+'"><span class="wi">🎯</span><span><b>'+m[0]+'</b><span>Recompensa: '+m[1]+
  ' (máx. 150)</span></span></div>').join("");
 $("mission-play").onclick=()=>{closePanels();$("mode-solo").click();$("start").click();};
 $("song-prev").onclick=()=>{DH_PlayMusic(song-1);$("song-play").textContent="⏸ Pausa";};
@@ -926,6 +968,20 @@ const keys={};addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(e.target.t
  if($("hud").style.display==="block"){send("OnJoy",x+","+y);if(e.code==="Space")send("OnJumpBtn");if(e.code==="KeyF")send("OnFireBtn");}});
 addEventListener("keyup",e=>{keys[e.code]=false;const x=(keys.KeyD?1:0)-(keys.KeyA?1:0),y=(keys.KeyW?1:0)-(keys.KeyS?1:0);
  if($("hud").style.display==="block")send("OnJoy",x+","+y);});
+/* subapartados separados en todas las interfaces */
+document.querySelectorAll("[data-subtabs]").forEach(bar=>{
+ const group=bar.dataset.subtabs;
+ bar.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{
+  bar.querySelectorAll("[data-sub]").forEach(x=>x.classList.toggle("sel",x===b));
+  document.querySelectorAll('[data-pane^="'+group+':"]').forEach(pn=>
+   pn.classList.toggle("on",pn.dataset.pane===group+":"+b.dataset.sub));});});
+document.querySelectorAll("[data-filtertabs]").forEach(bar=>{
+ const list=$(bar.dataset.filtertabs);
+ bar.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{
+  bar.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("sel",x===b));
+  const f=b.dataset.filter;
+  list.querySelectorAll("[data-cat]").forEach(r=>
+   r.style.display=(f==="todas"||f==="todos"||f==="todo"||r.dataset.cat===f)?"":"none");});});
 /* carga Unity por chunks b64 anti-caché juntos */
 async function chunked(name,count){let b64="";
  for(let i=0;i<count;i++){let r=await fetch("Build/"+name+".b64."+String(i).padStart(2,"0")+".txt?v="+V,{cache:"no-store"});
